@@ -8136,167 +8136,167 @@ def _render_operational_evidence_cockpit(
             key="council_lazy_operational_evidence",
         )
         if evidence_expander.open:
-            report = build_operational_evidence_cockpit(
-                runtime_commit,
-                runtime_commit_proven,
-                runtime_attestation,
-                release_identity,
-            )
-            with evidence_expander:
-                            runtime_state = "MATCH" if report["runtime"]["matches_evidence_baseline"] else "NOT_BOUND"
-                            ci_state = report["production_ci"]["status"]
-                            cloudflare_state = report["cloudflare_account_evidence"]["classification"]
-                            st.markdown(f"**Runtime:** {runtime_state}")
-                            st.caption(report["runtime"]["sha"])
-                            st.markdown(f"**Production CI:** {ci_state}")
-                            st.caption("Exact SHA-bound recorded runs")
-                            st.markdown(f"**Cloudflare account:** {cloudflare_state}")
-                            st.caption(f"عمر الدليل: {report['cloudflare_account_evidence']['age_hours']} ساعة")
-                            st.markdown(f"**قرار الإصدار المعلن من المالك:** {report['owner_decisions']['public_beta']}")
-                            st.markdown(f"**حالة G9:** {report['owner_decisions']['g9']}")
-                            st.caption(
-                                "قرار الإصدار وحالة G9 منفصلان عن التقرير التقني. PARTIAL_UNVERIFIED لا يثبت "
-                                "صفر استخدام أو صفر تكلفة؛ ولوحة الأدلة لا تنفذ أي اتصال خارجي."
-                            )
-                            with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):
-                                st.json(report)
+report = build_operational_evidence_cockpit(
+    runtime_commit,
+    runtime_commit_proven,
+    runtime_attestation,
+    release_identity,
+)
+with evidence_expander:
+                runtime_state = "MATCH" if report["runtime"]["matches_evidence_baseline"] else "NOT_BOUND"
+                ci_state = report["production_ci"]["status"]
+                cloudflare_state = report["cloudflare_account_evidence"]["classification"]
+                st.markdown(f"**Runtime:** {runtime_state}")
+                st.caption(report["runtime"]["sha"])
+                st.markdown(f"**Production CI:** {ci_state}")
+                st.caption("Exact SHA-bound recorded runs")
+                st.markdown(f"**Cloudflare account:** {cloudflare_state}")
+                st.caption(f"عمر الدليل: {report['cloudflare_account_evidence']['age_hours']} ساعة")
+                st.markdown(f"**قرار الإصدار المعلن من المالك:** {report['owner_decisions']['public_beta']}")
+                st.markdown(f"**حالة G9:** {report['owner_decisions']['g9']}")
+                st.caption(
+                    "قرار الإصدار وحالة G9 منفصلان عن التقرير التقني. PARTIAL_UNVERIFIED لا يثبت "
+                    "صفر استخدام أو صفر تكلفة؛ ولوحة الأدلة لا تنفذ أي اتصال خارجي."
+                )
+                with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):
+                    st.json(report)
 
         runtime_expander = st.expander(
-            "🛠️ معلومات الإصدار والتشغيل (متقدم)",
-            expanded=False,
-            on_change="rerun",
-            key="council_lazy_runtime_diagnostics",
+"🛠️ معلومات الإصدار والتشغيل (متقدم)",
+expanded=False,
+on_change="rerun",
+key="council_lazy_runtime_diagnostics",
         )
         if runtime_expander.open:
-            with runtime_expander:
-                            process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
-                            process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
-                            process_display = None
-                            if process_start_status == "PASS" and process_start_raw not in {"", "NOT_AVAILABLE"}:
-                                try:
-                                    process_started = datetime.fromisoformat(process_start_raw.replace("Z", "+00:00"))
-                                    process_started_utc = process_started.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-                                    process_started_riyadh = process_started.astimezone(timezone(timedelta(hours=3), name="AST")).strftime("%Y-%m-%d %H:%M:%S %Z")
-                                    process_id = int(runtime_attestation.get("process_id") or 0)
-                                    process_diagnostic = (
-                                        f"وقت بدء عملية Streamlit الحالية: {process_started_riyadh} "
-                                        f"(الرياض UTC+03) · {process_started_utc} · PID {process_id} · المصدر linux_procfs."
-                                    )
-                                    process_display = process_diagnostic
-                                except (TypeError, ValueError, OverflowError):
-                                    process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام."
-                            else:
-                                process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية."
+with runtime_expander:
+                process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
+                process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
+                process_display = None
+                if process_start_status == "PASS" and process_start_raw not in {"", "NOT_AVAILABLE"}:
+                    try:
+                        process_started = datetime.fromisoformat(process_start_raw.replace("Z", "+00:00"))
+                        process_started_utc = process_started.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+                        process_started_riyadh = process_started.astimezone(timezone(timedelta(hours=3), name="AST")).strftime("%Y-%m-%d %H:%M:%S %Z")
+                        process_id = int(runtime_attestation.get("process_id") or 0)
+                        process_diagnostic = (
+                            f"وقت بدء عملية Streamlit الحالية: {process_started_riyadh} "
+                            f"(الرياض UTC+03) · {process_started_utc} · PID {process_id} · المصدر linux_procfs."
+                        )
+                        process_display = process_diagnostic
+                    except (TypeError, ValueError, OverflowError):
+                        process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام."
+                else:
+                    process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية."
 
-                            runtime_diagnostic_payload = _build_runtime_diagnostics_payload(
-                                runtime_commit,
-                                runtime_commit_source,
-                                runtime_commit_proven,
-                                process_diagnostic,
-                                release_identity,
-                                runtime_attestation,
-                            )
-                            # Embed the diagnostics copy control in the same document as the
-                            # browser observer. The observer now lives in st.html's app window;
-                            # an iframe copy control can cross a different origin boundary and
-                            # incorrectly report NOT_AVAILABLE in the hosted app.
-                            payload_literal = (
-                                json.dumps(runtime_diagnostic_payload, ensure_ascii=False)
-                                .replace("</", "<\\/")
-                                .replace("\u2028", "\\u2028")
-                                .replace("\u2029", "\\u2029")
-                            )
-                            copy_control = (
-                                "<div data-testid='ai-council-runtime-copy-control' style='font-family:sans-serif;width:100%;'>"
-                                "<button id='copy-runtime-diagnostics' type='button' "
-                                "aria-label='نسخ تقرير التشغيل كاملًا' title='نسخ تقرير التشغيل كاملًا' "
-                                "style='height:38px;min-width:76px;width:100%;padding:0 8px;"
-                                "border:1px solid #d5d9e0;border-radius:6px;background:#f0f2f6;"
-                                "color:#31333f;font-size:12px;font-weight:650;white-space:nowrap;"
-                                "cursor:pointer;'>📋 نسخ التقرير</button>"
-                                "<div id='copy-runtime-diagnostics-status' aria-live='polite' "
-                                "style='font-size:11px;margin-top:3px;text-align:center;min-height:14px;'></div>"
-                                "</div><script>"
-                                "(() => {"
-                                f"const payload = {payload_literal};"
-                                "const button = document.getElementById('copy-runtime-diagnostics');"
-                                "const status = document.getElementById('copy-runtime-diagnostics-status');"
-                                "if (!button || !status) return;"
-                                "const getCopyPayload = () => {"
-                                "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v1', status: 'NOT_AVAILABLE'};"
-                                "try {"
-                                "const candidate = window.__aiCouncilStartupTelemetry;"
-                                "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v1') {"
-                                "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED']);"
-                                "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
-                                "browserTelemetry = {"
-                                "schema: candidate.schema,"
-                                "navigation_time_origin_epoch_ms: safeNumber(candidate.navigation_time_origin_epoch_ms),"
-                                "page_response_start_ms: safeNumber(candidate.page_response_start_ms),"
-                                "dom_content_loaded_ms: safeNumber(candidate.dom_content_loaded_ms),"
-                                "load_event_end_ms: safeNumber(candidate.load_event_end_ms),"
-                                "first_contentful_paint_ms: safeNumber(candidate.first_contentful_paint_ms),"
-                                "observer_started_after_navigation_ms: safeNumber(candidate.observer_started_after_navigation_ms),"
-                                "app_shell_marker_status: statuses.has(candidate.app_shell_marker_status) ? candidate.app_shell_marker_status : 'NOT_OBSERVED',"
-                                "app_shell_marker_observed_after_navigation_ms: safeNumber(candidate.app_shell_marker_observed_after_navigation_ms),"
-                                "room_title_status: statuses.has(candidate.room_title_status) ? candidate.room_title_status : 'NOT_OBSERVED',"
-                                "room_title_observed_after_navigation_ms: safeNumber(candidate.room_title_observed_after_navigation_ms),"
-                                "composer_visible_status: statuses.has(candidate.composer_visible_status) ? candidate.composer_visible_status : 'NOT_OBSERVED',"
-                                "composer_visible_after_navigation_ms: safeNumber(candidate.composer_visible_after_navigation_ms)"
-                                "};"
-                                "}"
-                                "} catch (_error) {}"
-                                "return payload + String.fromCharCode(10) + 'Browser startup telemetry JSON: ' + JSON.stringify(browserTelemetry);"
-                                "};"
-                                "const copyWithFallback = async () => {"
-                                "const copyPayload = getCopyPayload();"
-                                "if (navigator.clipboard && window.isSecureContext) {"
-                                "try { await navigator.clipboard.writeText(copyPayload); return true; } catch (error) {}"
-                                "}"
-                                "const helper = document.createElement('textarea');"
-                                "helper.value = copyPayload;"
-                                "helper.setAttribute('readonly', '');"
-                                "helper.style.position = 'fixed'; helper.style.left = '-9999px'; helper.style.top = '0';"
-                                "document.body.appendChild(helper); helper.focus(); helper.select();"
-                                "let copied = false;"
-                                "try { copied = document.execCommand('copy'); } finally { helper.remove(); }"
-                                "return copied;"
-                                "};"
-                                "button.onclick = async () => {"
-                                "const copied = await copyWithFallback();"
-                                "status.textContent = copied ? '✓ تم نسخ تقرير التشغيل كاملًا' : 'تعذر النسخ؛ اسمح بالوصول إلى الحافظة ثم أعد المحاولة.';"
-                                "button.textContent = copied ? '✓ تم النسخ' : 'تعذر النسخ';"
-                                "};"
-                                "})();"
-                                "</script>"
-                            )
+                runtime_diagnostic_payload = _build_runtime_diagnostics_payload(
+                    runtime_commit,
+                    runtime_commit_source,
+                    runtime_commit_proven,
+                    process_diagnostic,
+                    release_identity,
+                    runtime_attestation,
+                )
+                # Embed the diagnostics copy control in the same document as the
+                # browser observer. The observer now lives in st.html's app window;
+                # an iframe copy control can cross a different origin boundary and
+                # incorrectly report NOT_AVAILABLE in the hosted app.
+                payload_literal = (
+                    json.dumps(runtime_diagnostic_payload, ensure_ascii=False)
+                    .replace("</", "<\\/")
+                    .replace("\u2028", "\\u2028")
+                    .replace("\u2029", "\\u2029")
+                )
+                copy_control = (
+                    "<div data-testid='ai-council-runtime-copy-control' style='font-family:sans-serif;width:100%;'>"
+                    "<button id='copy-runtime-diagnostics' type='button' "
+                    "aria-label='نسخ تقرير التشغيل كاملًا' title='نسخ تقرير التشغيل كاملًا' "
+                    "style='height:38px;min-width:76px;width:100%;padding:0 8px;"
+                    "border:1px solid #d5d9e0;border-radius:6px;background:#f0f2f6;"
+                    "color:#31333f;font-size:12px;font-weight:650;white-space:nowrap;"
+                    "cursor:pointer;'>📋 نسخ التقرير</button>"
+                    "<div id='copy-runtime-diagnostics-status' aria-live='polite' "
+                    "style='font-size:11px;margin-top:3px;text-align:center;min-height:14px;'></div>"
+                    "</div><script>"
+                    "(() => {"
+                    f"const payload = {payload_literal};"
+                    "const button = document.getElementById('copy-runtime-diagnostics');"
+                    "const status = document.getElementById('copy-runtime-diagnostics-status');"
+                    "if (!button || !status) return;"
+                    "const getCopyPayload = () => {"
+                    "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v1', status: 'NOT_AVAILABLE'};"
+                    "try {"
+                    "const candidate = window.__aiCouncilStartupTelemetry;"
+                    "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v1') {"
+                    "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED']);"
+                    "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
+                    "browserTelemetry = {"
+                    "schema: candidate.schema,"
+                    "navigation_time_origin_epoch_ms: safeNumber(candidate.navigation_time_origin_epoch_ms),"
+                    "page_response_start_ms: safeNumber(candidate.page_response_start_ms),"
+                    "dom_content_loaded_ms: safeNumber(candidate.dom_content_loaded_ms),"
+                    "load_event_end_ms: safeNumber(candidate.load_event_end_ms),"
+                    "first_contentful_paint_ms: safeNumber(candidate.first_contentful_paint_ms),"
+                    "observer_started_after_navigation_ms: safeNumber(candidate.observer_started_after_navigation_ms),"
+                    "app_shell_marker_status: statuses.has(candidate.app_shell_marker_status) ? candidate.app_shell_marker_status : 'NOT_OBSERVED',"
+                    "app_shell_marker_observed_after_navigation_ms: safeNumber(candidate.app_shell_marker_observed_after_navigation_ms),"
+                    "room_title_status: statuses.has(candidate.room_title_status) ? candidate.room_title_status : 'NOT_OBSERVED',"
+                    "room_title_observed_after_navigation_ms: safeNumber(candidate.room_title_observed_after_navigation_ms),"
+                    "composer_visible_status: statuses.has(candidate.composer_visible_status) ? candidate.composer_visible_status : 'NOT_OBSERVED',"
+                    "composer_visible_after_navigation_ms: safeNumber(candidate.composer_visible_after_navigation_ms)"
+                    "};"
+                    "}"
+                    "} catch (_error) {}"
+                    "return payload + String.fromCharCode(10) + 'Browser startup telemetry JSON: ' + JSON.stringify(browserTelemetry);"
+                    "};"
+                    "const copyWithFallback = async () => {"
+                    "const copyPayload = getCopyPayload();"
+                    "if (navigator.clipboard && window.isSecureContext) {"
+                    "try { await navigator.clipboard.writeText(copyPayload); return true; } catch (error) {}"
+                    "}"
+                    "const helper = document.createElement('textarea');"
+                    "helper.value = copyPayload;"
+                    "helper.setAttribute('readonly', '');"
+                    "helper.style.position = 'fixed'; helper.style.left = '-9999px'; helper.style.top = '0';"
+                    "document.body.appendChild(helper); helper.focus(); helper.select();"
+                    "let copied = false;"
+                    "try { copied = document.execCommand('copy'); } finally { helper.remove(); }"
+                    "return copied;"
+                    "};"
+                    "button.onclick = async () => {"
+                    "const copied = await copyWithFallback();"
+                    "status.textContent = copied ? '✓ تم نسخ تقرير التشغيل كاملًا' : 'تعذر النسخ؛ اسمح بالوصول إلى الحافظة ثم أعد المحاولة.';"
+                    "button.textContent = copied ? '✓ تم النسخ' : 'تعذر النسخ';"
+                    "};"
+                    "})();"
+                    "</script>"
+                )
 
-                            if runtime_commit_proven:
-                                st.caption("Runtime checkout commit:")
-                                st.html(copy_control, unsafe_allow_javascript=True)
-                                st.code(runtime_commit, language=None)
-                                st.caption(
-                                    f"المصدر: {runtime_commit_source} · الفرع المرجعي: gitops-v0.4-final."
-                                )
-                            else:
-                                st.warning(
-                                    "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
-                                    "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
-                                )
-                                st.html(copy_control, unsafe_allow_javascript=True)
+                if runtime_commit_proven:
+                    st.caption("Runtime checkout commit:")
+                    st.html(copy_control, unsafe_allow_javascript=True)
+                    st.code(runtime_commit, language=None)
+                    st.caption(
+                        f"المصدر: {runtime_commit_source} · الفرع المرجعي: gitops-v0.4-final."
+                    )
+                else:
+                    st.warning(
+                        "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
+                        "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
+                    )
+                    st.html(copy_control, unsafe_allow_javascript=True)
 
-                            if process_display:
-                                st.caption(process_display)
-                            else:
-                                st.warning(process_diagnostic)
-                            st.caption(
-                                f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} "
-                                f"• Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} "
-                                f"• Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}"
-                            )
-                            st.caption(
-                                "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
-                            )
+                if process_display:
+                    st.caption(process_display)
+                else:
+                    st.warning(process_diagnostic)
+                st.caption(
+                    f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} "
+                    f"• Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} "
+                    f"• Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}"
+                )
+                st.caption(
+                    "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
+                )
 
 def _render_main_room_shell() -> None:
     """Render the owner's approved full-width AI Council brand artwork."""
@@ -10173,159 +10173,159 @@ def _render_technical_audit_sidebar(
             key="council_lazy_v23_platform_audit",
         )
         if v23_panel.open:
-            with v23_panel:
-                            # HOTFIX151.4: the expander label IS the single V23 audit heading.
-                            # Keep this as the single V23 heading. Controls are stacked vertically
-                            # for comfortable use in the narrow sidebar on phone screens.
-                            if st.button("▶️ Run full V23 platform audit", key="v23_platform_audit_actionbar", use_container_width=True):
-                                chat = _active_chat()
-                                # HOTFIX152: Canonical Audit Preflight is mandatory. Full Audit
-                                # must consume the same canonical runtime history that survived
-                                # Streamlit reruns, never the narrowed current-request projection.
-                                preflight = canonical_audit_preflight(chat, st.session_state)
-                                st.session_state.last_v23_canonical_audit_preflight = preflight
-                                latest = chat.get("request_records", [])[-1] if chat.get("request_records") else {}
-                                continuation_snapshot = st.session_state.get("last_continuation_audit") or {}
-                                rid = str(continuation_snapshot.get("requested_request_id") or latest.get("request_id") or "")
-                                _shared_context(chat, max_chars=90_000)
-                                st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
-                                st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
-                                code, report = run_production_core_tests()
-                                st.session_state.last_production_core_report = report
-                                st.session_state.last_production_core_code = code
-                                st.session_state.last_v23_platform_audit = build_v23_platform_audit(
-                                    chat, rid, st.session_state.get("platform_context_meta"),
-                                    st.session_state.get("last_health_snapshot"),
-                                    st.session_state.get("last_security_audit"),
-                                    st.session_state.get("last_production_core_report"),
-                                )
-                                st.session_state.last_v23_platform_audit["canonical_audit_preflight"] = preflight
-                                # HOTFIX146: fresh, observational final-closure report. This
-                                # layer never mutates canonical persistence or provider execution.
-                                st.session_state.last_v23_final_closure_audit = build_v23_final_closure_audit(
-                                    chat,
-                                    st.session_state.get("last_security_audit"),
-                                    st.session_state.get("last_v23_platform_audit"),
-                                    st.session_state.get("last_results"),
-                                )
-                                st.rerun()
+with v23_panel:
+                # HOTFIX151.4: the expander label IS the single V23 audit heading.
+                # Keep this as the single V23 heading. Controls are stacked vertically
+                # for comfortable use in the narrow sidebar on phone screens.
+                if st.button("▶️ Run full V23 platform audit", key="v23_platform_audit_actionbar", use_container_width=True):
+                    chat = _active_chat()
+                    # HOTFIX152: Canonical Audit Preflight is mandatory. Full Audit
+                    # must consume the same canonical runtime history that survived
+                    # Streamlit reruns, never the narrowed current-request projection.
+                    preflight = canonical_audit_preflight(chat, st.session_state)
+                    st.session_state.last_v23_canonical_audit_preflight = preflight
+                    latest = chat.get("request_records", [])[-1] if chat.get("request_records") else {}
+                    continuation_snapshot = st.session_state.get("last_continuation_audit") or {}
+                    rid = str(continuation_snapshot.get("requested_request_id") or latest.get("request_id") or "")
+                    _shared_context(chat, max_chars=90_000)
+                    st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
+                    st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
+                    code, report = run_production_core_tests()
+                    st.session_state.last_production_core_report = report
+                    st.session_state.last_production_core_code = code
+                    st.session_state.last_v23_platform_audit = build_v23_platform_audit(
+                        chat, rid, st.session_state.get("platform_context_meta"),
+                        st.session_state.get("last_health_snapshot"),
+                        st.session_state.get("last_security_audit"),
+                        st.session_state.get("last_production_core_report"),
+                    )
+                    st.session_state.last_v23_platform_audit["canonical_audit_preflight"] = preflight
+                    # HOTFIX146: fresh, observational final-closure report. This
+                    # layer never mutates canonical persistence or provider execution.
+                    st.session_state.last_v23_final_closure_audit = build_v23_final_closure_audit(
+                        chat,
+                        st.session_state.get("last_security_audit"),
+                        st.session_state.get("last_v23_platform_audit"),
+                        st.session_state.get("last_results"),
+                    )
+                    st.rerun()
 
-                            report = st.session_state.get("last_v23_platform_audit") or {}
-                            closure = st.session_state.get("last_v23_final_closure_audit") or {}
-                            security = st.session_state.get("last_security_audit") or {}
-                            health = st.session_state.get("last_health_snapshot") or []
-                            production_core_report = st.session_state.get("last_production_core_report") or {}
-                            production_core_code = st.session_state.get("last_production_core_code")
+                report = st.session_state.get("last_v23_platform_audit") or {}
+                closure = st.session_state.get("last_v23_final_closure_audit") or {}
+                security = st.session_state.get("last_security_audit") or {}
+                health = st.session_state.get("last_health_snapshot") or []
+                production_core_report = st.session_state.get("last_production_core_report") or {}
+                production_core_code = st.session_state.get("last_production_core_code")
 
-                            # Build the complete application-owned export once from the payload.
-                            # Copy and Download both consume this exact serialized payload; neither
-                            # reads or copies the visible st.json/st.code widget.
-                            audit_export = build_v23_audit_export(
-                                platform_audit=report,
-                                final_closure_audit=closure,
-                                security_audit=security,
-                                health_snapshot=health,
-                                production_core_report=production_core_report,
-                                production_core_code=production_core_code,
-                            )
-                            audit_export_text = serialize_v23_audit_export(audit_export)
+                # Build the complete application-owned export once from the payload.
+                # Copy and Download both consume this exact serialized payload; neither
+                # reads or copies the visible st.json/st.code widget.
+                audit_export = build_v23_audit_export(
+                    platform_audit=report,
+                    final_closure_audit=closure,
+                    security_audit=security,
+                    health_snapshot=health,
+                    production_core_report=production_core_report,
+                    production_core_code=production_core_code,
+                )
+                audit_export_text = serialize_v23_audit_export(audit_export)
 
-                            if report:
-                                # Serialize the COMPLETE PAYLOAD directly for the browser.
-                                # The visible report is irrelevant to the clipboard operation.
-                                copy_payload = json.dumps(audit_export, ensure_ascii=False, indent=2, sort_keys=True, default=str)
-                                copy_html = f"""
-                                <div style="font-family:sans-serif;width:100%;">
-                                  <button id="copy-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">📋 Copy Full V23 Audit Report</button>
-                                  <div id="copy-v23-status" style="font-size:11px;margin-top:3px;text-align:center;min-height:14px;"></div>
-                                </div>
-                                <script>
-                                (() => {{
-                                  const payload = {json.dumps(copy_payload, ensure_ascii=False)};
-                                  const button = document.getElementById('copy-v23-full');
-                                  const status = document.getElementById('copy-v23-status');
-                                  const ok = () => {{ status.textContent = '✓ Full report copied'; }};
-                                  const fail = () => {{ status.textContent = 'Copy blocked — use Download Full V23 Audit JSON'; }};
-                                  button.addEventListener('click', async () => {{
-                                    try {{
-                                      if (navigator.clipboard && window.isSecureContext) {{
-                                        await navigator.clipboard.writeText(payload);
-                                        ok(); return;
-                                      }}
-                                    }} catch (e) {{}}
-                                    try {{
-                                      const ta = document.createElement('textarea');
-                                      ta.value = payload;
-                                      ta.setAttribute('readonly', '');
-                                      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
-                                      document.body.appendChild(ta);
-                                      ta.focus(); ta.select();
-                                      const copied = document.execCommand('copy');
-                                      document.body.removeChild(ta);
-                                      if (copied) {{ ok(); return; }}
-                                    }} catch (e) {{}}
-                                    fail();
-                                  }});
-                                }})();
-                                </script>
-                                """
-                                st.iframe(copy_html, height=58)
-                            else:
-                                st.button("📋 Copy Full V23 Audit Report", disabled=True, use_container_width=True, key="v23_full_audit_copy_disabled_151_3")
+                if report:
+                    # Serialize the COMPLETE PAYLOAD directly for the browser.
+                    # The visible report is irrelevant to the clipboard operation.
+                    copy_payload = json.dumps(audit_export, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+                    copy_html = f"""
+                    <div style="font-family:sans-serif;width:100%;">
+                      <button id="copy-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">📋 Copy Full V23 Audit Report</button>
+                      <div id="copy-v23-status" style="font-size:11px;margin-top:3px;text-align:center;min-height:14px;"></div>
+                    </div>
+                    <script>
+                    (() => {{
+                      const payload = {json.dumps(copy_payload, ensure_ascii=False)};
+                      const button = document.getElementById('copy-v23-full');
+                      const status = document.getElementById('copy-v23-status');
+                      const ok = () => {{ status.textContent = '✓ Full report copied'; }};
+                      const fail = () => {{ status.textContent = 'Copy blocked — use Download Full V23 Audit JSON'; }};
+                      button.addEventListener('click', async () => {{
+                        try {{
+                          if (navigator.clipboard && window.isSecureContext) {{
+                            await navigator.clipboard.writeText(payload);
+                            ok(); return;
+                          }}
+                        }} catch (e) {{}}
+                        try {{
+                          const ta = document.createElement('textarea');
+                          ta.value = payload;
+                          ta.setAttribute('readonly', '');
+                          ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+                          document.body.appendChild(ta);
+                          ta.focus(); ta.select();
+                          const copied = document.execCommand('copy');
+                          document.body.removeChild(ta);
+                          if (copied) {{ ok(); return; }}
+                        }} catch (e) {{}}
+                        fail();
+                      }});
+                    }})();
+                    </script>
+                    """
+                    st.iframe(copy_html, height=58)
+                else:
+                    st.button("📋 Copy Full V23 Audit Report", disabled=True, use_container_width=True, key="v23_full_audit_copy_disabled_151_3")
 
-                            if report:
-                                print_payload = html.escape(audit_export_text)
-                                print_html = f"""
-                                <div style="font-family:sans-serif;width:100%;">
-                                  <button id="print-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">🖨️ Print</button>
-                                </div>
-                                <script>
-                                (() => {{
-                                  const button=document.getElementById('print-v23-full');
-                                  button.addEventListener('click',()=>{{
-                                    const report={json.dumps(print_payload, ensure_ascii=False)};
-                                    const w=window.open('', '_blank');
-                                    if(!w){{window.print();return;}}
-                                    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>V23 Full Platform Audit</title><style>body{{font-family:monospace;white-space:pre-wrap;word-break:break-word;margin:18px;font-size:12px;line-height:1.5}}@media print{{body{{margin:10mm}}}}</style></head><body>'+report+'</body></html>');
-                                    w.document.close();w.focus();setTimeout(()=>w.print(),250);
-                                  }});
-                                }})();
-                                </script>
-                                """
-                                st.iframe(print_html, height=58)
-                            else:
-                                st.button("🖨️ Print", disabled=True, use_container_width=True, key="v23_full_audit_print_disabled_156")
+                if report:
+                    print_payload = html.escape(audit_export_text)
+                    print_html = f"""
+                    <div style="font-family:sans-serif;width:100%;">
+                      <button id="print-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">🖨️ Print</button>
+                    </div>
+                    <script>
+                    (() => {{
+                      const button=document.getElementById('print-v23-full');
+                      button.addEventListener('click',()=>{{
+                        const report={json.dumps(print_payload, ensure_ascii=False)};
+                        const w=window.open('', '_blank');
+                        if(!w){{window.print();return;}}
+                        w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>V23 Full Platform Audit</title><style>body{{font-family:monospace;white-space:pre-wrap;word-break:break-word;margin:18px;font-size:12px;line-height:1.5}}@media print{{body{{margin:10mm}}}}</style></head><body>'+report+'</body></html>');
+                        w.document.close();w.focus();setTimeout(()=>w.print(),250);
+                      }});
+                    }})();
+                    </script>
+                    """
+                    st.iframe(print_html, height=58)
+                else:
+                    st.button("🖨️ Print", disabled=True, use_container_width=True, key="v23_full_audit_print_disabled_156")
 
-                            st.download_button(
-                                "💾 Download Full V23 Audit JSON",
-                                data=audit_export_text if report else "",
-                                file_name="V23_FULL_PLATFORM_AUDIT.json",
-                                mime="application/json",
-                                key="v23_full_audit_download_151_3",
-                                use_container_width=True,
-                                disabled=not bool(report),
-                            )
+                st.download_button(
+                    "💾 Download Full V23 Audit JSON",
+                    data=audit_export_text if report else "",
+                    file_name="V23_FULL_PLATFORM_AUDIT.json",
+                    mime="application/json",
+                    key="v23_full_audit_download_151_3",
+                    use_container_width=True,
+                    disabled=not bool(report),
+                )
 
-                            st.caption("أزرار التدقيق مرتبة عموديًا داخل الشريط الجانبي لتناسب شاشة الهاتف؛ Copy وDownload يستخدمان Full Audit Export payload الكامل نفسه.")
+                st.caption("أزرار التدقيق مرتبة عموديًا داخل الشريط الجانبي لتناسب شاشة الهاتف؛ Copy وDownload يستخدمان Full Audit Export payload الكامل نفسه.")
 
-                            if report:
-                                st.json(report)
-                                if closure:
-                                    st.subheader("HOTFIX146 — V23 Final Closure Audit")
-                                    _render_section_actions("HOTFIX146 — V23 Final Closure Audit", closure, "hotfix146_final_closure", "HOTFIX146_V23_Final_Closure.json")
-                                    st.json(closure)
-                                st.code(audit_export_text, language="json")
-                            else:
-                                st.info("اضغط Run full V23 platform audit لإنتاج تقرير runtime فعلي؛ لا يتم عرض NOT_RUN كأنه PASS.")
+                if report:
+                    st.json(report)
+                    if closure:
+                        st.subheader("HOTFIX146 — V23 Final Closure Audit")
+                        _render_section_actions("HOTFIX146 — V23 Final Closure Audit", closure, "hotfix146_final_closure", "HOTFIX146_V23_Final_Closure.json")
+                        st.json(closure)
+                    st.code(audit_export_text, language="json")
+                else:
+                    st.info("اضغط Run full V23 platform audit لإنتاج تقرير runtime فعلي؛ لا يتم عرض NOT_RUN كأنه PASS.")
 
-                            if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
-                                chat = _active_chat()
-                                st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
-                            regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
-                            if regression_report:
-                                st.subheader("A/B/C — Independent Request Lifecycle Audit")
-                                _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
-                                st.json(regression_report)
+                if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
+                    chat = _active_chat()
+                    st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
+                regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
+                if regression_report:
+                    st.subheader("A/B/C — Independent Request Lifecycle Audit")
+                    _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
+                    st.json(regression_report)
 
 def _render_public_runtime_identity_probe() -> bool:
     """Serve only non-sensitive deployment identity before the normal Auth gate.
@@ -11796,7 +11796,7 @@ def run_app() -> None:
                     if harness_report:
                         st.subheader("HOTFIX141 — A/B/C Independent Lifecycle Harness")
                         _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
-                        st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_RUNTIME_RECORDS"})
+                        st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
 
     _startup_phase_record(
         st.session_state,
