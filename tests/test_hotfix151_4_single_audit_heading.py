@@ -9,17 +9,20 @@ def _v23_sidebar_source():
     helper_start = source.index("def _render_technical_audit_sidebar(")
     run_start = source.index("def run_app() -> None:", helper_start)
     helper = source[helper_start:run_start]
-    panel_start = helper.index('with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):')
+    panel_start = helper.index("v23_panel = st.expander(")
     return source, helper, helper[panel_start:]
 
 
 def test_v23_audit_has_one_visible_heading_and_uses_sidebar_width():
     source, helper, panel = _v23_sidebar_source()
-    assert source.count('with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False)') == 1
+    assert source.count('"🔐 V23 Security / Context / Platform Audit"') == 1
     assert source.count('st.subheader("🔐 V23 Security / Context / Platform Audit")') == 0
     assert "with st.sidebar:" in helper
     assert "st.columns([1.15, 1.15, 1.15, 1.15])" not in panel
-    assert 'with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):' in panel
+    assert "if v23_panel.open:" in panel
+    assert "with v23_panel:" in panel
+    assert 'key="council_lazy_v23_platform_audit"' in panel
+    assert 'on_change="rerun"' in panel
 
 
 def test_v23_actions_and_abcs_remain_inside_the_same_sidebar_panel():

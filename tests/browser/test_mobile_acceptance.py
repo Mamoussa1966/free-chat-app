@@ -651,7 +651,14 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             runtime_details = runtime_group.locator("details")
             assert runtime_details.count() == 1
             assert runtime_details.evaluate("(element) => element.open") is False
+            # Collapsed advanced details must not mount the runtime-copy widget
+            # or build the source-bundle/evidence report during initial room render.
+            assert runtime_group.locator("[data-testid='ai-council-runtime-copy-control']").count() == 0
             runtime_details.locator("summary").click()
+            runtime_copy_widget = runtime_group.locator(
+                "[data-testid='ai-council-runtime-copy-control']"
+            )
+            runtime_copy_widget.wait_for(state="visible", timeout=15_000)
             runtime_text = runtime_group.inner_text()
             assert "Runtime checkout commit:" in runtime_text
             assert "وقت بدء عملية Streamlit" in runtime_text

@@ -8124,169 +8124,179 @@ def _render_operational_evidence_cockpit(
     runtime_attestation: dict,
     release_identity: dict,
 ) -> None:
-    """Render detailed operational evidence in the sidebar, away from the chat room."""
-    # Preserve the caller's current-run copy. run_app() adds the fresh startup
-    # phase snapshot to this mapping before rendering; reloading the cached
-    # session-state attestation here would silently drop those new measurements.
+    """Render optional operational evidence only when an owner opens its sidebar panel."""
     runtime_attestation = (
         dict(runtime_attestation) if isinstance(runtime_attestation, dict) else {}
     )
-    report = build_operational_evidence_cockpit(
-        runtime_commit,
-        runtime_commit_proven,
-        runtime_attestation,
-        release_identity,
-    )
     with st.sidebar:
-        with st.expander("🛰️ الأدلة التشغيلية والإصدار", expanded=False):
-            runtime_state = "MATCH" if report["runtime"]["matches_evidence_baseline"] else "NOT_BOUND"
-            ci_state = report["production_ci"]["status"]
-            cloudflare_state = report["cloudflare_account_evidence"]["classification"]
-            st.markdown(f"**Runtime:** {runtime_state}")
-            st.caption(report["runtime"]["sha"])
-            st.markdown(f"**Production CI:** {ci_state}")
-            st.caption("Exact SHA-bound recorded runs")
-            st.markdown(f"**Cloudflare account:** {cloudflare_state}")
-            st.caption(f"عمر الدليل: {report['cloudflare_account_evidence']['age_hours']} ساعة")
-            st.markdown(f"**قرار الإصدار المعلن من المالك:** {report['owner_decisions']['public_beta']}")
-            st.markdown(f"**حالة G9:** {report['owner_decisions']['g9']}")
-            st.caption(
-                "قرار الإصدار وحالة G9 منفصلان عن التقرير التقني. PARTIAL_UNVERIFIED لا يثبت "
-                "صفر استخدام أو صفر تكلفة؛ ولوحة الأدلة لا تنفذ أي اتصال خارجي."
-            )
-            with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):
-                st.json(report)
-
-
-        with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):
-            process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
-            process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
-            process_display = None
-            if process_start_status == "PASS" and process_start_raw not in {"", "NOT_AVAILABLE"}:
-                try:
-                    process_started = datetime.fromisoformat(process_start_raw.replace("Z", "+00:00"))
-                    process_started_utc = process_started.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-                    process_started_riyadh = process_started.astimezone(timezone(timedelta(hours=3), name="AST")).strftime("%Y-%m-%d %H:%M:%S %Z")
-                    process_id = int(runtime_attestation.get("process_id") or 0)
-                    process_diagnostic = (
-                        f"وقت بدء عملية Streamlit الحالية: {process_started_riyadh} "
-                        f"(الرياض UTC+03) · {process_started_utc} · PID {process_id} · المصدر linux_procfs."
-                    )
-                    process_display = process_diagnostic
-                except (TypeError, ValueError, OverflowError):
-                    process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام."
-            else:
-                process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية."
-
-            runtime_diagnostic_payload = _build_runtime_diagnostics_payload(
+        evidence_expander = st.expander(
+            "🛰️ الأدلة التشغيلية والإصدار",
+            expanded=False,
+            on_change="rerun",
+            key="council_lazy_operational_evidence",
+        )
+        if evidence_expander.open:
+            report = build_operational_evidence_cockpit(
                 runtime_commit,
-                runtime_commit_source,
                 runtime_commit_proven,
-                process_diagnostic,
-                release_identity,
                 runtime_attestation,
+                release_identity,
             )
-            # Embed the diagnostics copy control in the same document as the
-            # browser observer. The observer now lives in st.html's app window;
-            # an iframe copy control can cross a different origin boundary and
-            # incorrectly report NOT_AVAILABLE in the hosted app.
-            payload_literal = (
-                json.dumps(runtime_diagnostic_payload, ensure_ascii=False)
-                .replace("</", "<\\/")
-                .replace("\u2028", "\\u2028")
-                .replace("\u2029", "\\u2029")
-            )
-            copy_control = (
-                "<div data-testid='ai-council-runtime-copy-control' style='font-family:sans-serif;width:100%;'>"
-                "<button id='copy-runtime-diagnostics' type='button' "
-                "aria-label='نسخ تقرير التشغيل كاملًا' title='نسخ تقرير التشغيل كاملًا' "
-                "style='height:38px;min-width:76px;width:100%;padding:0 8px;"
-                "border:1px solid #d5d9e0;border-radius:6px;background:#f0f2f6;"
-                "color:#31333f;font-size:12px;font-weight:650;white-space:nowrap;"
-                "cursor:pointer;'>📋 نسخ التقرير</button>"
-                "<div id='copy-runtime-diagnostics-status' aria-live='polite' "
-                "style='font-size:11px;margin-top:3px;text-align:center;min-height:14px;'></div>"
-                "</div><script>"
-                "(() => {"
-                f"const payload = {payload_literal};"
-                "const button = document.getElementById('copy-runtime-diagnostics');"
-                "const status = document.getElementById('copy-runtime-diagnostics-status');"
-                "if (!button || !status) return;"
-                "const getCopyPayload = () => {"
-                "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v1', status: 'NOT_AVAILABLE'};"
-                "try {"
-                "const candidate = window.__aiCouncilStartupTelemetry;"
-                "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v1') {"
-                "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED']);"
-                "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
-                "browserTelemetry = {"
-                "schema: candidate.schema,"
-                "navigation_time_origin_epoch_ms: safeNumber(candidate.navigation_time_origin_epoch_ms),"
-                "page_response_start_ms: safeNumber(candidate.page_response_start_ms),"
-                "dom_content_loaded_ms: safeNumber(candidate.dom_content_loaded_ms),"
-                "load_event_end_ms: safeNumber(candidate.load_event_end_ms),"
-                "first_contentful_paint_ms: safeNumber(candidate.first_contentful_paint_ms),"
-                "observer_started_after_navigation_ms: safeNumber(candidate.observer_started_after_navigation_ms),"
-                "app_shell_marker_status: statuses.has(candidate.app_shell_marker_status) ? candidate.app_shell_marker_status : 'NOT_OBSERVED',"
-                "app_shell_marker_observed_after_navigation_ms: safeNumber(candidate.app_shell_marker_observed_after_navigation_ms),"
-                "room_title_status: statuses.has(candidate.room_title_status) ? candidate.room_title_status : 'NOT_OBSERVED',"
-                "room_title_observed_after_navigation_ms: safeNumber(candidate.room_title_observed_after_navigation_ms),"
-                "composer_visible_status: statuses.has(candidate.composer_visible_status) ? candidate.composer_visible_status : 'NOT_OBSERVED',"
-                "composer_visible_after_navigation_ms: safeNumber(candidate.composer_visible_after_navigation_ms)"
-                "};"
-                "}"
-                "} catch (_error) {}"
-                "return payload + String.fromCharCode(10) + 'Browser startup telemetry JSON: ' + JSON.stringify(browserTelemetry);"
-                "};"
-                "const copyWithFallback = async () => {"
-                "const copyPayload = getCopyPayload();"
-                "if (navigator.clipboard && window.isSecureContext) {"
-                "try { await navigator.clipboard.writeText(copyPayload); return true; } catch (error) {}"
-                "}"
-                "const helper = document.createElement('textarea');"
-                "helper.value = copyPayload;"
-                "helper.setAttribute('readonly', '');"
-                "helper.style.position = 'fixed'; helper.style.left = '-9999px'; helper.style.top = '0';"
-                "document.body.appendChild(helper); helper.focus(); helper.select();"
-                "let copied = false;"
-                "try { copied = document.execCommand('copy'); } finally { helper.remove(); }"
-                "return copied;"
-                "};"
-                "button.onclick = async () => {"
-                "const copied = await copyWithFallback();"
-                "status.textContent = copied ? '✓ تم نسخ تقرير التشغيل كاملًا' : 'تعذر النسخ؛ اسمح بالوصول إلى الحافظة ثم أعد المحاولة.';"
-                "button.textContent = copied ? '✓ تم النسخ' : 'تعذر النسخ';"
-                "};"
-                "})();"
-                "</script>"
-            )
-
-            if runtime_commit_proven:
-                st.caption("Runtime checkout commit:")
-                st.html(copy_control, unsafe_allow_javascript=True)
-                st.code(runtime_commit, language=None)
+            with evidence_expander:
+                runtime_state = "MATCH" if report["runtime"]["matches_evidence_baseline"] else "NOT_BOUND"
+                ci_state = report["production_ci"]["status"]
+                cloudflare_state = report["cloudflare_account_evidence"]["classification"]
+                st.markdown(f"**Runtime:** {runtime_state}")
+                st.caption(report["runtime"]["sha"])
+                st.markdown(f"**Production CI:** {ci_state}")
+                st.caption("Exact SHA-bound recorded runs")
+                st.markdown(f"**Cloudflare account:** {cloudflare_state}")
+                st.caption(f"عمر الدليل: {report['cloudflare_account_evidence']['age_hours']} ساعة")
+                st.markdown(f"**قرار الإصدار المعلن من المالك:** {report['owner_decisions']['public_beta']}")
+                st.markdown(f"**حالة G9:** {report['owner_decisions']['g9']}")
                 st.caption(
-                    f"المصدر: {runtime_commit_source} · الفرع المرجعي: gitops-v0.4-final."
+                    "قرار الإصدار وحالة G9 منفصلان عن التقرير التقني. PARTIAL_UNVERIFIED لا يثبت "
+                    "صفر استخدام أو صفر تكلفة؛ ولوحة الأدلة لا تنفذ أي اتصال خارجي."
                 )
-            else:
-                st.warning(
-                    "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
-                    "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
-                )
-                st.html(copy_control, unsafe_allow_javascript=True)
+                with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):
+                    st.json(report)
 
-            if process_display:
-                st.caption(process_display)
-            else:
-                st.warning(process_diagnostic)
-            st.caption(
-                f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} "
-                f"• Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} "
-                f"• Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}"
-            )
-            st.caption(
-                "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
-            )
+        runtime_expander = st.expander(
+            "🛠️ معلومات الإصدار والتشغيل (متقدم)",
+            expanded=False,
+            on_change="rerun",
+            key="council_lazy_runtime_diagnostics",
+        )
+        if runtime_expander.open:
+            with runtime_expander:
+                process_start_raw = str(runtime_attestation.get("process_started_at_utc") or "").strip()
+                process_start_status = str(runtime_attestation.get("process_start_time_status") or "")
+                process_display = None
+                if process_start_status == "PASS" and process_start_raw not in {"", "NOT_AVAILABLE"}:
+                    try:
+                        process_started = datetime.fromisoformat(process_start_raw.replace("Z", "+00:00"))
+                        process_started_utc = process_started.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+                        process_started_riyadh = process_started.astimezone(timezone(timedelta(hours=3), name="AST")).strftime("%Y-%m-%d %H:%M:%S %Z")
+                        process_id = int(runtime_attestation.get("process_id") or 0)
+                        process_diagnostic = (
+                            f"وقت بدء عملية Streamlit الحالية: {process_started_riyadh} "
+                            f"(الرياض UTC+03) · {process_started_utc} · PID {process_id} · المصدر linux_procfs."
+                        )
+                        process_display = process_diagnostic
+                    except (TypeError, ValueError, OverflowError):
+                        process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — تعذر تفسير وقت النظام."
+                else:
+                    process_diagnostic = "وقت بدء عملية Streamlit: NOT_PROVEN — لم تتوفر بيانات procfs للعملية الحالية."
+
+                runtime_diagnostic_payload = _build_runtime_diagnostics_payload(
+                    runtime_commit,
+                    runtime_commit_source,
+                    runtime_commit_proven,
+                    process_diagnostic,
+                    release_identity,
+                    runtime_attestation,
+                )
+                # Embed the diagnostics copy control in the same document as the
+                # browser observer. The observer now lives in st.html's app window;
+                # an iframe copy control can cross a different origin boundary and
+                # incorrectly report NOT_AVAILABLE in the hosted app.
+                payload_literal = (
+                    json.dumps(runtime_diagnostic_payload, ensure_ascii=False)
+                    .replace("</", "<\\/")
+                    .replace("\u2028", "\\u2028")
+                    .replace("\u2029", "\\u2029")
+                )
+                copy_control = (
+                    "<div data-testid='ai-council-runtime-copy-control' style='font-family:sans-serif;width:100%;'>"
+                    "<button id='copy-runtime-diagnostics' type='button' "
+                    "aria-label='نسخ تقرير التشغيل كاملًا' title='نسخ تقرير التشغيل كاملًا' "
+                    "style='height:38px;min-width:76px;width:100%;padding:0 8px;"
+                    "border:1px solid #d5d9e0;border-radius:6px;background:#f0f2f6;"
+                    "color:#31333f;font-size:12px;font-weight:650;white-space:nowrap;"
+                    "cursor:pointer;'>📋 نسخ التقرير</button>"
+                    "<div id='copy-runtime-diagnostics-status' aria-live='polite' "
+                    "style='font-size:11px;margin-top:3px;text-align:center;min-height:14px;'></div>"
+                    "</div><script>"
+                    "(() => {"
+                    f"const payload = {payload_literal};"
+                    "const button = document.getElementById('copy-runtime-diagnostics');"
+                    "const status = document.getElementById('copy-runtime-diagnostics-status');"
+                    "if (!button || !status) return;"
+                    "const getCopyPayload = () => {"
+                    "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v1', status: 'NOT_AVAILABLE'};"
+                    "try {"
+                    "const candidate = window.__aiCouncilStartupTelemetry;"
+                    "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v1') {"
+                    "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED']);"
+                    "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
+                    "browserTelemetry = {"
+                    "schema: candidate.schema,"
+                    "navigation_time_origin_epoch_ms: safeNumber(candidate.navigation_time_origin_epoch_ms),"
+                    "page_response_start_ms: safeNumber(candidate.page_response_start_ms),"
+                    "dom_content_loaded_ms: safeNumber(candidate.dom_content_loaded_ms),"
+                    "load_event_end_ms: safeNumber(candidate.load_event_end_ms),"
+                    "first_contentful_paint_ms: safeNumber(candidate.first_contentful_paint_ms),"
+                    "observer_started_after_navigation_ms: safeNumber(candidate.observer_started_after_navigation_ms),"
+                    "app_shell_marker_status: statuses.has(candidate.app_shell_marker_status) ? candidate.app_shell_marker_status : 'NOT_OBSERVED',"
+                    "app_shell_marker_observed_after_navigation_ms: safeNumber(candidate.app_shell_marker_observed_after_navigation_ms),"
+                    "room_title_status: statuses.has(candidate.room_title_status) ? candidate.room_title_status : 'NOT_OBSERVED',"
+                    "room_title_observed_after_navigation_ms: safeNumber(candidate.room_title_observed_after_navigation_ms),"
+                    "composer_visible_status: statuses.has(candidate.composer_visible_status) ? candidate.composer_visible_status : 'NOT_OBSERVED',"
+                    "composer_visible_after_navigation_ms: safeNumber(candidate.composer_visible_after_navigation_ms)"
+                    "};"
+                    "}"
+                    "} catch (_error) {}"
+                    "return payload + String.fromCharCode(10) + 'Browser startup telemetry JSON: ' + JSON.stringify(browserTelemetry);"
+                    "};"
+                    "const copyWithFallback = async () => {"
+                    "const copyPayload = getCopyPayload();"
+                    "if (navigator.clipboard && window.isSecureContext) {"
+                    "try { await navigator.clipboard.writeText(copyPayload); return true; } catch (error) {}"
+                    "}"
+                    "const helper = document.createElement('textarea');"
+                    "helper.value = copyPayload;"
+                    "helper.setAttribute('readonly', '');"
+                    "helper.style.position = 'fixed'; helper.style.left = '-9999px'; helper.style.top = '0';"
+                    "document.body.appendChild(helper); helper.focus(); helper.select();"
+                    "let copied = false;"
+                    "try { copied = document.execCommand('copy'); } finally { helper.remove(); }"
+                    "return copied;"
+                    "};"
+                    "button.onclick = async () => {"
+                    "const copied = await copyWithFallback();"
+                    "status.textContent = copied ? '✓ تم نسخ تقرير التشغيل كاملًا' : 'تعذر النسخ؛ اسمح بالوصول إلى الحافظة ثم أعد المحاولة.';"
+                    "button.textContent = copied ? '✓ تم النسخ' : 'تعذر النسخ';"
+                    "};"
+                    "})();"
+                    "</script>"
+                )
+
+                if runtime_commit_proven:
+                    st.caption("Runtime checkout commit:")
+                    st.html(copy_control, unsafe_allow_javascript=True)
+                    st.code(runtime_commit, language=None)
+                    st.caption(
+                        f"المصدر: {runtime_commit_source} · الفرع المرجعي: gitops-v0.4-final."
+                    )
+                else:
+                    st.warning(
+                        "Runtime checkout commit: NOT_PROVEN — لم تتوفر هوية Git موثوقة من نسخة Streamlit الحالية؛ "
+                        "لا يُعد رقم HOTFIX وحده إثباتًا للنشر."
+                    )
+                    st.html(copy_control, unsafe_allow_javascript=True)
+
+                if process_display:
+                    st.caption(process_display)
+                else:
+                    st.warning(process_diagnostic)
+                st.caption(
+                    f"HOTFIX123 Release Identity Gate: {release_identity.get('gate', 'FAIL')} "
+                    f"• Frozen Provider={release_identity.get('observed', {}).get('provider_core', 'NOT_PROVEN')} "
+                    f"• Runtime Match={release_identity.get('runtime_matches_frozen_identity', False)}"
+                )
+                st.caption(
+                    "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
+                )
 
 def _render_main_room_shell() -> None:
     """Render the owner's approved full-width AI Council brand artwork."""
@@ -10109,187 +10119,213 @@ def _pending_voice_recording_for_send(
 
 
 def _render_technical_audit_sidebar(
+    chat: dict,
     credentials: dict,
     model_candidates: dict,
-    runtime_audit: dict,
-    v25_audit: dict,
 ) -> None:
-    """Render the three full technical audit panels in the mobile-friendly sidebar."""
+    """Render read-only audit panels lazily without delaying the primary room."""
     with st.sidebar:
         st.divider()
         st.subheader("🧪 التدقيقات الفنية")
-        with st.expander("🧭 HOTFIX118 — Authoritative Historical Conversation Audit", expanded=False):
-            # HOTFIX155: dedicated Copy + Print controls for the complete HOTFIX118
-            # authoritative audit payload. These controls are presentation-only and
-            # never mutate canonical persistence, counters, provider execution, or audit truth.
-            hotfix118_export_text = json.dumps(v25_audit, ensure_ascii=False, indent=2, sort_keys=True, default=str)
-            _render_section_actions(
-                "HOTFIX118 — Authoritative Historical Conversation Audit",
-                hotfix118_export_text,
-                "hotfix118_authoritative_audit",
-                "HOTFIX118_Authoritative_Historical_Conversation_Audit.json",
-            )
-            st.json(v25_audit)
-            st.caption("مصدر الحقيقة: Application-Owned Runtime Records فقط؛ Agent prose غير مستخدم للهوية أو العدادات. HOTFIX155: النسخ والطباعة يستخدمان نفس payload الكامل المعروض.")
-        with st.expander("🧭 Conversation Runtime / Provenance", expanded=False):
-            st.json(runtime_audit)
-            syn = st.session_state.get("last_synthesis") or {}
-            if syn:
-                st.caption(f"Synthesis source: {syn.get('successful_providers', [])} · provenance={syn.get('provenance_count', 0)}")
-            _render_section_actions("Conversation Runtime / Provenance", runtime_audit, "conversation_runtime_provenance", "Conversation_Runtime_Provenance.json")
-        with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):
-            # HOTFIX151.4: the expander label IS the single V23 audit heading.
-            # Keep this as the single V23 heading. Controls are stacked vertically
-            # for comfortable use in the narrow sidebar on phone screens.
-            if st.button("▶️ Run full V23 platform audit", key="v23_platform_audit_actionbar", use_container_width=True):
-                chat = _active_chat()
-                # HOTFIX152: Canonical Audit Preflight is mandatory. Full Audit
-                # must consume the same canonical runtime history that survived
-                # Streamlit reruns, never the narrowed current-request projection.
-                preflight = canonical_audit_preflight(chat, st.session_state)
-                st.session_state.last_v23_canonical_audit_preflight = preflight
-                latest = chat.get("request_records", [])[-1] if chat.get("request_records") else {}
-                continuation_snapshot = st.session_state.get("last_continuation_audit") or {}
-                rid = str(continuation_snapshot.get("requested_request_id") or latest.get("request_id") or "")
-                _shared_context(chat, max_chars=90_000)
-                st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
-                st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
-                code, report = run_production_core_tests()
-                st.session_state.last_production_core_report = report
-                st.session_state.last_production_core_code = code
-                st.session_state.last_v23_platform_audit = build_v23_platform_audit(
-                    chat, rid, st.session_state.get("platform_context_meta"),
-                    st.session_state.get("last_health_snapshot"),
-                    st.session_state.get("last_security_audit"),
-                    st.session_state.get("last_production_core_report"),
+
+        historical_panel = st.expander(
+            "🧭 HOTFIX118 — Authoritative Historical Conversation Audit",
+            expanded=False,
+            on_change="rerun",
+            key="council_lazy_hotfix118_audit",
+        )
+        if historical_panel.open:
+            v25_audit = authoritative_audit(chat, st.session_state)
+            v25_audit["v26_3_persistence"] = persistence_audit(chat, st.session_state)
+            with historical_panel:
+                # HOTFIX155: dedicated Copy + Print controls for the complete HOTFIX118
+                # authoritative audit payload. These controls are presentation-only and
+                # never mutate canonical persistence, counters, provider execution, or audit truth.
+                hotfix118_export_text = json.dumps(v25_audit, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+                _render_section_actions(
+                    "HOTFIX118 — Authoritative Historical Conversation Audit",
+                    hotfix118_export_text,
+                    "hotfix118_authoritative_audit",
+                    "HOTFIX118_Authoritative_Historical_Conversation_Audit.json",
                 )
-                st.session_state.last_v23_platform_audit["canonical_audit_preflight"] = preflight
-                # HOTFIX146: fresh, observational final-closure report. This
-                # layer never mutates canonical persistence or provider execution.
-                st.session_state.last_v23_final_closure_audit = build_v23_final_closure_audit(
-                    chat,
-                    st.session_state.get("last_security_audit"),
-                    st.session_state.get("last_v23_platform_audit"),
-                    st.session_state.get("last_results"),
+                st.json(v25_audit)
+                st.caption("مصدر الحقيقة: Application-Owned Runtime Records فقط؛ Agent prose غير مستخدم للهوية أو العدادات. HOTFIX155: النسخ والطباعة يستخدمان نفس payload الكامل المعروض.")
+
+        runtime_panel = st.expander(
+            "🧭 Conversation Runtime / Provenance",
+            expanded=False,
+            on_change="rerun",
+            key="council_lazy_runtime_provenance_audit",
+        )
+        if runtime_panel.open:
+            runtime_audit = conversation_audit(chat)
+            with runtime_panel:
+                st.json(runtime_audit)
+                syn = st.session_state.get("last_synthesis") or {}
+                if syn:
+                    st.caption(f"Synthesis source: {syn.get('successful_providers', [])} · provenance={syn.get('provenance_count', 0)}")
+                _render_section_actions("Conversation Runtime / Provenance", runtime_audit, "conversation_runtime_provenance", "Conversation_Runtime_Provenance.json")
+
+        v23_panel = st.expander(
+            "🔐 V23 Security / Context / Platform Audit",
+            expanded=False,
+            on_change="rerun",
+            key="council_lazy_v23_platform_audit",
+        )
+        if v23_panel.open:
+            with v23_panel:
+                # HOTFIX151.4: the expander label IS the single V23 audit heading.
+                # Keep this as the single V23 heading. Controls are stacked vertically
+                # for comfortable use in the narrow sidebar on phone screens.
+                if st.button("▶️ Run full V23 platform audit", key="v23_platform_audit_actionbar", use_container_width=True):
+                    chat = _active_chat()
+                    # HOTFIX152: Canonical Audit Preflight is mandatory. Full Audit
+                    # must consume the same canonical runtime history that survived
+                    # Streamlit reruns, never the narrowed current-request projection.
+                    preflight = canonical_audit_preflight(chat, st.session_state)
+                    st.session_state.last_v23_canonical_audit_preflight = preflight
+                    latest = chat.get("request_records", [])[-1] if chat.get("request_records") else {}
+                    continuation_snapshot = st.session_state.get("last_continuation_audit") or {}
+                    rid = str(continuation_snapshot.get("requested_request_id") or latest.get("request_id") or "")
+                    _shared_context(chat, max_chars=90_000)
+                    st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
+                    st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
+                    code, report = run_production_core_tests()
+                    st.session_state.last_production_core_report = report
+                    st.session_state.last_production_core_code = code
+                    st.session_state.last_v23_platform_audit = build_v23_platform_audit(
+                        chat, rid, st.session_state.get("platform_context_meta"),
+                        st.session_state.get("last_health_snapshot"),
+                        st.session_state.get("last_security_audit"),
+                        st.session_state.get("last_production_core_report"),
+                    )
+                    st.session_state.last_v23_platform_audit["canonical_audit_preflight"] = preflight
+                    # HOTFIX146: fresh, observational final-closure report. This
+                    # layer never mutates canonical persistence or provider execution.
+                    st.session_state.last_v23_final_closure_audit = build_v23_final_closure_audit(
+                        chat,
+                        st.session_state.get("last_security_audit"),
+                        st.session_state.get("last_v23_platform_audit"),
+                        st.session_state.get("last_results"),
+                    )
+                    st.rerun()
+
+                report = st.session_state.get("last_v23_platform_audit") or {}
+                closure = st.session_state.get("last_v23_final_closure_audit") or {}
+                security = st.session_state.get("last_security_audit") or {}
+                health = st.session_state.get("last_health_snapshot") or []
+                production_core_report = st.session_state.get("last_production_core_report") or {}
+                production_core_code = st.session_state.get("last_production_core_code")
+
+                # Build the complete application-owned export once from the payload.
+                # Copy and Download both consume this exact serialized payload; neither
+                # reads or copies the visible st.json/st.code widget.
+                audit_export = build_v23_audit_export(
+                    platform_audit=report,
+                    final_closure_audit=closure,
+                    security_audit=security,
+                    health_snapshot=health,
+                    production_core_report=production_core_report,
+                    production_core_code=production_core_code,
                 )
-                st.rerun()
+                audit_export_text = serialize_v23_audit_export(audit_export)
 
-            report = st.session_state.get("last_v23_platform_audit") or {}
-            closure = st.session_state.get("last_v23_final_closure_audit") or {}
-            security = st.session_state.get("last_security_audit") or {}
-            health = st.session_state.get("last_health_snapshot") or []
-            production_core_report = st.session_state.get("last_production_core_report") or {}
-            production_core_code = st.session_state.get("last_production_core_code")
+                if report:
+                    # Serialize the COMPLETE PAYLOAD directly for the browser.
+                    # The visible report is irrelevant to the clipboard operation.
+                    copy_payload = json.dumps(audit_export, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+                    copy_html = f"""
+                    <div style="font-family:sans-serif;width:100%;">
+                      <button id="copy-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">📋 Copy Full V23 Audit Report</button>
+                      <div id="copy-v23-status" style="font-size:11px;margin-top:3px;text-align:center;min-height:14px;"></div>
+                    </div>
+                    <script>
+                    (() => {{
+                      const payload = {json.dumps(copy_payload, ensure_ascii=False)};
+                      const button = document.getElementById('copy-v23-full');
+                      const status = document.getElementById('copy-v23-status');
+                      const ok = () => {{ status.textContent = '✓ Full report copied'; }};
+                      const fail = () => {{ status.textContent = 'Copy blocked — use Download Full V23 Audit JSON'; }};
+                      button.addEventListener('click', async () => {{
+                        try {{
+                          if (navigator.clipboard && window.isSecureContext) {{
+                            await navigator.clipboard.writeText(payload);
+                            ok(); return;
+                          }}
+                        }} catch (e) {{}}
+                        try {{
+                          const ta = document.createElement('textarea');
+                          ta.value = payload;
+                          ta.setAttribute('readonly', '');
+                          ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+                          document.body.appendChild(ta);
+                          ta.focus(); ta.select();
+                          const copied = document.execCommand('copy');
+                          document.body.removeChild(ta);
+                          if (copied) {{ ok(); return; }}
+                        }} catch (e) {{}}
+                        fail();
+                      }});
+                    }})();
+                    </script>
+                    """
+                    st.iframe(copy_html, height=58)
+                else:
+                    st.button("📋 Copy Full V23 Audit Report", disabled=True, use_container_width=True, key="v23_full_audit_copy_disabled_151_3")
 
-            # Build the complete application-owned export once from the payload.
-            # Copy and Download both consume this exact serialized payload; neither
-            # reads or copies the visible st.json/st.code widget.
-            audit_export = build_v23_audit_export(
-                platform_audit=report,
-                final_closure_audit=closure,
-                security_audit=security,
-                health_snapshot=health,
-                production_core_report=production_core_report,
-                production_core_code=production_core_code,
-            )
-            audit_export_text = serialize_v23_audit_export(audit_export)
+                if report:
+                    print_payload = html.escape(audit_export_text)
+                    print_html = f"""
+                    <div style="font-family:sans-serif;width:100%;">
+                      <button id="print-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">🖨️ Print</button>
+                    </div>
+                    <script>
+                    (() => {{
+                      const button=document.getElementById('print-v23-full');
+                      button.addEventListener('click',()=>{{
+                        const report={json.dumps(print_payload, ensure_ascii=False)};
+                        const w=window.open('', '_blank');
+                        if(!w){{window.print();return;}}
+                        w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>V23 Full Platform Audit</title><style>body{{font-family:monospace;white-space:pre-wrap;word-break:break-word;margin:18px;font-size:12px;line-height:1.5}}@media print{{body{{margin:10mm}}}}</style></head><body>'+report+'</body></html>');
+                        w.document.close();w.focus();setTimeout(()=>w.print(),250);
+                      }});
+                    }})();
+                    </script>
+                    """
+                    st.iframe(print_html, height=58)
+                else:
+                    st.button("🖨️ Print", disabled=True, use_container_width=True, key="v23_full_audit_print_disabled_156")
 
-            if report:
-                # Serialize the COMPLETE PAYLOAD directly for the browser.
-                # The visible report is irrelevant to the clipboard operation.
-                copy_payload = json.dumps(audit_export, ensure_ascii=False, indent=2, sort_keys=True, default=str)
-                copy_html = f"""
-                <div style="font-family:sans-serif;width:100%;">
-                  <button id="copy-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">📋 Copy Full V23 Audit Report</button>
-                  <div id="copy-v23-status" style="font-size:11px;margin-top:3px;text-align:center;min-height:14px;"></div>
-                </div>
-                <script>
-                (() => {{
-                  const payload = {json.dumps(copy_payload, ensure_ascii=False)};
-                  const button = document.getElementById('copy-v23-full');
-                  const status = document.getElementById('copy-v23-status');
-                  const ok = () => {{ status.textContent = '✓ Full report copied'; }};
-                  const fail = () => {{ status.textContent = 'Copy blocked — use Download Full V23 Audit JSON'; }};
-                  button.addEventListener('click', async () => {{
-                    try {{
-                      if (navigator.clipboard && window.isSecureContext) {{
-                        await navigator.clipboard.writeText(payload);
-                        ok(); return;
-                      }}
-                    }} catch (e) {{}}
-                    try {{
-                      const ta = document.createElement('textarea');
-                      ta.value = payload;
-                      ta.setAttribute('readonly', '');
-                      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
-                      document.body.appendChild(ta);
-                      ta.focus(); ta.select();
-                      const copied = document.execCommand('copy');
-                      document.body.removeChild(ta);
-                      if (copied) {{ ok(); return; }}
-                    }} catch (e) {{}}
-                    fail();
-                  }});
-                }})();
-                </script>
-                """
-                st.iframe(copy_html, height=58)
-            else:
-                st.button("📋 Copy Full V23 Audit Report", disabled=True, use_container_width=True, key="v23_full_audit_copy_disabled_151_3")
+                st.download_button(
+                    "💾 Download Full V23 Audit JSON",
+                    data=audit_export_text if report else "",
+                    file_name="V23_FULL_PLATFORM_AUDIT.json",
+                    mime="application/json",
+                    key="v23_full_audit_download_151_3",
+                    use_container_width=True,
+                    disabled=not bool(report),
+                )
 
-            if report:
-                print_payload = html.escape(audit_export_text)
-                print_html = f"""
-                <div style="font-family:sans-serif;width:100%;">
-                  <button id="print-v23-full" style="width:100%;height:38px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;">🖨️ Print</button>
-                </div>
-                <script>
-                (() => {{
-                  const button=document.getElementById('print-v23-full');
-                  button.addEventListener('click',()=>{{
-                    const report={json.dumps(print_payload, ensure_ascii=False)};
-                    const w=window.open('', '_blank');
-                    if(!w){{window.print();return;}}
-                    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>V23 Full Platform Audit</title><style>body{{font-family:monospace;white-space:pre-wrap;word-break:break-word;margin:18px;font-size:12px;line-height:1.5}}@media print{{body{{margin:10mm}}}}</style></head><body>'+report+'</body></html>');
-                    w.document.close();w.focus();setTimeout(()=>w.print(),250);
-                  }});
-                }})();
-                </script>
-                """
-                st.iframe(print_html, height=58)
-            else:
-                st.button("🖨️ Print", disabled=True, use_container_width=True, key="v23_full_audit_print_disabled_156")
+                st.caption("أزرار التدقيق مرتبة عموديًا داخل الشريط الجانبي لتناسب شاشة الهاتف؛ Copy وDownload يستخدمان Full Audit Export payload الكامل نفسه.")
 
-            st.download_button(
-                "💾 Download Full V23 Audit JSON",
-                data=audit_export_text if report else "",
-                file_name="V23_FULL_PLATFORM_AUDIT.json",
-                mime="application/json",
-                key="v23_full_audit_download_151_3",
-                use_container_width=True,
-                disabled=not bool(report),
-            )
+                if report:
+                    st.json(report)
+                    if closure:
+                        st.subheader("HOTFIX146 — V23 Final Closure Audit")
+                        _render_section_actions("HOTFIX146 — V23 Final Closure Audit", closure, "hotfix146_final_closure", "HOTFIX146_V23_Final_Closure.json")
+                        st.json(closure)
+                    st.code(audit_export_text, language="json")
+                else:
+                    st.info("اضغط Run full V23 platform audit لإنتاج تقرير runtime فعلي؛ لا يتم عرض NOT_RUN كأنه PASS.")
 
-            st.caption("أزرار التدقيق مرتبة عموديًا داخل الشريط الجانبي لتناسب شاشة الهاتف؛ Copy وDownload يستخدمان Full Audit Export payload الكامل نفسه.")
-
-            if report:
-                st.json(report)
-                if closure:
-                    st.subheader("HOTFIX146 — V23 Final Closure Audit")
-                    _render_section_actions("HOTFIX146 — V23 Final Closure Audit", closure, "hotfix146_final_closure", "HOTFIX146_V23_Final_Closure.json")
-                    st.json(closure)
-                st.code(audit_export_text, language="json")
-            else:
-                st.info("اضغط Run full V23 platform audit لإنتاج تقرير runtime فعلي؛ لا يتم عرض NOT_RUN كأنه PASS.")
-
-            if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
-                chat = _active_chat()
-                st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
-            regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
-            if regression_report:
-                st.subheader("A/B/C — Independent Request Lifecycle Audit")
-                _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
-                st.json(regression_report)
+                if st.button("Run A/B/C Multi-Request Lifecycle Audit", key="v23_multi_request_audit"):
+                    chat = _active_chat()
+                    st.session_state.last_v23_multi_request_regression = multi_request_regression_audit(chat)
+                regression_report = st.session_state.get("last_v23_multi_request_regression") or {}
+                if regression_report:
+                    st.subheader("A/B/C — Independent Request Lifecycle Audit")
+                    _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
+                    st.json(regression_report)
 
 def _render_public_runtime_identity_probe() -> bool:
     """Serve only non-sensitive deployment identity before the normal Auth gate.
@@ -10897,20 +10933,6 @@ def run_app() -> None:
         and not (chat.get("messages") or [])
     ):
         st.success("محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.")
-    runtime_commit, runtime_commit_source, runtime_commit_proven = _runtime_commit_summary(
-        st.session_state.get("_hotfix16430_runtime_attestation", {})
-    )
-    # Keep release/runtime evidence in the advanced sidebar, not in the chat room.
-    runtime_attestation_for_report = dict(st.session_state.get("_hotfix16430_runtime_attestation", {}) or {})
-    runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)
-    _render_operational_evidence_cockpit(
-        runtime_commit,
-        runtime_commit_source,
-        runtime_commit_proven,
-        runtime_attestation_for_report,
-        release_identity,
-    )
-
     conversation_timeline_started = time.perf_counter()
     with st.container(key="council-history-panel"):
         _render_conversation_timeline(chat)
@@ -11112,6 +11134,23 @@ def run_app() -> None:
             if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
                 st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
     _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
+
+    # Advanced runtime evidence is rendered after the primary room milestones.
+    # The report therefore includes this run's timeline/participant/composer timings,
+    # while its expensive source-bundle and evidence projections are skipped unless
+    # the owner explicitly opens the advanced sidebar panels.
+    runtime_commit, runtime_commit_source, runtime_commit_proven = _runtime_commit_summary(
+        st.session_state.get("_hotfix16430_runtime_attestation", {})
+    )
+    runtime_attestation_for_report = dict(st.session_state.get("_hotfix16430_runtime_attestation", {}) or {})
+    runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)
+    _render_operational_evidence_cockpit(
+        runtime_commit,
+        runtime_commit_source,
+        runtime_commit_proven,
+        runtime_attestation_for_report,
+        release_identity,
+    )
 
     # Render voice capture and saved council response rooms only after the
     # primary composer. This keeps the textarea and Send action ahead of the
@@ -11469,250 +11508,295 @@ def run_app() -> None:
     rebuild_runtime_indexes_from_canonical(chat, st.session_state)
     hydrate_chat_identity(chat, st.session_state)
     snapshot_chat_identity(chat, st.session_state)
-    runtime_audit = conversation_audit(chat)
-    v25_audit = authoritative_audit(chat, st.session_state)
-    v25_audit["v26_3_persistence"] = persistence_audit(chat, st.session_state)
-    _render_technical_audit_sidebar(credentials, model_candidates, runtime_audit, v25_audit)
+    _render_technical_audit_sidebar(chat, credentials, model_candidates)
 
     if st.session_state.last_diagnostics:
         with st.sidebar:
-            with st.expander("🧪 نتائج تشخيص المزوّدين (متقدم)", expanded=False):
-                _render_provider_diagnostics(st.session_state.last_diagnostics)
+            diagnostics_panel = st.expander(
+                "🧪 نتائج تشخيص المزوّدين (متقدم)",
+                expanded=False,
+                on_change="rerun",
+                key="council_lazy_provider_diagnostics",
+            )
+            if diagnostics_panel.open:
+                with diagnostics_panel:
+                    _render_provider_diagnostics(st.session_state.last_diagnostics)
+
     if st.session_state.last_results:
         with st.sidebar:
-            with st.expander("🔐 تدقيق التنفيذ والربط (متقدم)", expanded=False):
-                _render_bridge_audit(st.session_state.last_results)
-                _render_diagnostics(st.session_state.last_results)
+            bridge_panel = st.expander(
+                "🔐 تدقيق التنفيذ والربط (متقدم)",
+                expanded=False,
+                on_change="rerun",
+                key="council_lazy_bridge_diagnostics",
+            )
+            if bridge_panel.open:
+                with bridge_panel:
+                    _render_bridge_audit(st.session_state.last_results)
+                    _render_diagnostics(st.session_state.last_results)
+
             syn = st.session_state.get("last_synthesis") or {}
             if syn:
-                with st.expander("🧠 تفاصيل توليف المجلس (متقدم)", expanded=False):
-                    _render_section_actions("Council Synthesis / Authoritative Result Set", syn, "council_synthesis", "Council_Synthesis.json")
-                    st.json(syn)
+                synthesis_panel = st.expander(
+                    "🧠 تفاصيل توليف المجلس (متقدم)",
+                    expanded=False,
+                    on_change="rerun",
+                    key="council_lazy_synthesis_details",
+                )
+                if synthesis_panel.open:
+                    with synthesis_panel:
+                        _render_section_actions("Council Synthesis / Authoritative Result Set", syn, "council_synthesis", "Council_Synthesis.json")
+                        st.json(syn)
 
-            # Evidence-first comparison is deliberately lexical and source-attributed.
-            # Exact wording overlap is not promoted to semantic agreement or contradiction.
-            evidence_matrix = build_council_evidence_matrix(st.session_state.last_results)
-            with st.expander("🧩 مصفوفة الأدلة: النص المشترك والعبارات المنفردة", expanded=False):
-                if evidence_matrix["status"] == "READY":
-                    metric_cols = st.columns(3)
-                    metric_cols[0].metric("إجابات ناجحة", evidence_matrix["successful_response_count"])
-                    metric_cols[1].metric("تطابقات نصية", len(evidence_matrix["shared_text_candidates"]))
-                    metric_cols[2].metric("تغطية روابط المصادر", f"{evidence_matrix['source_coverage']['coverage_percent']}%")
-                    st.caption(evidence_matrix["method_limit"])
-                    st.caption("الثقة الدلالية: غير محسوبة. هذه مقارنة نصية ومصدرية فقط.")
-                    st.markdown("**عبارات متطابقة بعد التطبيع النصي — ليست حكمًا باتفاق المعنى**")
-                    for item in evidence_matrix["shared_text_candidates"]:
-                        st.text(item["text"])
-                        st.caption("المشاركون: " + "، ".join(
-                            f"{provider['provider']} (Round {provider['round']})"
-                            for provider in item["providers"]
-                        ))
-                        for citation in item["citations"]:
-                            st.markdown(f"[المصدر]({citation})")
-                    st.markdown("**عبارات لم تتكرر نصيًا — تتطلب مراجعة ولا تعني تناقضًا مثبتًا**")
-                    for item in evidence_matrix["unique_statements_for_review"][:20]:
-                        st.text(f"{item['provider']} · Round {item['round']}: {item['text']}")
-                        for citation in item["citations"]:
-                            st.markdown(f"[المصدر]({citation})")
-                    if not evidence_matrix["shared_text_candidates"] and not evidence_matrix["unique_statements_for_review"]:
-                        st.info("لا توجد جمل كافية لبناء مقارنة نصية.")
-                else:
-                    st.info("لا توجد إجابات ناجحة كافية لبناء مصفوفة الأدلة.")
+            # Build the source-attributed evidence comparison only on explicit open.
+            evidence_matrix_panel = st.expander(
+                "🧩 مصفوفة الأدلة: النص المشترك والعبارات المنفردة",
+                expanded=False,
+                on_change="rerun",
+                key="council_lazy_evidence_matrix",
+            )
+            if evidence_matrix_panel.open:
+                evidence_matrix = build_council_evidence_matrix(st.session_state.last_results)
+                with evidence_matrix_panel:
+                    if evidence_matrix["status"] == "READY":
+                        metric_cols = st.columns(3)
+                        metric_cols[0].metric("إجابات ناجحة", evidence_matrix["successful_response_count"])
+                        metric_cols[1].metric("تطابقات نصية", len(evidence_matrix["shared_text_candidates"]))
+                        metric_cols[2].metric("تغطية روابط المصادر", f"{evidence_matrix['source_coverage']['coverage_percent']}%")
+                        st.caption(evidence_matrix["method_limit"])
+                        st.caption("الثقة الدلالية: غير محسوبة. هذه مقارنة نصية ومصدرية فقط.")
+                        st.markdown("**عبارات متطابقة بعد التطبيع النصي — ليست حكمًا باتفاق المعنى**")
+                        for item in evidence_matrix["shared_text_candidates"]:
+                            st.text(item["text"])
+                            st.caption("المشاركون: " + "، ".join(
+                                f"{provider['provider']} (Round {provider['round']})"
+                                for provider in item["providers"]
+                            ))
+                            for citation in item["citations"]:
+                                st.markdown(f"[المصدر]({citation})")
+                        st.markdown("**عبارات لم تتكرر نصيًا — تتطلب مراجعة ولا تعني تناقضًا مثبتًا**")
+                        for item in evidence_matrix["unique_statements_for_review"][:20]:
+                            st.text(f"{item['provider']} · Round {item['round']}: {item['text']}")
+                            for citation in item["citations"]:
+                                st.markdown(f"[المصدر]({citation})")
+                        if not evidence_matrix["shared_text_candidates"] and not evidence_matrix["unique_statements_for_review"]:
+                            st.info("لا توجد جمل كافية لبناء مقارنة نصية.")
+                    else:
+                        st.info("لا توجد إجابات ناجحة كافية لبناء مصفوفة الأدلة.")
 
-    # Phase 2: browse only existing Request records. Selection, comparison and export
-    # are projections; they never allocate lifecycle IDs or trigger provider/storage calls.
-    request_history = build_request_history_index(chat)
-    if request_history:
+    # Phase 2: browse only existing Request records. The index and comparisons
+    # are projections and are created only when the owner opens this sidebar panel.
+    request_records = chat.get("request_records")
+    if isinstance(request_records, list) and request_records:
         with st.sidebar:
-            with st.expander("🗂️ سجل الطلبات السابقة ومقارنة الجولات وتصدير القرار", expanded=False):
-                st.caption(
-                    "استعراض للطلبات المسجلة داخل المحادثة الحالية فقط. لا ينشئ هذا القسم Request أو Round، "
-                    "ولا يتصل بالمزوّدين أو يفحص الفوترة."
-                )
-                labels_by_id = {
-                    str(item["request_id"]): (
-                        f"#{item['ordinal']} · {item['prompt_excerpt']} · "
-                        f"{item['success_count']}/{item['result_count']} إجابة ناجحة · {item['state']}"
-                    )
-                    for item in request_history
-                }
-                request_options = [str(item["request_id"]) for item in request_history]
-                history_chat_key = str(chat.get("id") or chat.get("conversation_id") or "current")
-                selected_history_request_id = st.selectbox(
-                    "اختر طلبًا سابقًا لعرضه أو تصدير سجله",
-                    options=request_options,
-                    index=len(request_options) - 1,
-                    format_func=lambda value: labels_by_id.get(str(value), "طلب محفوظ"),
-                    key=f"council_history_request_{history_chat_key}",
-                )
-                selected_history_entry = next(
-                    (item for item in request_history if str(item["request_id"]) == str(selected_history_request_id)),
-                    None,
-                )
-                if selected_history_entry:
-                    st.caption(
-                        f"الحالة: {selected_history_entry['state']} · "
-                        f"عدد الإجابات: {selected_history_entry['result_count']} · "
-                        f"الجولات المسجلة: {', '.join(str(value) for value in selected_history_entry['rounds']) or 'لا توجد'} · "
-                        f"مرجع الطلب المختصر SHA-256: {selected_history_entry['request_reference_sha256']}"
-                    )
-                    if selected_history_entry["providers"]:
-                        st.caption("المزوّدون المسجلون: " + "، ".join(selected_history_entry["providers"]))
-
-                    cross_round = build_cross_round_comparison(selected_history_entry.get("results") or [])
-                    with st.expander("🔁 مقارنة ثبات الإجابات بين الجولات", expanded=False):
-                        if cross_round["status"] == "READY":
-                            st.caption(cross_round["method_limit"])
-                            st.caption("المقارنة نصية بعد التطبيع فقط؛ الثقة الدلالية غير محسوبة ولا يثبت التطابق صحة الادعاء.")
-                            for comparison in cross_round["comparisons"]:
-                                st.markdown(
-                                    f"**{comparison['provider']} · المقعد {comparison['seat']} · "
-                                    f"Round {comparison['previous_round']} ← Round {comparison['current_round']}**"
-                                )
-                                metric_cols = st.columns(4)
-                                metric_cols[0].metric("نص متكرر", comparison["shared_count"])
-                                metric_cols[1].metric("جديد في الحالية", comparison["current_only_count"])
-                                metric_cols[2].metric("لم يتكرر", comparison["previous_only_count"])
-                                metric_cols[3].metric("التداخل النصي", f"{comparison['overlap_percent']}%")
-                                if comparison["shared_statements"]:
-                                    st.markdown("**عبارات تكررت نصيًا:**")
-                                    for item in comparison["shared_statements"][:12]:
-                                        st.text(item["text"])
-                                if comparison["current_only_statements"]:
-                                    st.markdown("**عبارات ظهرت في الجولة الحالية فقط:**")
-                                    for item in comparison["current_only_statements"][:12]:
-                                        st.text(item["text"])
-                                if comparison["previous_only_statements"]:
-                                    st.markdown("**عبارات من الجولة السابقة لم تتكرر:**")
-                                    for item in comparison["previous_only_statements"][:12]:
-                                        st.text(item["text"])
-                                st.divider()
-                        else:
-                            st.info("لا توجد جولتان ناجحتان للمقعد نفسه داخل هذا الطلب؛ لا يمكن حساب ثبات نصي بعد.")
-
-                    decision_record = build_safe_decision_record(chat, str(selected_history_request_id))
-                    decision_json = serialize_safe_decision_record(decision_record)
-                    st.download_button(
-                        "⬇️ تصدير سجل القرار الآمن للطلب المحدد",
-                        data=decision_json,
-                        file_name=f"AI_Council_Decision_Record_{selected_history_entry['ordinal']:03d}.json",
-                        mime="application/json",
-                        key=f"council_history_safe_record_{history_chat_key}_{selected_history_entry['ordinal']}",
-                        use_container_width=True,
-                    )
-                    st.caption(
-                        "التصدير مبني على Request قائم، ويُنقّح النصوص والروابط ويستبعد بيانات الاعتماد "
-                        "ومعرّفات Bridge الخام وأجسام HTTP الخام."
-                    )
-                    st.code(decision_record["integrity_sha256"], language=None)
-
-                    # Phase 3 dossier + Phase 4 classification + Phase 5 source traceability.
-                    evidence_dossier = build_request_evidence_dossier(
-                        chat, str(selected_history_request_id)
-                    )
-                    with st.expander("🧭 ملف الأدلة المتكامل — المراحل الثالثة والرابعة والخامسة", expanded=False):
-                        if evidence_dossier["status"] == "READY":
+            history_panel = st.expander(
+                "🗂️ سجل الطلبات السابقة ومقارنة الجولات وتصدير القرار",
+                expanded=False,
+                on_change="rerun",
+                key="council_lazy_request_history",
+            )
+            if history_panel.open:
+                request_history = build_request_history_index(chat)
+                with history_panel:
+                    if not request_history:
+                        st.info("لا توجد طلبات قانونية قابلة للعرض في هذه المحادثة.")
+                    else:
+                        st.caption(
+                            "استعراض للطلبات المسجلة داخل المحادثة الحالية فقط. لا ينشئ هذا القسم Request أو Round، "
+                            "ولا يتصل بالمزوّدين أو يفحص الفوترة."
+                        )
+                        labels_by_id = {
+                            str(item["request_id"]): (
+                                f"#{item['ordinal']} · {item['prompt_excerpt']} · "
+                                f"{item['success_count']}/{item['result_count']} إجابة ناجحة · {item['state']}"
+                            )
+                            for item in request_history
+                        }
+                        request_options = [str(item["request_id"]) for item in request_history]
+                        history_chat_key = str(chat.get("id") or chat.get("conversation_id") or "current")
+                        selected_history_request_id = st.selectbox(
+                            "اختر طلبًا سابقًا لعرضه أو تصدير سجله",
+                            options=request_options,
+                            index=len(request_options) - 1,
+                            format_func=lambda value: labels_by_id.get(str(value), "طلب محفوظ"),
+                            key=f"council_history_request_{history_chat_key}",
+                        )
+                        selected_history_entry = next(
+                            (item for item in request_history if str(item["request_id"]) == str(selected_history_request_id)),
+                            None,
+                        )
+                        if selected_history_entry:
                             st.caption(
-                                "تُحلل الأدلة تلقائيًا بقواعد حتمية على السجل الموجود، دون طابور مراجعة بشرية "
-                                "أو استدعاء نماذج أو خدمات خارجية."
+                                f"الحالة: {selected_history_entry['state']} · "
+                                f"عدد الإجابات: {selected_history_entry['result_count']} · "
+                                f"الجولات المسجلة: {', '.join(str(value) for value in selected_history_entry['rounds']) or 'لا توجد'} · "
+                                f"مرجع الطلب المختصر SHA-256: {selected_history_entry['request_reference_sha256']}"
                             )
-                            summary = evidence_dossier["evidence_summary"]
-                            summary_cols = st.columns(2)
-                            summary_cols[0].metric("إجابات ناجحة", summary["successful_response_count"])
-                            summary_cols[1].metric("تصنيفات آلية", summary["automated_classification_count"])
-                            result_cols = st.columns(2)
-                            result_cols[0].metric("تطابق نصي بين مزودين", summary["exact_text_corroboration_count"])
-                            result_cols[1].metric("عبارات من مصدر واحد", summary["single_provider_only_count"])
-                            variation_cols = st.columns(2)
-                            variation_cols[0].metric("اختلافات بين الجولات", summary["cross_round_variation_count"])
-                            variation_cols[1].metric("روابط مرجعية", summary["source_url_count"])
-                            automated = evidence_dossier["automated_assessment"]
-                            st.markdown(
-                                f"**حالة الأتمتة:** {automated['status']} · "
-                                f"**التصنيف الإجمالي:** {automated['overall_classification']}"
-                            )
-                            st.caption(
-                                f"المنهج: {automated['method']} · "
-                                f"التقييم الدلالي: {evidence_dossier['semantic_assessment']} · "
-                                f"التحقق الواقعي: {evidence_dossier['factual_verification']} · "
-                                f"التحقق من المصادر: {evidence_dossier['source_verification']}"
-                            )
-                            if automated["claim_classifications"]:
-                                with st.expander("نتائج التصنيف الآلي للعبارات", expanded=False):
-                                    for claim in automated["claim_classifications"][:24]:
+                            if selected_history_entry["providers"]:
+                                st.caption("المزوّدون المسجلون: " + "، ".join(selected_history_entry["providers"]))
+
+                            cross_round = build_cross_round_comparison(selected_history_entry.get("results") or [])
+                            with st.expander("🔁 مقارنة ثبات الإجابات بين الجولات", expanded=False):
+                                if cross_round["status"] == "READY":
+                                    st.caption(cross_round["method_limit"])
+                                    st.caption("المقارنة نصية بعد التطبيع فقط؛ الثقة الدلالية غير محسوبة ولا يثبت التطابق صحة الادعاء.")
+                                    for comparison in cross_round["comparisons"]:
                                         st.markdown(
-                                            f"**{claim['classification']} · "
-                                            f"{claim['provider_count']} مزوّد · "
-                                            f"{claim['citation_url_count']} رابط مرجعي**"
+                                            f"**{comparison['provider']} · المقعد {comparison['seat']} · "
+                                            f"Round {comparison['previous_round']} ← Round {comparison['current_round']}**"
                                         )
-                                        st.text(claim["statement_excerpt"])
-                                        st.caption(
-                                            "الجولات: " + (
-                                                ", ".join(str(value) for value in claim["rounds"])
-                                                if claim["rounds"] else "غير محددة"
-                                            ) + " · حالة الرابط: " + claim["citation_status"]
-                                        )
-                            traceability = evidence_dossier.get("source_traceability", {})
-                            with st.expander("🔎 سجل تتبّع المصادر — المرحلة الخامسة", expanded=False):
-                                trace_summary = traceability.get("summary", {})
-                                trace_cols = st.columns(3)
-                                trace_cols[0].metric("مصادر فريدة", trace_summary.get("unique_source_count", 0))
-                                trace_cols[1].metric("نطاقات", trace_summary.get("unique_host_count", 0))
-                                trace_cols[2].metric("روابط HTTPS سليمة البنية", trace_summary.get("https_url_syntax_valid_count", 0))
-                                st.caption(
-                                    f"الحالة: {traceability.get('status', 'NOT_AVAILABLE')} · "
-                                    f"إسنادات المزوّدين: {trace_summary.get('provider_attribution_count', 0)} · "
-                                    f"ادعاءات ذات روابط: {trace_summary.get('claims_with_citation_urls', 0)}"
-                                )
-                                for source in traceability.get("sources", [])[:40]:
-                                    host = source.get("host") or "نطاق غير محدد"
-                                    status = source.get("status") or "NOT_CLASSIFIED"
-                                    if status == "HTTPS_URL_SYNTAX_VALID_ONLY" and source.get("url"):
-                                        st.link_button(f"فتح المصدر المرجعي — {host}", source["url"])
-                                    else:
-                                        st.text(f"{host} — {status}")
-                                    attributions = source.get("provider_attributions", [])
-                                    attribution_text = "، ".join(
-                                        f"{item.get('provider') or 'مزود'} / {item.get('seat') or 'مقعد'} / R{item.get('round') or 0}"
-                                        for item in attributions[:8]
-                                    )
-                                    claim_refs = source.get("claim_references", [])
-                                    st.caption(
-                                        f"إسناد المصدر: {attribution_text or 'غير مرتبط بمزوّد محدد'} · "
-                                        f"مراجع الادعاءات: {', '.join(claim_refs[:6]) or 'لا توجد'} · "
-                                        f"الحالة: {status}"
-                                    )
-                                st.caption(
-                                    "هذا فحص محلي لبنية URL وإسناده فقط. لم يحدث DNS أو فتح صفحات أو HTTP أو "
-                                    "استدعاء مزوّد أو فوترة؛ المحتوى وصحة الادعاءات غير متحقق منهما."
-                                )
-                                if traceability.get("integrity_sha256"):
-                                    st.code(traceability["integrity_sha256"], language=None)
+                                        metric_cols = st.columns(4)
+                                        metric_cols[0].metric("نص متكرر", comparison["shared_count"])
+                                        metric_cols[1].metric("جديد في الحالية", comparison["current_only_count"])
+                                        metric_cols[2].metric("لم يتكرر", comparison["previous_only_count"])
+                                        metric_cols[3].metric("التداخل النصي", f"{comparison['overlap_percent']}%")
+                                        if comparison["shared_statements"]:
+                                            st.markdown("**عبارات تكررت نصيًا:**")
+                                            for item in comparison["shared_statements"][:12]:
+                                                st.text(item["text"])
+                                        if comparison["current_only_statements"]:
+                                            st.markdown("**عبارات ظهرت في الجولة الحالية فقط:**")
+                                            for item in comparison["current_only_statements"][:12]:
+                                                st.text(item["text"])
+                                        if comparison["previous_only_statements"]:
+                                            st.markdown("**عبارات من الجولة السابقة لم تتكرر:**")
+                                            for item in comparison["previous_only_statements"][:12]:
+                                                st.text(item["text"])
+                                        st.divider()
+                                else:
+                                    st.info("لا توجد جولتان ناجحتان للمقعد نفسه داخل هذا الطلب؛ لا يمكن حساب ثبات نصي بعد.")
 
+                            decision_record = build_safe_decision_record(chat, str(selected_history_request_id))
+                            decision_json = serialize_safe_decision_record(decision_record)
                             st.download_button(
-                                "⬇️ تصدير ملف الأدلة والتقييم الآلي للطلب المحدد",
-                                data=serialize_safe_decision_record(evidence_dossier),
-                                file_name=f"AI_Council_Automated_Evidence_{selected_history_entry['ordinal']:03d}.json",
+                                "⬇️ تصدير سجل القرار الآمن للطلب المحدد",
+                                data=decision_json,
+                                file_name=f"AI_Council_Decision_Record_{selected_history_entry['ordinal']:03d}.json",
                                 mime="application/json",
-                                key=f"council_phase4_automated_evidence_{history_chat_key}_{selected_history_entry['ordinal']}",
+                                key=f"council_history_safe_record_{history_chat_key}_{selected_history_entry['ordinal']}",
                                 use_container_width=True,
                             )
                             st.caption(
-                                "تصنيف التطابق يصف تكرار النص فقط ولا يثبت صحة الوقائع. سجل المرحلة الخامسة "
-                                "يفحص بنية الرابط وإسناده محليًا؛ لم تُفتح الصفحات أو تُنفذ طلبات شبكة."
+                                "التصدير مبني على Request قائم، ويُنقّح النصوص والروابط ويستبعد بيانات الاعتماد "
+                                "ومعرّفات Bridge الخام وأجسام HTTP الخام."
                             )
-                            st.code(evidence_dossier["integrity_sha256"], language=None)
-                        else:
-                            st.info("لا يتوفر سجل Request قائم مطابق؛ أُوقف التقييم الآلي دون استخدام أي سجل بديل.")
+                            st.code(decision_record["integrity_sha256"], language=None)
+
+                            # Phase 3 dossier + Phase 4 classification + Phase 5 source traceability.
+                            evidence_dossier = build_request_evidence_dossier(
+                                chat, str(selected_history_request_id)
+                            )
+                            with st.expander("🧭 ملف الأدلة المتكامل — المراحل الثالثة والرابعة والخامسة", expanded=False):
+                                if evidence_dossier["status"] == "READY":
+                                    st.caption(
+                                        "تُحلل الأدلة تلقائيًا بقواعد حتمية على السجل الموجود، دون طابور مراجعة بشرية "
+                                        "أو استدعاء نماذج أو خدمات خارجية."
+                                    )
+                                    summary = evidence_dossier["evidence_summary"]
+                                    summary_cols = st.columns(2)
+                                    summary_cols[0].metric("إجابات ناجحة", summary["successful_response_count"])
+                                    summary_cols[1].metric("تصنيفات آلية", summary["automated_classification_count"])
+                                    result_cols = st.columns(2)
+                                    result_cols[0].metric("تطابق نصي بين مزودين", summary["exact_text_corroboration_count"])
+                                    result_cols[1].metric("عبارات من مصدر واحد", summary["single_provider_only_count"])
+                                    variation_cols = st.columns(2)
+                                    variation_cols[0].metric("اختلافات بين الجولات", summary["cross_round_variation_count"])
+                                    variation_cols[1].metric("روابط مرجعية", summary["source_url_count"])
+                                    automated = evidence_dossier["automated_assessment"]
+                                    st.markdown(
+                                        f"**حالة الأتمتة:** {automated['status']} · "
+                                        f"**التصنيف الإجمالي:** {automated['overall_classification']}"
+                                    )
+                                    st.caption(
+                                        f"المنهج: {automated['method']} · "
+                                        f"التقييم الدلالي: {evidence_dossier['semantic_assessment']} · "
+                                        f"التحقق الواقعي: {evidence_dossier['factual_verification']} · "
+                                        f"التحقق من المصادر: {evidence_dossier['source_verification']}"
+                                    )
+                                    if automated["claim_classifications"]:
+                                        with st.expander("نتائج التصنيف الآلي للعبارات", expanded=False):
+                                            for claim in automated["claim_classifications"][:24]:
+                                                st.markdown(
+                                                    f"**{claim['classification']} · "
+                                                    f"{claim['provider_count']} مزوّد · "
+                                                    f"{claim['citation_url_count']} رابط مرجعي**"
+                                                )
+                                                st.text(claim["statement_excerpt"])
+                                                st.caption(
+                                                    "الجولات: " + (
+                                                        ", ".join(str(value) for value in claim["rounds"])
+                                                        if claim["rounds"] else "غير محددة"
+                                                    ) + " · حالة الرابط: " + claim["citation_status"]
+                                                )
+                                    traceability = evidence_dossier.get("source_traceability", {})
+                                    with st.expander("🔎 سجل تتبّع المصادر — المرحلة الخامسة", expanded=False):
+                                        trace_summary = traceability.get("summary", {})
+                                        trace_cols = st.columns(3)
+                                        trace_cols[0].metric("مصادر فريدة", trace_summary.get("unique_source_count", 0))
+                                        trace_cols[1].metric("نطاقات", trace_summary.get("unique_host_count", 0))
+                                        trace_cols[2].metric("روابط HTTPS سليمة البنية", trace_summary.get("https_url_syntax_valid_count", 0))
+                                        st.caption(
+                                            f"الحالة: {traceability.get('status', 'NOT_AVAILABLE')} · "
+                                            f"إسنادات المزوّدين: {trace_summary.get('provider_attribution_count', 0)} · "
+                                            f"ادعاءات ذات روابط: {trace_summary.get('claims_with_citation_urls', 0)}"
+                                        )
+                                        for source in traceability.get("sources", [])[:40]:
+                                            host = source.get("host") or "نطاق غير محدد"
+                                            status = source.get("status") or "NOT_CLASSIFIED"
+                                            if status == "HTTPS_URL_SYNTAX_VALID_ONLY" and source.get("url"):
+                                                st.link_button(f"فتح المصدر المرجعي — {host}", source["url"])
+                                            else:
+                                                st.text(f"{host} — {status}")
+                                            attributions = source.get("provider_attributions", [])
+                                            attribution_text = "، ".join(
+                                                f"{item.get('provider') or 'مزود'} / {item.get('seat') or 'مقعد'} / R{item.get('round') or 0}"
+                                                for item in attributions[:8]
+                                            )
+                                            claim_refs = source.get("claim_references", [])
+                                            st.caption(
+                                                f"إسناد المصدر: {attribution_text or 'غير مرتبط بمزوّد محدد'} · "
+                                                f"مراجع الادعاءات: {', '.join(claim_refs[:6]) or 'لا توجد'} · "
+                                                f"الحالة: {status}"
+                                            )
+                                        st.caption(
+                                            "هذا فحص محلي لبنية URL وإسناده فقط. لم يحدث DNS أو فتح صفحات أو HTTP أو "
+                                            "استدعاء مزوّد أو فوترة؛ المحتوى وصحة الادعاءات غير متحقق منهما."
+                                        )
+                                        if traceability.get("integrity_sha256"):
+                                            st.code(traceability["integrity_sha256"], language=None)
+
+                                    st.download_button(
+                                        "⬇️ تصدير ملف الأدلة والتقييم الآلي للطلب المحدد",
+                                        data=serialize_safe_decision_record(evidence_dossier),
+                                        file_name=f"AI_Council_Automated_Evidence_{selected_history_entry['ordinal']:03d}.json",
+                                        mime="application/json",
+                                        key=f"council_phase4_automated_evidence_{history_chat_key}_{selected_history_entry['ordinal']}",
+                                        use_container_width=True,
+                                    )
+                                    st.caption(
+                                        "تصنيف التطابق يصف تكرار النص فقط ولا يثبت صحة الوقائع. سجل المرحلة الخامسة "
+                                        "يفحص بنية الرابط وإسناده محليًا؛ لم تُفتح الصفحات أو تُنفذ طلبات شبكة."
+                                    )
+                                    st.code(evidence_dossier["integrity_sha256"], language=None)
+                                else:
+                                    st.info("لا يتوفر سجل Request قائم مطابق؛ أُوقف التقييم الآلي دون استخدام أي سجل بديل.")
+
     harness_report = st.session_state.get("last_hotfix141_harness") or []
     if st.session_state.get("last_production_core_report") or harness_report:
         with st.sidebar:
-            with st.expander("🧪 نتائج الاختبارات الأساسية وA/B/C (متقدم)", expanded=False):
-                _render_production_core_validation()
-                if harness_report:
-                    st.subheader("HOTFIX141 — A/B/C Independent Lifecycle Harness")
-                    _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
-                    st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
+            core_panel = st.expander(
+                "🧪 نتائج الاختبارات الأساسية وA/B/C (متقدم)",
+                expanded=False,
+                on_change="rerun",
+                key="council_lazy_production_core_report",
+            )
+            if core_panel.open:
+                with core_panel:
+                    _render_production_core_validation()
+                    if harness_report:
+                        st.subheader("HOTFIX141 — A/B/C Independent Lifecycle Harness")
+                        _render_section_actions("HOTFIX141 — A/B/C Independent Lifecycle Harness", {"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"}, "hotfix141_abc", "HOTFIX141_ABC_Lifecycle_Audit.json")
+                        st.json({"mode": "HOTFIX141_ABC", "requests": harness_report, "authoritative_source": "APPLICATION_OWNED_REQUEST_RECORDS"})
 
     _startup_phase_record(
         st.session_state,
