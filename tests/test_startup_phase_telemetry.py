@@ -45,7 +45,7 @@ def test_startup_phase_snapshot_aggregates_only_allowlisted_metrics():
     snapshot = main._startup_phase_snapshot(session_state)
     phase = snapshot["phases"]["supabase_auth_gate"]
 
-    assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v1"
+    assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v2"
     assert snapshot["script_run_count"] == 1
     assert snapshot["first_script_entry_at_utc"] == "2026-12-21T16:00:00.000Z"
     assert isinstance(snapshot["first_module_ready_to_app_seconds"], (int, float)) or snapshot["first_module_ready_to_app_seconds"] is None
@@ -63,6 +63,79 @@ def test_startup_phase_snapshot_aggregates_only_allowlisted_metrics():
         "DO_NOT_EXPORT_PROMPT",
     ):
         assert sensitive_value not in serialized
+
+
+def test_per_run_lifecycle_correlates_main_and_auth_phases_without_sensitive_state():
+    state = {
+        "access_token": "NEVER_EXPORT_ACCESS_TOKEN",
+        "refresh_token": "NEVER_EXPORT_REFRESH_TOKEN",
+        "email": "private@example.invalid",
+        "chat_prompt": "NEVER_EXPORT_PROMPT",
+    }
+    main._startup_phase_begin_run(state, "2026-12-22T03:00:00.000Z")
+    main._startup_phase_record(
+        state, "global_shell_policy", time.perf_counter(), status="COMPLETED"
+    )
+    supabase_streamlit_auth._record_startup_phase(
+        SimpleNamespace(session_state=state),
+        "supabase_recovery_listener",
+        time.perf_counter(),
+        "WAITING",
+    )
+
+    main._startup_phase_begin_run(state, "2026-12-22T03:00:00.250Z")
+    main._startup_phase_record(
+        state, "supabase_auth_gate", time.perf_counter(), status="ALLOWED"
+    )
+    completion_started = time.perf_counter()
+    main._startup_phase_record(
+        state, "normal_room_script_completion", completion_started,
+        status="SCRIPT_COMPLETED",
+    )
+
+    snapshot = main._startup_phase_snapshot(state)
+    assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v2"
+    assert snapshot["script_run_count"] == 2
+    assert [run["run_id"] for run in snapshot["runs"]] == [1, 2]
+    first_run, second_run = snapshot["runs"]
+    assert first_run["status"] == "RERUN_OR_ABORT_UNCLASSIFIED"
+    assert first_run["ended_by_run_id"] == 2
+    assert [event["phase"] for event in first_run["phase_events"]] == [
+        "global_shell_policy",
+        "supabase_recovery_listener",
+    ]
+    assert first_run["phase_events"][1]["status"] == "WAITING"
+    assert second_run["status"] == "ROOM_COMPLETED"
+    assert [event["phase"] for event in second_run["phase_events"]] == [
+        "supabase_auth_gate",
+        "normal_room_script_completion",
+    ]
+    serialized = json.dumps(snapshot, sort_keys=True)
+    for forbidden in (
+        "NEVER_EXPORT_ACCESS_TOKEN",
+        "NEVER_EXPORT_REFRESH_TOKEN",
+        "private@example.invalid",
+        "NEVER_EXPORT_PROMPT",
+        "started_monotonic",
+        "current_run_started_monotonic",
+    ):
+        assert forbidden not in serialized
+    assert len(snapshot["runs"]) <= main._STARTUP_PHASE_MAX_RUNS
+
+
+def test_per_run_history_is_bounded_to_the_latest_twelve_runs():
+    state = {}
+    for run_number in range(15):
+        started = main._startup_phase_begin_run(
+            state, f"2026-12-22T03:01:{run_number:02d}.000Z"
+        )
+        main._startup_phase_record(
+            state, "global_shell_policy", started, status="COMPLETED"
+        )
+    snapshot = main._startup_phase_snapshot(state)
+    assert snapshot["script_run_count"] == 15
+    assert len(snapshot["runs"]) == 12
+    assert [run["run_id"] for run in snapshot["runs"]] == list(range(4, 16))
 
 
 def test_first_run_entry_clock_is_preserved_across_streamlit_reruns():
@@ -132,7 +205,7 @@ def test_first_app_entry_fallback_requires_exactly_one_confirmed_run():
 def test_legacy_multi_run_metrics_do_not_invent_a_first_entry():
     session_state = {
         main._STARTUP_PHASE_METRICS_KEY: {
-            "schema": "ai-council-startup-phase-telemetry/v1",
+            "schema": "ai-council-startup-phase-telemetry/v2",
             "script_run_count": 2,
             "phases": {},
         }
@@ -183,7 +256,7 @@ def test_auth_subphases_write_to_same_redacted_startup_report():
     )
 
     snapshot = main._startup_phase_snapshot(fake_streamlit.session_state)
-    assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v1"
+    assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v2"
     assert snapshot["phases"]["supabase_recovery_listener"]["attempts"] == 1
     assert snapshot["phases"]["supabase_recovery_listener"]["last_status"] == "WAITING"
 
@@ -191,7 +264,7 @@ def test_auth_subphases_write_to_same_redacted_startup_report():
 def test_account_restore_clears_prior_user_state_but_preserves_startup_telemetry():
     first_entry = "2026-12-22T00:01:02.345Z"
     startup_metrics = {
-        "schema": "ai-council-startup-phase-telemetry/v1",
+        "schema": "ai-council-startup-phase-telemetry/v2",
         "script_run_count": 1,
         "process_id": 244,
         "first_script_entry_at_utc": first_entry,
@@ -299,13 +372,13 @@ def test_startup_phase_telemetry_is_included_in_runtime_copy_report():
     assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in source
     assert '"startup_phase_metrics": (' in source
     assert '"normal_room_script_completion"' in source
-    assert '"ai-council-startup-phase-telemetry/v1"' in source
+    assert '"ai-council-startup-phase-telemetry/v2"' in source
 
 
 def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch):
     """The copy payload must use this run's snapshot, not a stale cached attestation."""
     expected_metrics = {
-        "schema": "ai-council-startup-phase-telemetry/v1",
+        "schema": "ai-council-startup-phase-telemetry/v2",
         "script_run_count": 3,
         "phases": {
             "supabase_auth_gate": {
@@ -325,7 +398,7 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
         },
     }
     stale_metrics = {
-        "schema": "ai-council-startup-phase-telemetry/v1",
+        "schema": "ai-council-startup-phase-telemetry/v2",
         "script_run_count": 0,
         "phases": {},
     }
