@@ -82,14 +82,30 @@ def test_default_conversation_view_collapses_heavy_technical_audits_in_sidebar()
     run_start = source.index("def run_app() -> None:", helper_start)
     sidebar_helper = source[helper_start:run_start]
     assert "with st.sidebar:" in sidebar_helper
+    for key in (
+        "council_lazy_hotfix118_audit",
+        "council_lazy_runtime_provenance_audit",
+        "council_lazy_v23_platform_audit",
+    ):
+        assert key in sidebar_helper
     for expander in (
-        'with st.expander("🧭 HOTFIX118 — Authoritative Historical Conversation Audit", expanded=False):',
-        'with st.expander("🧭 Conversation Runtime / Provenance", expanded=False):',
-        'with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):',
+        "historical_panel = st.expander(",
+        "runtime_panel = st.expander(",
+        "v23_panel = st.expander(",
     ):
         assert expander in sidebar_helper
-        assert expander not in source[run_start:]
-    assert "_render_technical_audit_sidebar(credentials, model_candidates, runtime_audit, v25_audit)" in source[run_start:]
+    for opened in (
+        "if historical_panel.open:",
+        "if runtime_panel.open:",
+        "if v23_panel.open:",
+    ):
+        assert opened in sidebar_helper
+    assert 'on_change="rerun"' in sidebar_helper
+    assert "authoritative_audit(chat, st.session_state)" in sidebar_helper
+    assert "persistence_audit(chat, st.session_state)" in sidebar_helper
+    assert "conversation_audit(chat)" in sidebar_helper
+    assert "_render_technical_audit_sidebar(chat, credentials, model_candidates)" in source[run_start:]
+    assert "_render_technical_audit_sidebar(credentials, model_candidates, runtime_audit, v25_audit)" not in source
 
 
 def test_main_room_explains_free_model_policy_without_provider_jargon():
@@ -173,20 +189,24 @@ def test_sidebar_technical_sections_are_collapsed_without_changing_diagnostic_ac
 
 def test_operational_details_remain_in_advanced_sidebar_not_in_the_main_room():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    expander = 'with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):'
     cockpit_start = source.index("def _render_operational_evidence_cockpit(")
     cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
     cockpit = source[cockpit_start:cockpit_end]
-    details = cockpit[cockpit.index(expander):]
     assert "with st.sidebar:" in cockpit
-    assert "Runtime checkout commit:" in details
-    assert "وقت بدء عملية Streamlit الحالية:" in details
-    assert "HOTFIX123 Release Identity Gate:" in details
-    assert "V26.3: Authoritative Conversation Persistence" in details
+    assert 'key="council_lazy_operational_evidence"' in cockpit
+    assert 'key="council_lazy_runtime_diagnostics"' in cockpit
+    assert "if evidence_expander.open:" in cockpit
+    assert "if runtime_expander.open:" in cockpit
+    assert "build_operational_evidence_cockpit(" in cockpit
+    assert "_build_runtime_diagnostics_payload(" in cockpit
+    assert "Runtime checkout commit:" in cockpit
+    assert "وقت بدء عملية Streamlit الحالية:" in cockpit
+    assert "HOTFIX123 Release Identity Gate:" in cockpit
+    assert "V26.3: Authoritative Conversation Persistence" in cockpit
 
     run_start = source.index("def run_app() -> None:")
     run_app = source[run_start:]
-    assert expander not in run_app
+    assert 'runtime_expander = st.expander(' not in run_app
     assert "بوابة الإصدار:" not in run_app
     assert "Runtime checkout commit:" not in run_app
     assert "council-status-frame" not in run_app
@@ -196,6 +216,7 @@ def test_operational_details_remain_in_advanced_sidebar_not_in_the_main_room():
     assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" not in run_app
     assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in run_app
     assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" not in run_app
+
 
 def test_pre_send_snapshot_has_a_compact_full_payload_copy_control():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
@@ -288,11 +309,15 @@ def test_phase6_pair_selection_requires_a_saved_valid_url_and_matching_claim_ref
 
 def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    expander = 'with st.expander("🛠️ معلومات الإصدار والتشغيل (متقدم)", expanded=False):'
-    expander_start = source.index(expander)
-    timeline_start = source.index("_render_conversation_timeline(chat)", expander_start)
-    details = source[expander_start:timeline_start]
+    cockpit_start = source.index("def _render_operational_evidence_cockpit(")
+    cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
+    cockpit = source[cockpit_start:cockpit_end]
+    runtime_start = cockpit.index("runtime_expander = st.expander(")
+    details = cockpit[runtime_start:]
 
+    assert 'key="council_lazy_runtime_diagnostics"' in details
+    assert "if runtime_expander.open:" in details
+    assert "with runtime_expander:" in details
     assert "st.html(copy_control, unsafe_allow_javascript=True)" in details
     assert "st.components.v1.html(copy_control" not in details
     assert "window.__aiCouncilStartupTelemetry" in details
@@ -305,6 +330,16 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     assert "runtime_diagnostic_payload = _build_runtime_diagnostics_payload(" in details
     assert "                runtime_attestation,\n            )" in details
     assert "st.code(runtime_commit, language=None)" in details
+
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+    timeline_record = run_app.index('"conversation_timeline_render"')
+    participants_record = run_app.index('"participant_controls_render"')
+    composer_record = run_app.index('"composer_server_render"')
+    cockpit_call = run_app.index("_render_operational_evidence_cockpit(")
+    assert timeline_record < participants_record < composer_record < cockpit_call
+    assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in run_app
+
     assert 'council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in source
     assert 'st.image(council_logo_path, width="stretch")' in source
     assert 'st.container(key="council-brand")' in source
@@ -473,8 +508,10 @@ def test_user_room_hides_operator_counters_but_keeps_sidebar_evidence():
     cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
     cockpit = source[cockpit_start:cockpit_end]
     assert "with st.sidebar:" in cockpit
-    assert 'with st.expander("🛰️ الأدلة التشغيلية والإصدار", expanded=False):' in cockpit
+    assert 'key="council_lazy_operational_evidence"' in cockpit
+    assert 'key="council_lazy_runtime_diagnostics"' in cockpit
     assert 'with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):' in cockpit
+
 
 def test_phase2_history_and_cross_round_ui_are_read_only_and_selectable():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
@@ -603,6 +640,50 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
 
 
 def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+    results_start = run_app.index("if st.session_state.last_diagnostics:")
+    history_start = run_app.index("# Phase 2: browse only existing Request records.", results_start)
+    results_ui = run_app[results_start:history_start]
+
+    for key in (
+        "council_lazy_provider_diagnostics",
+        "council_lazy_bridge_diagnostics",
+        "council_lazy_synthesis_details",
+        "council_lazy_evidence_matrix",
+    ):
+        assert key in results_ui
+    for opened in (
+        "if diagnostics_panel.open:",
+        "if bridge_panel.open:",
+        "if synthesis_panel.open:",
+        "if evidence_matrix_panel.open:",
+    ):
+        assert opened in results_ui
+    assert 'on_change="rerun"' in results_ui
+    assert "_render_bridge_audit(st.session_state.last_results)" in results_ui
+    assert "_render_diagnostics(st.session_state.last_results)" in results_ui
+    assert "st.json(syn)" in results_ui
+    assert "build_council_evidence_matrix(st.session_state.last_results)" in results_ui
+
+    history_ui = run_app[history_start:]
+    assert 'key="council_lazy_request_history"' in history_ui
+    assert "if history_panel.open:" in history_ui
+    assert "request_history = build_request_history_index(chat)" in history_ui
+    assert "build_cross_round_comparison(selected_history_entry.get(\"results\") or [])" in history_ui
+    assert "build_safe_decision_record(chat, str(selected_history_request_id))" in history_ui
+    assert "build_request_evidence_dossier(" in history_ui
+
+    assert 'key="council_lazy_production_core_report"' in history_ui
+    assert "if core_panel.open:" in history_ui
+    assert "_render_production_core_validation()" in history_ui
+    assert "HOTFIX141_ABC_Lifecycle_Audit.json" in history_ui
+
+    assert 'with st.container(key="council-composer-panel")' in run_app
+    assert "with st.form(" in run_app
+    assert 'key=f"send_message_{st.session_state.input_nonce}"' in run_app
+    assert "disabled=not selected_provider_keys and not save_without_ai" in run_app
+
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app() -> None:"):]
 
