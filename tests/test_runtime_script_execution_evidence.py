@@ -407,3 +407,100 @@ def test_hosted_runtime_probe_rejects_non_object_json_payload():
         assert str(exc) == "RUNTIME_PROBE_PAYLOAD_INVALID"
     else:
         raise AssertionError("Expected a non-object payload to be rejected.")
+
+def test_hosted_runtime_probe_reuses_one_page_after_schema_timeouts():
+    module = _load_hosted_runtime_probe_module()
+    timeout_error = type("TimeoutError", (Exception,), {})
+    expected = {"schema": module.PROBE_SCHEMA, "result": "PASS"}
+
+    class Locator:
+        last = None
+
+        def __init__(self):
+            self.wait_calls = 0
+            self.last = self
+
+        def wait_for(self, *args, **kwargs):
+            self.wait_calls += 1
+            if self.wait_calls < 3:
+                raise timeout_error("private page content")
+
+        def inner_text(self, *args, **kwargs):
+            return json.dumps(expected)
+
+    class Page:
+        def __init__(self):
+            self.goto_calls = 0
+            self.locator_instance = Locator()
+
+        def goto(self, *args, **kwargs):
+            self.goto_calls += 1
+
+        def get_by_text(self, *args, **kwargs):
+            return self.locator_instance
+
+        def locator(self, *args, **kwargs):
+            return self.locator_instance
+
+    page = Page()
+    attempts = {"count": 0}
+    payload = module.read_runtime_probe_until_available(
+        page,
+        deadline=module.time.monotonic() + 5,
+        on_attempt=lambda: attempts.__setitem__("count", attempts["count"] + 1),
+        sleep_fn=lambda _seconds: None,
+    )
+
+    assert payload == expected
+    assert page.goto_calls == 1
+    assert page.locator_instance.wait_calls == 3
+    assert attempts["count"] == 3
+
+
+def test_hosted_runtime_probe_retries_navigation_on_same_page():
+    module = _load_hosted_runtime_probe_module()
+    timeout_error = type("TimeoutError", (Exception,), {})
+    expected = {"schema": module.PROBE_SCHEMA, "result": "PASS"}
+
+    class Locator:
+        last = None
+
+        def __init__(self):
+            self.wait_calls = 0
+            self.last = self
+
+        def wait_for(self, *args, **kwargs):
+            self.wait_calls += 1
+
+        def inner_text(self, *args, **kwargs):
+            return json.dumps(expected)
+
+    class Page:
+        def __init__(self):
+            self.goto_calls = 0
+            self.locator_instance = Locator()
+
+        def goto(self, *args, **kwargs):
+            self.goto_calls += 1
+            if self.goto_calls == 1:
+                raise timeout_error("private URL detail")
+
+        def get_by_text(self, *args, **kwargs):
+            return self.locator_instance
+
+        def locator(self, *args, **kwargs):
+            return self.locator_instance
+
+    page = Page()
+    attempts = {"count": 0}
+    payload = module.read_runtime_probe_until_available(
+        page,
+        deadline=module.time.monotonic() + 5,
+        on_attempt=lambda: attempts.__setitem__("count", attempts["count"] + 1),
+        sleep_fn=lambda _seconds: None,
+    )
+
+    assert payload == expected
+    assert page.goto_calls == 2
+    assert page.locator_instance.wait_calls == 1
+    assert attempts["count"] == 2
