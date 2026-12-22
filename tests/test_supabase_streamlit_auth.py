@@ -900,7 +900,7 @@ def test_verified_at_refresh_updates_server_session_without_browser_write_or_rer
     monkeypatch.setattr(
         auth,
         "_render_github_link_callback_component",
-        lambda _st: (None, True, True, None),
+        lambda _st: (None, True, True),
     )
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(
@@ -960,7 +960,7 @@ def test_rotated_auth_tokens_still_require_encrypted_browser_write_and_rerun(mon
     monkeypatch.setattr(
         auth,
         "_render_github_link_callback_component",
-        lambda _st: (None, True, True, None),
+        lambda _st: (None, True, True),
     )
     monkeypatch.setattr(auth, "_render_browser_session_bridge", lambda _st: None)
     monkeypatch.setattr(
