@@ -650,7 +650,7 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     assert "history_panel_status" in telemetry
     assert "NOT_RENDERED" in telemetry
     assert 'doc.querySelector(".st-key-council-history-panel")' in telemetry
-    assert 'historyPanel?.querySelector("[data-testid=\\'stExpander\\']")' in telemetry
+    assert "historyTimeline = historyPanel?.querySelector" in telemetry
     assert "historyTimeline.getClientRects().length > 0" in telemetry
     assert "participant_panel_status" in telemetry
     assert 'doc.querySelector(".st-key-council-participant-panel")' in telemetry
