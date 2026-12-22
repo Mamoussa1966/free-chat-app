@@ -393,3 +393,10 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - Report states current-commit CI `PASS`; 309 AI Council CI runs in the last 30 days with 0 CI failures. It also counts 90 failures among a capped sample of 1,000 total workflow runs; its recent failure sample is dominated by superseded early PR #439 heads/branches and other historical workflow events. Keep this as a repository-history WARN, not as a failure of the accepted production SHA or a reason to rerun already-passing current-commit suites.
 - The report was read-only: `provider_api_calls=0`, `repository_mutations=0`. Artifact ID `17590044134`, SHA-256 `d608cdac6823bf7cc18ce0b9b7684bf8704d5a364acb924666f65d91a696fa83`.
 - Runtime Identity #51159803088 remains the only current post-merge acceptance workflow in progress; exact merge SHA and Production HEAD remain equal at `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`.
+
+
+## Latest Issue #79 pointer — post-merge run status — 2026-12-22
+
+- Latest continuation comment is [Issue #79 comment #7966425866](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7966425866), superseding the earlier consolidation pointers for the read-only production status report.
+- Production branch and merge commit remain `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`; all post-merge tests/closures listed above are PASS.
+- Runtime Identity #51159803088 remains IN_PROGRESS in its 540-second hosted deployment/probe window; no live attestation or failure code has been returned yet.
