@@ -1,0 +1,686 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import main
+
+
+def test_empty_mobile_composer_is_not_submittable():
+    state = main._composer_submission_state("")
+    assert state["can_submit"] is False
+    assert state["character_count"] == 0
+    assert state["remaining_characters"] == main.MAX_PROMPT_CHARS
+    assert state["over_limit"] is False
+
+
+def test_mobile_composer_accepts_text_or_attachments():
+    assert main._composer_submission_state("  hello  ")["can_submit"] is True
+    assert main._composer_submission_state("", direct_files=[object()])["can_submit"] is True
+    assert main._composer_submission_state("", folder_files=[object()])["can_submit"] is True
+
+
+def test_mobile_composer_accepts_a_voice_submission_from_the_active_room():
+    state = main._composer_submission_state(
+        "",
+        voice_submission=("transcript", b"audio", "audio/wav", "fingerprint"),
+        active_chat_id="chat-1",
+    )
+    assert state["can_submit"] is True
+
+
+def test_pending_voice_is_available_only_to_its_own_active_conversation():
+    pending = {"chat_id": "chat-1", "audio_bytes": b"audio"}
+
+    active = main._composer_submission_state(
+        "", pending_voice=pending, active_chat_id="chat-1"
+    )
+    other = main._composer_submission_state(
+        "", pending_voice=pending, active_chat_id="chat-2"
+    )
+
+    assert active["can_submit"] is True
+    assert active["pending_voice_ready"] is True
+    assert other["can_submit"] is False
+    assert other["pending_voice_ready"] is False
+
+
+def test_mobile_composer_disables_over_limit_text():
+    state = main._composer_submission_state("x" * (main.MAX_PROMPT_CHARS + 1))
+    assert state["can_submit"] is False
+    assert state["over_limit"] is True
+    assert state["remaining_characters"] == 0
+
+
+def test_mobile_composer_allows_exact_maximum_character_count():
+    state = main._composer_submission_state("x" * main.MAX_PROMPT_CHARS)
+    assert state["can_submit"] is True
+    assert state["over_limit"] is False
+    assert state["remaining_characters"] == 0
+
+
+def test_production_composer_exposes_count_and_gates_the_send_button():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "_composer_submission_state(" in source
+    assert "disabled=not selected_provider_keys and not save_without_ai" in source
+    form_start = source.index("with st.form(")
+    send_start = source.index("send_clicked = st.form_submit_button(", form_start)
+    send_end = source.index("\n\n    prompt = ", send_start)
+    assert "clear_on_submit=False" in source[form_start:send_start]
+    assert "enter_to_submit=False" in source[form_start:send_start]
+    assert "disabled=not selected_provider_keys and not save_without_ai" in source[send_start:send_end]
+    assert "max_chars=MAX_PROMPT_CHARS" in source
+    assert 'height=104,' in source
+    assert "الحد الأقصى للرسالة:" not in source
+    assert "if len(prompt) > MAX_PROMPT_CHARS:" in source
+    assert "الرسالة تتجاوز الحد المسموح 20,000 حرف." in source
+
+
+def test_default_conversation_view_collapses_heavy_technical_audits_in_sidebar():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    helper_start = source.index("def _render_technical_audit_sidebar(")
+    run_start = source.index("def run_app() -> None:", helper_start)
+    sidebar_helper = source[helper_start:run_start]
+    assert "with st.sidebar:" in sidebar_helper
+    for key in (
+        "council_lazy_hotfix118_audit",
+        "council_lazy_runtime_provenance_audit",
+        "council_lazy_v23_platform_audit",
+    ):
+        assert key in sidebar_helper
+    for expander in (
+        "historical_panel = st.expander(",
+        "runtime_panel = st.expander(",
+        "v23_panel = st.expander(",
+    ):
+        assert expander in sidebar_helper
+    for opened in (
+        "if historical_panel.open:",
+        "if runtime_panel.open:",
+        "if v23_panel.open:",
+    ):
+        assert opened in sidebar_helper
+    assert 'on_change="rerun"' in sidebar_helper
+    assert "authoritative_audit(chat, st.session_state)" in sidebar_helper
+    assert "persistence_audit(chat, st.session_state)" in sidebar_helper
+    assert "conversation_audit(chat)" in sidebar_helper
+    assert "_render_technical_audit_sidebar(chat, credentials, model_candidates)" in source[run_start:]
+    assert "_render_technical_audit_sidebar(credentials, model_candidates, runtime_audit, v25_audit)" not in source
+
+
+def test_main_room_explains_free_model_policy_without_provider_jargon():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar_start = source.index("def _render_sidebar(")
+    sidebar_end = source.index("def run_app()", sidebar_start)
+    sidebar = source[sidebar_start:sidebar_end]
+    assert "سياسة عدم التكلفة" in sidebar
+    assert "لا Local Engine ولا Paid fallback" in sidebar
+    assert "لا تحويل إلى خدمات مدفوعة" in sidebar
+    assert "cloudflare_block = provider_zero_cost_policy_block_reason(cloudflare_seat)" in sidebar
+
+def test_compact_privacy_notice_keeps_the_essential_user_warning():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" in source
+    assert "راجع شروط المزوّد الذي تختاره قبل إرسال محتوى خاص" in source
+    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" not in source
+
+def test_per_message_provider_selection_is_a_hard_dispatch_gate():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'council_selected_providers_' in source
+    assert 'default=[]' in source
+    assert 'council_user_only_mode_' in source
+    assert 'allow_user_only=save_without_ai' in source
+    assert 'OPERATOR_DID_NOT_SELECT_PROVIDER' in source
+    assert 'selected_seat_keys=selected_provider_keys' in source
+    assert 'require_two_models=require_two_provider_test' in source
+    assert 'if eligible_provider_keys:' in source
+    assert 'placeholder="اختر نموذجًا أو أكثر..."' in source
+    assert 'seat.key: str(seat.label or seat.name)' in source
+    assert 'لا توجد نماذج مؤهلة للإرسال الآن' in source
+    assert 'PREFLIGHT CLEAR' not in source
+    assert 'No options to select' not in source
+
+    participant_panel = source.index('with st.container(key="council-participant-panel"):')
+    normal_picker = source.index(
+        'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
+        participant_panel,
+    )
+    advanced_panel = source.index('with st.container(key="council-advanced-panel"):', normal_picker)
+    advanced_picker = source.index(
+        'with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):',
+        advanced_panel,
+    )
+    composer_panel = source.index('with st.container(key="council-composer-panel"):', advanced_picker)
+    assert 'with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):' in source
+    composer_form = source.index("with st.form(", composer_panel)
+    voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_form)
+    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < voice_rooms
+    assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
+    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
+    user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
+    assert "المقعد 6" not in user_room
+
+
+def test_voice_transcription_requires_explicit_gemini_selection():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'gemini_voice_selected = (' in source
+    assert '"gemini" in set(selected_provider_keys) and two_seat_selection_ready' in source
+    assert 'disabled=not gemini_voice_selected' in source
+    assert 'if "gemini" not in set(selected_provider_keys):' in source
+    assert 'two_seat_selection_ready = (' in source
+    assert 'require_two_provider_test,' in source
+    assert 'selection_ok, selection_message = _provider_selection_preflight(' in source
+
+
+def test_sidebar_technical_sections_are_collapsed_without_changing_diagnostic_actions():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    provider_start = source.index('with st.expander("🧪 تشخيصات المزوّدين", expanded=False):')
+    platform_start = source.index('with st.expander("🧰 صحة المنصة والتدقيقات", expanded=False):')
+    assert provider_start < platform_start
+    provider_section = source[provider_start:platform_start]
+    platform_section = source[platform_start:source.index('chat = _active_chat()', platform_start)]
+    assert 'st.button("🔍 فحص جميع الوكلاء الآن"' in provider_section
+    assert 'key="cloudflare_workers_ai_single_provider_diagnostic"' in provider_section
+    assert 'key="gemini_single_provider_diagnostic"' in provider_section
+    assert 'st.button("🩺 Platform Health"' in platform_section
+    assert 'st.button("🔐 Security Isolation Audit"' in platform_section
+    assert 'st.button("🧠 Context Compaction Audit"' in platform_section
+
+
+def test_operational_details_remain_in_advanced_sidebar_not_in_the_main_room():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    cockpit_start = source.index("def _render_operational_evidence_cockpit(")
+    cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
+    cockpit = source[cockpit_start:cockpit_end]
+    assert "with st.sidebar:" in cockpit
+    assert 'key="council_lazy_operational_evidence"' in cockpit
+    assert 'key="council_lazy_runtime_diagnostics"' in cockpit
+    assert "if evidence_expander.open:" in cockpit
+    assert "if runtime_expander.open:" in cockpit
+    assert "build_operational_evidence_cockpit(" in cockpit
+    assert "_build_runtime_diagnostics_payload(" in cockpit
+    assert "Runtime checkout commit:" in cockpit
+    assert "وقت بدء عملية Streamlit الحالية:" in cockpit
+    assert "HOTFIX123 Release Identity Gate:" in cockpit
+    assert "V26.3: Authoritative Conversation Persistence" in cockpit
+
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+    assert 'runtime_expander = st.expander(' not in run_app
+    assert "بوابة الإصدار:" not in run_app
+    assert "Runtime checkout commit:" not in run_app
+    assert "council-status-frame" not in run_app
+    assert "لا Local Engine ولا Paid fallback" not in run_app
+    assert "سياسة عدم التكلفة" not in run_app
+    assert "لا نستخدم إلا النماذج التي تم التحقق من أن خطتها مجانية" not in run_app
+    assert "لا يوجد تحويل تلقائي إلى خدمات مدفوعة" not in run_app
+    assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in run_app
+    assert "قد تُستخدم الرسائل المرسلة إلى Gemini Free Tier لتحسين منتجات Google" not in run_app
+
+
+def test_pre_send_snapshot_has_a_compact_full_payload_copy_control():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar_start = source.index("def _render_sidebar(rounds:")
+    sidebar_end = source.index("def run_app()", sidebar_start)
+    sidebar = source[sidebar_start:sidebar_end]
+    assert 'with st.expander("تفاصيل لقطة ما قبل الإرسال", expanded=False):' in sidebar
+    assert "preflight_copy_payload = json.dumps(" in sidebar
+    assert "_build_compact_copy_control(preflight_copy_payload)" in sidebar
+    assert "st.components.v1.html(" in sidebar
+    assert "height=34" in sidebar
+    assert "st.json(preflight_snapshot)" in sidebar
+    helper_start = source.index("def _build_compact_copy_control(")
+    helper_end = source.index("def _phase6_pairs_from_dossier(", helper_start)
+    helper = source[helper_start:helper_end]
+    assert "width:54px" in helper
+    assert "height:27px" in helper
+    assert "navigator.clipboard.writeText(payload)" in helper
+    assert "document.execCommand('copy')" in helper
+
+
+def test_compact_copy_control_embeds_the_complete_payload_safely():
+    payload = '{"snapshot":"لقطة عربية </script> كاملة"}'
+    html = main._build_compact_copy_control(payload)
+    assert "نسخ لقطة ما قبل الإرسال" in html
+    assert "54px" in html and "27px" in html
+    assert "navigator.clipboard.writeText(payload)" in html
+    assert "document.execCommand('copy')" in html
+    encoded_literal = html.split("const payload = ", 1)[1].split(";const button", 1)[0]
+    assert "<\\/script>" in encoded_literal
+    assert json.loads(encoded_literal) == payload
+
+
+def test_phase6_sidebar_button_is_visible_and_fail_closed_without_a_valid_pair():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar = source[source.index("def _render_sidebar(rounds:"):source.index("def run_app()")]
+    phase6 = source[
+        source.index("def _render_phase6_sidebar("):
+        source.index("def _render_sidebar(rounds:")
+    ]
+    assert "_render_phase6_sidebar(chat)" in sidebar
+    assert '**🧪 المرحلة السادسة — فحص محتوى المصدر**' in phase6
+    assert 'st.button(\n        "فحص محتوى المصدر المحدد"' in phase6
+    assert "disabled=not phase6_ready" in phase6
+    assert "_phase6_claims_from_dossier(dossier)" in phase6
+    assert "رابط HTTPS الرسمي للمصدر" in phase6
+    assert "لا يحدث أي جلب أو اتصال شبكي أثناء الكتابة." in phase6
+    assert "verify_source_claim(" in phase6
+    assert "build_request_history_index(chat)" in phase6
+
+
+def test_phase6_pair_selection_requires_a_saved_valid_url_and_matching_claim_reference():
+    dossier = {
+        "status": "READY",
+        "automated_assessment": {
+            "claim_classifications": [
+                {"claim_reference": "claim-1", "statement_excerpt": "Saved claim text"},
+            ]
+        },
+        "source_traceability": {
+            "sources": [
+                {
+                    "source_reference": "source-1",
+                    "status": "HTTPS_URL_SYNTAX_VALID_ONLY",
+                    "url": "https://example.org/article",
+                    "host": "example.org",
+                    "claim_references": ["claim-1"],
+                },
+                {
+                    "source_reference": "source-2",
+                    "status": "HTTPS_URL_SYNTAX_VALID_ONLY",
+                    "url": "https://example.org/unlinked",
+                    "claim_references": ["claim-missing"],
+                },
+                {
+                    "source_reference": "source-3",
+                    "status": "HTTP_URL_REJECTED",
+                    "url": "http://example.org/rejected",
+                    "claim_references": ["claim-1"],
+                },
+            ]
+        },
+    }
+    pairs = main._phase6_pairs_from_dossier(dossier)
+    assert list(pairs) == ["claim-1|source-1"]
+    assert pairs["claim-1|source-1"][0]["statement_excerpt"] == "Saved claim text"
+    assert pairs["claim-1|source-1"][1]["url"] == "https://example.org/article"
+    assert main._phase6_pairs_from_dossier({**dossier, "status": "REQUEST_NOT_FOUND"}) == {}
+
+
+def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    cockpit_start = source.index("def _render_operational_evidence_cockpit(")
+    cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
+    cockpit = source[cockpit_start:cockpit_end]
+    runtime_start = cockpit.index("runtime_expander = st.expander(")
+    details = cockpit[runtime_start:]
+
+    assert 'key="council_lazy_runtime_diagnostics"' in details
+    assert "if runtime_expander.open:" in details
+    assert "with runtime_expander:" in details
+    assert "st.html(copy_control, unsafe_allow_javascript=True)" in details
+    assert "st.components.v1.html(copy_control" not in details
+    assert "window.__aiCouncilStartupTelemetry" in details
+    assert "window.top.__aiCouncilStartupTelemetry" not in details
+    assert "navigator.clipboard.writeText(copyPayload)" in details
+    assert "composer_visible_status" in details
+    assert "composer_visible_after_navigation_ms" in details
+    assert "document.execCommand('copy')" in details
+    assert "نسخ تقرير التشغيل كاملًا" in details
+    assert "runtime_diagnostic_payload = _build_runtime_diagnostics_payload(" in details
+    payload_builder = details[details.index("runtime_diagnostic_payload = _build_runtime_diagnostics_payload("):]
+    assert "runtime_attestation," in payload_builder[:700]
+    assert "st.code(runtime_commit, language=None)" in details
+
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+    timeline_record = run_app.index('"conversation_timeline_render"')
+    participants_record = run_app.index('"participant_controls_render"')
+    composer_record = run_app.index('"composer_server_render"')
+    cockpit_call = run_app.index("_render_operational_evidence_cockpit(")
+    assert timeline_record < participants_record < composer_record < cockpit_call
+    assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in run_app
+
+    assert 'council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in source
+    assert 'st.image(council_logo_path, width="stretch", output_format="JPEG")' in source
+    assert 'st.container(key="council-brand")' in source
+    assert "council_logo_svg" not in source
+
+
+def test_runtime_diagnostics_payload_contains_complete_source_identity():
+    payload = main._build_runtime_diagnostics_payload(
+        "a" * 40,
+        "git_rev_parse_HEAD",
+        True,
+        "وقت بدء عملية Streamlit الحالية: 2026-12-06 14:28:42 AST (الرياض UTC+03) · 2026-12-06 11:28:42 UTC · PID 292 · المصدر linux_procfs.",
+        {
+            "gate": "PASS",
+            "observed": {"provider_core": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE"},
+            "runtime_matches_frozen_identity": True,
+        },
+        {
+            "observed_git_commit_sha": "a" * 40,
+            "observed_git_commit_source": "git_rev_parse_HEAD",
+            "source_bundle_sha256": "b" * 64,
+            "source_bundle_complete": True,
+            "source_file_sha256": {"private-source-file.py": "c" * 64},
+        },
+    )
+    expected = (
+        "Runtime checkout commit: " + "a" * 40,
+        "المصدر: git_rev_parse_HEAD · الفرع المرجعي: gitops-v0.4-final.",
+        "وقت بدء عملية Streamlit الحالية:",
+        "PID 292",
+        "HOTFIX123 Release Identity Gate: PASS",
+        "Frozen Provider=V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
+        "Runtime Match=True",
+        "V26.3: Authoritative Conversation Persistence",
+        "Message→Request→Round Chain",
+        "HOTFIX145 Core Preserved",
+    )
+    for fragment in expected:
+        assert fragment in payload
+    identity = json.loads(payload.splitlines()[-1].removeprefix("Runtime source identity JSON: "))
+    assert identity["observed_git_commit_sha"] == "a" * 40
+    assert identity["observed_git_commit_source"] == "git_rev_parse_HEAD"
+    assert identity["observed_git_commit_from_git"] is True
+    assert identity["runtime_commit_display_matches_attestation"] is True
+    assert identity["source_bundle_sha256"] == "b" * 64
+    assert identity["source_bundle_complete"] is True
+    assert identity["source_bundle_contract"] == "hotfix164.30-deployment-source-attestation/v1"
+    assert "source_file_sha256" not in payload
+    assert payload.count("\n") == 5
+
+
+def test_runtime_diagnostics_payload_fails_closed_for_incomplete_source_bundle():
+    payload = main._build_runtime_diagnostics_payload(
+        "a" * 40,
+        "git_rev_parse_HEAD",
+        True,
+        "process start: PASS",
+        {},
+        {
+            "observed_git_commit_sha": "a" * 40,
+            "observed_git_commit_source": "git_rev_parse_HEAD",
+            "source_bundle_sha256": "b" * 64,
+            "source_bundle_complete": False,
+        },
+    )
+    identity = json.loads(payload.splitlines()[-1].removeprefix("Runtime source identity JSON: "))
+    assert identity["observed_git_commit_sha"] == "a" * 40
+    assert identity["source_bundle_complete"] is False
+    assert identity["source_bundle_sha256"] == "NOT_PROVEN"
+
+def test_council_brand_artwork_is_fixed_at_zero_outer_spacing_without_cropping():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    wrapper = 'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
+    assert wrapper in source
+    assert "display: block !important;" in source
+    assert wrapper + "::before" in source
+    assert "--council-header-clearance" not in source
+    assert "--council-brand-height: 66.6667vw;" in source
+    assert "--council-mobile-brand-height" not in source
+    assert "max-width: min(100%, 280px) !important;" not in source
+    assert "padding-top: 0 !important;" in source
+    assert "height: var(--council-brand-height);" in source
+    assert "top: var(--council-brand-height) !important;" in source
+    assert "height: calc(100dvh - var(--council-brand-height)) !important;" in source
+    brand_start = source.index(".st-key-council-brand {")
+    image_start = source.index('.st-key-council-brand [data-testid="stImage"]', brand_start)
+    brand_css = source[brand_start:image_start]
+    assert "position: fixed !important;" in brand_css
+    assert "top: 0 !important;" in brand_css
+    assert "left: 0 !important;" in brand_css
+    assert "right: 0 !important;" in brand_css
+    assert "width: 100vw !important;" in brand_css
+    assert "z-index: 1000;" in brand_css
+    assert "margin: 0 !important;" in brand_css
+    assert "padding: 0 !important;" in brand_css
+    assert "background: var(--background-color, #fff);" in brand_css
+    image_css_start = source.index('.st-key-council-brand [data-testid="stImage"] img')
+    image_css = source[image_css_start:source.index("}", image_css_start)]
+    assert "object-fit: contain;" in image_css
+    assert 'st.image(council_logo_path, width="stretch", output_format="JPEG")' in source
+
+
+
+def test_council_logo_has_zero_gap_and_streamlit_chrome_is_hidden_globally():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    start = source.index("def _render_main_room_shell()")
+    end = source.index("def _active_chat_without_initialization()", start)
+    css = source[start:end]
+
+    assert "padding-top: 0 !important;" in css
+    assert "gap: 0 !important;" in css
+    assert "row-gap: 0 !important;" in css
+    assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
+    assert "margin-top: 0 !important;" in css
+    assert "st-key-council-brand" in css
+    assert "#MainMenu" in css
+    assert "stSidebar" in css
+
+    global_start = source.index("def _render_global_shell_policy()")
+    global_end = source.index("\ndef run_app()", global_start)
+    policy = source[global_start:global_end]
+    assert "stToolbarActions" in policy
+    assert "stAppDeployButton" in policy
+    assert "display:none !important" in policy
+    assert "visibility:hidden !important" in policy
+    run_app = source[source.index("def run_app()"):]
+    assert run_app.index("_render_global_shell_policy()") < run_app.index("ensure_supabase_auth(st)")
+
+
+
+
+def test_version_badge_matches_native_refresh_button_pill_style():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    start = source.index(".st-key-council-brand .council-version-badge {")
+    end = source.index("}", start)
+    badge = source[start:end]
+    assert "height: 36px;" in badge
+    assert "min-height: 36px;" in badge
+    assert "padding: 0 12px;" in badge
+    assert "border: 1px solid rgba(255, 255, 255, 0.80);" in badge
+    assert "border-radius: 999px;" in badge
+    assert "background: rgba(20, 36, 59, 0.95);" in badge
+    assert "font-size: 10px;" in badge
+    assert "font-weight: 700;" in badge
+    assert "white-space: nowrap;" in badge
+
+
+def test_operational_evidence_and_safe_decision_features_are_wired_without_provider_calls():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "build_council_evidence_matrix(st.session_state.last_results)" in source
+    assert "build_operational_evidence_cockpit(" in source
+    assert "build_safe_decision_record(chat, str(selected_history_request_id))" in source
+    assert "build_dispatch_preflight(preflight_rows)" in source
+    assert "firstVisibleContentTop" not in source
+
+
+def test_user_room_hides_operator_counters_but_keeps_sidebar_evidence():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+    assert "council-status-frame" not in run_app
+    assert "وكلاء مهيؤون للإرسال المجاني" not in run_app
+    assert "رسائل المحادثة:" not in run_app
+    assert "نجاح آخر جولة:" not in run_app
+    cockpit_start = source.index("def _render_operational_evidence_cockpit(")
+    cockpit_end = source.index("def _render_main_room_shell()", cockpit_start)
+    cockpit = source[cockpit_start:cockpit_end]
+    assert "with st.sidebar:" in cockpit
+    assert 'key="council_lazy_operational_evidence"' in cockpit
+    assert 'key="council_lazy_runtime_diagnostics"' in cockpit
+    assert 'with st.expander("تفاصيل سجل الأدلة (JSON)", expanded=False):' in cockpit
+
+
+def test_phase2_history_and_cross_round_ui_are_read_only_and_selectable():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "build_cross_round_comparison(selected_history_entry.get(\"results\") or [])" in source
+    assert "build_request_history_index(chat)" in source
+    assert "st.selectbox(" in source
+    assert "selected_history_request_id" in source
+    assert "build_safe_decision_record(chat, str(selected_history_request_id))" in source
+    assert "council_history_safe_record_" in source
+
+
+def test_phase3_integrated_evidence_dossier_is_selectable_and_read_only():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "build_request_evidence_dossier(" in source
+    assert "chat, str(selected_history_request_id)" in source
+    assert "AI_Council_Automated_Evidence_" in source
+    assert "evidence_dossier['semantic_assessment']" in source
+    assert "evidence_dossier['source_verification']" in source
+    assert "automated_assessment" in source
+    assert "council_phase4_automated_evidence_" in source
+    assert "حالة المراجعة البشرية" not in source
+    assert "council_phase4_automated_evidence_" in source
+
+
+def test_account_cloudflare_and_privacy_details_are_sidebar_only():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar_start = source.index("def _render_sidebar(")
+    sidebar_end = source.index("def run_app()", sidebar_start)
+    sidebar = source[sidebar_start:sidebar_end]
+    run_app = source[source.index("def run_app()"):]
+
+    assert 'st.caption(f"🔐 الحساب:' in sidebar
+    assert 'إرسال Cloudflare Workers AI متوقف:' in sidebar
+    assert '🔒 الخصوصية ومعلومات الاستخدام' in sidebar
+    assert "🔐 الحساب:" not in run_app
+    assert "Cloudflare Workers AI" not in run_app
+    assert "Gemini Free Tier" not in run_app
+
+def test_response_cards_keep_provider_diagnostics_collapsed_and_hide_seat_numbers():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    ai_start = source.index("def _render_ai_room(")
+    agent_start = source.index("def _render_agent_rooms(", ai_start)
+    ai_room = source[ai_start:agent_start]
+
+    assert 'st.subheader(str(seat.label or seat.name))' in ai_room
+    assert "seat.room_slot" not in ai_room
+    assert 'diagnostics_available = bool(' in ai_room
+    assert 'with st.expander("تفاصيل آخر تنفيذ", expanded=diagnostics_available):' in ai_room
+    assert 'with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):' in ai_room
+    details_start = ai_room.index('with st.expander("تفاصيل النموذج والتنفيذ", expanded=False):')
+    assert "Request ID =" in ai_room[details_start:]
+    assert "Google responseId:" in ai_room[details_start:]
+    assert "usageMetadata" in ai_room[details_start:]
+
+
+def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
+    desktop = shell[shell.index("@media (min-width: 769px)"):shell.index("@media (max-width: 768px)")]
+    assert "max-width: 520px !important;" in desktop
+    assert "margin: 0 !important;" in desktop
+    assert "left: calc(50% + 150px) !important;" in desktop
+    assert "transform: translateX(-50%) !important;" in desktop
+    mobile = shell[shell.index("@media (max-width: 768px)"):]
+    assert "top: var(--council-brand-height) !important;" in mobile
+    assert "position: fixed !important;" in shell
+    assert "top: 0 !important;" in shell
+    assert 'header[data-testid="stHeader"]' in shell
+    assert "height: 3.75rem !important;" in shell
+    assert "stSidebarCollapseButton" in shell
+    assert "padding: 0 !important;" in shell
+    assert "width: 100vw !important;" in shell
+
+
+def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+
+    ai_start = source.index("def _render_ai_room(")
+    agent_start = source.index("def _render_agent_rooms(", ai_start)
+    result_start = source.index("def _render_result_line(", agent_start)
+    ai_room = source[ai_start:agent_start]
+    agent = source[agent_start:result_start]
+
+    user_start = source.index("def _render_user_room(")
+    user_end = source.index("def _display_safe_agent_content(", user_start)
+    user_room = source[user_start:user_end]
+
+    # First-use pages must not render a waiting card for each unselected seat.
+    assert "active_seats = []" in agent
+    assert "if has_saved_messages or has_latest_result:" in agent
+    assert 'st.subheader("إجابات أعضاء المجلس")' in agent
+    assert agent.index("if active_seats:") < agent.index("st.columns(2, gap=")
+
+    # Guard before the card is created, and use content height for result-only states.
+    assert "if not messages and latest_result is None:" in ai_room
+    assert ai_room.index("if not messages and latest_result is None:") < ai_room.index("with st.container(")
+    assert 'height=500 if messages else "content"' in ai_room
+    assert "height=None" not in ai_room
+    assert "height=500, border=True" not in ai_room
+
+    # A new conversation sizes the optional voice/user panel to its actual contents.
+    assert 'height=500 if user_messages else "content"' in user_room
+    assert "height=None" not in user_room
+    assert "height=500, border=True" not in user_room
+
+    # The normal text composer is the first-use primary action. Voice capture
+    # and result rooms must be rendered after the form, not before the textarea.
+    run_start = source.index("def run_app()")
+    run_app = source[run_start:]
+    participant_panel = run_app.index('with st.container(key="council-participant-panel"):')
+    participant_picker = run_app.index(
+        'with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):',
+        participant_panel,
+    )
+    advanced_panel = run_app.index('with st.container(key="council-advanced-panel"):', participant_picker)
+    advanced_picker = run_app.index(
+        'with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):',
+        advanced_panel,
+    )
+    composer_panel = run_app.index('with st.container(key="council-composer-panel"):', advanced_picker)
+    composer_form = run_app.index("with st.form(", composer_panel)
+    voice_rooms = run_app.index("voice_submission = _render_agent_rooms(", composer_form)
+    assert participant_panel < participant_picker < advanced_panel < advanced_picker < composer_panel < composer_form < voice_rooms
+    assert "voice_submission = None" in run_app[advanced_picker:composer_form]
+
+
+
+def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+    results_start = run_app.index("if st.session_state.last_diagnostics:")
+    history_start = run_app.index("# Phase 2: browse only existing Request records.", results_start)
+    results_ui = run_app[results_start:history_start]
+
+    for key in (
+        "council_lazy_provider_diagnostics",
+        "council_lazy_bridge_diagnostics",
+        "council_lazy_synthesis_details",
+        "council_lazy_evidence_matrix",
+    ):
+        assert key in results_ui
+    for opened in (
+        "if diagnostics_panel.open:",
+        "if bridge_panel.open:",
+        "if synthesis_panel.open:",
+        "if evidence_matrix_panel.open:",
+    ):
+        assert opened in results_ui
+    assert 'on_change="rerun"' in results_ui
+    assert "_render_bridge_audit(st.session_state.last_results)" in results_ui
+    assert "_render_diagnostics(st.session_state.last_results)" in results_ui
+    assert "st.json(syn)" in results_ui
+    assert "build_council_evidence_matrix(st.session_state.last_results)" in results_ui
+
+    history_ui = run_app[history_start:]
+    assert 'key="council_lazy_request_history"' in history_ui
+    assert "if history_panel.open:" in history_ui
+    assert "request_history = build_request_history_index(chat)" in history_ui
+    assert "build_cross_round_comparison(selected_history_entry.get(\"results\") or [])" in history_ui
+    assert "build_safe_decision_record(chat, str(selected_history_request_id))" in history_ui
+    assert "build_request_evidence_dossier(" in history_ui
+
+    assert 'key="council_lazy_production_core_report"' in history_ui
+    assert "if core_panel.open:" in history_ui
+    assert "_render_production_core_validation()" in history_ui
+    assert "HOTFIX141_ABC_Lifecycle_Audit.json" in history_ui
+
+    assert 'with st.container(key="council-composer-panel")' in run_app
+    assert "with st.form(" in run_app
+    assert 'key=f"send_message_{st.session_state.input_nonce}"' in run_app
+    assert "disabled=not selected_provider_keys and not save_without_ai" in run_app

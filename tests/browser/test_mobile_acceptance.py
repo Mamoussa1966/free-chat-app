@@ -1,0 +1,955 @@
+"""Phone-viewport acceptance for the real Streamlit UI and text-send flow.
+
+Runs main.py locally with no secrets, no Auth session, no provider credentials,
+and no voice input. The single message submission is isolated to local session
+state; provider APIs and persistent storage are unavailable.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
+
+import pytest
+
+pytest.importorskip(
+    "playwright", reason="mobile browser acceptance requires Playwright Chromium"
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture(scope="module")
+def local_council_app(tmp_path_factory):
+    """Start the production Streamlit entrypoint in a no-secrets local process."""
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+
+    base_url = f"http://127.0.0.1:{port}"
+    log_path = tmp_path_factory.mktemp("mobile-acceptance") / "streamlit.log"
+    env = os.environ.copy()
+    env["STREAMLIT_BROWSER_GATHER_USAGE_STATS"] = "false"
+    env.pop("SUPABASE_AUTH_ENABLED", None)
+    env.pop("SUPABASE_URL", None)
+    env.pop("SUPABASE_PUBLISHABLE_KEY", None)
+    # Keep the browser send test entirely offline: remove every built-in
+    # provider credential and the dynamic-seat configuration before startup.
+    for name in (
+        "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
+        "ANTHROPIC_API_KEY", "XAI_API_KEY", "GROK_API_KEY",
+        "KIMI_API_KEY", "MOONSHOT_API_KEY", "DEEPSEEK_API_KEY",
+        "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
+        "AI_COUNCIL_EXTRA_AGENTS",
+    ):
+        env.pop(name, None)
+
+    with log_path.open("w", encoding="utf-8") as log_file:
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "streamlit",
+                "run",
+                str(ROOT / "main.py"),
+                "--server.headless=true",
+                f"--server.port={port}",
+                "--server.address=127.0.0.1",
+                "--browser.gatherUsageStats=false",
+            ],
+            cwd=ROOT,
+            env=env,
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    break
+                try:
+                    with urlopen(f"{base_url}/_stcore/health", timeout=1) as response:
+                        if response.status == 200:
+                            break
+                except (URLError, TimeoutError, OSError):
+                    time.sleep(0.25)
+            else:
+                process.terminate()
+                process.wait(timeout=5)
+                raise RuntimeError(
+                    "The local Council UI did not become healthy. "
+                    f"Server log: {log_path.read_text(encoding='utf-8', errors='replace')}"
+                )
+
+            if process.poll() is not None:
+                raise RuntimeError(
+                    "The local Council UI exited during startup. "
+                    f"Server log: {log_path.read_text(encoding='utf-8', errors='replace')}"
+                )
+            yield base_url
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
+
+
+def _open_sidebar(page) -> None:
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    sidebar.wait_for(state="attached", timeout=10_000)
+
+    collapsed = sidebar.get_attribute("data-collapsed")
+    if collapsed == "false":
+        return
+
+    # Streamlit 1.66 renders the collapsed mobile control as an icon-only
+    # header hit target; its accessible label/test-id differs across builds.
+    # The control occupies the fixed top-left corner at phone widths.
+    page.mouse.click(30, 30)
+    page.wait_for_function(
+        """() => {
+            const element = document.querySelector('[data-testid="stSidebar"]');
+            return !!element && element.getAttribute("data-collapsed") === "false";
+        }""",
+        timeout=10_000,
+    )
+    assert sidebar.locator("button").count() > 0, "Sidebar opened without interactive controls"
+
+
+def _close_sidebar(page) -> None:
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    sidebar.wait_for(state="attached", timeout=10_000)
+    if sidebar.get_attribute("data-collapsed") != "false":
+        return
+
+    # Reuse Streamlit's accessible collapse control rather than guessing
+    # pointer coordinates; the sidebar is positioned below the fixed artwork.
+    sidebar.hover()
+    collapse_button = page.get_by_test_id("stSidebarCollapseButton").get_by_role(
+        "button", name="Collapse sidebar"
+    )
+    collapse_button.click()
+    page.wait_for_function(
+        """() => {
+            const element = document.querySelector('[data-testid="stSidebar"]');
+            return !!element && element.getAttribute("data-collapsed") === "true";
+        }""",
+        timeout=10_000,
+    )
+
+
+def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app):
+    from playwright.sync_api import sync_playwright
+
+    artifact_dir = ROOT / "artifacts" / "mobile-acceptance"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=1,
+            is_mobile=True,
+            has_touch=True,
+        )
+        context.grant_permissions(["clipboard-read", "clipboard-write"], origin=local_council_app)
+        page = context.new_page()
+        try:
+            page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
+            brand = page.locator(".st-key-council-brand")
+            brand.wait_for(state="visible", timeout=45_000)
+            brand_mark = brand.locator("img").first
+            brand_mark.wait_for(state="visible", timeout=10_000)
+            # Verify the actual browser media response, not just the source contract.
+            logo_src = brand_mark.get_attribute("src")
+            assert logo_src, "Council brand image has no browser media URL."
+            logo_response = context.request.get(logo_src, timeout=10_000)
+            assert logo_response.ok, {
+                "status": logo_response.status,
+                "url": logo_src,
+            }
+            logo_content_type = str(logo_response.headers.get("content-type") or "").lower()
+            logo_response_bytes = logo_response.body()
+            assert "image/jpeg" in logo_content_type, {
+                "content_type": logo_content_type,
+            }
+            canonical_png_bytes = (ROOT / "ai_council_brand.png").stat().st_size
+            assert 0 < len(logo_response_bytes) < canonical_png_bytes * 0.25, {
+                "content_type": logo_content_type,
+                "rendered_bytes": len(logo_response_bytes),
+                "canonical_png_bytes": canonical_png_bytes,
+            }
+            assert logo_response_bytes[:3] == bytes((0xFF, 0xD8, 0xFF)), "Brand media is not a JPEG stream."
+            print(
+                "COUNCIL_BRAND_WEB_MEDIA=PASS "
+                f"bytes={len(logo_response_bytes)} content_type={logo_content_type}"
+            )
+            mark_box = brand_mark.bounding_box()
+            assert mark_box, "Approved full-width Council artwork has no visible box."
+            artwork_metrics = brand_mark.evaluate(
+                """element => {
+                    const rect = element.getBoundingClientRect();
+                    const style = window.getComputedStyle(element);
+                    return {
+                        complete: element.complete,
+                        naturalWidth: element.naturalWidth,
+                        naturalHeight: element.naturalHeight,
+                        renderedWidth: rect.width,
+                        renderedHeight: rect.height,
+                        left: rect.left,
+                        right: rect.right,
+                        viewportWidth: window.innerWidth,
+                        opacity: Number(style.opacity),
+                        filter: style.filter,
+                        aspectRatio: rect.width / rect.height
+                    };
+                }"""
+            )
+            assert artwork_metrics["complete"], artwork_metrics
+            assert artwork_metrics["naturalWidth"] >= 1400, artwork_metrics
+            assert artwork_metrics["naturalHeight"] >= 900, artwork_metrics
+            assert artwork_metrics["renderedWidth"] >= artwork_metrics["viewportWidth"] - 2, artwork_metrics
+            assert abs(artwork_metrics["left"]) <= 1, artwork_metrics
+            assert abs(artwork_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, artwork_metrics
+            assert 1.40 <= artwork_metrics["aspectRatio"] <= 1.60, artwork_metrics
+            assert artwork_metrics["renderedHeight"] >= 220, artwork_metrics
+            assert artwork_metrics["opacity"] >= 0.99, artwork_metrics
+            assert artwork_metrics["filter"] == "none", artwork_metrics
+
+            # The logo has zero outer margin/padding and remains pinned while page content scrolls.
+            brand_layout = page.evaluate(
+                """() => {
+                    const brand = document.querySelector(".st-key-council-brand");
+                    const wrapper = document.querySelector(
+                        'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
+                    );
+                    if (!brand || !wrapper) return null;
+                    const style = window.getComputedStyle(brand);
+                    const wrapperStyle = window.getComputedStyle(wrapper);
+                    const rect = brand.getBoundingClientRect();
+                    return {
+                        position: style.position,
+                        top: parseFloat(style.top),
+                        marginTop: parseFloat(style.marginTop),
+                        paddingTop: parseFloat(style.paddingTop),
+                        wrapperPaddingTop: parseFloat(wrapperStyle.paddingTop),
+                        wrapperMarginTop: parseFloat(wrapperStyle.marginTop),
+                        fixedTop: rect.top,
+                        fixedBottom: rect.bottom
+                    };
+                }"""
+            )
+            assert brand_layout is not None, brand_layout
+            assert brand_layout["position"] == "fixed", brand_layout
+            assert abs(brand_layout["top"]) <= 1, brand_layout
+            assert brand_layout["marginTop"] == 0, brand_layout
+            assert brand_layout["paddingTop"] == 0, brand_layout
+            assert brand_layout["wrapperPaddingTop"] == 0, brand_layout
+            assert brand_layout["wrapperMarginTop"] == 0, brand_layout
+            page.mouse.wheel(0, 320)
+            page.wait_for_timeout(150)
+            pinned_top_after_scroll = brand_mark.evaluate(
+                "element => element.getBoundingClientRect().top"
+            )
+            assert abs(pinned_top_after_scroll - brand_layout["fixedTop"]) <= 1, {
+                "before": brand_layout["fixedTop"],
+                "after": pinned_top_after_scroll,
+            }
+            page.evaluate("window.scrollTo(0, 0)")
+            page.wait_for_timeout(100)
+            print("COUNCIL_BRAND_FIXED_ZERO_OUTER_SPACING=PASS")
+
+            # The user-facing room must expose the new visual treatment, not only a
+            # source revision marker. Check the rendered styles at a real phone viewport.
+            intro = page.locator(".st-key-council-room-intro")
+            assert intro.is_visible()
+            page.wait_for_function(
+                """() => {
+                    const report = window.__aiCouncilStartupTelemetry;
+                    return Boolean(
+                        report &&
+                        report.schema === "ai-council-browser-startup-telemetry/v1" &&
+                        report.app_shell_marker_status !== "PENDING" &&
+                        report.room_title_status !== "PENDING" &&
+                        report.composer_visible_status !== "PENDING"
+                    );
+                }""",
+                timeout=15_000,
+            )
+            browser_telemetry = page.evaluate("() => window.__aiCouncilStartupTelemetry")
+            expected_browser_fields = {
+                "schema",
+                "navigation_time_origin_epoch_ms",
+                "page_response_start_ms",
+                "dom_content_loaded_ms",
+                "load_event_end_ms",
+                "first_contentful_paint_ms",
+                "observer_started_after_navigation_ms",
+                "app_shell_marker_status",
+                "app_shell_marker_observed_after_navigation_ms",
+                "room_title_status",
+                "room_title_observed_after_navigation_ms",
+                "composer_visible_status",
+                "composer_visible_after_navigation_ms",
+            }
+            assert set(browser_telemetry) == expected_browser_fields, browser_telemetry
+            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v1"
+            assert browser_telemetry["app_shell_marker_status"] in {
+                "PRESENT_AT_OBSERVER_START",
+                "OBSERVED_AFTER_OBSERVER",
+            }, browser_telemetry
+            assert browser_telemetry["room_title_status"] in {
+                "PRESENT_AT_OBSERVER_START",
+                "OBSERVED_AFTER_OBSERVER",
+            }, browser_telemetry
+            assert browser_telemetry["composer_visible_status"] in {
+                "PRESENT_AT_OBSERVER_START",
+                "OBSERVED_AFTER_OBSERVER",
+            }, browser_telemetry
+            assert browser_telemetry["navigation_time_origin_epoch_ms"] > 0
+            assert browser_telemetry["observer_started_after_navigation_ms"] >= 0
+            assert browser_telemetry["app_shell_marker_observed_after_navigation_ms"] >= 0
+            assert browser_telemetry["room_title_observed_after_navigation_ms"] >= 0
+            for timing_field in (
+                "page_response_start_ms",
+                "dom_content_loaded_ms",
+                "load_event_end_ms",
+                "first_contentful_paint_ms",
+            ):
+                value = browser_telemetry[timing_field]
+                assert value is None or value >= 0, browser_telemetry
+            assert browser_telemetry["room_title_observed_after_navigation_ms"] >= (
+                browser_telemetry["app_shell_marker_observed_after_navigation_ms"]
+            ), browser_telemetry
+            assert browser_telemetry["composer_visible_after_navigation_ms"] >= (
+                browser_telemetry["room_title_observed_after_navigation_ms"]
+            ), browser_telemetry
+            assert intro.locator(".council-room-eyebrow").inner_text() == (
+                "AI COUNCIL · مساحة عمل ذكية"
+            )
+            intro_style = page.evaluate(
+                """() => {
+                    const node = document.querySelector(".st-key-council-room-intro");
+                    if (!node) return null;
+                    const style = window.getComputedStyle(node);
+                    return {
+                        radius: parseFloat(style.borderTopLeftRadius),
+                        backgroundImage: style.backgroundImage,
+                        paddingTop: parseFloat(style.paddingTop)
+                    };
+                }"""
+            )
+            assert intro_style is not None, intro_style
+            assert intro_style["radius"] >= 18, intro_style
+            assert intro_style["backgroundImage"] != "none", intro_style
+            assert intro_style["paddingTop"] >= 7.5, intro_style
+
+            composer_panel = page.locator(".st-key-council-composer-panel")
+            assert composer_panel.is_visible()
+            composer_panel_style = page.evaluate(
+                """() => {
+                    const node = document.querySelector(".st-key-council-composer-panel");
+                    if (!node) return null;
+                    const style = window.getComputedStyle(node);
+                    return {
+                        radius: parseFloat(style.borderTopLeftRadius),
+                        backgroundImage: style.backgroundImage,
+                        borderWidth: parseFloat(style.borderTopWidth)
+                    };
+                }"""
+            )
+            assert composer_panel_style is not None, composer_panel_style
+            assert composer_panel_style["radius"] >= 18, composer_panel_style
+            assert composer_panel_style["backgroundImage"] != "none", composer_panel_style
+            assert composer_panel_style["borderWidth"] >= 1, composer_panel_style
+            print("COUNCIL_MAIN_ROOM_VISIBLE_DESIGN=PASS")
+
+            # Owner-facing app chrome must not expose Streamlit account/deploy controls.
+            toolbar = page.locator('[data-testid="stToolbar"]')
+            if toolbar.count():
+                assert toolbar.is_visible(), "Streamlit header must remain available for navigation."
+            toolbar_actions = page.locator('[data-testid="stToolbarActions"]')
+            if toolbar_actions.count():
+                assert not toolbar_actions.is_visible(), "Streamlit account/source controls must be hidden."
+            deploy_button = page.locator('[data-testid="stAppDeployButton"]')
+            if deploy_button.count():
+                assert not deploy_button.is_visible(), "Streamlit Hosted/deploy control must be hidden."
+            manage_app_widget = page.locator('[data-testid="stStatusWidget"]')
+            if manage_app_widget.count():
+                assert not manage_app_widget.is_visible(), "Community Cloud Manage app status widget must be hidden."
+            hosted_badge = page.locator('a[href^="https://streamlit.io"], a[href^="https://www.streamlit.io"]')
+            for badge_index in range(hosted_badge.count()):
+                assert not hosted_badge.nth(badge_index).is_visible(), "Community Cloud Hosted with Streamlit badge must be hidden."
+            sidebar_toggle = page.locator('[data-testid="stExpandSidebarButton"]')
+            if sidebar_toggle.count():
+                assert sidebar_toggle.is_visible(), "Sidebar toggle must remain visible."
+            global_revision = page.locator("#ai-council-main-room-ui-revision")
+            assert global_revision.count() == 1, "The UI revision must be emitted once at app-shell level."
+            assert global_revision.get_attribute("data-revision") == "council-main-room-v4-20261216"
+            # Match Android's native WebView query path rather than relying
+            # only on Playwright's locator traversal across DOM boundaries.
+            direct_dom_revision = page.evaluate("""() => {
+                var docs = [document];
+                for (var frameIndex = 0; frameIndex < window.frames.length && frameIndex < 32; frameIndex++) {
+                    try {
+                        var frameDoc = window.frames[frameIndex].document;
+                        if (frameDoc) docs.push(frameDoc);
+                    } catch (_error) {}
+                }
+                for (var docIndex = 0; docIndex < docs.length; docIndex++) {
+                    var marker = docs[docIndex].querySelector("#ai-council-main-room-ui-revision");
+                    if (marker) return marker.getAttribute("data-revision") || "";
+                }
+                return "";
+            }""")
+            assert direct_dom_revision == "council-main-room-v4-20261216", direct_dom_revision
+            print("COUNCIL_GLOBAL_UI_REVISION_DIRECT_DOM=PASS")
+            main_text = page.locator('[data-testid="stMain"] .block-container').inner_text()
+            assert "Fork" not in main_text
+            assert "بوابة الإصدار:" not in main_text
+            assert "وكلاء مهيؤون للإرسال المجاني:" not in main_text
+            assert "نجاح آخر جولة:" not in main_text
+            assert "لا Local Engine ولا Paid fallback" not in main_text
+            assert "سياسة عدم التكلفة" not in main_text
+            assert "Cloudflare Workers AI" not in main_text
+            assert "لا ترسل كلمات مرور أو مفاتيح API أو بيانات حساسة" not in main_text
+            assert "No options to select" not in main_text
+            assert "PREFLIGHT CLEAR" not in main_text
+            # Detailed evidence/diagnostic controls belong in the sidebar, not the
+            # primary conversation surface. User answers and the composer remain here.
+            for advanced_panel in (
+                "Transactional Bridge — Proof Audit",
+                "🧪 الفحص المستقل للمزودين",
+                "Council Synthesis / Authoritative Result Set",
+                "🧩 مصفوفة الأدلة: النص المشترك والعبارات المنفردة",
+                "🗂️ سجل الطلبات السابقة ومقارنة الجولات وتصدير القرار",
+                "🧭 ملف الأدلة المتكامل — المراحل الثالثة والرابعة والخامسة",
+                "HOTFIX141 — A/B/C Independent Lifecycle Harness",
+            ):
+                assert advanced_panel not in main_text, advanced_panel
+            assert "اختبار متقدم: مشاركة السياق بين نموذجين" not in main_text
+            print("COUNCIL_MAIN_ROOM_USER_COPY=PASS")
+
+            # First-use page must not waste the phone viewport on empty provider
+            # waiting cards; the composer and Send action are also checked against
+            # the initial 390×844 fold below.
+            waiting_cards = page.get_by_text("بانتظار أول جولة…", exact=True)
+            assert waiting_cards.count() == 0, "Empty provider seats must not render placeholder cards."
+
+            # The primary text composer and its Send action must appear in the
+            # initial phone fold; DOM presence alone is not sufficient UX proof.
+            first_fold = page.evaluate(
+                """() => {
+                    const composer = document.querySelector('textarea[aria-label="💬 رسالة المجلس"]');
+                    const send = [...document.querySelectorAll("button")]
+                        .find((button) => button.innerText.includes("إرسال إلى المجلس"));
+                    if (!composer || !send) return { missingComposer: !composer, missingSend: !send };
+                    const composerRect = composer.getBoundingClientRect();
+                    const sendRect = send.getBoundingClientRect();
+                    return {
+                        scrollY: window.scrollY,
+                        viewportHeight: window.innerHeight,
+                        composerTop: composerRect.top,
+                        composerBottom: composerRect.bottom,
+                        sendTop: sendRect.top,
+                        sendBottom: sendRect.bottom
+                    };
+                }"""
+            )
+            assert not first_fold.get("missingComposer") and not first_fold.get("missingSend"), first_fold
+            assert first_fold["scrollY"] == 0, first_fold
+            assert first_fold["composerTop"] < first_fold["viewportHeight"], first_fold
+            assert first_fold["sendTop"] < first_fold["viewportHeight"], first_fold
+
+            # Direct attachments remain available but do not occupy the first-use fold.
+            attachment_panel = page.locator('[data-testid="stExpander"]').filter(
+                has_text="📎 إرفاق ملفات أو صور (اختياري)"
+            ).first
+            attachment_details = attachment_panel.locator("details")
+            assert attachment_details.count() == 1
+            assert attachment_details.evaluate("(element) => element.open") is False
+            attachment_details.locator("summary").click()
+            page.get_by_text("اختر ملفًا أو أكثر", exact=True).wait_for(
+                state="visible", timeout=10_000
+            )
+            attachment_details.locator("summary").click()
+            page.wait_for_function(
+                """() => {
+                    const node = [...document.querySelectorAll('[data-testid="stExpander"]')]
+                        .find((element) => element.innerText.includes("📎 إرفاق ملفات أو صور (اختياري)"));
+                    return !!node && node.querySelector("details")?.open === false;
+                }""",
+                timeout=10_000,
+            )
+
+            # The artwork is pinned below the Streamlit toolbar; its reserved
+            # flow spacer keeps the main heading from being covered.
+            initial_brand_metrics = brand.evaluate(
+                """element => {
+                    const image = element.querySelector("img").getBoundingClientRect();
+                    const heading = document.querySelector('[data-testid="stMain"] .block-container h1');
+                    const headingRect = heading ? heading.getBoundingClientRect() : null;
+                    return {
+                        position: window.getComputedStyle(element).position,
+                        zIndex: window.getComputedStyle(element).zIndex,
+                        imageTop: image.top,
+                        imageBottom: image.bottom,
+                        imageWidth: image.width,
+                        imageHeight: image.height,
+                        headingTop: headingRect ? headingRect.top : null,
+                        headingBottom: headingRect ? headingRect.bottom : null,
+                        viewportWidth: window.innerWidth,
+                        headerHeight: document.querySelector('[data-testid="stHeader"]').getBoundingClientRect().height
+                    };
+                }"""
+            )
+            assert initial_brand_metrics["position"] == "fixed", initial_brand_metrics
+            assert abs(initial_brand_metrics["imageTop"]) <= 1, initial_brand_metrics
+            assert initial_brand_metrics["headerHeight"] >= 59, initial_brand_metrics
+            assert initial_brand_metrics["imageBottom"] > initial_brand_metrics["imageTop"], initial_brand_metrics
+            assert initial_brand_metrics["headingTop"] is not None, initial_brand_metrics
+            assert initial_brand_metrics["headingTop"] >= initial_brand_metrics["imageBottom"] - 1, initial_brand_metrics
+            assert initial_brand_metrics["imageWidth"] >= initial_brand_metrics["viewportWidth"] - 2, initial_brand_metrics
+            print("COUNCIL_LOGO_FIXED_ZERO_TOP=PASS " + json.dumps(initial_brand_metrics, ensure_ascii=False))
+
+            scroll_metrics = page.evaluate(
+                """() => {
+                    const brandElement = document.querySelector(".st-key-council-brand");
+                    let ancestor = brandElement.parentElement;
+                    while (ancestor && ancestor !== document.body) {
+                        const style = window.getComputedStyle(ancestor);
+                        if (/(auto|scroll)/.test(style.overflowY)
+                            && ancestor.scrollHeight > ancestor.clientHeight + 1) {
+                            break;
+                        }
+                        ancestor = ancestor.parentElement;
+                    }
+                    const scroller = ancestor && ancestor !== document.body
+                        ? ancestor
+                        : document.scrollingElement;
+                    const before = brandElement.getBoundingClientRect().top;
+                    const target = Math.min(600, scroller.scrollHeight - scroller.clientHeight);
+                    scroller.scrollTop = target;
+                    return {
+                        before,
+                        after: brandElement.getBoundingClientRect().top,
+                        scrollTop: scroller.scrollTop,
+                        maxScroll: scroller.scrollHeight - scroller.clientHeight
+                    };
+                }"""
+            )
+            assert scroll_metrics["scrollTop"] > 0, scroll_metrics
+            assert abs(scroll_metrics["after"] - scroll_metrics["before"]) <= 1, scroll_metrics
+            page.evaluate("() => window.scrollTo(0, 0)")
+            page.wait_for_function("window.scrollY === 0", timeout=10_000)
+            _open_sidebar(page)
+
+            sidebar = page.locator('[data-testid="stSidebar"]')
+            sidebar_bounds = sidebar.bounding_box()
+            logo_bounds = brand_mark.bounding_box()
+            assert sidebar_bounds and logo_bounds
+            assert sidebar_bounds["y"] >= logo_bounds["y"] + logo_bounds["height"] - 1, {
+                "sidebar": sidebar_bounds, "logo": logo_bounds
+            }
+            sidebar_text = sidebar.inner_text()
+            assert "سياسة عدم التكلفة" in sidebar_text
+            # This browser fixture deliberately removes AI_COUNCIL_EXTRA_AGENTS
+            # and every provider credential. Cloudflare is a dynamic seat, so it
+            # must not appear in this isolated no-secrets test environment.
+            assert "Cloudflare Workers AI" not in sidebar_text
+            assert "فحص محلي قبل الإرسال" in sidebar_text
+            assert "الإرسال مقتصر على الوكلاء والنماذج التي تجتاز بوابة عدم التكلفة الحالية" in sidebar_text
+            assert "الخصوصية ومعلومات الاستخدام" in sidebar_text
+            for expected in (
+                "🧪 التدقيقات الفنية",
+                "📚 سجل المحادثات",
+                "🗑️ مسح المحادثة الحالية",
+                "🧹 مسح جميع المحادثات",
+                "📦 النسخ الاحتياطية",
+                "➕ محادثة جديدة مستقلة",
+            ):
+                assert expected in sidebar_text, f"Missing sidebar control: {expected}"
+
+            labels = [
+                "📚 سجل المحادثات",
+                "🗑️ مسح المحادثة الحالية",
+                "🧹 مسح جميع المحادثات",
+                "📦 النسخ الاحتياطية",
+            ]
+            # Streamlit may render button labels inside nested divs/spans rather
+            # than as direct button.innerText. The sidebar's accessible visible
+            # text is the layout contract being accepted, not a private DOM shape.
+            sidebar_text = sidebar.inner_text()
+            positions = [sidebar_text.find(label) for label in labels]
+            assert all(position >= 0 for position in positions), {
+                "missing_labels": [label for label, position in zip(labels, positions) if position < 0],
+                "sidebar_text": sidebar_text,
+            }
+            assert positions == sorted(positions), {
+                "expected_order": labels,
+                "visible_sidebar_text": sidebar_text,
+            }
+
+            # Advanced diagnostics stay available but do not occupy the default sidebar view.
+            provider_group = sidebar.locator('[data-testid="stExpander"]').filter(
+                has_text="🧪 تشخيصات المزوّدين"
+            ).first
+            provider_details = provider_group.locator("details")
+            assert provider_details.count() == 1
+            assert provider_details.evaluate("(element) => element.open") is False
+            provider_details.locator("summary").click()
+            assert page.get_by_role("button", name="🔍 فحص جميع الوكلاء الآن").is_visible()
+            assert page.get_by_role("button", name="🧪 اختبار Cloudflare Workers AI فقط").is_visible()
+            assert page.get_by_role("button", name="🧪 اختبار Gemini فقط").is_visible()
+            provider_details.locator("summary").click()
+
+            platform_group = sidebar.locator('[data-testid="stExpander"]').filter(
+                has_text="🧰 صحة المنصة والتدقيقات"
+            ).first
+            platform_details = platform_group.locator("details")
+            assert platform_details.count() == 1
+            assert platform_details.evaluate("(element) => element.open") is False
+            platform_details.locator("summary").click()
+            assert page.get_by_role("button", name="🩺 Platform Health").is_visible()
+            assert page.get_by_role("button", name="🔐 Security Isolation Audit").is_visible()
+            assert page.get_by_role("button", name="🧠 Context Compaction Audit").is_visible()
+            platform_details.locator("summary").click()
+
+            # Creating an empty local chat is safe: no message is sent and no provider is called.
+            page.get_by_role(
+                "button", name="➕ محادثة جديدة مستقلة"
+            ).click()
+            page.get_by_text(
+                "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
+                exact=False,
+            ).wait_for(state="visible", timeout=15_000)
+            # Phase 6 is exposed directly in the Sidebar, but remains fail-closed
+            # for this empty chat: no saved Request means no source fetch is possible.
+            sidebar = page.locator('[data-testid="stSidebar"]')
+            assert sidebar.get_by_text("🧪 المرحلة السادسة — فحص محتوى المصدر", exact=True).is_visible()
+            phase6_button = sidebar.get_by_role("button", name="فحص محتوى المصدر المحدد")
+            assert phase6_button.is_visible()
+            assert phase6_button.is_disabled()
+
+            # The pre-send snapshot copy control is deliberately compact and copies
+            # the complete serialized JSON, not only the visible summary.
+            preflight_group = sidebar.locator('[data-testid="stExpander"]').filter(
+                has_text="تفاصيل لقطة ما قبل الإرسال"
+            ).first
+            preflight_details = preflight_group.locator("details")
+            assert preflight_details.count() == 1
+            assert preflight_details.evaluate("(element) => element.open") is False
+            preflight_details.locator("summary").click()
+            preflight_copy_frame = preflight_group.frame_locator("iframe")
+            preflight_copy_button = preflight_copy_frame.get_by_role(
+                "button", name="نسخ لقطة ما قبل الإرسال"
+            )
+            preflight_copy_button.wait_for(state="visible", timeout=10_000)
+            preflight_copy_button.click()
+            preflight_copy_frame.get_by_text("✓ تم نسخ اللقطة", exact=True).wait_for(
+                state="visible", timeout=10_000
+            )
+            copied_preflight = json.loads(page.evaluate("navigator.clipboard.readText()"))
+            assert isinstance(copied_preflight.get("eligible_seats"), list)
+            assert isinstance(copied_preflight.get("blocked_seats"), list)
+            preflight_details.locator("summary").click()
+
+            # Runtime details now live in the Sidebar alongside the advanced diagnostics.
+            main_text = page.locator("body").inner_text()
+            assert "بوابة الإصدار:" not in main_text
+            assert "العقد:" not in main_text
+            assert "تنبيه الخصوصية:" not in main_text
+            _open_sidebar(page)
+            runtime_group = sidebar.locator('[data-testid="stExpander"]').filter(
+                has_text="🛠️ معلومات الإصدار والتشغيل (متقدم)"
+            ).first
+            runtime_group.wait_for(state="attached", timeout=15_000)
+            runtime_group.scroll_into_view_if_needed()
+            runtime_details = runtime_group.locator("details")
+            assert runtime_details.count() == 1
+            assert runtime_details.evaluate("(element) => element.open") is False
+            # Collapsed advanced details must not mount the runtime-copy widget
+            # or build the source-bundle/evidence report during initial room render.
+            assert runtime_group.locator("[data-testid='ai-council-runtime-copy-control']").count() == 0
+            runtime_details.locator("summary").click()
+            runtime_copy_widget = runtime_group.locator(
+                "[data-testid='ai-council-runtime-copy-control']"
+            )
+            runtime_copy_widget.wait_for(state="visible", timeout=15_000)
+            runtime_text = runtime_group.inner_text()
+            assert "Runtime checkout commit:" in runtime_text
+            assert "وقت بدء عملية Streamlit" in runtime_text
+            assert "HOTFIX123 Release Identity Gate:" in runtime_text
+            assert "V26.3: Authoritative Conversation Persistence" in runtime_text
+            # The diagnostics control shares the main app document with
+            # the startup observer; it must not depend on a cross-origin iframe.
+            copy_button = runtime_group.get_by_role("button", name="نسخ تقرير التشغيل كاملًا")
+            copy_button.wait_for(state="visible", timeout=10_000)
+            assert copy_button.evaluate("(element) => element.ownerDocument.defaultView === window")
+            copy_button.click()
+            runtime_group.get_by_text("✓ تم نسخ تقرير التشغيل كاملًا", exact=True).wait_for(
+                state="visible", timeout=10_000
+            )
+            copied_payload = page.evaluate("navigator.clipboard.readText()")
+            browser_telemetry_marker = "Browser startup telemetry JSON: "
+            assert browser_telemetry_marker in copied_payload
+            copied_browser_telemetry = json.loads(
+                copied_payload.split(browser_telemetry_marker, 1)[1].splitlines()[0]
+            )
+            assert copied_browser_telemetry == browser_telemetry
+            assert "access_token" not in json.dumps(copied_browser_telemetry)
+            assert "refresh_token" not in json.dumps(copied_browser_telemetry)
+            for expected_line in (
+                "Runtime checkout commit:",
+                "المصدر:",
+                "الفرع المرجعي: gitops-v0.4-final",
+                "وقت بدء عملية Streamlit",
+                "HOTFIX123 Release Identity Gate:",
+                "Frozen Provider=",
+                "Runtime Match=",
+                "V26.3: Authoritative Conversation Persistence",
+                "Message→Request→Round Chain",
+                "HOTFIX145 Core Preserved",
+            ):
+                assert expected_line in copied_payload, expected_line
+            runtime_details.locator("summary").click()
+            _close_sidebar(page)
+
+            # The actual production composer must accept a touch-sized form
+            # submission. With all provider credentials removed, this cannot
+            # make an outbound AI request or charge an account.
+            # The technical audit headings remain present in the phone UI.
+            # Their default collapsed state is separately asserted by
+            # tests/test_council_mobile_ux.py against expanded=False in source.
+            _open_sidebar(page)
+            for audit_heading in (
+                "HOTFIX118 — Authoritative Historical Conversation Audit",
+                "Conversation Runtime / Provenance",
+                "V23 Security / Context / Platform Audit",
+            ):
+                expander = sidebar.locator('[data-testid="stExpander"]').filter(
+                    has_text=audit_heading
+                ).first
+                expander.wait_for(state="attached", timeout=15_000)
+                details = expander.locator("details")
+                assert details.count() == 1, f"Expected one details element for {audit_heading}"
+                assert details.evaluate("(element) => element.open") is False, (
+                    f"Technical audit unexpectedly starts expanded: {audit_heading}"
+                )
+
+            _close_sidebar(page)
+
+            # Streamlit's built-in max_chars counter is client-side and live
+            # even within a form. The server-side over-limit check remains a
+            # separate fail-closed guard, covered by the composer unit tests.
+            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
+            assert composer.is_visible()
+            voice_heading = page.get_by_text("🎙️ تسجيل رسالة صوتية (اختياري)", exact=True)
+            assert voice_heading.count() == 1
+            # The optional voice recorder must remain after the primary composer
+            # in document order, even though its expander is initially collapsed.
+            assert composer.evaluate(
+                "(node, voice) => Boolean(node.compareDocumentPosition(voice) & Node.DOCUMENT_POSITION_FOLLOWING)",
+                voice_heading.element_handle(),
+            )
+            composer.fill("x" * 20_000)
+            page.get_by_text("20000/20000", exact=True).wait_for(
+                state="visible", timeout=15_000
+            )
+            assert len(composer.input_value()) == 20_000
+
+            # An additional character must be rejected by the widget boundary.
+            composer.press("End")
+            composer.press("a")
+            assert len(composer.input_value()) == 20_000
+            page.get_by_text("20000/20000", exact=True).wait_for(
+                state="visible", timeout=15_000
+            )
+
+            # Confirm that the composer still works after the character-boundary probe.
+            # Sending itself is intentionally blocked here because the fixture has no eligible provider.
+            message = "MOBILE-NO-PROVIDER-GUARD-20261202"
+            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
+            assert composer.is_visible()
+            composer.fill(message)
+
+            # Participant choice is intentionally collapsed on first load to
+            # preserve the primary Send action in the initial mobile fold.
+            # Expand it here to verify the no-provider state remains available.
+            participant_panel = page.locator(".st-key-council-participant-panel")
+            participant_expander = participant_panel.locator("details")
+            assert participant_expander.count() == 1
+            assert participant_expander.evaluate("(element) => element.open") is False
+            participant_expander.locator("summary").click()
+            page.get_by_text(
+                "لا توجد نماذج مؤهلة للإرسال الآن",
+                exact=False,
+            ).wait_for(state="visible", timeout=10_000)
+
+            # All provider credentials are intentionally removed for this
+            # offline phone-layout smoke. The safe expected behavior is that
+            # Send remains disabled and no Message/Request/Round is dispatched.
+            send_button = page.get_by_role("button", name="📨 إرسال إلى المجلس")
+            assert not send_button.is_enabled()
+            assert composer.input_value() == message
+
+
+            # Dynamically inserted or href-mutated Hosted badges stay hidden.
+            # Neither probe link is navigated to; this only exercises the observer.
+            badge_probe = page.evaluate(
+                """() => {
+                    const wrapper = document.createElement("div");
+                    wrapper.id = "ai-council-hosted-badge-probe";
+                    const direct = document.createElement("a");
+                    direct.id = "ai-council-hosted-badge-direct";
+                    direct.href = "https://streamlit.io/community-cloud";
+                    wrapper.appendChild(direct);
+                    const nestedWrapper = document.createElement("div");
+                    const nested = document.createElement("a");
+                    nested.id = "ai-council-hosted-badge-nested";
+                    nested.href = "https://www.streamlit.io/";
+                    nestedWrapper.appendChild(nested);
+                    wrapper.appendChild(nestedWrapper);
+                    document.body.appendChild(wrapper);
+                    const changed = document.createElement("a");
+                    changed.id = "ai-council-hosted-badge-href-change";
+                    changed.href = "https://example.org/not-hosted";
+                    document.body.appendChild(changed);
+                    changed.setAttribute("href", "https://www.streamlit.io/changed");
+                    return {direct: direct.id, nested: nested.id, changed: changed.id};
+                }"""
+            )
+            page.wait_for_function(
+                """ids => {
+                    const hidden = id => {
+                        const node = document.getElementById(id);
+                        return !!node &&
+                            getComputedStyle(node).display === "none" &&
+                            node.style.getPropertyPriority("display") === "important";
+                    };
+                    return hidden(ids.direct) && hidden(ids.nested) && hidden(ids.changed);
+                }""",
+                arg=badge_probe,
+                timeout=10_000,
+            )
+            page.evaluate(
+                """() => {
+                    document.getElementById("ai-council-hosted-badge-probe")?.remove();
+                    document.getElementById("ai-council-hosted-badge-href-change")?.remove();
+                }"""
+            )
+
+            dimensions = page.evaluate(
+                """() => ({
+                    viewportWidth: window.innerWidth,
+                    documentWidth: document.documentElement.scrollWidth,
+                    bodyWidth: document.body.scrollWidth
+                })"""
+            )
+            assert dimensions["documentWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+            assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+            assert "تسجيل الدخول إلى مجلس الذكاء الاصطناعي" not in page.locator("body").inner_text()
+        except Exception:
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(
+                path=str(artifact_dir / "mobile-acceptance-failure.png"),
+                full_page=True,
+            )
+            raise
+        finally:
+            context.close()
+            browser.close()
+
+
+
+def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_app):
+    """Exercise the actual Streamlit page at a desktop viewport, without credentials."""
+    from playwright.sync_api import sync_playwright
+
+    artifact_dir = ROOT / "artifacts" / "desktop-acceptance"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(
+            viewport={"width": 1365, "height": 900},
+            device_scale_factor=1,
+            is_mobile=False,
+            has_touch=False,
+        )
+        page = context.new_page()
+        try:
+            page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
+            brand = page.locator(".st-key-council-brand")
+            brand.wait_for(state="visible", timeout=45_000)
+            image = brand.locator("img").first
+            image.wait_for(state="visible", timeout=10_000)
+            brand_metrics = image.evaluate(
+                """element => {
+                    const rect = element.getBoundingClientRect();
+                    const main = document.querySelector('[data-testid="stMain"] .block-container');
+                    const mainRect = main.getBoundingClientRect();
+                    return {
+                        left: rect.left,
+                        right: rect.right,
+                        width: rect.width,
+                        height: rect.height,
+                        viewportWidth: window.innerWidth,
+                        mainLeft: mainRect.left,
+                        mainWidth: mainRect.width,
+                        complete: element.complete,
+                        naturalWidth: element.naturalWidth,
+                        scrollWidth: document.documentElement.scrollWidth
+                    };
+                }"""
+            )
+            assert brand_metrics["complete"] and brand_metrics["naturalWidth"] >= 1400, brand_metrics
+            assert brand_metrics["width"] <= 522, brand_metrics
+            expected_brand_left = brand_metrics["mainLeft"] + (
+                brand_metrics["mainWidth"] - brand_metrics["width"]
+            ) / 2
+            assert abs(brand_metrics["left"] - expected_brand_left) <= 3, brand_metrics
+
+            heading = page.get_by_role("heading", name="غرفة المجلس")
+            heading_box = heading.bounding_box()
+            assert heading_box and heading_box["y"] >= brand_metrics["height"] - 1, {
+                "heading": heading_box,
+                "brand": brand_metrics,
+            }
+
+            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
+            composer_box = composer.bounding_box()
+            send_button = page.get_by_role("button", name="📨 إرسال إلى المجلس")
+            send_box = send_button.bounding_box()
+            assert composer_box and send_box, {
+                "composer": composer_box,
+                "send": send_box,
+            }
+            assert composer_box["y"] < 900, composer_box
+            assert send_box["y"] < 900, send_box
+            assert not send_button.is_enabled(), "No-provider desktop fixture must fail closed."
+
+            dimensions = page.evaluate(
+                """() => ({
+                    viewportWidth: window.innerWidth,
+                    documentWidth: document.documentElement.scrollWidth,
+                    bodyWidth: document.body.scrollWidth
+                })"""
+            )
+            assert dimensions["documentWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+            assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+        except Exception:
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(
+                path=str(artifact_dir / "desktop-acceptance-failure.png"),
+                full_page=True,
+            )
+            raise
+        finally:
+            context.close()
+            browser.close()

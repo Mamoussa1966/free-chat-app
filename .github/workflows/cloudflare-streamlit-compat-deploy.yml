@@ -1,0 +1,54 @@
+name: Deploy isolated Cloudflare Streamlit compatibility Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "cloudflare/ai-council-streamlit-compat/**"
+      - ".github/workflows/cloudflare-streamlit-compat-deploy.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-streamlit-compat-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/gitops-v0.4-final'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloudflare/ai-council-streamlit-compat
+    steps:
+      - name: Checkout production source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gitops-v0.4-final
+          persist-credentials: false
+
+      - name: Verify toolchain
+        run: |
+          node --version
+          npm --version
+
+      - name: Install pinned Wrangler
+        run: npm install --no-audit --no-fund
+
+      - name: Run isolated proxy contract tests
+        run: npm test
+
+      - name: Validate Worker without credentials
+        run: npm run check
+
+      - name: Deploy only ai-council-streamlit-compat
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "1171975142d29fc55425b752629bb8bd"
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          npm run deploy

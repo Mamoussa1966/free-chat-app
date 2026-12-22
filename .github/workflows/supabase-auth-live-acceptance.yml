@@ -1,0 +1,100 @@
+name: Supabase Auth live acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_test_project:
+        description: "Type I_CONFIRM_TEST_PROJECT only for the dedicated Supabase test project"
+        required: true
+        type: string
+      phase:
+        description: "Choose signup first; after confirming both test emails choose auth-postgrest"
+        required: true
+        type: choice
+        options:
+          - signup
+          - auth-postgrest
+  pull_request:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "supabase_auth.py"
+      - "supabase_conversation_repository.py"
+      - "supabase_streamlit_auth.py"
+      - "supabase_browser_session_component/**"
+      - "scripts/test_supabase_auth_postgrest_live.py"
+      - ".github/workflows/supabase-auth-live-acceptance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  live-auth-postgrest-isolation:
+    name: Real Auth sessions, refresh, and PostgREST RLS
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.confirm_test_project == 'I_CONFIRM_TEST_PROJECT') ||
+      (github.event_name == 'pull_request' &&
+       github.repository == 'Mamoussa1966/free-chat-app' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login == 'Mamoussa1966')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_TEST_USER_A_EMAIL: ${{ secrets.SUPABASE_TEST_USER_A_EMAIL }}
+      SUPABASE_TEST_USER_A_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_A_PASSWORD }}
+      SUPABASE_TEST_USER_B_EMAIL: ${{ secrets.SUPABASE_TEST_USER_B_EMAIL }}
+      SUPABASE_TEST_USER_B_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_B_PASSWORD }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate required secret names without printing values
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import os
+          names = (
+              "SUPABASE_URL",
+              "SUPABASE_PUBLISHABLE_KEY",
+              "SUPABASE_TEST_USER_A_EMAIL",
+              "SUPABASE_TEST_USER_A_PASSWORD",
+              "SUPABASE_TEST_USER_B_EMAIL",
+              "SUPABASE_TEST_USER_B_PASSWORD",
+          )
+          missing = [name for name in names if not os.environ.get(name, "").strip()]
+          if missing:
+              print("LIVE_AUTH_ACCEPTANCE=BLOCKED; missing GitHub Actions repository secrets: " + ", ".join(missing))
+              raise SystemExit(2)
+          if os.environ["SUPABASE_URL"].strip().rstrip("/") != "https://pidcepvwsezdrlhxqksg.supabase.co":
+              raise SystemExit("LIVE_AUTH_ACCEPTANCE_CONFIG=FAIL; project URL is not the allowlisted test project")
+          expected_key_sha256 = "4466db377d54ad52d16b78002fa97e0cadfff82cd3691b143ecd93ffb0377b32"
+          actual_key_sha256 = hashlib.sha256(os.environ["SUPABASE_PUBLISHABLE_KEY"].strip().encode()).hexdigest()
+          if actual_key_sha256 != expected_key_sha256:
+              raise SystemExit("LIVE_AUTH_ACCEPTANCE_CONFIG=FAIL; test publishable-key fingerprint mismatch")
+          expected_emails = {
+              "A": "f6cfaac879514b2d2f5ace8c2fe076d14c08639d669d40eb2f8cf3af87273d31",
+              "B": "6c53ece92c5e1dcbe3785e183b66ee39f96e61f9b10ff8b4ee497baa54ae3e68",
+          }
+          for label in ("A", "B"):
+              email = os.environ[f"SUPABASE_TEST_USER_{label}_EMAIL"].strip().casefold()
+              if hashlib.sha256(email.encode()).hexdigest() != expected_emails[label]:
+                  raise SystemExit(f"LIVE_AUTH_ACCEPTANCE_CONFIG=FAIL; identity {label} fingerprint mismatch")
+          print("LIVE_AUTH_ACCEPTANCE_CONFIG=PASS; isolated test project, publishable-key fingerprint, and identities pinned")
+          PY
+
+      - name: Install minimal HTTP dependency
+        run: python -m pip install "requests>=2.31,<3"
+
+      - name: Run real Auth signup smoke test
+        if: ${{ inputs.phase == 'signup' }}
+        run: PYTHONPATH=. python scripts/test_supabase_auth_signup_live.py
+
+      - name: Run real Auth sign-in/refresh and PostgREST two-owner isolation
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.phase == 'auth-postgrest') || github.event_name == 'pull_request' }}
+        run: PYTHONPATH=. python scripts/test_supabase_auth_postgrest_live.py

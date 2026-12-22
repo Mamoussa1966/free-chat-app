@@ -1,0 +1,85 @@
+name: AI Council Android Automatic Update Acceptance
+
+on:
+  # Run API 23 acceptance only after the Production APK pipeline (including publication) succeeds.
+  # Do not race the APK build with a push-triggered test against the still-current previous release.
+  workflow_run:
+    workflows:
+      - "AI Council Android APK"
+    branches:
+      - gitops-v0.4-final
+    types:
+      - completed
+  # Permit an owner-triggered rerun without rebuilding or publishing an APK.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  automatic-update:
+    name: Auto-update previous release to current release on Android API ${{ matrix.api-level }}
+    # A workflow_run is accepted only after the Android APK workflow finishes successfully.
+    # Manual owner dispatch remains available for a harness-only change after its target release exists.
+    # Keep the already-passed API 26 and API 35 acceptance gates closed.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      # Historical closed profiles retained as documentation only; they are NOT active matrix rows:
+      # API 26: api-level: 26, arch: x86, target: google_apis, hardware-acceleration: false.
+      # API 35: api-level: 35, arch: x86_64, target: google_apis, hardware-acceleration: true.
+      matrix:
+        include:
+          - api-level: 23
+            arch: x86
+            target: default
+            hardware-acceleration: false
+    steps:
+      - name: Enable KVM group permissions for the API 35 emulator
+        if: matrix.hardware-acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Check out the exact Production source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Install API 23 native-button screenshot detector
+        if: matrix.api-level == 23
+        run: python3 -m pip install --disable-pip-version-check pillow
+
+      - name: Install, launch, and verify the in-app automatic updater
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          emulator-boot-timeout: 900
+          # API 23/26 use TCG; the retained but excluded API 35 profile uses KVM.
+          disable-linux-hw-accel: ${{ !matrix.hardware-acceleration }}
+          disable-animations: false
+          script: python3 .github/scripts/verify_android_auto_update.py
+        env:
+          # TCG is enabled for the active API 23 profile (and would serve API 26 if re-opened).
+          ANDROID_I_WANT_MY_TCG: ${{ !matrix.hardware-acceleration && 'yes' || '' }}
+
+      - name: Upload real auto-update acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-auto-update-api-${{ matrix.api-level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/android-auto-update/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14

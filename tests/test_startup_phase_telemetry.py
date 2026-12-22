@@ -1,0 +1,883 @@
+from __future__ import annotations
+
+import json
+import re
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+import main
+import supabase_streamlit_auth
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_startup_phase_snapshot_aggregates_only_allowlisted_metrics():
+    session_state = {
+        "access_token": "DO_NOT_EXPORT_ACCESS_TOKEN",
+        "refresh_token": "DO_NOT_EXPORT_REFRESH_TOKEN",
+        "email": "private@example.invalid",
+        "chat_prompt": "DO_NOT_EXPORT_PROMPT",
+    }
+
+    run_started = main._startup_phase_begin_run(
+        session_state, "2026-12-21T16:00:00.000Z"
+    )
+    first_started = time.perf_counter()
+    main._startup_phase_record(
+        session_state,
+        "supabase_auth_gate",
+        first_started,
+        status="ALLOWED",
+        origin_monotonic=run_started,
+    )
+    second_started = time.perf_counter()
+    main._startup_phase_record(
+        session_state,
+        "supabase_auth_gate",
+        second_started,
+        status="BLOCKED",
+    )
+
+    snapshot = main._startup_phase_snapshot(session_state)
+    phase = snapshot["phases"]["supabase_auth_gate"]
+
+    assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v2"
+    assert snapshot["script_run_count"] == 1
+    assert snapshot["first_script_entry_at_utc"] == "2026-12-21T16:00:00.000Z"
+    assert isinstance(snapshot["first_module_ready_to_app_seconds"], (int, float)) or snapshot["first_module_ready_to_app_seconds"] is None
+    assert phase["attempts"] == 2
+    assert phase["total_duration_seconds"] >= 0
+    assert phase["max_duration_seconds"] >= 0
+    assert phase["last_status"] == "BLOCKED"
+    assert phase["last_elapsed_from_script_entry_seconds"] >= 0
+
+    serialized = json.dumps(snapshot, sort_keys=True)
+    for sensitive_value in (
+        "DO_NOT_EXPORT_ACCESS_TOKEN",
+        "DO_NOT_EXPORT_REFRESH_TOKEN",
+        "private@example.invalid",
+        "DO_NOT_EXPORT_PROMPT",
+    ):
+        assert sensitive_value not in serialized
+
+
+def test_per_run_lifecycle_correlates_main_and_auth_phases_without_sensitive_state():
+    state = {
+        "access_token": "NEVER_EXPORT_ACCESS_TOKEN",
+        "refresh_token": "NEVER_EXPORT_REFRESH_TOKEN",
+        "email": "private@example.invalid",
+        "chat_prompt": "NEVER_EXPORT_PROMPT",
+    }
+    main._startup_phase_begin_run(state, "2026-12-22T03:00:00.000Z")
+    main._startup_phase_record(
+        state, "global_shell_policy", time.perf_counter(), status="COMPLETED"
+    )
+    supabase_streamlit_auth._record_startup_phase(
+        SimpleNamespace(session_state=state),
+        "supabase_recovery_listener",
+        time.perf_counter(),
+        "WAITING",
+    )
+
+    main._startup_phase_begin_run(state, "2026-12-22T03:00:00.250Z")
+    main._startup_phase_record(
+        state, "supabase_auth_gate", time.perf_counter(), status="ALLOWED"
+    )
+    completion_started = time.perf_counter()
+    main._startup_phase_record(
+        state, "normal_room_script_completion", completion_started,
+        status="SCRIPT_COMPLETED",
+    )
+
+    snapshot = main._startup_phase_snapshot(state)
+    assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v2"
+    assert snapshot["script_run_count"] == 2
+    assert [run["run_id"] for run in snapshot["runs"]] == [1, 2]
+    first_run, second_run = snapshot["runs"]
+    assert first_run["status"] == "RERUN_OR_ABORT_UNCLASSIFIED"
+    assert first_run["ended_by_run_id"] == 2
+    assert [event["phase"] for event in first_run["phase_events"]] == [
+        "global_shell_policy",
+        "supabase_recovery_listener",
+    ]
+    assert first_run["phase_events"][1]["status"] == "WAITING"
+    assert second_run["status"] == "ROOM_COMPLETED"
+    assert [event["phase"] for event in second_run["phase_events"]] == [
+        "supabase_auth_gate",
+        "normal_room_script_completion",
+    ]
+    serialized = json.dumps(snapshot, sort_keys=True)
+    for forbidden in (
+        "NEVER_EXPORT_ACCESS_TOKEN",
+        "NEVER_EXPORT_REFRESH_TOKEN",
+        "private@example.invalid",
+        "NEVER_EXPORT_PROMPT",
+        "started_monotonic",
+        "current_run_started_monotonic",
+    ):
+        assert forbidden not in serialized
+    assert len(snapshot["runs"]) <= main._STARTUP_PHASE_MAX_RUNS
+
+
+def test_browser_session_skip_status_survives_redacted_startup_snapshot():
+    state = {}
+    main._startup_phase_begin_run(state, "2026-12-22T03:30:00.000Z")
+    supabase_streamlit_auth._record_startup_phase(
+        SimpleNamespace(session_state=state),
+        "supabase_browser_session_bridge",
+        time.perf_counter(),
+        "SKIPPED",
+    )
+    snapshot = main._startup_phase_snapshot(state)
+    assert snapshot["phases"]["supabase_browser_session_bridge"]["last_status"] == "SKIPPED"
+    assert snapshot["runs"][-1]["phase_events"][-1]["status"] == "SKIPPED"
+
+
+def test_per_run_history_is_bounded_to_the_latest_twelve_runs():
+    state = {}
+    for run_number in range(15):
+        started = main._startup_phase_begin_run(
+            state, f"2026-12-22T03:01:{run_number:02d}.000Z"
+        )
+        main._startup_phase_record(
+            state, "global_shell_policy", started, status="COMPLETED"
+        )
+    snapshot = main._startup_phase_snapshot(state)
+    assert snapshot["script_run_count"] == 15
+    assert len(snapshot["runs"]) == 12
+    assert [run["run_id"] for run in snapshot["runs"]] == list(range(4, 16))
+
+
+def test_first_run_entry_clock_is_preserved_across_streamlit_reruns():
+    session_state = {}
+    module_ready = time.perf_counter()
+    first_entry = module_ready + 0.125
+    second_entry = module_ready + 79.0
+
+    main._startup_phase_begin_run(
+        session_state,
+        "2026-12-21T18:00:00.125Z",
+        module_ready_monotonic=module_ready,
+        run_entry_monotonic=first_entry,
+    )
+    main._startup_phase_begin_run(
+        session_state,
+        "2026-12-21T18:01:19.000Z",
+        module_ready_monotonic=module_ready,
+        run_entry_monotonic=second_entry,
+    )
+
+    snapshot = main._startup_phase_snapshot(session_state)
+    assert snapshot["script_run_count"] == 2
+    assert snapshot["first_script_entry_at_utc"] == "2026-12-21T18:00:00.125Z"
+    assert snapshot["last_script_entry_at_utc"] == "2026-12-21T18:01:19.000Z"
+    assert snapshot["first_module_ready_to_app_seconds"] == 0.125
+
+
+def test_first_app_entry_fallback_requires_exactly_one_confirmed_run():
+    app_started = "2026-12-21T22:59:23.186Z"
+
+    # A zero count is missing evidence, not proof of a single script run.
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 0, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 0, "first_script_entry_at_utc": "2026-12-21T22:58:00.000Z"},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": "1", "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 1.0, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 1, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == app_started
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 2, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": 2, "first_script_entry_at_utc": "2026-12-21T22:58:00.000Z"},
+        app_started,
+    ) == "2026-12-21T22:58:00.000Z"
+    assert main._first_script_entry_for_runtime_report(
+        {"script_run_count": True, "first_script_entry_at_utc": ""},
+        app_started,
+    ) == ""
+
+
+def test_legacy_multi_run_metrics_do_not_invent_a_first_entry():
+    session_state = {
+        main._STARTUP_PHASE_METRICS_KEY: {
+            "schema": "ai-council-startup-phase-telemetry/v2",
+            "script_run_count": 2,
+            "phases": {},
+        }
+    }
+    main._startup_phase_begin_run(
+        session_state,
+        "2026-12-21T18:02:00Z",
+        module_ready_monotonic=10.0,
+        run_entry_monotonic=89.0,
+    )
+    snapshot = main._startup_phase_snapshot(session_state)
+    assert snapshot["script_run_count"] == 3
+    assert snapshot["first_script_entry_at_utc"] == ""
+    assert snapshot["first_module_ready_to_app_seconds"] is None
+
+
+def test_startup_telemetry_rejects_unrecognized_phase_and_sanitizes_status():
+    session_state = {}
+    started = time.perf_counter()
+
+    main._startup_phase_record(
+        session_state,
+        "user_supplied_secret_field",
+        started,
+        status="NOT_A_SAFE_STATUS",
+    )
+    main._startup_phase_record(
+        session_state,
+        "supabase_auth_gate",
+        started,
+        status="NOT_A_SAFE_STATUS",
+    )
+
+    snapshot = main._startup_phase_snapshot(session_state)
+    assert "user_supplied_secret_field" not in snapshot["phases"]
+    assert snapshot["phases"]["supabase_auth_gate"]["last_status"] == "ERROR"
+
+
+def test_auth_subphases_write_to_same_redacted_startup_report():
+    fake_streamlit = SimpleNamespace(session_state={})
+    started = time.perf_counter()
+
+    supabase_streamlit_auth._record_startup_phase(
+        fake_streamlit,
+        "supabase_recovery_listener",
+        started,
+        "WAITING",
+    )
+
+    snapshot = main._startup_phase_snapshot(fake_streamlit.session_state)
+    assert snapshot["schema"] == "ai-council-startup-phase-telemetry/v2"
+    assert snapshot["phases"]["supabase_recovery_listener"]["attempts"] == 1
+    assert snapshot["phases"]["supabase_recovery_listener"]["last_status"] == "WAITING"
+
+
+def test_account_restore_clears_prior_user_state_but_preserves_startup_telemetry():
+    first_entry = "2026-12-22T00:01:02.345Z"
+    startup_metrics = {
+        "schema": "ai-council-startup-phase-telemetry/v2",
+        "script_run_count": 1,
+        "process_id": 244,
+        "first_script_entry_at_utc": first_entry,
+        "last_script_entry_at_utc": first_entry,
+        "first_module_ready_to_app_seconds": 0.75,
+        "phases": {
+            "global_shell_policy": {
+                "attempts": 1,
+                "total_duration_seconds": 0.001,
+                "max_duration_seconds": 0.001,
+                "last_duration_seconds": 0.001,
+                "last_status": "COMPLETED",
+            }
+        },
+    }
+    replacement_auth = {
+        "access_token": "NEW_AUTH_TOKEN_MUST_NOT_ENTER_TELEMETRY",
+        "user_id": "owner-b",
+    }
+    state = {
+        main._STARTUP_PHASE_METRICS_KEY: startup_metrics,
+        supabase_streamlit_auth.AUTH_SESSION_KEY: {"access_token": "OLD_AUTH_TOKEN"},
+        supabase_streamlit_auth.ACTIVE_SUBJECT_KEY: "owner-a",
+        "chats": [{"title": "PRIOR_ACCOUNT_PRIVATE_CHAT"}],
+        "active_chat_id": "prior-account-chat",
+        "chat_prompt": "PRIOR_ACCOUNT_PRIVATE_PROMPT",
+        "saved_history": [{"conversation_id": "prior-account-conversation"}],
+    }
+
+    supabase_streamlit_auth._clear_session_data(
+        state,
+        keep_auth=replacement_auth,
+        subject="owner-b",
+    )
+
+    assert set(state) == {
+        main._STARTUP_PHASE_METRICS_KEY,
+        supabase_streamlit_auth.AUTH_SESSION_KEY,
+        supabase_streamlit_auth.ACTIVE_SUBJECT_KEY,
+    }
+    assert state[main._STARTUP_PHASE_METRICS_KEY] is startup_metrics
+    assert state[supabase_streamlit_auth.AUTH_SESSION_KEY] == replacement_auth
+    assert state[supabase_streamlit_auth.ACTIVE_SUBJECT_KEY] == "owner-b"
+    for forbidden in (
+        "OLD_AUTH_TOKEN",
+        "NEW_AUTH_TOKEN_MUST_NOT_ENTER_TELEMETRY",
+        "PRIOR_ACCOUNT_PRIVATE_CHAT",
+        "PRIOR_ACCOUNT_PRIVATE_PROMPT",
+        "prior-account-conversation",
+    ):
+        assert forbidden not in json.dumps(main._startup_phase_snapshot(state))
+
+    # Auth's own phase writer must continue updating the preserved shared record.
+    started = time.perf_counter()
+    supabase_streamlit_auth._record_startup_phase(
+        SimpleNamespace(session_state=state),
+        "supabase_recovery_listener",
+        started,
+        "READY",
+    )
+    snapshot = main._startup_phase_snapshot(state)
+    assert snapshot["script_run_count"] == 1
+    assert snapshot["first_script_entry_at_utc"] == first_entry
+    assert snapshot["first_module_ready_to_app_seconds"] == 0.75
+    assert snapshot["phases"]["supabase_recovery_listener"]["last_status"] == "READY"
+
+    # Sign-out clears account state but keeps only the non-user startup aggregate.
+    supabase_streamlit_auth._clear_session_data(state)
+    assert set(state) == {main._STARTUP_PHASE_METRICS_KEY}
+    assert main._startup_phase_snapshot(state)["first_script_entry_at_utc"] == first_entry
+
+
+def test_security_and_session_gates_remain_fail_closed_and_in_order():
+    main_source = (ROOT / "main.py").read_text(encoding="utf-8")
+    auth_source = (ROOT / "supabase_streamlit_auth.py").read_text(encoding="utf-8")
+    run_app = main_source[main_source.index("def run_app() -> None:"):]
+
+    assert run_app.index("auth_gate = ensure_supabase_auth(st)") < run_app.index("_init_state()")
+    assert run_app.index("_init_state()") < run_app.index("assert_deployed_release_identity()")
+    assert run_app.index("assert_deployed_release_identity()") < run_app.index('_render_main_room_shell()')
+    assert run_app.index('_render_main_room_shell()') < run_app.index('st.title("غرفة المجلس")')
+    assert run_app.index('st.title("غرفة المجلس")') < run_app.index("_render_sidebar(")
+    assert run_app.index("_render_sidebar(") < run_app.index("_active_chat()")
+    assert "_supabase_load_saved_chats()" not in run_app
+    assert '"saved_history_deferred_until_requested"' in run_app
+
+    sidebar = main_source[
+        main_source.index("def _render_sidebar_conversation_history() -> None:")
+        : main_source.index("def _build_compact_copy_control", main_source.index("def _render_sidebar_conversation_history() -> None:"))
+    ]
+    assert "saved_history_is_current_for_owner(" in sidebar
+    assert "sidebar_supabase_history_load" in sidebar
+    assert "_supabase_load_saved_chats()" in sidebar
+    assert "ACTIVE_SUBJECT_KEY" in sidebar
+
+    assert "if not recovery_component_ok:\n        return False" in auth_source
+    assert "if not recovery_checked:\n        st.info(" in auth_source
+    assert "client.restore_or_refresh(stored)" in auth_source
+    assert "if captcha_enabled and not captcha_token:" in auth_source
+    assert "window.turnstile.render(root" in auth_source
+
+
+def test_startup_phase_telemetry_is_included_in_runtime_copy_report():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in source
+    assert '"startup_phase_metrics": (' in source
+    assert '"normal_room_script_completion"' in source
+    assert '"ai-council-startup-phase-telemetry/v2"' in source
+
+
+def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch):
+    """The copy payload must use this run's snapshot, not a stale cached attestation."""
+    expected_metrics = {
+        "schema": "ai-council-startup-phase-telemetry/v2",
+        "script_run_count": 3,
+        "phases": {
+            "supabase_auth_gate": {
+                "attempts": 1,
+                "total_duration_seconds": 0.0412,
+                "max_duration_seconds": 0.0412,
+                "last_duration_seconds": 0.0412,
+                "last_status": "ALLOWED",
+            },
+            "room_shell_render": {
+                "attempts": 1,
+                "total_duration_seconds": 0.0187,
+                "max_duration_seconds": 0.0187,
+                "last_duration_seconds": 0.0187,
+                "last_status": "COMPLETED",
+            },
+        },
+    }
+    stale_metrics = {
+        "schema": "ai-council-startup-phase-telemetry/v2",
+        "script_run_count": 0,
+        "phases": {},
+    }
+    commit_sha = "a91f187e8ea1c25e619ae1aa2bbdfb631f4215a6"
+    copied_html = []
+    builder_inputs = []
+
+    class _FakeContext:
+        def __init__(self, open_state=False):
+            self.open = open_state
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    fake_streamlit = SimpleNamespace(
+        sidebar=_FakeContext(),
+        session_state={
+            "_hotfix16430_runtime_attestation": {
+                "process_start_time_status": "PASS",
+                "process_started_at_utc": "2026-12-21T17:00:00.000Z",
+                "process_id": 248,
+                "startup_phase_metrics": stale_metrics,
+            }
+        },
+        expander=lambda *args, **kwargs: _FakeContext(open_state=True),
+        markdown=lambda *args, **kwargs: None,
+        caption=lambda *args, **kwargs: None,
+        json=lambda *args, **kwargs: None,
+        code=lambda *args, **kwargs: None,
+        warning=lambda *args, **kwargs: None,
+        html=lambda html, **kwargs: copied_html.append(html),
+    )
+    evidence_report = {
+        "runtime": {"matches_evidence_baseline": True, "sha": commit_sha},
+        "production_ci": {"status": "PASS"},
+        "cloudflare_account_evidence": {
+            "classification": "PARTIAL_UNVERIFIED",
+            "age_hours": 1,
+        },
+        "owner_decisions": {
+            "public_beta": "GO",
+            "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
+        },
+    }
+
+    def _capture_evidence_inputs(*args):
+        builder_inputs.append(args[2])
+        return evidence_report
+
+    public_identity = {
+        "schema": "ai-council-public-runtime-identity/v1",
+        "result": "PASS",
+        "source_bundle_complete": True,
+        "observed_git_commit_sha": commit_sha,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "public_runtime_probe_module_sha256": "b" * 64,
+        "source_bundle_sha256": "c" * 64,
+    }
+    fresh_attestation = {
+        "observed_git_commit_sha": commit_sha,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "source_bundle_complete": True,
+        "source_bundle_sha256": "a" * 64,
+        "process_start_time_status": "PASS",
+        "process_started_at_utc": "2026-12-21T17:00:00.000Z",
+        "process_id": 248,
+        "main_module_import_started_at_utc": "2026-12-21T17:00:06.000Z",
+        "main_module_ready_at_utc": "2026-12-21T17:00:07.000Z",
+        "app_script_execution_started_at_utc": "2026-12-21T17:00:08.000Z",
+        "main_module_import_duration_seconds": 0.3,
+        "main_module_definition_duration_seconds": 0.001,
+        "startup_phase_metrics": expected_metrics,
+    }
+
+    monkeypatch.setattr(main, "st", fake_streamlit)
+    monkeypatch.setattr(
+        main, "build_operational_evidence_cockpit", _capture_evidence_inputs
+    )
+    monkeypatch.setattr(
+        main, "build_public_runtime_identity", lambda: public_identity
+    )
+
+    main._render_operational_evidence_cockpit(
+        commit_sha,
+        "git_rev_parse_HEAD",
+        True,
+        fresh_attestation,
+        {
+            "gate": "PASS",
+            "observed": {"provider_core": "V22.1-HOTFIX123.2"},
+            "runtime_matches_frozen_identity": True,
+        },
+    )
+
+    assert builder_inputs == [fresh_attestation]
+    copy_html = next(
+        html for html in copied_html if "copy-runtime-diagnostics" in html
+    )
+    payload_match = re.search(
+        r"const payload = (.+?);const button", copy_html, flags=re.DOTALL
+    )
+    assert payload_match is not None
+    copied_report = json.loads(payload_match.group(1))
+    identity_line = next(
+        line
+        for line in copied_report.splitlines()
+        if line.startswith("Runtime source identity JSON: ")
+    )
+    copied_identity = json.loads(identity_line.split(": ", 1)[1])
+
+    assert copied_identity["observed_git_commit_sha"] == commit_sha
+    assert copied_identity["public_runtime_probe_result"] == "PASS"
+    assert copied_identity["startup_phase_metrics"] == expected_metrics
+    assert copied_identity["startup_phase_metrics"]["script_run_count"] == 3
+    assert stale_metrics != copied_identity["startup_phase_metrics"]
+    assert "const getCopyPayload = () => {" in copy_html
+    assert "const candidate = window.__aiCouncilStartupTelemetry;" in copy_html
+    assert "window.top.__aiCouncilStartupTelemetry" not in copy_html
+    assert "<!doctype html>" not in copy_html.lower()
+    assert "<html>" not in copy_html.lower()
+    assert "Browser startup telemetry JSON: " in copy_html
+    for field in (
+        "navigation_time_origin_epoch_ms",
+        "page_response_start_ms",
+        "dom_content_loaded_ms",
+        "load_event_end_ms",
+        "first_contentful_paint_ms",
+        "observer_started_after_navigation_ms",
+        "app_shell_marker_status",
+        "app_shell_marker_observed_after_navigation_ms",
+        "room_title_status",
+        "room_title_observed_after_navigation_ms",
+    ):
+        assert f"{field}:" in copy_html
+
+
+
+
+def test_collapsed_operational_sidebar_panels_do_not_build_reports(monkeypatch):
+    class _FakeExpander:
+        open = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    fake_streamlit = SimpleNamespace(
+        sidebar=_FakeExpander(),
+        expander=lambda *_args, **_kwargs: _FakeExpander(),
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+
+    def unexpected_builder(*_args, **_kwargs):
+        pytest.fail("Collapsed operational panels must not build hidden reports.")
+
+    monkeypatch.setattr(main, "build_operational_evidence_cockpit", unexpected_builder)
+    monkeypatch.setattr(main, "build_public_runtime_identity", unexpected_builder)
+    monkeypatch.setattr(main, "_build_runtime_diagnostics_payload", unexpected_builder)
+
+    main._render_operational_evidence_cockpit(
+        "a" * 40,
+        "git_rev_parse_HEAD",
+        True,
+        {"source_bundle_complete": True},
+        {"gate": "PASS", "runtime_matches_frozen_identity": True, "observed": {}},
+    )
+
+
+def test_collapsed_technical_audit_panels_do_not_run_audit_builders(monkeypatch):
+    class _FakeExpander:
+        open = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    fake_streamlit = SimpleNamespace(
+        sidebar=_FakeExpander(),
+        expander=lambda *_args, **_kwargs: _FakeExpander(),
+        divider=lambda: None,
+        subheader=lambda *_args, **_kwargs: None,
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+
+    def unexpected_audit(*_args, **_kwargs):
+        pytest.fail("Collapsed technical audit panels must not calculate hidden audits.")
+
+    monkeypatch.setattr(main, "authoritative_audit", unexpected_audit)
+    monkeypatch.setattr(main, "persistence_audit", unexpected_audit)
+    monkeypatch.setattr(main, "conversation_audit", unexpected_audit)
+
+    main._render_technical_audit_sidebar({}, {}, {})
+
+
+def test_runtime_copy_is_snapshotted_after_timeline_participant_and_composer_metrics():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+    phase_markers = (
+        '"conversation_timeline_render"',
+        '"participant_controls_render"',
+        '"composer_server_render"',
+    )
+    phase_positions = [run_app.index(marker) for marker in phase_markers]
+    cockpit_position = run_app.index("_render_operational_evidence_cockpit(")
+
+    assert phase_positions == sorted(phase_positions)
+    assert all(position < cockpit_position for position in phase_positions)
+    assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in run_app
+
+def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_global_shell_policy() -> None:")
+    shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
+    shell = source[shell_start:shell_end]
+    telemetry_start = shell.index(
+        "// Preserve the first navigation's measurements across Streamlit"
+    )
+    telemetry = shell[telemetry_start:]
+
+    assert 'schema: "ai-council-browser-startup-telemetry/v1"' in telemetry
+    assert 'doc.getElementById("ai-council-main-room-ui-revision")' in telemetry
+    assert 'doc.querySelector(".st-key-council-room-intro")' in telemetry
+    assert "getClientRects()" in telemetry
+    assert "navigation_time_origin_epoch_ms" in telemetry
+    assert "page_response_start_ms" in telemetry
+    assert "first_contentful_paint_ms" in telemetry
+    assert "composer_visible_status" in telemetry
+    assert "composer_visible_after_navigation_ms" in telemetry
+    assert "[data-testid='stTextArea']" in telemetry
+    assert "getClientRects()" in telemetry
+    assert "new host.MutationObserver" in telemetry
+    assert "host.setTimeout" in telemetry
+    assert "st.html(" in shell
+    assert "unsafe_allow_javascript=True" in shell
+    assert "st.components.v1.html(" not in shell
+    assert "const host = window;" in shell
+    assert "const doc = window.document;" in shell
+    assert "window.top.document" not in shell
+    for forbidden in (
+        "document.location",
+        "localStorage",
+        "sessionStorage",
+        "document.cookie",
+        "fetch(",
+        "XMLHttpRequest",
+        "access_token",
+        "refresh_token",
+        ".value",
+        "textContent",
+        "innerText",
+        "window.location",
+    ):
+        assert forbidden.lower() not in telemetry.lower()
+
+    copy_start = source.index("const getCopyPayload = () => {")
+    copy_end = source.index("const copyWithFallback = async () => {", copy_start)
+    copy_builder = source[copy_start:copy_end]
+    assert "window.__aiCouncilStartupTelemetry" in copy_builder
+    assert "window.top.__aiCouncilStartupTelemetry" not in copy_builder
+    assert "JSON.stringify(browserTelemetry)" in copy_builder
+    assert "JSON.stringify(candidate)" not in copy_builder
+
+
+
+
+
+def test_hosted_badge_observer_scans_only_initial_and_changed_link_subtrees():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_global_shell_policy() -> None:")
+    shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
+    shell = source[shell_start:shell_end]
+    badge_start = shell.index("const hideHostedLinksIn = (root) => {")
+    badge_end = shell.index("// Preserve the first navigation's measurements", badge_start)
+    badge_code = shell[badge_start:badge_end]
+
+    assert "root.matches(\"a[href]\")" in badge_code
+    assert 'root.querySelectorAll("a[href]")' in badge_code
+    assert "mutation.addedNodes" in badge_code
+    assert 'mutation.type === "attributes"' in badge_code
+    assert 'attributeFilter: ["href"]' in badge_code
+    assert "hideHostedLinksIn(doc.documentElement)" in badge_code
+    assert "doc.querySelectorAll(\"a[href]\")" not in badge_code
+    assert "host.__aiCouncilHostedBadgeObserver" in badge_code
+    assert 'host.__aiCouncilHostedBadgeObserverVersion !== "hosted-link-subtree-v2"' in badge_code
+    assert "host.__aiCouncilHostedBadgeObserver?.disconnect()" in badge_code
+
+
+def test_startup_metrics_separate_timeline_participant_and_composer_rendering():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert {
+        "conversation_timeline_render",
+        "participant_controls_render",
+        "composer_server_render",
+    }.issubset(main._STARTUP_PHASE_NAMES)
+    assert '_startup_phase_record(st.session_state, "conversation_timeline_render"' in source
+    assert '_startup_phase_record(st.session_state, "participant_controls_render"' in source
+    assert '_startup_phase_record(st.session_state, "composer_server_render"' in source
+    assert "room_title_started = time.perf_counter()" in source
+    assert '_startup_phase_record(st.session_state, "first_room_shell_to_title", room_title_started' in source
+
+def test_saved_history_is_not_hydrated_until_the_owner_requests_it(monkeypatch):
+    """Opening the room does not fetch remote history; the explicit sidebar action does."""
+    class _FakeContext:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    class _RerunRequested(Exception):
+        pass
+
+    button_state = {"clicked": False}
+    button_labels = []
+    load_calls = []
+    phase_calls = []
+    fake_state = {
+        main.ACTIVE_SUBJECT_KEY: "owner-a",
+        "chats": [{"id": "current-session-chat", "messages": []}],
+        "active_chat_id": "current-session-chat",
+    }
+    fake_streamlit = SimpleNamespace(
+        session_state=fake_state,
+        expander=lambda *_args, **_kwargs: _FakeContext(),
+        caption=lambda *_args, **_kwargs: None,
+        warning=lambda *_args, **_kwargs: None,
+        info=lambda *_args, **_kwargs: None,
+        button=lambda label, **_kwargs: (
+            button_labels.append(label) or button_state["clicked"]
+        ),
+        rerun=lambda: (_ for _ in ()).throw(_RerunRequested()),
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(main, "saved_history_is_current_for_owner", lambda *_args: False)
+    monkeypatch.setattr(main, "saved_conversation_items", lambda _chats: [])
+    monkeypatch.setattr(
+        main,
+        "_supabase_load_saved_chats",
+        lambda: load_calls.append(True),
+    )
+    monkeypatch.setattr(
+        main,
+        "_startup_phase_record",
+        lambda *args, **kwargs: phase_calls.append((args, kwargs)),
+    )
+
+    main._render_sidebar_conversation_history()
+    assert load_calls == []
+    assert button_labels == ["تحميل سجل المحادثات المحفوظة"]
+
+    button_state["clicked"] = True
+    with pytest.raises(_RerunRequested):
+        main._render_sidebar_conversation_history()
+
+    assert load_calls == [True]
+    assert phase_calls[-1][0][1] == "saved_conversation_load"
+    assert phase_calls[-1][1]["status"] == "COMPLETED"
+
+
+def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(monkeypatch):
+    """The startup hydrator uses bounded owner-scoped batches, not per-ID GETs."""
+    owner = main.AccountIdentity(
+        "https://council-test.supabase.co/auth/v1",
+        "00000000-0000-0000-0000-00000000000a",
+    )
+    conversation_ids = [f"saved-conversation-{index:02d}" for index in range(51)]
+    snapshots = {
+        conversation_id: main.OwnedConversationSnapshot(
+            owner,
+            {
+                "conversation_id": conversation_id,
+                "canonical_store_contract": "V26_3_CANONICAL_CONVERSATION_STORE",
+                "session_id": f"saved-session-{conversation_id}",
+                "messages": [],
+                "requests": [],
+                "rounds": [],
+            },
+        )
+        for conversation_id in conversation_ids
+    }
+
+    class _SessionState(dict):
+        __getattr__ = dict.__getitem__
+
+        def __setattr__(self, name, value):
+            self[name] = value
+
+    class _Repository:
+        def __init__(self):
+            self.list_ids_calls = 0
+            self.batches = []
+
+        def list_ids(self, requested_owner, *, limit):
+            assert requested_owner == owner
+            assert limit is None
+            self.list_ids_calls += 1
+            return conversation_ids
+
+        def load_many(self, requested_owner, requested_ids):
+            assert requested_owner == owner
+            self.batches.append(list(requested_ids))
+            return [snapshots[item] for item in requested_ids]
+
+        def load(self, *_args, **_kwargs):
+            raise AssertionError("startup must not issue one repository.load() per conversation")
+
+    repository = _Repository()
+    fake_streamlit = SimpleNamespace(
+        session_state=_SessionState({"chats": [], "active_chat_id": ""})
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", lambda: (owner, repository))
+    monkeypatch.setattr(main, "saved_history_is_current_for_owner", lambda *_args: False)
+    monkeypatch.setattr(main, "_new_chat", lambda: {"id": "current-session-chat", "session_id": "current-session"})
+    monkeypatch.setattr(main, "_ensure_chat_identity_state", lambda _chat: None)
+    monkeypatch.setattr(main, "commit_canonical_record", lambda *_args: None)
+    monkeypatch.setattr(main, "hydrate_canonical_record", lambda *_args: None)
+    monkeypatch.setattr(main, "rebuild_runtime_indexes_from_canonical", lambda *_args: None)
+    monkeypatch.setattr(main, "hydrate_chat_identity", lambda *_args: None)
+    monkeypatch.setattr(main, "snapshot_chat_identity", lambda *_args: None)
+
+    main._supabase_load_saved_chats()
+
+    assert repository.list_ids_calls == 1
+    assert [len(batch) for batch in repository.batches] == [32, 19]
+    metrics = main._startup_phase_snapshot(fake_streamlit.session_state)
+    assert metrics["phases"]["saved_history_id_listing"]["attempts"] == 1
+    assert metrics["phases"]["saved_history_snapshot_batch_load"]["attempts"] == 2
+    assert metrics["phases"]["saved_history_chat_hydration"]["attempts"] == 2
+    assert metrics["phases"]["saved_history_session_merge"]["attempts"] == 1
+    assert [chat["conversation_id"] for chat in fake_streamlit.session_state["chats"]] == conversation_ids
+    assert fake_streamlit.session_state["active_chat_id"] == conversation_ids[0]
+    assert fake_streamlit.session_state["_supabase_history_loaded_subject"] == owner.subject
+
+
+def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_frame():
+    """The diagnostic observer must not rescan the room for every DOM mutation batch."""
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    observer_start = source.index("const captureVisibleMilestones = (observedStatus) => {")
+    observer_end = source.index(
+        "if (telemetry.first_contentful_paint_ms === null && host.PerformanceObserver)",
+        observer_start,
+    )
+    observer = source[observer_start:observer_end]
+
+    assert "let milestoneCaptureFrame = null;" in observer
+    assert "const scheduleVisibleMilestoneCapture = () => {" in observer
+    assert "if (milestoneCaptureFrame !== null) return;" in observer
+    assert "milestoneCaptureFrame = host.requestAnimationFrame(() => {" in observer
+    assert "captureVisibleMilestones(\"OBSERVED_AFTER_OBSERVER\");" in observer
+    assert "milestoneObserver = new host.MutationObserver(() => {" in observer
+    assert "scheduleVisibleMilestoneCapture();" in observer
+    assert "milestoneObserver.observe(doc.documentElement, {" in observer
+    assert "childList: true" in observer
+    assert "subtree: true" in observer
+    assert "characterData: true" in observer
+    assert "host.cancelAnimationFrame(milestoneCaptureFrame);" in observer
+    assert "telemetry[field[0]] = \"NOT_OBSERVED\";" in observer

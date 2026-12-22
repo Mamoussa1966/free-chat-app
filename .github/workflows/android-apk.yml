@@ -1,0 +1,334 @@
+name: AI Council Android APK
+
+on:
+  pull_request:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "android/**"
+      - "ai_council_brand.png"
+      - ".github/workflows/android-apk.yml"
+  push:
+    branches:
+      - gitops-v0.4-final
+    paths:
+      - "android/**"
+      - "ai_council_brand.png"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  # Superseded PR builds are disposable; never cancel the protected Production release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Android Release lint, signing, and package verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+        with:
+          gradle-version: "8.9"
+          cache-disabled: true
+
+      - name: Install Android SDK platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(command -v sdkmanager)"
+          fi
+          set +o pipefail
+          yes | "$sdkmanager" --licenses >/dev/null
+          set -o pipefail
+          "$sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Prepare the persistent owner signing key for Production releases
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/gitops-v0.4-final' }}
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?Missing repository secret ANDROID_KEYSTORE_BASE64}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing repository secret ANDROID_KEYSTORE_PASSWORD}"
+          : "${ANDROID_KEY_ALIAS:?Missing repository secret ANDROID_KEY_ALIAS}"
+          : "${ANDROID_KEY_PASSWORD:?Missing repository secret ANDROID_KEY_PASSWORD}"
+          keystore="$RUNNER_TEMP/ai-council-owner-signing.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          chmod 600 "$keystore"
+          test -s "$keystore"
+          keytool -list -keystore "$keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_SIGNING_STORE_FILE=$keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_OWNER_SIGNING_KEY=AVAILABLE" >> "$GITHUB_ENV"
+
+      - name: Generate launcher and store icons from the canonical logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv .android-venv
+          .android-venv/bin/python -m pip install --disable-pip-version-check pillow
+          .android-venv/bin/python android/tools/generate_icons.py
+          .android-venv/bin/python android/tools/check_android_source.py
+
+      - name: Run Release lint and build the non-debuggable Release APK
+        env:
+          ANDROID_SIGNING_STORE_FILE: ${{ runner.temp }}/ai-council-owner-signing.jks
+          ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_VERSION_CODE="$(awk -F= '$1 == "appVersionCode" { print $2 }' android/version.properties)"
+          APP_VERSION_NAME="$(awk -F= '$1 == "appVersionName" { print $2 }' android/version.properties)"
+          [[ "$APP_VERSION_CODE" =~ ^[0-9]+$ ]]
+          [[ "$APP_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gradle --no-daemon :app:lintRelease :app:assembleRelease -p android \
+            -PappVersionCode="$APP_VERSION_CODE" \
+            -PappVersionName="$APP_VERSION_NAME"
+
+      - name: Verify APK identity, release safety, alignment, signature, and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_VERSION_CODE="$(awk -F= '$1 == "appVersionCode" { print $2 }' android/version.properties)"
+          APP_VERSION_NAME="$(awk -F= '$1 == "appVersionName" { print $2 }' android/version.properties)"
+          [[ "$APP_VERSION_CODE" =~ ^[0-9]+$ ]]
+          [[ "$APP_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          built_apk="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$built_apk"
+
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          zipalign="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+
+          mkdir -p dist
+          # Keep the public asset filename expected by already-installed in-app updaters.
+          cp "$built_apk" dist/app-debug.apk
+          cp android/store-assets/ai_council_icon_512.png dist/ai_council_icon_512.png
+
+          "$aapt" dump badging dist/app-debug.apk | tee dist/apk-badging.txt
+          grep -F "package: name='com.mamoussa.aicouncil' versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'" dist/apk-badging.txt
+          grep -F "application-label:'AI Council'" dist/apk-badging.txt
+          apk_resources="$(mktemp)"
+          "$aapt" dump resources dist/app-debug.apk > "$apk_resources"
+          if grep -Fq 'web_ui_refresh_loaded_unverified' "$apk_resources"; then
+            echo "APK_RELEASE_BLOCKED: retired refresh-completion Toast text is still packaged."
+            rm -f "$apk_resources"
+            exit 1
+          fi
+          rm -f "$apk_resources"
+          if grep -q 'application-debuggable' dist/apk-badging.txt; then
+            echo "APK_RELEASE_BLOCKED: application-debuggable is forbidden in a public release."
+            exit 1
+          fi
+
+          "$zipalign" -c -v 4 dist/app-debug.apk | tee dist/zipalign.txt
+          "$apksigner" verify --verbose --print-certs dist/app-debug.apk | tee dist/apk-signature.txt
+
+          actual_cert="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}' dist/apk-signature.txt | tr -d ':')"
+          test -n "$actual_cert"
+          if [ "${ANDROID_OWNER_SIGNING_KEY:-}" = "AVAILABLE" ]; then
+            expected_cert="D5CB909317ABA249FA3C64BE5D219E795E9A2288CE5C3345619344279C2E54D8"
+            test "$actual_cert" = "$expected_cert"
+            echo "OWNER_CERTIFICATE_MATCH=PASS"
+          else
+            echo "OWNER_CERTIFICATE_MATCH=NOT_APPLICABLE_TO_PULL_REQUEST_DISPOSABLE_KEY"
+          fi
+
+          (cd dist && sha256sum app-debug.apk > app-debug.apk.sha256)
+          (cd dist && sha256sum --check app-debug.apk.sha256)
+          unzip -tq dist/app-debug.apk
+          echo "APK_VARIANT=RELEASE" > dist/apk-build-attestation.txt
+          echo "APK_DEBUGGABLE=false" >> dist/apk-build-attestation.txt
+          echo "APK_PACKAGE=com.mamoussa.aicouncil" >> dist/apk-build-attestation.txt
+          echo "APK_VERSION=$APP_VERSION_NAME ($APP_VERSION_CODE)" >> dist/apk-build-attestation.txt
+          echo "APK_SIGNER_SHA256=$actual_cert" >> dist/apk-build-attestation.txt
+          echo "APK_ZIPALIGN=PASS" >> dist/apk-build-attestation.txt
+          echo "APK_LEGACY_REFRESH_TOAST_RESOURCE=ABSENT" >> dist/apk-build-attestation.txt
+          sha256sum dist/app-debug.apk | tee dist/apk-sha256.txt
+
+      - name: Upload signed Release APK, checksum, and build attestation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-council-android-${{ github.run_number }}
+          path: |
+            dist/app-debug.apk
+            dist/app-debug.apk.sha256
+            dist/ai_council_icon_512.png
+            dist/apk-badging.txt
+            dist/apk-signature.txt
+            dist/zipalign.txt
+            dist/apk-build-attestation.txt
+            dist/apk-sha256.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  emulator:
+    name: Install, upgrade, and launch APK on Android 15 Emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    # Android 15 UI acceptance must use the previously proven Google APIs + KVM
+    # configuration (PR #238/#240). TCG plus the ATD image caused system-service
+    # starvation and prevented the Activity window from being drawn.
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the exact source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the exact Release APK artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ai-council-android-${{ github.run_number }}
+          path: dist
+
+      - name: Verify artifact digest before emulator install
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/app-debug.apk
+          (cd dist && sha256sum --check app-debug.apk.sha256)
+          if grep -q 'application-debuggable' dist/apk-badging.txt; then
+            echo "APK_RELEASE_BLOCKED: downloaded artifact is debuggable."
+            exit 1
+          fi
+          grep -F "APK_VARIANT=RELEASE" dist/apk-build-attestation.txt
+          grep -F "APK_DEBUGGABLE=false" dist/apk-build-attestation.txt
+
+      - name: Enable KVM group permissions for the Android 15 release emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Install and upgrade on a clean Android 15 emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          emulator-boot-timeout: 900
+          disable-linux-hw-accel: false
+          disable-animations: false
+          # android-emulator-runner splits multiline scripts into separate sh invocations.
+          script: bash android/tools/verify_emulator.sh
+
+      - name: Upload Android Emulator evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-emulator-acceptance-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/android-emulator/
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    name: Publish public GitHub Release
+    needs: [build, emulator]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/gitops-v0.4-final' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the exact Production commit for GitHub release tag creation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download the exact APK produced by the build job
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ai-council-android-${{ github.run_number }}
+          path: dist
+
+      - name: Create an immutable versioned Android release after emulator PASS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_version_name="$(awk -F= '$1 == "appVersionName" { print $2 }' android/version.properties)"
+          [[ "$app_version_name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="android-v${app_version_name}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "ANDROID_RELEASE_BLOCKED: $tag already exists."
+            exit 1
+          fi
+          apk="dist/app-debug.apk"
+          checksum="dist/app-debug.apk.sha256"
+          icon="dist/ai_council_icon_512.png"
+          test -s "$apk"
+          test -s "$checksum"
+          test -s "$icon"
+          (cd dist && sha256sum --check app-debug.apk.sha256)
+          if grep -q 'application-debuggable' dist/apk-badging.txt; then
+            echo "ANDROID_RELEASE_BLOCKED: debuggable APK."
+            exit 1
+          fi
+          release_notes="$(mktemp)"
+          cat > "$release_notes" <<NOTES
+          # AI Council for Android — $tag
+
+          Free community APK for Android. This app opens the existing AI Council production service in a native Android WebView.
+
+          - Package: com.mamoussa.aicouncil
+          - Version: $app_version_name
+          - Minimum Android: 6.0 (API 23)
+          - APK built from the non-debuggable Gradle Release variant (\`application-debuggable\` absent).
+          - Legacy asset filename \`app-debug.apk\` is retained for compatibility with older installed updater clients.
+          - HTTPS only; no project API keys or service secrets are embedded.
+          - Microphone access is requested only when audio capture is used.
+          - SHA-256 checksum is attached as app-debug.apk.sha256.
+          - The immediately preceding owner-signed Android release was installed, upgraded in place, and relaunched on an Android 15 emulator before publication.
+
+          **Signing/update note:** Production uses the owner's persistent Android signing key. This release is verified as an in-place update over the immediately preceding owner-signed Android release on an Android 15 emulator. The foreground check is throttled to six hours, and the periodic background worker is scheduled every 12 hours. Both paths pre-download and verify SHA-256, package/version and the matching owner signing certificate, then stage the verified APK. It does not open PackageInstaller on launch, resume, or background completion. The user must press the in-app Install update button before Android's normal confirmation screen is opened; the app never silently or unexpectedly starts installation.
+
+          **Google Play:** this APK is not listed in Google Play. It is distributed publicly at no charge through this GitHub Release.
+          NOTES
+          gh release create "$tag" "$apk" "$checksum" "$icon" \
+            --target "$GITHUB_SHA" \
+            --title "AI Council Android $tag — Free APK" \
+            --notes-file "$release_notes"
+          rm -f "$release_notes"
+          gh release view "$tag" --json url,tagName,isPrerelease,assets
