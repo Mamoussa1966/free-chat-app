@@ -10,7 +10,11 @@ def test_v23_audit_controls_are_stacked_in_the_sidebar():
     run_start = source.index("def run_app() -> None:", helper_start)
     sidebar_helper = source[helper_start:run_start]
     assert "with st.sidebar:" in sidebar_helper
-    assert 'with st.expander("🔐 V23 Security / Context / Platform Audit", expanded=False):' in sidebar_helper
+    assert 'v23_panel = st.expander(' in sidebar_helper
+    assert 'key="council_lazy_v23_platform_audit"' in sidebar_helper
+    assert "if v23_panel.open:" in sidebar_helper
+    assert "with v23_panel:" in sidebar_helper
+    assert 'on_change="rerun"' in sidebar_helper
     assert 'if st.button("▶️ Run full V23 platform audit", key="v23_platform_audit_actionbar", use_container_width=True):' in sidebar_helper
     assert 'Copy Full V23 Audit Report' in sidebar_helper
     assert 'v23_full_audit_download_151_3' in sidebar_helper
@@ -34,7 +38,7 @@ def test_copy_serializes_complete_payload_directly_not_visible_report():
 
 def test_download_uses_same_exact_export_text():
     source = MAIN.read_text(encoding="utf-8")
-    download_start = source.index('st.download_button(\n                "💾 Download Full V23 Audit JSON"')
+    download_start = source.index('"💾 Download Full V23 Audit JSON"')
     block = source[download_start:source.index('st.caption("أزرار التدقيق مرتبة عموديًا', download_start)]
     assert 'data=audit_export_text if report else ""' in block
     assert 'file_name="V23_FULL_PLATFORM_AUDIT.json"' in block
