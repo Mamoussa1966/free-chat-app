@@ -11221,12 +11221,7 @@ def run_app() -> None:
                     "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
                 )
 
-    # Keep specialist controls and whole-folder upload in one optional section.
-    # The folder picker is the only part of the optional controls required by the
-    # submission form, so keep it before the primary composer. Defer nonessential
-    # participant/Chairman options until after the text input and Send action render.
-    with st.expander("📎 إرفاق مجلد كامل (اختياري)", expanded=False):
-        folder_files = _render_attachment_picker()
+    # Keep the primary text input first; optional uploads remain inside its collapsed attachment section.
     _startup_phase_record(st.session_state, "participant_controls_render", participant_controls_started)
 
     # The normal text composer is the primary action; optional voice capture
@@ -11262,6 +11257,7 @@ def run_app() -> None:
                     key=file_key,
                     help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
                 )
+                folder_files = _render_attachment_picker()
             pending_voice_hint = st.session_state.get("pending_voice_recording")
             composer_state = _composer_submission_state(
                 typed_prompt,
