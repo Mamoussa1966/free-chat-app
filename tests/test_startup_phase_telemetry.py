@@ -927,7 +927,7 @@ def test_browser_startup_copy_exports_long_task_aggregates_without_raw_entries()
     assert '"long_task_max_duration_ms:' in projection
     assert '"composer_wait_long_task_count:' in projection
     assert '"composer_wait_long_task_total_ms:' in projection
-    assert '"composer_wait_long_task_max_ms:"' in projection
+    assert '"composer_wait_long_task_max_ms:' in projection
     assert '"long_task_entries:' not in projection
     assert '"start_ms:' not in projection
     assert '"duration_ms:' not in projection
