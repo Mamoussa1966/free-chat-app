@@ -334,6 +334,9 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
     builder_inputs = []
 
     class _FakeContext:
+        def __init__(self, open_state=False):
+            self.open = open_state
+
         def __enter__(self):
             return self
 
@@ -350,7 +353,7 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
                 "startup_phase_metrics": stale_metrics,
             }
         },
-        expander=lambda *args, **kwargs: _FakeContext(),
+        expander=lambda *args, **kwargs: _FakeContext(open_state=True),
         markdown=lambda *args, **kwargs: None,
         caption=lambda *args, **kwargs: None,
         json=lambda *args, **kwargs: None,
@@ -461,6 +464,84 @@ def test_runtime_copy_control_uses_fresh_startup_metrics_from_caller(monkeypatch
     ):
         assert f"{field}:" in copy_html
 
+
+
+
+def test_collapsed_operational_sidebar_panels_do_not_build_reports(monkeypatch):
+    class _FakeExpander:
+        open = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    fake_streamlit = SimpleNamespace(
+        sidebar=_FakeExpander(),
+        expander=lambda *_args, **_kwargs: _FakeExpander(),
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+
+    def unexpected_builder(*_args, **_kwargs):
+        pytest.fail("Collapsed operational panels must not build hidden reports.")
+
+    monkeypatch.setattr(main, "build_operational_evidence_cockpit", unexpected_builder)
+    monkeypatch.setattr(main, "build_public_runtime_identity", unexpected_builder)
+    monkeypatch.setattr(main, "_build_runtime_diagnostics_payload", unexpected_builder)
+
+    main._render_operational_evidence_cockpit(
+        "a" * 40,
+        "git_rev_parse_HEAD",
+        True,
+        {"source_bundle_complete": True},
+        {"gate": "PASS", "runtime_matches_frozen_identity": True, "observed": {}},
+    )
+
+
+def test_collapsed_technical_audit_panels_do_not_run_audit_builders(monkeypatch):
+    class _FakeExpander:
+        open = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    fake_streamlit = SimpleNamespace(
+        sidebar=_FakeExpander(),
+        expander=lambda *_args, **_kwargs: _FakeExpander(),
+        divider=lambda: None,
+        subheader=lambda *_args, **_kwargs: None,
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+
+    def unexpected_audit(*_args, **_kwargs):
+        pytest.fail("Collapsed technical audit panels must not calculate hidden audits.")
+
+    monkeypatch.setattr(main, "authoritative_audit", unexpected_audit)
+    monkeypatch.setattr(main, "persistence_audit", unexpected_audit)
+    monkeypatch.setattr(main, "conversation_audit", unexpected_audit)
+
+    main._render_technical_audit_sidebar({}, {}, {})
+
+
+def test_runtime_copy_is_snapshotted_after_timeline_participant_and_composer_metrics():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+    phase_markers = (
+        '"conversation_timeline_render"',
+        '"participant_controls_render"',
+        '"composer_server_render"',
+    )
+    phase_positions = [run_app.index(marker) for marker in phase_markers]
+    cockpit_position = run_app.index("_render_operational_evidence_cockpit(")
+
+    assert phase_positions == sorted(phase_positions)
+    assert all(position < cockpit_position for position in phase_positions)
+    assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in run_app
 
 def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
