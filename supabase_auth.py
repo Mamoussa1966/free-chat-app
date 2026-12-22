@@ -16,6 +16,26 @@ import uuid
 import requests
 
 
+class _SharedAuthHTTPAdapter(requests.adapters.HTTPAdapter):
+    """Process-wide connection pool; per-client Sessions keep identity state isolated."""
+
+    def close(self) -> None:
+        # This adapter is shared by independent requests.Session objects.
+        # Closing one client's Session must not clear transport pools used by others.
+        return None
+
+
+# Reuse only HTTPS transport connections across Auth clients. Cookies, default
+# headers, bearer tokens and per-request state remain on each distinct Session.
+# Retries stay disabled because refresh-token POSTs are not safe to replay.
+_AUTH_HTTPS_ADAPTER = _SharedAuthHTTPAdapter(
+    pool_connections=4,
+    pool_maxsize=16,
+    max_retries=0,
+    pool_block=False,
+)
+
+
 # Non-secret project-scoped User-Agent labels let Supabase Auth logs distinguish
 # G2 authentication events without exposing account identifiers or credentials.
 _G2_AUTH_LOG_USER_AGENTS = {
@@ -191,7 +211,14 @@ class SupabaseAuthClient:
             raise ValueError("timeout_seconds must be positive") from None
         if not 0 < self.timeout <= 30:
             raise ValueError("timeout_seconds must be between 0 and 30")
-        self._session = session if session is not None else requests.Session()
+        if session is None:
+            self._session = requests.Session()
+            # Share only urllib3's per-origin connection pools. The Session
+            # object, cookie jar, headers and request authentication stay local
+            # to this Auth client and its Streamlit execution context.
+            self._session.mount("https://", _AUTH_HTTPS_ADAPTER)
+        else:
+            self._session = session
         self._password_breach_checker = password_breach_checker or _check_pwned_passwords_range
 
     def _reject_compromised_password(self, password: str) -> None:

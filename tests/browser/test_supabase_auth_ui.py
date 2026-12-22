@@ -15,6 +15,7 @@ import socket
 import subprocess
 import sys
 import time
+import tomllib
 from urllib.error import URLError
 from urllib.request import urlopen
 from urllib.parse import urlsplit
@@ -43,6 +44,35 @@ NEW_CHAT_NOTICE = (
     "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل "
     "ولم يتم نقل رسائلها إلى هذه الغرفة."
 )
+
+
+def _age_encrypted_browser_session_for_revalidation_probe(envelope: str) -> str:
+    """Age only trusted verification metadata in this isolated test envelope."""
+    secrets_path = ROOT / ".streamlit" / "secrets.toml"
+    try:
+        secrets = tomllib.loads(secrets_path.read_text(encoding="utf-8"))
+        key = str(secrets.get("SUPABASE_SESSION_ENCRYPTION_KEY") or "").strip()
+        cipher = Fernet(key.encode("ascii"))
+        decoded = json.loads(cipher.decrypt(envelope.encode("ascii")).decode("utf-8"))
+    except Exception:
+        raise AssertionError(
+            "Could not prepare the encrypted test envelope for stale-verification measurement."
+        ) from None
+
+    session = decoded.get("session") if isinstance(decoded, dict) else None
+    if not isinstance(session, dict):
+        raise AssertionError("The isolated encrypted browser envelope has no session object.")
+
+    now = int(time.time())
+    decoded["saved_at"] = now
+    session["verified_at"] = now - 301
+    serialized = json.dumps(
+        decoded,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    return cipher.encrypt(serialized).decode("ascii")
 
 
 def _required_env(name: str) -> str:
@@ -617,32 +647,110 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
             )):
                 raise AssertionError("The browser session envelope contains readable identity or token fields.")
 
-            # A fresh page/WebSocket must restore and revalidate the encrypted session.
-            page.reload(wait_until="domcontentloaded", timeout=30_000)
-            restored_brand_artwork = page.locator(".st-key-council-brand img").first
-            restored_brand_artwork.wait_for(state="visible", timeout=35_000)
-            page.wait_for_function(
-                """() => {
-                  const image = document.querySelector(".st-key-council-brand img");
-                  return !!image && image.complete
-                    && image.naturalWidth >= 1400 && image.naturalHeight >= 900;
-                }""",
-                timeout=10_000,
+            # Recreate the reported slow path without weakening Auth: the Fernet
+            # envelope remains valid and unchanged except that its signed,
+            # encrypted verified_at metadata is older than the 5-minute window.
+            # The probe uses only the disposable Supabase test identity/project.
+            aged_envelope = _age_encrypted_browser_session_for_revalidation_probe(envelope)
+            page.evaluate(
+                "(args) => localStorage.setItem(args.key, args.value)",
+                {"key": BROWSER_STORAGE_KEY, "value": aged_envelope},
             )
-            _open_sidebar(page)
-            # The first room shell is intentionally emitted before the full
-            # saved-history hydration; wait for the authenticated sidebar to
-            # finish rendering instead of treating the early logo as readiness.
-            page.wait_for_function(
-                """(email) => {
-                  const el = document.querySelector('[data-testid="stSidebar"]');
-                  return !!el && el.innerText.includes(email);
-                }""",
-                arg=config["SUPABASE_TEST_USER_A_EMAIL"],
-                timeout=45_000,
+
+            # Measure three independent full-document navigations. The app's
+            # existing browser telemetry reports FCP and actual composer
+            # visibility from navigation start; Playwright independently
+            # measures navigation-to-visible-composer wall time.
+            # Close the login page so each sample is a brand-new browser page
+            # and Streamlit session, while the context's same-origin localStorage
+            # continues to hold only the encrypted Fernet envelope.
+            page.close()
+            startup_openings = []
+            navigation_origins = set()
+            for opening in range(1, 4):
+                page = context.new_page()
+                navigation_started = time.monotonic()
+                page.goto(authenticated_council_app, wait_until="domcontentloaded", timeout=30_000)
+                composer_panel = page.locator(".st-key-council-composer-panel")
+                composer_panel.wait_for(state="visible", timeout=45_000)
+                page.wait_for_function(
+                    """() => {
+                      const panel = document.querySelector(".st-key-council-composer-panel");
+                      const textarea = panel?.querySelector("[data-testid='stTextArea']");
+                      const sendButton = panel?.querySelector("[data-testid='stFormSubmitButton'] button");
+                      const visible = (element) => !!element && element.getClientRects().length > 0;
+                      const telemetry = window.__aiCouncilStartupTelemetry;
+                      return visible(panel) && visible(textarea) && visible(sendButton)
+                        && telemetry?.schema === "ai-council-browser-startup-telemetry/v1"
+                        && telemetry.composer_visible_status !== "PENDING";
+                    }""",
+                    timeout=20_000,
+                )
+                navigation_to_composer_ms = round(
+                    (time.monotonic() - navigation_started) * 1000,
+                    1,
+                )
+                telemetry = page.evaluate("() => window.__aiCouncilStartupTelemetry")
+                if not isinstance(telemetry, dict):
+                    raise AssertionError("The browser startup telemetry object was not available.")
+                if telemetry.get("composer_visible_status") not in {
+                    "PRESENT_AT_OBSERVER_START",
+                    "OBSERVED_AFTER_OBSERVER",
+                }:
+                    raise AssertionError("The browser observer did not capture the visible composer milestone.")
+                navigation_origin = telemetry.get("navigation_time_origin_epoch_ms")
+                if not isinstance(navigation_origin, (int, float)) or navigation_origin in navigation_origins:
+                    raise AssertionError("The three startup samples did not come from independent document navigations.")
+                navigation_origins.add(navigation_origin)
+
+                _open_sidebar(page)
+                page.wait_for_function(
+                    """(email) => {
+                      const el = document.querySelector('[data-testid="stSidebar"]');
+                      return !!el && el.innerText.includes(email);
+                    }""",
+                    arg=config["SUPABASE_TEST_USER_A_EMAIL"],
+                    timeout=45_000,
+                )
+                if config["SUPABASE_TEST_USER_A_EMAIL"] not in page.locator('[data-testid="stSidebar"]').inner_text():
+                    raise AssertionError("Encrypted session restoration did not preserve account A.")
+
+                current_envelope = page.evaluate(
+                    "(key) => localStorage.getItem(key)",
+                    BROWSER_STORAGE_KEY,
+                )
+                startup_openings.append({
+                    "opening": opening,
+                    "navigation_to_composer_ms": navigation_to_composer_ms,
+                    "first_contentful_paint_ms": telemetry.get("first_contentful_paint_ms"),
+                    "app_shell_marker_observed_after_navigation_ms": telemetry.get("app_shell_marker_observed_after_navigation_ms"),
+                    "room_title_observed_after_navigation_ms": telemetry.get("room_title_observed_after_navigation_ms"),
+                    "composer_visible_after_navigation_ms": telemetry.get("composer_visible_after_navigation_ms"),
+                    "composer_visibility_status": telemetry.get("composer_visible_status"),
+                    "stale_verified_at_envelope_retained": current_envelope == aged_envelope,
+                    "authenticated_account_a_confirmed": True,
+                })
+                if opening < 3:
+                    page.close()
+
+            median_navigation_to_composer_ms = sorted(
+                item["navigation_to_composer_ms"] for item in startup_openings
+            )[1]
+            print(
+                "AI_COUNCIL_AUTHENTICATED_STARTUP_MEASUREMENTS="
+                + json.dumps(
+                    {
+                        "schema": "ai-council-authenticated-startup-measurements/v1",
+                        "scope": "isolated_local_streamlit_with_supabase_test_project",
+                        "revalidation_age_seconds": 301,
+                        "openings": startup_openings,
+                        "median_navigation_to_composer_ms": median_navigation_to_composer_ms,
+                        "two_second_median_target_met": median_navigation_to_composer_ms <= 2000,
+                    },
+                    ensure_ascii=False,
+                    sort_keys=True,
+                )
             )
-            if config["SUPABASE_TEST_USER_A_EMAIL"] not in page.locator('[data-testid="stSidebar"]').inner_text():
-                raise AssertionError("Encrypted session restoration did not preserve account A.")
 
             # Create only a local empty draft; never submit a prompt or call a model.
             page.get_by_role("button", name="➕ محادثة جديدة مستقلة").click()
