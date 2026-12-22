@@ -14346,3 +14346,65 @@ The next and only owner evidence is one read-only authenticated Runtime Identity
 Strict $0 maintained. No provider API call, paid operation, Production conversation-data/Auth/RLS/schema write, secrets/billing/permissions change, Cloudflare account/Worker mutation, or hosting reboot. Canonical Message→Request→Round and all security gates remain unchanged.
 
 Detailed report: `evidence/continuation/20261222-pr418-hosted-badge-observer-composer-startup-measurement.md`. Latest Issue #79 continuation records the same SHA and evidence.
+
+
+---
+
+## 2026-12-22 — PR #419 merged: lazy advanced sidebar work and same-run startup telemetry
+
+PR [#419](https://github.com/Mamoussa1966/free-chat-app/pull/419) was squash-merged after the final exact-head workflow set passed. The purpose was to eliminate expensive optional read-only sidebar calculations from the ordinary room render and make the next Runtime Identity copy include the initial message-ready phases from the same script run.
+
+- Exact tested PR head: `15786e41cb3038d7f26014933bb3f893c7f825ce`.
+- Exact base: `9748d911f2a1c823ebd475494d7726b6b7b684ab`.
+- Merge SHA / verified protected Production `gitops-v0.4-final` HEAD: **`2373fc5d54b8d9fbbaf3a8c45e638dfb7ec76980`**.
+- Exactly seven changed files: `main.py` plus six UI/unit/browser contract test files.
+
+### Implementation and retained behavior
+
+Streamlit 1.66.1 lazy expanders with stable keys and `on_change="rerun"` now defer computation of optional collapsed sidebar panels until they are explicitly opened. This includes operational evidence, Runtime Identity payload/source-bundle projection, HOTFIX118/provenance/V23 audits, provider and bridge diagnostics, synthesis details, source evidence matrix, Request history indexing and comparisons, evidence dossiers, and Production Core/A-B/C reports.
+
+All existing panels, labels, buttons, Copy/Print/Download actions, audit outputs, exports and decision workflows remain available inside their original panels. The V23 full audit and A/B/C actions remain intact. Only optional read-only projections are lazy; Auth/session/recovery/Turnstile, release identity, active-conversation hydration, canonical reconciliation, saved-history rules, provider dispatch and primary composer paths are not moved or weakened.
+
+The Runtime Identity cockpit is now rendered after `conversation_timeline_render`, `participant_controls_render` and `composer_server_render` are recorded. It receives the current run's `_startup_phase_snapshot(st.session_state)`, preventing the copy report from missing phase timings generated later in the same script execution. The browser copy widget itself remains in the main app document and is not mounted until the owner opens Runtime diagnostics.
+
+### Pre-merge failures found and corrected — not merged
+
+- Initial exact PR CI found five existing V23 source-contract tests that expected the old literal expander source layout. Their expectations were updated to verify the same V23 panel key, open gating, container membership and preserved Run/Copy/Download/Print/A-B/C actions under the lazy-expander implementation. No V23 audit logic or output was removed.
+- The first lazy-panel phone test read the runtime expander immediately after clicking, before Streamlit's rerun had mounted its content. The browser test now waits for the actual Runtime copy widget to be visible after expansion, then asserts the rendered report. The product panel and actions remain unchanged.
+- Neither failing intermediate source/test state was merged.
+
+### Exact PR-head acceptance — all required checks SUCCESS
+
+On exact PR head `15786e41cb3038d7f26014933bb3f893c7f825ce`:
+- AI Council CI #50943384881: **1,595 passed / 3 skipped**, HOTFIX123 and Production Core PASS, ZIP/SHA sidecar and full extracted-archive roundtrip PASS. Candidate SHA-256 `53cd0828e59676a05de41bcccf285202ca73cfe8be94ccd20f8e6d1acc594d0f`. The attestation uses the expected GitHub synthetic `419/merge` ref; the exact PR source head is the SHA stated above.
+- Push CI #50943376959: SUCCESS; full regression and release packaging passed for the branch.
+- Mobile #50943384919: SUCCESS, **2 passed**; lazy runtime panel close/open and widget mount tested.
+- Auth login/encrypted restore/account switching #50943384919: SUCCESS, **2 passed**.
+- Voice #50943384939: SUCCESS, **2 passed**.
+- Supabase local migrations and PostgreSQL RLS/two-account #50943384851: SUCCESS; migrations applied; SQL RLS tests PASS; local Supabase stack stopped.
+- Public Streamlit shell #50943384878: SUCCESS. Its anonymous deployed-SHA subcheck was skipped on the PR event as expected; it is not a runtime identity attestation.
+- No unresolved review threads or requested changes.
+
+### Exact Production post-merge acceptance
+
+Production SHA **`2373fc5d54b8d9fbbaf3a8c45e638dfb7ec76980`**; direct compare of `gitops-v0.4-final` with merge SHA = IDENTICAL (ahead 0 / behind 0).
+
+- AI Council CI #50944085425: SUCCESS, **1,595 passed / 3 skipped**, HOTFIX123 and Production Core PASS; archive SHA-256 `4a93c695a7a7d45bf1bc2d67765f6b9d89458984f1f087a0061204a44d80b84b`; sidecar and full ZIP roundtrip PASS.
+- HOTFIX164.15 #50944085410: SUCCESS, **1,595 passed / 3 skipped**, frozen version contract PASS. Its conditional final-closure publication child #157267637347 remains SKIPPED by the existing strict closure evidence gate; no bypass occurred.
+- HOTFIX164.16 #50944085419: SUCCESS, **1,595 passed / 3 skipped**, archive roundtrip PASS.
+- HOTFIX164.17 #50944085363: SUCCESS, **1,595 passed / 3 skipped**, Production Core/version identity PASS.
+- Mobile #50944084856: SUCCESS, **2 passed**.
+- Voice #50944085369: SUCCESS, **2 passed**.
+- No production DB/RLS migration was performed; RLS proof used the isolated PR-head local database and local stack was stopped.
+
+### Runtime and performance status
+
+The owner's predecessor measurement for exact SHA `9748d911...` put the visible composer at 9,525.9 ms after navigation (FCP 2,732 ms; shell 3,597.9 ms; title 7,497.2 ms). Auth was 22.2 ms aggregate, active conversation hydration 0.2 ms, history DEFERRED, and recovery readiness 1.4593 s. That report was missing the later timeline/participant/composer server phases because its copy payload was built too early. PR #419 corrects this ordering and defers the optional advanced projections.
+
+Automatic post-merge Runtime Identity run #50944085407 / job #157267123565 remains IN_PROGRESS at the wait-for-deployment/live Git SHA + source-bundle probe in this checkpoint. GitHub Production source is confirmed at the merge SHA, but hosted process identity is not yet claimed PASS. No numerical startup speed gain is claimed until a new exact-SHA owner report includes browser milestones and the three same-run server phase metrics.
+
+One owner action only: after the signed-in app serves exact SHA `2373fc5d54b8d9fbbaf3a8c45e638dfb7ec76980`, provide a read-only Runtime Identity → Copy report with `git_rev_parse_HEAD`, HOTFIX123 PASS, Runtime Match, complete source bundle/Public Probe match, positive script count, shell/title/composer browser timings and `conversation_timeline_render`, `participant_controls_render`, `composer_server_render` timings. No prompt, Send, provider inference, credentials/secrets, manual reboot or repeated anonymous probe. Do not request either earlier exact-SHA report (`d5bcb82...` or `9748d911...`) again.
+
+Strict $0 remains. No provider API call, paid operation, Production data/Auth/RLS/schema write, secret, billing, permission, Cloudflare or hosting mutation. Canonical Message→Request→Round and every security gate remain preserved.
+
+Detailed report: `evidence/continuation/20261222-pr419-lazy-sidebar-performance-and-runtime-copy-ordering.md`. Issue #79 continuation will carry the final synchronized checkpoint.
