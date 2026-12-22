@@ -133,7 +133,7 @@ export default function(component) {
   }
 
   function inspectGithubLinkCallback() {
-    const search = new URLSearchParams(String(window.location.search || "").replace(/^\\?/, ""));
+    const search = new URLSearchParams(String(window.location.search || "").replace(/^\?/, ""));
     const hashText = String(window.location.hash || "");
     const hash = new URLSearchParams(hashText.replace(/^#/, ""));
     const isRecovery =
