@@ -370,6 +370,12 @@ def test_browser_session_component_state_is_combined_with_recovery_readiness(mon
                 "recovery_checked": True,
                 "recovery_payload": None,
                 "browser_session_result": saved,
+                "github_link_checked": True,
+                "github_link_callback": {
+                    "status": "callback",
+                    "auth_code": "one-time-auth-code",
+                    "error": "",
+                },
             }
 
     monkeypatch.setattr(auth, "_RECOVERY_CALLBACK_COMPONENT", FakeComponent())
@@ -390,6 +396,19 @@ def test_browser_session_component_state_is_combined_with_recovery_readiness(mon
         "skip_saved_restore": False,
     }
     assert callable(seen["on_browser_session_result_change"])
+    assert callable(seen["on_github_link_checked_change"])
+    assert callable(seen["on_github_link_callback_change"])
+    assert st.session_state[auth._GITHUB_LINK_CALLBACK_PENDING_KEY] == {
+        "status": "callback",
+        "auth_code": "one-time-auth-code",
+        "error": "",
+    }
+    assert st.session_state[auth._GITHUB_LINK_CALLBACK_CHECKED_KEY] is True
+    assert auth._render_github_link_callback_component(st) == (
+        st.session_state[auth._GITHUB_LINK_CALLBACK_PENDING_KEY],
+        True,
+        True,
+    )
 
 
 def test_browser_session_clear_requires_matching_v2_operation_ack(monkeypatch):
@@ -771,16 +790,22 @@ def test_unseal_browser_envelope_discards_expired_link_transaction_but_keeps_ses
     assert restored == (state, None)
 
 
-def test_github_link_callback_component_scrubs_code_before_returning_it_to_python():
-    source = auth._GITHUB_LINK_CALLBACK_COMPONENT_JS
+def test_combined_auth_component_scrubs_github_callback_before_returning_it_to_python():
+    source = auth._RECOVERY_CALLBACK_COMPONENT_JS
+    github_start = source.index("function inspectGithubLinkCallback()")
+    github_end = source.index("function captureRecoveryCallback()", github_start)
+    github_listener = source[github_start:github_end]
 
-    assert 'search.get("code")' in source
-    assert 'searchParams.delete(name)' in source
-    assert '"code", "error", "error_description", "error_code", "state"' in source
-    assert "window.history.replaceState" in source
-    assert 'setTriggerValue("github_link_callback"' in source
-    assert "window.localStorage" not in source
+    assert 'search.get("code")' in github_listener
+    assert 'searchParams.delete(name)' in github_listener
+    assert '"code", "error", "error_description", "error_code", "state"' in github_listener
+    assert "window.history.replaceState" in github_listener
+    assert 'setTriggerValue("github_link_callback"' in github_listener
+    assert "window.localStorage" not in github_listener
     assert "window.parent" not in source
+    assert 'search.get("type") === "recovery"' in github_listener
+    assert source.index("inspectGithubLinkCallback();") < source.index("captureRecoveryCallback();")
+    assert "ai_council_supabase_github_link_callback_v2" not in source
 
 
 def test_activate_session_preserves_only_a_matching_pending_github_link_on_reconnect():
