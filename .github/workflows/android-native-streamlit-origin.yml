@@ -7,6 +7,7 @@ on:
     paths:
       - "main.py"
       - "supabase_streamlit_auth.py"
+      - "supabase_auth.py"
       - "council_chairman.py"
       - "providers.py"
       - "hotfix16430_deployment_attestation.py"
@@ -25,6 +26,7 @@ on:
     paths:
       - "main.py"
       - "supabase_streamlit_auth.py"
+      - "supabase_auth.py"
       - "council_chairman.py"
       - "providers.py"
       - "hotfix16430_deployment_attestation.py"
