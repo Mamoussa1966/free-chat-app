@@ -646,7 +646,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "high"
-    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
+    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 420.0
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["response_format"]["type"] == "json_schema"
     assert kwargs["response_format"]["json_schema"]["strict"] is True
@@ -1589,7 +1589,7 @@ def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_res
     assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
     chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
     assert "chairman_deadline" in chairman_call
-    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 900.0
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 420.0
     assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
 
 
@@ -3272,7 +3272,7 @@ def test_gemini_chairman_response_schema_matches_local_v3_contract():
 
 
 
-def test_chairman_gemini_gets_full_900_second_seat_deadline_not_generic_300(monkeypatch):
+def test_chairman_gemini_gets_full_seven_minute_deadline_without_token_downgrade(monkeypatch):
     seat = next(item for item in providers.BUILTIN_SEATS if item.key == "gemini")
     schema = build_council_chairman_response_format(
         [{"source_id": "source-1"}, {"source_id": "source-2"}],
@@ -3299,7 +3299,7 @@ def test_chairman_gemini_gets_full_900_second_seat_deadline_not_generic_300(monk
     monkeypatch.setattr(providers, "call_official", fake_call_official)
     monkeypatch.setattr(providers, "GEMINI_REQUEST_TIMEOUT", None)
     monkeypatch.setattr(providers, "get_model_candidates_for_dispatch", lambda current: ("gemini-3.8-flash",))
-    deadline = main.time.monotonic() + 900.0
+    deadline = main.time.monotonic() + 420.0
     result = providers.call_seat(
         seat,
         "Synthesize the supplied sources.",
@@ -3313,12 +3313,12 @@ def test_chairman_gemini_gets_full_900_second_seat_deadline_not_generic_300(monk
         response_format={"type": "gemini_json_schema", "schema": schema},
         max_output_tokens=32_000,
         thinking_level="HIGH",
-        request_timeout_seconds=900.0,
+        request_timeout_seconds=420.0,
     )
 
     assert result["status"] == "SUCCESS"
     assert captured["model"] == "gemini-3.8-flash"
-    assert captured["timeout"] > 800.0
+    assert 400.0 < captured["timeout"] <= 420.0
     assert captured["deadline"] is not None
     assert captured["max_output_tokens"] == 32_000
     assert captured["thinking_level"] == "HIGH"
