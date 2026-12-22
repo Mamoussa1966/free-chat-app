@@ -661,6 +661,8 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     assert "[data-testid='stTextArea']" in telemetry
     assert "getClientRects()" in telemetry
     assert "new host.MutationObserver" in telemetry
+    assert "visibilityMilestones.some(" in telemetry
+    assert "visibilityMilestones.every(" in telemetry
     assert "host.setTimeout" in telemetry
     assert "st.html(" in shell
     assert "unsafe_allow_javascript=True" in shell
