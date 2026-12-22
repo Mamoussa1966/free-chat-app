@@ -726,6 +726,8 @@ def _render_github_link_callback_component(st: Any) -> tuple[dict[str, Any] | No
     payload = st.session_state.get(_GITHUB_LINK_CALLBACK_PENDING_KEY)
     checked = st.session_state.get(_GITHUB_LINK_CALLBACK_CHECKED_KEY) is True
     return payload if isinstance(payload, dict) else None, checked, True
+
+
 def _normalize_auth_captcha_status(value: Any) -> str:
     """Accept only known component statuses and sanitized numeric Cloudflare codes."""
     raw = str(value or "loading")
