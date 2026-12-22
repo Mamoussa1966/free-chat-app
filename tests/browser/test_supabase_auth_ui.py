@@ -653,9 +653,8 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
             # The probe uses only the disposable Supabase test identity/project.
             aged_envelope = _age_encrypted_browser_session_for_revalidation_probe(envelope)
             page.evaluate(
-                "(value) => localStorage.setItem(arguments[1], value)",
-                aged_envelope,
-                BROWSER_STORAGE_KEY,
+                "(args) => localStorage.setItem(args.key, args.value)",
+                {"key": BROWSER_STORAGE_KEY, "value": aged_envelope},
             )
 
             # Measure three independent full-document navigations. The app's
