@@ -114,13 +114,39 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - Post-merge mobile [#51138141178](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141178): PASS.
 - Post-merge voice [#51138141238](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141238): PASS.
 - Read-only production report [#51138399936](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138399936): workflow PASS, report status WARN. It records current commit CI PASS, 307 CI runs and 0 CI failures in the last 30 days, while broad workflow history had 77 failures among the capped 1,000-run sample; listed recent failures include superseded PR-head attempts and unrelated Dependabot branches. Treat the warning as historical workflow noise, not a failure of the accepted Production commit.
-- Hosted Streamlit Runtime Identity run [#51138141335](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141335): IN_PROGRESS at checkpoint. Until its probe completes and exact live SHA/source bundle match is recorded, hosted runtime identity remains `NOT_VERIFIED`; do not infer deployment solely from Git merge or CI.
+- Hosted Streamlit Runtime Identity run [#51138141335](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141335): terminal FAILURE after 19 anonymous probe attempts across the 540-second deployment wait. Health endpoint returned HTTP 200/status=ok, but `?runtime_probe=1` never exposed the required `ai-council-public-runtime-identity/v1` schema; fixed failure code `RUNTIME_PROBE_SCHEMA_TIMEOUT`. Runtime SHA, commit source, UI revision and source-bundle hashes were all `NOT_PROVEN`; `production_head_before` was `158984643ca9a4376388ec7929ae21b6a8aa6a80`, while `production_head_after` remained `NOT_READ` because the probe never yielded a payload. Hosted runtime identity remains `NOT_VERIFIED`; this is not evidence of a mismatched runtime SHA.
 
 ### Cloudflare integration side effect and cost boundary
 - The GitHub Cloudflare Workers and Pages app emitted a successful automatic check for `ai-council-cloudflare-canary` after the Production merge: Build ID `bc25d934-6241-423d-b1cc-d76b189c0fb4`; Version ID `1c00c0f5-21a5-44d2-b2be-8d062f894948`; check `Workers Builds` completed SUCCESS.
 - This was an automatic repository integration side effect; no manual Cloudflare dashboard action, Worker source/config edit, secret/token/scope change, traffic allocation, billing or account setting change was performed. Activation/traffic weight of that version is `NOT_VERIFIED`; do not infer an account-level billing/Free entitlement or reopen G9.
 - No provider API/inference calls were made. No paid API or paid service was invoked. Strict `$0` policy remains in force. G9 stays CLOSED with all previously recorded residuals unchanged.
 
+
+### Final post-merge Runtime Identity failure — 2026-12-22
+- Workflow [AI Council Live Runtime Identity Acceptance #51138141335](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141335) reached terminal FAILURE at `2026-12-22T18:46:56Z`; exact Production commit under test: `158984643ca9a4376388ec7929ae21b6a8aa6a80`.
+- Exact sanitized report emitted by `.github/scripts/verify_hosted_streamlit_runtime_sha.py`:
+  - `app_health.http_status=200`, `app_health.status=ok`
+  - `attempts=19`
+  - `failure_type=RuntimeError`
+  - `failure_code=RUNTIME_PROBE_SCHEMA_TIMEOUT`
+  - `last_probe_failure_code=RUNTIME_PROBE_SCHEMA_TIMEOUT`
+  - `runtime_commit=NOT_PROVEN`
+  - `runtime_commit_source=NOT_PROVEN`
+  - `main_room_ui_revision=NOT_PROVEN`
+  - `source_bundle_complete=false`
+  - `source_bundle_sha256=NOT_PROVEN`
+  - `public_runtime_probe_module_sha256=NOT_PROVEN`
+  - `production_head_before=158984643ca9a4376388ec7929ae21b6a8aa6a80`
+  - `production_head_after=NOT_READ`
+  - `result=FAIL`
+- Interpretation: browser automation did not observe the public runtime identity schema within the deployment wait window. The job did not receive a runtime identity payload, so it cannot assert that the deployed commit mismatched GitHub. A healthy `/healthz` endpoint alone is insufficient proof that Streamlit has executed the app script and rendered the query-param probe.
+- Code inspection at the exact Production SHA confirms `_render_public_runtime_identity_probe()` reads only `runtime_probe=1`, builds a public-safe source fingerprint, emits the v1 JSON in `st.code`, then stops before the normal Auth gate; ordinary routes still pass through normal Auth. The helper reads Git/source/module files only and does not access sessions, conversations, secrets or provider APIs. No Auth bypass/change is justified by this failure.
+- This same anonymous hosting-access limitation is referenced in the existing workflow comment and prior continuity evidence. It remains an unresolved deployment-verification boundary, not permission to disable authentication or skip the identity check.
+- The directly read Production ref still equals `158984643ca9a4376388ec7929ae21b6a8aa6a80`. PR #437 is merged; all other exact-head and post-merge CI/security/functional checks listed above remain PASS.
+- No Streamlit reboot, app setting, hosting, secret, access control, Supabase/RLS, Cloudflare, Worker, traffic, billing or account configuration was changed. No provider calls; strict `$0` remains preserved.
+- The Cloudflare GitHub integration's automatic successful build/version identifiers are recorded above; deployment activation/traffic remain `NOT_VERIFIED`, and G9 remains CLOSED.
+
 ### Immediate next action
-- Retrieve the terminal result of [post-merge Runtime Identity run #51138141335](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51138141335), verify live `git_rev_parse_HEAD` equals Production HEAD and the complete source bundle/module hashes match. Then append the exact result (or fixed failure code) here and in Issue #79.
-- Only after hosted runtime evidence is terminal should the diagnostics be used to choose the next narrow performance change. Do not revive PR #435 or bypass Auth/recovery readiness, RLS, encrypted-session restoration, or persistence gates.
+- Investigate the anonymous runtime-probe visibility boundary with read-only source/workflow review only. `/healthz` returned 200, but the browser did not see the probe schema after 19 attempts; the application route is intentionally served before normal Auth and only exposes non-sensitive source identity. Do not weaken Auth, bypass recovery, read saved chats, add a probe exception, change Streamlit hosting settings, or manually reboot the app as a shortcut. The script's timeout code is `RUNTIME_PROBE_SCHEMA_TIMEOUT`, not an SHA mismatch.
+- Obtain a fresh, owner-controlled runtime attestation for Production HEAD `158984643ca9a4376388ec7929ae21b6a8aa6a80` only through an already authorized safe read-only path; until then leave Runtime Identity `NOT_VERIFIED`. Do not treat the prior owner-supplied `da5b6...` attestation as proof for the new SHA.
+- Only after hosted runtime evidence is independently matched should the diagnostics be used to choose the next narrow performance change. Do not revive PR #435 or bypass Auth/recovery readiness, RLS, encrypted-session restoration, or persistence gates.
