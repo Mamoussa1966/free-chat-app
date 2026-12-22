@@ -10586,11 +10586,9 @@ def _render_global_shell_policy() -> None:
               };
 
               captureVisibleMilestones("PRESENT_AT_OBSERVER_START");
-              if (
-                telemetry.app_shell_marker_status === "PENDING" ||
-                telemetry.room_title_status === "PENDING" ||
-                telemetry.composer_visible_status === "PENDING"
-              ) {
+              if (visibilityMilestones.some(
+                ([statusKey]) => telemetry[statusKey] === "PENDING"
+              )) {
                 // Streamlit can emit many DOM mutation batches while the room and
                 // widgets mount. Coalesce diagnostic visibility reads to one per
                 // animation frame so telemetry does not compete with UI hydration.
