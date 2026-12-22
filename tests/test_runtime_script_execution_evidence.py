@@ -343,3 +343,55 @@ def test_hosted_runtime_failure_export_never_includes_exception_message():
     assert module._safe_probe_failure_code(
         RuntimeError("RUNTIME_PROBE_SCHEMA_TIMEOUT")
     ) == "RUNTIME_PROBE_SCHEMA_TIMEOUT"
+
+
+def test_hosted_runtime_probe_returns_valid_public_payload():
+    module = _load_hosted_runtime_probe_module()
+    expected = {"schema": module.PROBE_SCHEMA, "result": "PASS"}
+
+    class LastLocator:
+        def inner_text(self, *args, **kwargs):
+            return json.dumps(expected)
+
+    class Locator:
+        last = LastLocator()
+
+    class Page:
+        def goto(self, *args, **kwargs):
+            return None
+
+        def get_by_text(self, *args, **kwargs):
+            return Locator()
+
+        def locator(self, *args, **kwargs):
+            return Locator()
+
+    assert module.read_runtime_probe(Page()) == expected
+
+
+def test_hosted_runtime_probe_rejects_non_object_json_payload():
+    module = _load_hosted_runtime_probe_module()
+
+    class LastLocator:
+        def inner_text(self, *args, **kwargs):
+            return json.dumps(["not", "an", "object"])
+
+    class Locator:
+        last = LastLocator()
+
+    class Page:
+        def goto(self, *args, **kwargs):
+            return None
+
+        def get_by_text(self, *args, **kwargs):
+            return Locator()
+
+        def locator(self, *args, **kwargs):
+            return Locator()
+
+    try:
+        module.read_runtime_probe(Page())
+    except RuntimeError as exc:
+        assert str(exc) == "RUNTIME_PROBE_PAYLOAD_INVALID"
+    else:
+        raise AssertionError("Expected a non-object payload to be rejected.")
