@@ -11221,7 +11221,7 @@ def run_app() -> None:
                     "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
                 )
 
-    # Keep the primary text input first; optional uploads remain inside its collapsed attachment section.
+    # Render the primary text input first; file and folder upload controls remain available below it.
     _startup_phase_record(st.session_state, "participant_controls_render", participant_controls_started)
 
     # The normal text composer is the primary action; optional voice capture
