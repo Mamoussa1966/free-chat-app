@@ -290,6 +290,9 @@ def test_hosted_runtime_probe_reports_code_block_timeout_without_content():
     class Locator:
         last = LastLocator()
 
+        def wait_for(self, *args, **kwargs):
+            return None
+
     class Page:
         def goto(self, *args, **kwargs):
             return None
@@ -317,6 +320,9 @@ def test_hosted_runtime_probe_rejects_invalid_json_with_fixed_code():
 
     class Locator:
         last = LastLocator()
+
+        def wait_for(self, *args, **kwargs):
+            return None
 
     class Page:
         def goto(self, *args, **kwargs):
@@ -356,6 +362,9 @@ def test_hosted_runtime_probe_returns_valid_public_payload():
     class Locator:
         last = LastLocator()
 
+        def wait_for(self, *args, **kwargs):
+            return None
+
     class Page:
         def goto(self, *args, **kwargs):
             return None
@@ -378,6 +387,9 @@ def test_hosted_runtime_probe_rejects_non_object_json_payload():
 
     class Locator:
         last = LastLocator()
+
+        def wait_for(self, *args, **kwargs):
+            return None
 
     class Page:
         def goto(self, *args, **kwargs):
