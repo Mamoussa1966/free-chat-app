@@ -275,10 +275,18 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     const report = window.__aiCouncilStartupTelemetry;
                     return Boolean(
                         report &&
-                        report.schema === "ai-council-browser-startup-telemetry/v1" &&
+                        report.schema === "ai-council-browser-startup-telemetry/v2" &&
                         report.app_shell_marker_status !== "PENDING" &&
                         report.room_title_status !== "PENDING" &&
-                        report.composer_visible_status !== "PENDING"
+                        [
+                            "history_panel_status",
+                            "participant_panel_status",
+                            "advanced_panel_status",
+                            "composer_panel_status",
+                            "composer_textarea_status",
+                            "composer_send_button_status",
+                            "composer_visible_status"
+                        ].every((key) => report[key] !== "PENDING")
                     );
                 }""",
                 timeout=15_000,
@@ -296,11 +304,23 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "app_shell_marker_observed_after_navigation_ms",
                 "room_title_status",
                 "room_title_observed_after_navigation_ms",
+                "history_panel_status",
+                "history_panel_observed_after_navigation_ms",
+                "participant_panel_status",
+                "participant_panel_observed_after_navigation_ms",
+                "advanced_panel_status",
+                "advanced_panel_observed_after_navigation_ms",
+                "composer_panel_status",
+                "composer_panel_observed_after_navigation_ms",
+                "composer_textarea_status",
+                "composer_textarea_observed_after_navigation_ms",
+                "composer_send_button_status",
+                "composer_send_button_observed_after_navigation_ms",
                 "composer_visible_status",
                 "composer_visible_after_navigation_ms",
             }
             assert set(browser_telemetry) == expected_browser_fields, browser_telemetry
-            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v1"
+            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v2"
             assert browser_telemetry["app_shell_marker_status"] in {
                 "PRESENT_AT_OBSERVER_START",
                 "OBSERVED_AFTER_OBSERVER",
@@ -309,15 +329,30 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "PRESENT_AT_OBSERVER_START",
                 "OBSERVED_AFTER_OBSERVER",
             }, browser_telemetry
-            assert browser_telemetry["composer_visible_status"] in {
-                "PRESENT_AT_OBSERVER_START",
-                "OBSERVED_AFTER_OBSERVER",
-            }, browser_telemetry
+            for milestone in (
+                "history_panel_status",
+                "participant_panel_status",
+                "advanced_panel_status",
+                "composer_panel_status",
+                "composer_textarea_status",
+                "composer_send_button_status",
+                "composer_visible_status",
+            ):
+                assert browser_telemetry[milestone] in {
+                    "PRESENT_AT_OBSERVER_START",
+                    "OBSERVED_AFTER_OBSERVER",
+                }, browser_telemetry
             assert browser_telemetry["navigation_time_origin_epoch_ms"] > 0
             assert browser_telemetry["observer_started_after_navigation_ms"] >= 0
             assert browser_telemetry["app_shell_marker_observed_after_navigation_ms"] >= 0
             assert browser_telemetry["room_title_observed_after_navigation_ms"] >= 0
             for timing_field in (
+                "history_panel_observed_after_navigation_ms",
+                "participant_panel_observed_after_navigation_ms",
+                "advanced_panel_observed_after_navigation_ms",
+                "composer_panel_observed_after_navigation_ms",
+                "composer_textarea_observed_after_navigation_ms",
+                "composer_send_button_observed_after_navigation_ms",
                 "page_response_start_ms",
                 "dom_content_loaded_ms",
                 "load_event_end_ms",
@@ -328,8 +363,27 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert browser_telemetry["room_title_observed_after_navigation_ms"] >= (
                 browser_telemetry["app_shell_marker_observed_after_navigation_ms"]
             ), browser_telemetry
-            assert browser_telemetry["composer_visible_after_navigation_ms"] >= (
+            assert browser_telemetry["history_panel_observed_after_navigation_ms"] >= (
                 browser_telemetry["room_title_observed_after_navigation_ms"]
+            ), browser_telemetry
+            assert browser_telemetry["participant_panel_observed_after_navigation_ms"] >= (
+                browser_telemetry["history_panel_observed_after_navigation_ms"]
+            ), browser_telemetry
+            assert browser_telemetry["advanced_panel_observed_after_navigation_ms"] >= (
+                browser_telemetry["participant_panel_observed_after_navigation_ms"]
+            ), browser_telemetry
+            assert browser_telemetry["composer_panel_observed_after_navigation_ms"] >= (
+                browser_telemetry["advanced_panel_observed_after_navigation_ms"]
+            ), browser_telemetry
+            assert browser_telemetry["composer_textarea_observed_after_navigation_ms"] >= (
+                browser_telemetry["composer_panel_observed_after_navigation_ms"]
+            ), browser_telemetry
+            assert browser_telemetry["composer_send_button_observed_after_navigation_ms"] >= (
+                browser_telemetry["composer_panel_observed_after_navigation_ms"]
+            ), browser_telemetry
+            assert browser_telemetry["composer_visible_after_navigation_ms"] >= max(
+                browser_telemetry["composer_textarea_observed_after_navigation_ms"],
+                browser_telemetry["composer_send_button_observed_after_navigation_ms"],
             ), browser_telemetry
             assert intro.locator(".council-room-eyebrow").inner_text() == (
                 "AI COUNCIL · مساحة عمل ذكية"
