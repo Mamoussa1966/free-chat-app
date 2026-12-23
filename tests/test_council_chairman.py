@@ -646,7 +646,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
     assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "high"
-    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 420.0
+    assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 60.0
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["response_format"]["type"] == "json_schema"
     assert kwargs["response_format"]["json_schema"]["strict"] is True
@@ -893,6 +893,18 @@ def test_chairman_ui_requires_explicit_opt_in_for_single_pass_shared_results():
     assert "لا توجد جولة مراجعة ثانية" in source
     assert "مراجعة متبادلة بين المشاركين ثم تحكيم رئيس المجلس (مرحلتان)" not in source
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
+
+
+def test_chairman_defaults_to_fast_groq_engine_with_a_strict_one_minute_budget():
+    assert main.DEFAULT_CHAIRMAN_SEAT_KEY == "groq_cloud"
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 60.0
+    assert CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS == 8_192
+    assert CHAIRMAN_GEMINI_THINKING_LEVEL == "MEDIUM"
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    assert "preferred = DEFAULT_CHAIRMAN_SEAT_KEY" in source
+    assert 'DEFAULT_CHAIRMAN_SEAT_KEY = "groq_cloud"' in source
+    assert 'key=f"council_chairman_provider_v2_{selection_nonce}_{options_key}"' in source
+    assert 'key=f"council_chairman_provider_{selection_nonce}_{options_key}"' not in source
 
 
 def test_chairman_uses_groq_strict_json_schema_and_keeps_domain_neutral_v3_parser():
@@ -1589,7 +1601,7 @@ def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_res
     assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
     chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
     assert "chairman_deadline" in chairman_call
-    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 420.0
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 60.0
     assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
 
 
@@ -3970,8 +3982,8 @@ def test_gemini_chairman_advances_to_next_verified_free_model_after_transient_50
     )
 
     assert [item["model"] for item in calls] == ["gemini-3.8-flash", "gemini-3.7-flash"]
-    assert calls[-1]["kwargs"]["max_output_tokens"] == 32_000
-    assert calls[-1]["kwargs"]["thinking_level"] == "HIGH"
+    assert calls[-1]["kwargs"]["max_output_tokens"] == 8_192
+    assert calls[-1]["kwargs"]["thinking_level"] == "MEDIUM"
     assert result["status"] == "SUCCESS"
     assert result["attempted_models"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
     assert result["executed_model"] == "gemini-3.7-flash"
