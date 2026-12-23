@@ -369,6 +369,10 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
 
     assert 'council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in source
     assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in source
+    render_start = source.index("def _render_main_room_shell() -> None:")
+    render_end = source.index("\\ndef _active_chat_without_initialization", render_start)
+    assert 'output_format="JPEG"' not in source[render_start:render_end]
+
     assert 'st.container(key="council-brand")' in source
     assert "council_logo_svg" not in source
 
