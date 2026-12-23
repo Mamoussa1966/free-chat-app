@@ -332,14 +332,6 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "long_task_entries_truncated",
             }
             assert set(browser_telemetry) == expected_browser_fields, browser_telemetry
-            assert browser_telemetry["logo_image_status"] in {"LOADED", "FAILED", "NOT_FOUND", "NOT_COMPLETE"}
-            for resource_field in (
-                "logo_image_load_ms", "logo_image_transfer_bytes", "logo_image_decoded_bytes",
-                "script_resource_count", "script_resource_transfer_bytes", "script_resource_max_duration_ms",
-                "stylesheet_resource_count", "stylesheet_resource_transfer_bytes", "stylesheet_resource_max_duration_ms",
-            ):
-                value = browser_telemetry[resource_field]
-                assert value is None or (isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0), browser_telemetry
             assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v5"
             for inserted_key, visible_key in (
                 ("composer_panel_dom_inserted_after_navigation_ms", "composer_panel_observed_after_navigation_ms"),
@@ -837,19 +829,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "composer_wait_long_task_count",
                 "composer_wait_long_task_total_ms",
                 "composer_wait_long_task_max_ms",
-                "logo_image_status",
-                "logo_image_load_ms",
-                "logo_image_transfer_bytes",
-                "logo_image_decoded_bytes",
-                "script_resource_count",
-                "script_resource_transfer_bytes",
-                "script_resource_max_duration_ms",
-                "stylesheet_resource_count",
-                "stylesheet_resource_transfer_bytes",
-                "stylesheet_resource_max_duration_ms",
+            }
+            resource_telemetry_fields = {
+                "logo_image_status", "logo_image_natural_width", "logo_image_natural_height",
+                "image_resource_count", "image_resource_transfer_bytes", "image_resource_decoded_bytes",
+                "image_resource_max_duration_ms", "script_resource_count", "script_resource_transfer_bytes",
+                "script_resource_max_duration_ms", "stylesheet_resource_count",
+                "stylesheet_resource_transfer_bytes", "stylesheet_resource_max_duration_ms",
             }
             assert set(copied_browser_telemetry) == (
-                set(browser_telemetry) | derived_telemetry_fields
+                set(browser_telemetry) | derived_telemetry_fields | resource_telemetry_fields
             ), copied_browser_telemetry
             for key, expected_value in browser_telemetry.items():
                 actual_value = copied_browser_telemetry[key]
@@ -862,6 +851,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             for key in derived_telemetry_fields:
                 value = copied_browser_telemetry[key]
                 assert isinstance(value, (int, float)) and value >= 0, (key, value)
+            assert copied_browser_telemetry["logo_image_status"] in {"LOADED", "FAILED", "NOT_FOUND", "NOT_COMPLETE"}
+            for key in resource_telemetry_fields - {"logo_image_status"}:
+                value = copied_browser_telemetry[key]
+                assert value is None or (isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0), (key, value)
             for derived_key, inserted_key, visible_key in (
                 (
                     "composer_widget_insert_to_visible_ms",

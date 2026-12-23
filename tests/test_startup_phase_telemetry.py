@@ -700,17 +700,19 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     assert "JSON.stringify(browserTelemetry)" in copy_builder
     assert "JSON.stringify(candidate)" not in copy_builder
     for field in (
-        "logo_image_status", "logo_image_load_ms", "logo_image_transfer_bytes",
-        "logo_image_decoded_bytes", "script_resource_count",
+        "logo_image_status", "logo_image_natural_width", "logo_image_natural_height",
+        "image_resource_count", "image_resource_transfer_bytes", "image_resource_decoded_bytes",
+        "image_resource_max_duration_ms", "script_resource_count",
         "script_resource_transfer_bytes", "script_resource_max_duration_ms",
         "stylesheet_resource_count", "stylesheet_resource_transfer_bytes",
         "stylesheet_resource_max_duration_ms",
     ):
         assert f"{field}:" in copy_builder
     assert "getEntriesByType" in copy_builder
-    assert "entry.name === logoImageUrl" in copy_builder
-    assert "JSON.stringify(logoImageUrl)" not in copy_builder
-    assert "JSON.stringify(entry.name)" not in copy_builder
+    assert "initiatorType" in copy_builder
+    assert "currentSrc" not in copy_builder
+    assert "logoImageUrl" not in copy_builder
+    assert "entry.name" not in copy_builder
 
 def test_main_room_serves_cached_display_sized_jpeg_brand_artwork():
     from io import BytesIO
