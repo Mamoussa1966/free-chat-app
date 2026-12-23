@@ -8370,12 +8370,28 @@ def _render_operational_evidence_cockpit(
                     "const status = document.getElementById('copy-runtime-diagnostics-status');"
                     "if (!button || !status) return;"
                     "const getCopyPayload = () => {"
-                    "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v3', status: 'NOT_AVAILABLE'};"
+                    "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v4', status: 'NOT_AVAILABLE'};"
                     "try {"
                     "const candidate = window.__aiCouncilStartupTelemetry;"
-                    "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v3') {"
+                    "if (candidate && candidate.schema === 'ai-council-browser-startup-telemetry/v4') {"
                     "const statuses = new Set(['PENDING', 'PRESENT_AT_OBSERVER_START', 'OBSERVED_AFTER_OBSERVER', 'NOT_OBSERVED', 'NOT_RENDERED']);"
                     "const safeNumber = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
+                    "const safeCount = value => Number.isInteger(value) && value >= 0 ? value : null;"
+                    "const deltaMs = (start, end) => Number.isFinite(start) && Number.isFinite(end) && end >= start ? safeNumber(end - start) : null;"
+                    "const waitStart = safeNumber(candidate.composer_panel_observed_after_navigation_ms);"
+                    "const waitEnd = safeNumber(candidate.composer_native_textarea_observed_after_navigation_ms);"
+                    "const longTaskEntries = Array.isArray(window.__aiCouncilStartupLongTaskEntries) ? window.__aiCouncilStartupLongTaskEntries : [];"
+                    "let waitLongTaskCount = null; let waitLongTaskTotalMs = null; let waitLongTaskMaxMs = null;"
+                    "if (waitStart !== null && waitEnd !== null && waitEnd >= waitStart && ['OBSERVING', 'COMPLETE'].includes(candidate.long_task_observer_status) && candidate.long_task_entries_truncated !== true) {"
+                    "waitLongTaskCount = 0; waitLongTaskTotalMs = 0; waitLongTaskMaxMs = 0;"
+                    "for (const task of longTaskEntries) {"
+                    "const start = safeNumber(task && task.start_ms); const duration = safeNumber(task && task.duration_ms);"
+                    "if (start === null || duration === null) continue;"
+                    "const overlap = Math.max(0, Math.min(waitEnd, start + duration) - Math.max(waitStart, start));"
+                    "if (overlap > 0) { waitLongTaskCount += 1; waitLongTaskTotalMs += overlap; waitLongTaskMaxMs = Math.max(waitLongTaskMaxMs, overlap); }"
+                    "}"
+                    "waitLongTaskTotalMs = safeNumber(waitLongTaskTotalMs); waitLongTaskMaxMs = safeNumber(waitLongTaskMaxMs);"
+                    "}"
                     "browserTelemetry = {"
                     "schema: candidate.schema,"
                     "navigation_time_origin_epoch_ms: safeNumber(candidate.navigation_time_origin_epoch_ms),"
@@ -8403,7 +8419,21 @@ def _render_operational_evidence_cockpit(
                     "composer_send_button_status: statuses.has(candidate.composer_send_button_status) ? candidate.composer_send_button_status : 'NOT_OBSERVED',"
                     "composer_send_button_observed_after_navigation_ms: safeNumber(candidate.composer_send_button_observed_after_navigation_ms),"
                     "composer_visible_status: statuses.has(candidate.composer_visible_status) ? candidate.composer_visible_status : 'NOT_OBSERVED',"
-                    "composer_visible_after_navigation_ms: safeNumber(candidate.composer_visible_after_navigation_ms)"
+                    "composer_visible_after_navigation_ms: safeNumber(candidate.composer_visible_after_navigation_ms),"
+                    "composer_panel_dom_inserted_after_navigation_ms: safeNumber(candidate.composer_panel_dom_inserted_after_navigation_ms),"
+                    "composer_textarea_widget_dom_inserted_after_navigation_ms: safeNumber(candidate.composer_textarea_widget_dom_inserted_after_navigation_ms),"
+                    "composer_native_textarea_dom_inserted_after_navigation_ms: safeNumber(candidate.composer_native_textarea_dom_inserted_after_navigation_ms),"
+                    "composer_send_button_dom_inserted_after_navigation_ms: safeNumber(candidate.composer_send_button_dom_inserted_after_navigation_ms),"
+                    "composer_widget_insert_to_visible_ms: deltaMs(candidate.composer_textarea_widget_dom_inserted_after_navigation_ms, candidate.composer_textarea_observed_after_navigation_ms),"
+                    "composer_native_insert_to_visible_ms: deltaMs(candidate.composer_native_textarea_dom_inserted_after_navigation_ms, candidate.composer_native_textarea_observed_after_navigation_ms),"
+                    "long_task_observer_status: ['OBSERVING', 'COMPLETE', 'UNSUPPORTED'].includes(candidate.long_task_observer_status) ? candidate.long_task_observer_status : 'NOT_AVAILABLE',"
+                    "long_task_entry_count: safeCount(candidate.long_task_entry_count),"
+                    "long_task_total_duration_ms: safeNumber(candidate.long_task_total_duration_ms),"
+                    "long_task_max_duration_ms: safeNumber(candidate.long_task_max_duration_ms),"
+                    "long_task_entries_truncated: candidate.long_task_entries_truncated === true,"
+                    "composer_wait_long_task_count: waitLongTaskCount,"
+                    "composer_wait_long_task_total_ms: waitLongTaskTotalMs,"
+                    "composer_wait_long_task_max_ms: waitLongTaskMaxMs"
                     "};"
                     "}"
                     "} catch (_error) {}"
@@ -10631,7 +10661,7 @@ def _render_global_shell_policy() -> None:
               const paintEntries = perf.getEntriesByType("paint");
               const firstPaint = paintEntries.find((entry) => entry.name === "first-contentful-paint");
               const telemetry = {
-                schema: "ai-council-browser-startup-telemetry/v3",
+                schema: "ai-council-browser-startup-telemetry/v4",
                 navigation_time_origin_epoch_ms: finiteMs(perf.timeOrigin),
                 page_response_start_ms: navigation ? finiteMs(navigation.responseStart) : null,
                 dom_content_loaded_ms: navigation ? finiteMs(navigation.domContentLoadedEventEnd) : null,
@@ -10657,7 +10687,16 @@ def _render_global_shell_policy() -> None:
                 composer_send_button_status: "PENDING",
                 composer_send_button_observed_after_navigation_ms: null,
                 composer_visible_status: "PENDING",
-                composer_visible_after_navigation_ms: null
+                composer_visible_after_navigation_ms: null,
+                composer_panel_dom_inserted_after_navigation_ms: null,
+                composer_textarea_widget_dom_inserted_after_navigation_ms: null,
+                composer_native_textarea_dom_inserted_after_navigation_ms: null,
+                composer_send_button_dom_inserted_after_navigation_ms: null,
+                long_task_observer_status: "NOT_STARTED",
+                long_task_entry_count: 0,
+                long_task_total_duration_ms: 0,
+                long_task_max_duration_ms: 0,
+                long_task_entries_truncated: false
               };
               host.__aiCouncilStartupTelemetry = telemetry;
               host.__aiCouncilStartupTelemetryTimeOrigin = perf.timeOrigin;
@@ -10676,6 +10715,29 @@ def _render_global_shell_policy() -> None:
                 ["composer_send_button_status", "composer_send_button_observed_after_navigation_ms"],
                 ["composer_visible_status", "composer_visible_after_navigation_ms"]
               ];
+
+              // Record DOM insertion independently from visible layout. Only fixed
+              // structural selectors are inspected; no widget values or content.
+              const captureComposerDomInsertionMilestones = () => {
+                if (
+                  telemetry.composer_panel_dom_inserted_after_navigation_ms !== null &&
+                  telemetry.composer_textarea_widget_dom_inserted_after_navigation_ms !== null &&
+                  telemetry.composer_native_textarea_dom_inserted_after_navigation_ms !== null &&
+                  telemetry.composer_send_button_dom_inserted_after_navigation_ms !== null
+                ) return;
+                const observedAt = finiteMs(perf.now());
+                const capture = (key, element) => {
+                  if (telemetry[key] === null && element) telemetry[key] = observedAt;
+                };
+                const composerPanel = doc.querySelector(".st-key-council-composer-panel");
+                capture("composer_panel_dom_inserted_after_navigation_ms", composerPanel);
+                const composerInputWidget = composerPanel?.querySelector("[data-testid='stTextArea']");
+                capture("composer_textarea_widget_dom_inserted_after_navigation_ms", composerInputWidget);
+                const composerNativeTextarea = composerInputWidget?.querySelector("textarea");
+                capture("composer_native_textarea_dom_inserted_after_navigation_ms", composerNativeTextarea);
+                const composerSendButton = composerPanel?.querySelector("[data-testid='stFormSubmitButton'] button");
+                capture("composer_send_button_dom_inserted_after_navigation_ms", composerSendButton);
+              };
 
               const captureVisibleMilestones = (observedStatus) => {
                 const observedAt = finiteMs(perf.now());
@@ -10764,6 +10826,58 @@ def _render_global_shell_policy() -> None:
                 }
               };
 
+              // Keep raw timing entries separate from the public telemetry object.
+              // The copied report emits only bounded aggregates, never this list.
+              const longTaskEntries = [];
+              host.__aiCouncilStartupLongTaskEntries = longTaskEntries;
+              // Long-task entries are timing-only. Do not store task attribution,
+              // URLs, script names, user text, or browser storage.
+              try {
+                const supportedLongTasks = host.PerformanceObserver &&
+                  (!Array.isArray(host.PerformanceObserver.supportedEntryTypes) ||
+                    host.PerformanceObserver.supportedEntryTypes.includes("longtask"));
+                if (supportedLongTasks) {
+                  const longTaskObserver = new host.PerformanceObserver((list) => {
+                    for (const entry of list.getEntries()) {
+                      const startMs = finiteMs(entry.startTime);
+                      const durationMs = finiteMs(entry.duration);
+                      if (startMs === null || durationMs === null) continue;
+                      telemetry.long_task_entry_count += 1;
+                      telemetry.long_task_total_duration_ms = Math.round(
+                        (telemetry.long_task_total_duration_ms + durationMs) * 10
+                      ) / 10;
+                      telemetry.long_task_max_duration_ms = Math.max(
+                        telemetry.long_task_max_duration_ms, durationMs
+                      );
+                      if (longTaskEntries.length < 128) {
+                        longTaskEntries.push({start_ms: startMs, duration_ms: durationMs});
+                      } else {
+                        telemetry.long_task_entries_truncated = true;
+                      }
+                    }
+                  });
+                  longTaskObserver.observe({type: "longtask", buffered: true});
+                  telemetry.long_task_observer_status = "OBSERVING";
+                  host.__aiCouncilStartupLongTaskObserver?.disconnect();
+                  host.__aiCouncilStartupLongTaskObserver = longTaskObserver;
+                  if (host.__aiCouncilStartupLongTaskTimeout) {
+                    host.clearTimeout(host.__aiCouncilStartupLongTaskTimeout);
+                  }
+                  host.__aiCouncilStartupLongTaskTimeout = host.setTimeout(() => {
+                    if (host.__aiCouncilStartupLongTaskObserver !== longTaskObserver) return;
+                    longTaskObserver.disconnect();
+                    host.__aiCouncilStartupLongTaskObserver = null;
+                    telemetry.long_task_observer_status = "COMPLETE";
+                    host.__aiCouncilStartupLongTaskTimeout = null;
+                  }, 15000);
+                } else {
+                  telemetry.long_task_observer_status = "UNSUPPORTED";
+                }
+              } catch (_error) {
+                telemetry.long_task_observer_status = "UNSUPPORTED";
+              }
+
+              captureComposerDomInsertionMilestones();
               captureVisibleMilestones("PRESENT_AT_OBSERVER_START");
               if (visibilityMilestones.some(
                 ([statusKey]) => telemetry[statusKey] === "PENDING"
@@ -10782,6 +10896,7 @@ def _render_global_shell_policy() -> None:
                   });
                 };
                 milestoneObserver = new host.MutationObserver(() => {
+                  captureComposerDomInsertionMilestones();
                   scheduleVisibleMilestoneCapture();
                 });
                 host.__aiCouncilStartupTelemetryObserver = milestoneObserver;

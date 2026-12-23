@@ -640,7 +640,7 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     )
     telemetry = shell[telemetry_start:]
 
-    assert 'schema: "ai-council-browser-startup-telemetry/v3"' in telemetry
+    assert 'schema: "ai-council-browser-startup-telemetry/v4"' in telemetry
     assert 'doc.getElementById("ai-council-main-room-ui-revision")' in telemetry
     assert 'doc.querySelector(".st-key-council-room-intro")' in telemetry
     assert "getClientRects()" in telemetry
@@ -878,7 +878,7 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
 def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_frame():
     """The diagnostic observer must not rescan the room for every DOM mutation batch."""
     source = (ROOT / "main.py").read_text(encoding="utf-8")
-    observer_start = source.index("const captureVisibleMilestones = (observedStatus) => {")
+    observer_start = source.index("const captureComposerDomInsertionMilestones = () => {")
     observer_end = source.index(
         "if (telemetry.first_contentful_paint_ms === null && host.PerformanceObserver)",
         observer_start,
@@ -891,6 +891,7 @@ def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_fr
     assert "milestoneCaptureFrame = host.requestAnimationFrame(() => {" in observer
     assert "captureVisibleMilestones(\"OBSERVED_AFTER_OBSERVER\");" in observer
     assert "milestoneObserver = new host.MutationObserver(() => {" in observer
+    assert "captureComposerDomInsertionMilestones();" in observer
     assert "scheduleVisibleMilestoneCapture();" in observer
     assert "milestoneObserver.observe(doc.documentElement, {" in observer
     assert "childList: true" in observer
@@ -898,3 +899,36 @@ def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_fr
     assert "characterData: true" in observer
     assert "host.cancelAnimationFrame(milestoneCaptureFrame);" in observer
     assert "telemetry[field[0]] = \"NOT_OBSERVED\";" in observer
+    assert "composer_panel_dom_inserted_after_navigation_ms" in observer
+    assert "composer_textarea_widget_dom_inserted_after_navigation_ms" in observer
+    assert "composer_native_textarea_dom_inserted_after_navigation_ms" in observer
+    assert "composer_send_button_dom_inserted_after_navigation_ms" in observer
+    assert "new host.PerformanceObserver((list) => {" in observer
+    assert 'longTaskObserver.observe({type: "longtask", buffered: true});' in observer
+    assert "if (longTaskEntries.length < 128)" in observer
+    assert "long_task_entries_truncated" in observer
+    assert "entry.name" not in observer
+    assert "entry.attribution" not in observer
+    assert "textContent" not in observer
+    assert ".value" not in observer
+
+
+
+def test_browser_startup_copy_exports_long_task_aggregates_without_raw_entries():
+    """Copied diagnostics expose only bounded timing aggregates, never raw entry objects."""
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    copy_start = source.index('"browserTelemetry = {"')
+    copy_end = source.index('"return payload + String.fromCharCode(10)', copy_start)
+    projection = source[copy_start:copy_end]
+
+    assert '"long_task_observer_status:' in projection
+    assert '"long_task_entry_count:' in projection
+    assert '"long_task_total_duration_ms:' in projection
+    assert '"long_task_max_duration_ms:' in projection
+    assert '"composer_wait_long_task_count:' in projection
+    assert '"composer_wait_long_task_total_ms:' in projection
+    assert '"composer_wait_long_task_max_ms:' in projection
+    assert '"long_task_entries:' not in projection
+    assert '"start_ms:' not in projection
+    assert '"duration_ms:' not in projection
+    assert '"attribution' not in projection

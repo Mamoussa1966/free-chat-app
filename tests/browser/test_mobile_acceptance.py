@@ -275,7 +275,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     const report = window.__aiCouncilStartupTelemetry;
                     return Boolean(
                         report &&
-                        report.schema === "ai-council-browser-startup-telemetry/v3" &&
+                        report.schema === "ai-council-browser-startup-telemetry/v4" &&
                         report.app_shell_marker_status !== "PENDING" &&
                         report.room_title_status !== "PENDING" &&
                         [
@@ -321,9 +321,32 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "composer_send_button_observed_after_navigation_ms",
                 "composer_visible_status",
                 "composer_visible_after_navigation_ms",
+                "composer_panel_dom_inserted_after_navigation_ms",
+                "composer_textarea_widget_dom_inserted_after_navigation_ms",
+                "composer_native_textarea_dom_inserted_after_navigation_ms",
+                "composer_send_button_dom_inserted_after_navigation_ms",
+                "long_task_observer_status",
+                "long_task_entry_count",
+                "long_task_total_duration_ms",
+                "long_task_max_duration_ms",
+                "long_task_entries_truncated",
             }
             assert set(browser_telemetry) == expected_browser_fields, browser_telemetry
-            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v3"
+            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v4"
+            for inserted_key, visible_key in (
+                ("composer_panel_dom_inserted_after_navigation_ms", "composer_panel_observed_after_navigation_ms"),
+                ("composer_textarea_widget_dom_inserted_after_navigation_ms", "composer_textarea_observed_after_navigation_ms"),
+                ("composer_native_textarea_dom_inserted_after_navigation_ms", "composer_native_textarea_observed_after_navigation_ms"),
+                ("composer_send_button_dom_inserted_after_navigation_ms", "composer_send_button_observed_after_navigation_ms"),
+            ):
+                inserted_at = browser_telemetry[inserted_key]
+                visible_at = browser_telemetry[visible_key]
+                assert isinstance(inserted_at, (int, float)), browser_telemetry
+                assert isinstance(visible_at, (int, float)), browser_telemetry
+                assert inserted_at <= visible_at, browser_telemetry
+            assert browser_telemetry["long_task_observer_status"] in {"OBSERVING", "COMPLETE", "UNSUPPORTED"}
+            assert isinstance(browser_telemetry["long_task_entry_count"], int)
+            assert isinstance(browser_telemetry["long_task_entries_truncated"], bool)
             assert browser_telemetry["app_shell_marker_status"] in {
                 "PRESENT_AT_OBSERVER_START",
                 "OBSERVED_AFTER_OBSERVER",
@@ -792,9 +815,56 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             copied_browser_telemetry = json.loads(
                 copied_payload.split(browser_telemetry_marker, 1)[1].splitlines()[0]
             )
-            assert copied_browser_telemetry == browser_telemetry
+            # Long-task counters are live aggregates and may advance between the
+            # browser snapshot above and the clipboard copy. Compare the stable
+            # milestones exactly, then verify monotonic counters and derived fields.
+            mutable_telemetry_fields = {
+                "long_task_entry_count",
+                "long_task_total_duration_ms",
+                "long_task_max_duration_ms",
+            }
+            derived_telemetry_fields = {
+                "composer_widget_insert_to_visible_ms",
+                "composer_native_insert_to_visible_ms",
+                "composer_wait_long_task_count",
+                "composer_wait_long_task_total_ms",
+                "composer_wait_long_task_max_ms",
+            }
+            assert set(copied_browser_telemetry) == (
+                set(browser_telemetry) | derived_telemetry_fields
+            ), copied_browser_telemetry
+            for key, expected_value in browser_telemetry.items():
+                actual_value = copied_browser_telemetry[key]
+                if key in mutable_telemetry_fields:
+                    assert isinstance(actual_value, (int, float)) and actual_value >= expected_value, (
+                        key, expected_value, actual_value
+                    )
+                else:
+                    assert actual_value == expected_value, (key, expected_value, actual_value)
+            for key in derived_telemetry_fields:
+                value = copied_browser_telemetry[key]
+                assert isinstance(value, (int, float)) and value >= 0, (key, value)
+            for derived_key, inserted_key, visible_key in (
+                (
+                    "composer_widget_insert_to_visible_ms",
+                    "composer_textarea_widget_dom_inserted_after_navigation_ms",
+                    "composer_textarea_observed_after_navigation_ms",
+                ),
+                (
+                    "composer_native_insert_to_visible_ms",
+                    "composer_native_textarea_dom_inserted_after_navigation_ms",
+                    "composer_native_textarea_observed_after_navigation_ms",
+                ),
+            ):
+                expected_delta = round(
+                    (copied_browser_telemetry[visible_key] - copied_browser_telemetry[inserted_key]) * 10
+                ) / 10
+                assert copied_browser_telemetry[derived_key] == expected_delta, (
+                    derived_key, expected_delta, copied_browser_telemetry[derived_key]
+                )
             assert "access_token" not in json.dumps(copied_browser_telemetry)
             assert "refresh_token" not in json.dumps(copied_browser_telemetry)
+            assert "long_task_entries" not in copied_browser_telemetry
             for expected_line in (
                 "Runtime checkout commit:",
                 "المصدر:",
