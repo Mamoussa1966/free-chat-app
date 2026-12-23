@@ -7,7 +7,7 @@
 **Evidence-only branch:** `evidence/acceptance/20261224-59d41bb-postmerge-reconciliation`
 
 ## Latest verified continuation pointers
-- Latest Issue #79 post-merge reconciliation: [#8010779645](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8010779645), created 2026-12-23T22:10:xxZ.
+- Latest Issue #79 post-merge reconciliation: [#8010779645](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8010779645), created 2026-12-23T22:10:44Z.
 - Previous forensic/root-cause record: [#8010458001](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8010458001).
 - Immutable owner-pinned Acceptance Baseline commit: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; blob: `0c2958a4c6886a5a169c68c131cd087067b50284`. Both were re-read and match.
 - PR #450 merged: exact tested PR head `d8295fd7c959f1591771b3b42def2acfc67be5a8`; squash merge `59d41bbd4ca9ef25361fa90aa99e73e8b4313d3f`. Direct Production ref read matches the merge commit.
