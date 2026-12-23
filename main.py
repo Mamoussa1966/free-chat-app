@@ -129,12 +129,19 @@ MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
-# Chairman synthesis is a single synchronous call after participant completion.
-# Cap the complete dispatch window at one minute so optional synthesis cannot
-# hold the user's Request for several minutes. No same-model retry, paid fallback,
-# or Local Engine fallback is permitted.
+# Keep the default Groq Chairman path fast and bounded. Gemini remains an
+# explicit alternative with its previously validated finite 420-second window;
+# do not apply Groq's one-minute ceiling to a different engine.
 CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 60.0
+GEMINI_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 420.0
 DEFAULT_CHAIRMAN_SEAT_KEY = "groq_cloud"
+
+
+def _chairman_execution_timeout_seconds(chairman_seat_key: str) -> float:
+    """Return the finite engine-specific Chairman budget."""
+    if str(chairman_seat_key or "").strip() == "gemini":
+        return GEMINI_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
+    return CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
 LIVE_CHAIRMAN_SMOKE_TEST_PROMPT = (
     "اختبار تشغيلي حي للمجلس: اشرح بإيجاز الفرق بين زمن فتح واجهة التطبيق وزمن تنفيذ استدعاء رئيس المجلس. "
     "اذكر كيف يمكن قياس كل زمن من سجلات التطبيق، ولا تفترض أرقامًا أو نتائج غير موجودة في بيانات الطلب."
@@ -3345,6 +3352,40 @@ def _format_authoritative_counter_summary(counters: dict) -> str:
     ])
 
 
+def _runtime_execution_events_for_result(result: dict) -> list[dict]:
+    """Return authoritative evidence that a participant provider call actually started.
+
+    Unselected, unconfigured, or pre-dispatch placeholder rows are not execution.
+    This is the shared definition used by Request accounting and Chairman's
+    defense-in-depth provider-overlap guard.
+    """
+    if not isinstance(result, dict):
+        return []
+    raw = result.get("runtime_execution_events")
+    if isinstance(raw, list):
+        return [
+            event for event in raw
+            if isinstance(event, dict) and event.get("execution_started") is True
+        ]
+    telemetry = (
+        result.get("attempt_telemetry")
+        or result.get("attempt_summaries")
+        or result.get("attempt_diagnostics")
+        or []
+    )
+    if not isinstance(telemetry, list):
+        return []
+    out = []
+    for item in telemetry:
+        if not isinstance(item, dict):
+            continue
+        if item.get("execution_started") is True or (item.get("model") and item.get("attempt")):
+            event = dict(item)
+            event["execution_started"] = True
+            out.append(event)
+    return out
+
+
 def _authoritative_request_metrics(request_id: str, round_results: list[dict], audit_events: list[dict], bridge_runtime_evidence_store: dict | None = None, bridge_requested: bool = False) -> dict:
     """HOTFIX127: authoritative accounting from actual runtime execution events only.
 
@@ -3357,25 +3398,7 @@ def _authoritative_request_metrics(request_id: str, round_results: list[dict], a
     results = [r for r in (round_results or []) if isinstance(r, dict)]
     events = [e for e in (audit_events or []) if isinstance(e, dict) and str(e.get("request_id") or "") == rid]
 
-    def runtime_events(result: dict) -> list[dict]:
-        raw = result.get("runtime_execution_events")
-        if isinstance(raw, list):
-            return [e for e in raw if isinstance(e, dict) and e.get("execution_started") is True]
-        telemetry = result.get("attempt_telemetry") or result.get("attempt_summaries") or result.get("attempt_diagnostics") or []
-        out = []
-        for d in telemetry:
-            if not isinstance(d, dict):
-                continue
-            # Only actual attempt records qualify. Legacy summaries without an
-            # explicit execution marker are accepted when they have a model AND
-            # a positive attempt number AND the result has attempted_models.
-            if d.get("execution_started") is True or (d.get("model") and d.get("attempt")):
-                x = dict(d)
-                x["execution_started"] = True
-                out.append(x)
-        return out
-
-    actual_by_result = [(r, runtime_events(r)) for r in results]
+    actual_by_result = [(r, _runtime_execution_events_for_result(r)) for r in results]
     executed_seat_keys = {str(r.get("seat") or "").strip() for r, evs in actual_by_result if evs}
     successful_seat_keys = {str(r.get("seat") or "").strip() for r, evs in actual_by_result
                             if evs and str(r.get("status") or "").upper() == "SUCCESS" and r.get("content")}
@@ -3728,6 +3751,7 @@ def _run_council_chairman(
     bridge_controls: list[tuple[str, str]] | None = None,
 ) -> dict:
     """Run one Chairman dispatch; Gemini may cascade through verified Free models only."""
+    chairman_timeout_seconds = _chairman_execution_timeout_seconds(chairman_seat_key)
     outcome = {
         "schema": "ai-council-chairman/v3",
         "status": "NOT_RUN",
@@ -3741,7 +3765,7 @@ def _run_council_chairman(
         "source_manifest": [],
         "classification": "",
         "latency_ms": None,
-        "execution_timeout_seconds": CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
+        "execution_timeout_seconds": chairman_timeout_seconds,
         "prompt_build_ms": None,
         "schema_build_ms": None,
         "provider_dispatch_wall_ms": None,
@@ -3786,6 +3810,7 @@ def _run_council_chairman(
         if isinstance(item, dict)
         and str(item.get("request_id") or "").strip() == str(request_id or "").strip()
         and str(item.get("seat_key") or item.get("provider_key") or item.get("seat") or "").strip()
+        and _runtime_execution_events_for_result(item)
     }
     if chair_key in selected_participant_keys or chair_key in request_participant_keys:
         outcome["status"] = "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
@@ -3920,7 +3945,7 @@ def _run_council_chairman(
             thinking_level=(
                 CHAIRMAN_GEMINI_THINKING_LEVEL if chair_key == "gemini" else None
             ),
-            request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
+            request_timeout_seconds=chairman_timeout_seconds,
         )
         outcome["provider_dispatch_wall_ms"] = max(
             0, int((time.perf_counter() - provider_dispatch_started) * 1000)
@@ -4044,7 +4069,7 @@ def _run_council_chairman(
             else "GROQ_JSON_SCHEMA_LOCAL_V3_VALIDATION"
         ),
         "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
-        "execution_timeout_seconds": CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
+        "execution_timeout_seconds": chairman_timeout_seconds,
         "max_output_tokens": (
             CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
             if chair_key == "gemini"
@@ -5541,7 +5566,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # one strict-schema call a fresh bounded window so slow Free
                 # cascades that intentionally do not inherit the request
                 # deadline cannot starve synthesis at the end of the Request.
-                chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
+                chairman_deadline = time.monotonic() + _chairman_execution_timeout_seconds(chairman_seat_key)
                 chairman_result = _run_council_chairman(
                     user_prompt,
                     all_results,
