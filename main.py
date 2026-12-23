@@ -3549,6 +3549,20 @@ def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
     return tuple(model for model in approved if model in supported)
 
 
+def _chairman_candidates_excluding_participants(eligible_seats, selected_provider_keys):
+    """Chairman must use a different provider from every participant in the same Request."""
+    participant_keys = {
+        str(key).strip()
+        for key in (selected_provider_keys or ())
+        if str(key).strip()
+    }
+    return [
+        seat
+        for seat in (eligible_seats or [])
+        if str(getattr(seat, "key", "") or "").strip() not in participant_keys
+        and _chairman_engine_model_candidates(seat)
+    ]
+
 
 def _safe_chairman_provider_error_fields(error: Any) -> dict:
     """Extract only stable machine fields from a sanitized OpenAI-compatible error envelope."""
@@ -3705,9 +3719,8 @@ def _run_council_chairman(
             else None
         ),
     }
-    # Chairman engine selection is independent of participant-seat selection.
-    # It synthesizes only successful participant responses already bound to this
-    # Request; the engine need not answer as an ordinary Council participant.
+    # Chairman synthesis is a second provider call inside the same Request.
+    # It must use a currently eligible provider that was not called as a participant.
     chair_key = str(chairman_seat_key or "").strip()
     if not chair_key:
         outcome["status"] = "BLOCKED_CHAIRMAN_ENGINE_NOT_CONFIGURED"
@@ -3720,6 +3733,15 @@ def _run_council_chairman(
     if not _chairman_engine_supported_models(seat):
         outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_MODEL_NOT_SUPPORTED"
         outcome["classification"] = "STRICT_JSON_SCHEMA_MODEL_REQUIRED"
+        return outcome
+    selected_participant_keys = {
+        str(key).strip()
+        for key in (selected_seat_keys or ())
+        if str(key).strip()
+    }
+    if chair_key in selected_participant_keys:
+        outcome["status"] = "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
+        outcome["classification"] = "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT"
         return outcome
     block_reason = str(provider_zero_cost_policy_block_reason(seat) or "").strip()
     if block_reason:
@@ -4942,6 +4964,12 @@ def _chairman_failure_recovery_guidance(chairman: dict) -> str:
     data = chairman if isinstance(chairman, dict) else {}
     seat = str(data.get("seat_key") or data.get("provider") or "").strip().lower()
     classification = str(data.get("classification") or "").strip().upper()
+    if classification == "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT":
+        return (
+            "لم يُستدعَ رئيس المجلس لأن مزوّده محدد بالفعل كمشارك في الطلب نفسه. "
+            "اختر مشاركين من مزوّدين، واترك محركًا مؤهلًا ثالثًا للرئيس؛ "
+            "هذا يمنع استهلاك حصة المزوّد بطلبين متتاليين داخل Request واحد."
+        )
     if seat == "groq_cloud" and classification in {"RATE_LIMITED", "QUOTA_EXCEEDED"}:
         return (
             "توقف محرك Groq لأن المزوّد أعاد حدّ معدل/حصة الاستخدام المجانية. "
@@ -11286,13 +11314,16 @@ def run_app() -> None:
             ))
             if require_two_provider_test and len(selected_provider_keys) < 2:
                 st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
-            # The Chairman is a separate synthesis engine, not a Council participant.
-            # Offer only seats with a current Free-policy pass and a tested strict-schema model.
+            # Chairman synthesis is a second provider call inside the same Request.
+            # It must use a currently eligible provider that was not called as a participant.
+            chairman_candidate_pool = [
+                seat for seat in eligible_provider_seats
+                if _chairman_engine_model_candidates(seat)
+            ]
             chairman_candidates = (
-                [
-                    seat for seat in eligible_provider_seats
-                    if _chairman_engine_model_candidates(seat)
-                ]
+                _chairman_candidates_excluding_participants(
+                    chairman_candidate_pool, selected_provider_keys
+                )
                 if len(selected_provider_keys) >= 2 else []
             )
             enable_council_chairman = bool(st.checkbox(
@@ -11300,20 +11331,26 @@ def run_app() -> None:
                 value=False,
                 key=f"council_chairman_enabled_v2_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يتيح الإجابات المحفوظة في غرفة نتائج مشتركة وسياق الرسائل التالية. يتلقى رئيس المجلس الإجابات الناجحة كلها في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
+                help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
             ))
             if len(selected_provider_keys) < 2:
                 st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
                 enable_council_chairman = False
             elif not chairman_candidates:
-                st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
+                if chairman_candidate_pool:
+                    st.caption(
+                        "لمنع استدعاء المزوّد نفسه مرتين في الطلب، يجب أن يكون محرك الرئيس من مزوّد مؤهل غير محدد كمشارك. "
+                        "اترك Groq أو Gemini خارج قائمة المشاركين واختره للرئيس."
+                    )
+                else:
+                    st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
                 enable_council_chairman = False
             if enable_council_chairman:
                 chairman_options = [seat.key for seat in chairman_candidates]
                 preferred = DEFAULT_CHAIRMAN_SEAT_KEY
                 options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
                 chairman_seat_key = st.selectbox(
-                    "اختر محرك رئيس المجلس (مستقل عن المشاركين)",
+                    "اختر محرك رئيس المجلس (مزوّد غير مشارك)",
                     options=chairman_options,
                     index=chairman_options.index(preferred) if preferred in chairman_options else 0,
                     format_func=lambda key: provider_labels.get(key, key),
