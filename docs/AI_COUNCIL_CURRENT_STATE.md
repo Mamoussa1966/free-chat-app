@@ -27,7 +27,7 @@ These are owner-provided authenticated in-app evidence and bind the current runt
 
 ## Runtime Identity workflow — CI probe failure, reconciled not hidden
 
-- GitHub Actions run [#51408052885](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51408052885), head SHA `20ec6c5c213952c250dfb400030356db481eec72): attempt 1 failed with `RUNTIME_PROBE_SCHEMA_TIMEOUT`.
+- GitHub Actions run [#51408052885](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51408052885), head SHA `20ec6c5c213952c250dfb400030356db481eec72`: attempt 1 failed with `RUNTIME_PROBE_SCHEMA_TIMEOUT`.
 - The failed-job-only retry (attempt 2, job `158880660839`) also failed after 19 attempts with the same `RUNTIME_PROBE_SCHEMA_TIMEOUT`.
 - Both attempts observed public app health HTTP 200, but did not observe the anonymous public runtime identity schema. Their workflow fields `runtime_commit`, `source_bundle_complete`, and `main_room_ui_revision` remain NOT_PROVEN by this CI probe.
 - Do not mark the CI probe as PASS. Do not discard the independent owner in-app report above. They are two different evidence paths and both must remain accurately recorded.
