@@ -151,6 +151,8 @@ def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
         request_id=REQUEST_ID,
     )
     prompt = bundle["prompt"]
+    assert "Be concise but complete" in prompt
+    assert "avoid repeating participant text" in prompt
     assert "SOURCE ATTRIBUTION AND EXACT QUOTE-HANDLE CONTRACT" in prompt
     assert "evidence_quote_source_ids and evidence_quotes must be parallel arrays" in prompt
     assert "source-1:q03" in prompt
@@ -645,7 +647,7 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
     assert kwargs["request_id"] == REQUEST_ID
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["max_output_tokens"] == CHAIRMAN_MAX_OUTPUT_TOKENS == 8192
-    assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "high"
+    assert kwargs["reasoning_effort"] == CHAIRMAN_REASONING_EFFORT == "medium"
     assert kwargs["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 60.0
     assert kwargs["response_format"] == CHAIRMAN_RESPONSE_FORMAT
     assert kwargs["response_format"]["type"] == "json_schema"
