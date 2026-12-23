@@ -466,7 +466,7 @@ def test_council_brand_artwork_is_fixed_at_zero_outer_spacing_without_cropping()
     image_css_start = source.index('.st-key-council-brand [data-testid="stImage"] img')
     image_css = source[image_css_start:source.index("}", image_css_start)]
     assert "object-fit: contain;" in image_css
-    assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch", output_format="JPEG")' in source
+    assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in source
 
 
 
