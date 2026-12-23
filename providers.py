@@ -1226,7 +1226,7 @@ def _runtime_payload_attestation(url: str, payload: dict, prepared_body=None) ->
     }
 
 
-def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = None, deadline: Optional[float] = None, retries: Optional[int] = 0) -> dict:
+def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = None, deadline: Optional[float] = None, retries: Optional[int] = 0, enforce_total_deadline: bool = False) -> dict:
     last: Optional[ProviderError] = None
     retry_budget = RETRIES if retries is None else max(0, int(retries))
     for attempt in range(retry_budget + 1):
@@ -1237,15 +1237,67 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
         prepared_request = requests.Request("POST", url, headers=headers, json=payload).prepare()
         prepared_body = prepared_request.body or b""
         _RUNTIME_ATTESTATION_LOCAL.value = _runtime_payload_attestation(url, payload, prepared_body)
+        response = None
+        deadline_expired = threading.Event()
+        deadline_response: dict[str, Any] = {"value": None}
+        deadline_timer = None
+
+        def _expire_total_deadline() -> None:
+            deadline_expired.set()
+            active_response = deadline_response.get("value")
+            if active_response is not None:
+                try:
+                    active_response.close()
+                except Exception:
+                    pass
+
         try:
-            # HOTFIX164.28: a single authoritative body crosses the transport
-            # boundary. The attestation above hashes PreparedRequest.body, so do
-            # not also pass json=payload and introduce a second serialization path.
+            if enforce_total_deadline:
+                if deadline is None:
+                    raise ProviderError("a total execution deadline is required", error_class="configuration")
+                remaining_before_request = _remaining(deadline)
+                if remaining_before_request is None or remaining_before_request <= 0:
+                    raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+                deadline_timer = threading.Timer(remaining_before_request, _expire_total_deadline)
+                deadline_timer.daemon = True
+                deadline_timer.start()
+
+            # Ordinary participant transport remains buffered and unchanged.
+            # Chairman-only transport streams the response so a watchdog can close
+            # the socket at the absolute synthesis deadline, not merely apply a
+            # Requests read-idle timeout.
+            request_kwargs = {"timeout": request_timeout}
+            if enforce_total_deadline:
+                request_kwargs["stream"] = True
             response = requests.post(
                 url, headers=dict(prepared_request.headers), data=prepared_body,
-                timeout=request_timeout,
+                **request_kwargs,
             )
+            if enforce_total_deadline:
+                deadline_response["value"] = response
+                if deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0:
+                    raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+                streamed_body = bytearray()
+                try:
+                    for chunk in response.iter_content(chunk_size=4096):
+                        if deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0:
+                            raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+                        if chunk:
+                            streamed_body.extend(chunk)
+                except requests.RequestException as exc:
+                    if deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0:
+                        raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded") from exc
+                    raise
+                if deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0:
+                    raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+                response._content = bytes(streamed_body)
+                response._content_consumed = True
+        except ProviderError:
+            raise
         except requests.Timeout as exc:
+            if enforce_total_deadline and (deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0):
+                _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="deadline_exceeded")
+                raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded") from exc
             last = ProviderError("network timeout", error_class="timeout")
             _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="timeout")
             if attempt < retry_budget and (_remaining(deadline) is None or (_remaining(deadline) or 0) > 0.2):
@@ -1257,6 +1309,9 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                 continue
             raise last from exc
         except requests.RequestException as exc:
+            if enforce_total_deadline and (deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0):
+                _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="deadline_exceeded")
+                raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded") from exc
             last = ProviderError(f"network error: {exc.__class__.__name__}", error_class="network")
             _mark_runtime_transport_attempt("NETWORK_ERROR", False, error_class="network")
             if attempt < retry_budget and (_remaining(deadline) is None or (_remaining(deadline) or 0) > 0.2):
@@ -1265,6 +1320,14 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                     time.sleep(delay)
                 continue
             raise last from exc
+        finally:
+            if deadline_timer is not None:
+                deadline_timer.cancel()
+            if enforce_total_deadline and response is not None:
+                try:
+                    response.close()
+                except Exception:
+                    pass
 
         if response.status_code >= 400:
             # Extract only allowlisted machine identifiers from the complete
@@ -1613,6 +1676,9 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         raise ProviderError("no official credential configured", error_class="not_configured")
     model = str(model or "").strip()
     structured_mode = any(value is not None for value in (response_format, max_output_tokens, reasoning_effort, thinking_level))
+    enforce_chairman_deadline = bool(
+        structured_mode and deadline is not None and seat.key in {GROQ_CLOUD_KEY, "gemini"}
+    )
     if structured_mode:
         if seat.key == GROQ_CLOUD_KEY:
             if reasoning_effort is not None and str(reasoning_effort).strip().lower() not in {"low", "medium", "high"}:
@@ -1714,6 +1780,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             timeout,
             deadline,
             0,
+            enforce_total_deadline=enforce_chairman_deadline,
         )
         if not isinstance(data, dict):
             raise ProviderError("Gemini response envelope is invalid", 200, "gemini_execution_identity_mismatch")
@@ -1957,6 +2024,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             timeout,
             deadline,
             0,
+            enforce_total_deadline=enforce_chairman_deadline,
         )
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:

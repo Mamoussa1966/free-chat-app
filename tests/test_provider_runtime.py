@@ -259,3 +259,51 @@ def test_gemini_execution_identity_mismatch_classification_is_idempotent():
     assert providers._canonical_error_classification(classified) == expected
     # The lowercase internal DeepSeek/provider error remains an API error.
     assert providers._canonical_error_classification("execution_identity_mismatch") == "API_ERROR"
+
+
+def test_chairman_transport_enforces_absolute_deadline_and_closes_stream(monkeypatch):
+    import time
+    import pytest
+    import providers
+
+    class FakeStreamingResponse:
+        status_code = 200
+        headers = {}
+
+        def __init__(self):
+            self.closed = False
+
+        def iter_content(self, chunk_size=4096):
+            yield b"{"
+            time.sleep(0.02)
+            if self.closed:
+                raise providers.requests.ConnectionError("watchdog closed the response")
+            yield b"}"
+
+        def close(self):
+            self.closed = True
+
+    response = FakeStreamingResponse()
+    observed = {}
+
+    def fake_post(*args, **kwargs):
+        observed.update(kwargs)
+        return response
+
+    monkeypatch.setattr(providers.requests, "post", fake_post)
+    started = time.monotonic()
+    with pytest.raises(providers.ProviderError) as exc:
+        providers._post(
+            "https://example.invalid/v1/generate",
+            {"Content-Type": "application/json"},
+            {"model": "approved-free-model"},
+            timeout=0.5,
+            deadline=started + 0.01,
+            retries=0,
+            enforce_total_deadline=True,
+        )
+
+    assert exc.value.error_class == "deadline_exceeded"
+    assert observed.get("stream") is True
+    assert response.closed is True
+    assert time.monotonic() - started < 0.5

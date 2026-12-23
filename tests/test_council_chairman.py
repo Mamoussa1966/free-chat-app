@@ -1599,7 +1599,7 @@ def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_res
     assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
     chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
     assert "chairman_deadline" in chairman_call
-    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 420.0
+    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 60.0
     assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
 
 
@@ -3980,8 +3980,8 @@ def test_gemini_chairman_advances_to_next_verified_free_model_after_transient_50
     )
 
     assert [item["model"] for item in calls] == ["gemini-3.8-flash", "gemini-3.7-flash"]
-    assert calls[-1]["kwargs"]["max_output_tokens"] == 32_000
-    assert calls[-1]["kwargs"]["thinking_level"] == "HIGH"
+    assert calls[-1]["kwargs"]["max_output_tokens"] == 8_192
+    assert calls[-1]["kwargs"]["thinking_level"] == "MEDIUM"
     assert result["status"] == "SUCCESS"
     assert result["attempted_models"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
     assert result["executed_model"] == "gemini-3.7-flash"
