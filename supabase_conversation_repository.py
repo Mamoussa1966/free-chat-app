@@ -349,26 +349,55 @@ class SupabaseConversationRepository:
             "canonical_record": record,
             "checksum": _checksum(record),
         }
-        response_rows = self._request(
-            "POST",
-            _TABLE,
-            params={"on_conflict": "conversation_id"},
-            payload=payload,
-            prefer="resolution=merge-duplicates,return=representation",
-        )
-        if not isinstance(response_rows, list) or len(response_rows) != 1:
-            # Empty representation may indicate a hidden cross-owner conflict.
-            # Do not reveal whether another user owns the ID.
-            raise ConversationRepositoryError(
-                "Supabase did not confirm that the conversation was saved"
+        try:
+            response_rows = self._request(
+                "POST",
+                _TABLE,
+                params={"on_conflict": "conversation_id"},
+                payload=payload,
+                prefer="resolution=merge-duplicates,return=representation",
             )
-        saved = self._snapshot_from_row(
-            response_rows[0], expected_conversation_id=conversation_id
+        except ConversationRepositoryError as exc:
+            # A malformed 2xx representation is not proof that the database
+            # rejected the write. _request raises this exact sanitized error
+            # only after receiving a successful HTTP status but failing to
+            # decode its JSON body; all HTTP/auth/RLS failures still propagate.
+            if str(exc) != "Supabase returned an invalid storage response":
+                raise
+            response_rows = None
+
+        # Prefer the immediate PostgREST representation when it is complete and
+        # exact. Some successful upserts can return an empty or unusable
+        # representation even though the database committed the row. In that
+        # case, confirm the exact snapshot with one owner-scoped, checksum-
+        # validated read-back instead of reporting a false persistence failure.
+        if isinstance(response_rows, list) and len(response_rows) == 1:
+            try:
+                saved = self._snapshot_from_row(
+                    response_rows[0], expected_conversation_id=conversation_id
+                )
+            except ConversationRepositoryError:
+                saved = None
+            if (
+                saved is not None
+                and saved.owner == snapshot.owner
+                and saved.canonical_record == record
+            ):
+                return
+
+        confirmed = self.load(snapshot.owner, conversation_id)
+        if (
+            confirmed is not None
+            and confirmed.owner == snapshot.owner
+            and confirmed.canonical_record == record
+        ):
+            return
+
+        # An owner-scoped read-back that cannot prove exact equality remains
+        # fail-closed; never infer success from an HTTP status alone.
+        raise ConversationRepositoryError(
+            "Supabase did not confirm the write by owner-scoped canonical read-back"
         )
-        if saved.owner != snapshot.owner or saved.canonical_record != record:
-            raise ConversationRepositoryError(
-                "Supabase saved a snapshot different from the requested canonical record"
-            )
 
     def load(
         self, owner: AccountIdentity, conversation_id: str
