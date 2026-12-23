@@ -1645,7 +1645,7 @@ def test_chairman_failure_guidance_explains_provider_overlap_without_retry():
         "classification": "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT",
     })
     assert "مزوّده محدد بالفعل كمشارك" in guidance
-    assert "استدعاء المزوّد نفسه مرتين" in guidance
+    assert "بطلبين متتاليين داخل Request واحد" in guidance
 
 
 def test_chairman_cloudflare_seat_is_blocked_from_claiming_strict_schema(monkeypatch):
