@@ -4630,3 +4630,58 @@ def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_dura
     )
     assert no_final_save["status"] == "NOT_PROVEN"
     assert "FINAL_COMPLETED_REQUEST_SAVE_NOT_CONFIRMED" in no_final_save["reasons"]
+
+def test_chairman_prompt_defines_evidence_status_and_quote_anchor_contract():
+    bundle = build_council_chairman_prompt(
+        "اشرح الفرق بين زمن الواجهة وزمن تنفيذ الطلب.",
+        [
+            _source("groq_cloud", "Groq Cloud", "The timestamp_start records the user interaction."),
+            _source("cloudflare_workers_ai", "Cloudflare", "The timestamp_received records request arrival."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    prompt = bundle["prompt"]
+    assert "EVIDENCE STATUS CONTRACT (CRITICAL)" in prompt
+    for status in (
+        "SOURCE_REFERENCED_NOT_VERIFIED",
+        "PROVIDER_AGREEMENT_ONLY",
+        "REASONED_INFERENCE",
+        "CONFLICTING_PROVIDER_INPUTS",
+        "NOT_ESTABLISHED",
+    ):
+        assert status in prompt
+    assert "Never put CORRECT, PARTIALLY_CORRECT, INCORRECT or UNVERIFIED in evidence_status" in prompt
+    assert "COMPARISON ASPECT-QUOTE ALIGNMENT (CRITICAL)" in prompt
+    assert "Timestamp capture" in prompt
+
+
+def test_chairman_parser_fails_closed_when_accuracy_label_is_used_as_evidence_status():
+    data = json.loads(_chairman_json())
+    data["key_findings"][0]["evidence_status"] = "CORRECT"
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("groq_cloud", "Groq Cloud", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "PARTIAL"
+    assert parsed["field_validation"]["key_findings"] is False
+    assert parsed["key_findings"][0]["evidence_status"] == "NOT_ESTABLISHED"
+
+
+def test_comparison_aspect_quote_screen_requires_a_shared_substantive_anchor():
+    quote = "Record the Unix timestamp for the request."
+    assert not _comparison_quote_supports_aspect(
+        "Measurement from Application Logs", quote, quote
+    )
+    assert _comparison_quote_supports_aspect(
+        "Timestamp capture", quote, quote
+    )
+
