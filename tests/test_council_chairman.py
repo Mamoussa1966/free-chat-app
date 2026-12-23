@@ -1607,10 +1607,16 @@ def test_chairman_blocks_a_provider_present_in_this_request_even_without_selecte
         [
             {
                 **_source("groq_cloud", "Groq Cloud", "إجابة Groq."),
+                "seat": "Groq Cloud",
+                "seat_key": "groq_cloud",
+                "provider_key": "groq_cloud",
                 "request_id": REQUEST_ID,
             },
             {
                 **_source("cloudflare_workers_ai", "Cloudflare", "إجابة Cloudflare."),
+                "seat": "Cloudflare Workers AI",
+                "seat_key": "cloudflare_workers_ai",
+                "provider_key": "cloudflare_workers_ai",
                 "request_id": REQUEST_ID,
             },
         ],
