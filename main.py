@@ -8629,7 +8629,7 @@ def _optimized_council_brand_image(image_path: str) -> bytes:
     with Image.open(image_path) as source:
         source.load()
         resampling = getattr(Image, "Resampling", Image)
-        source.thumbnail((1200, 1200), resampling.LANCZOS)
+        source.thumbnail((1440, 1440), resampling.LANCZOS)
         if source.mode != "RGB":
             source = source.convert("RGB")
         output = BytesIO()

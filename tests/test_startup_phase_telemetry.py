@@ -729,7 +729,7 @@ def test_main_room_serves_cached_display_sized_jpeg_brand_artwork():
 
     with Image.open(BytesIO(optimized)) as served:
         assert served.format == "JPEG"
-        assert max(served.size) <= 1200
+        assert max(served.size) <= 1440
         assert served.width / served.height == pytest.approx(original_ratio, rel=0.002)
 
     source = (ROOT / "main.py").read_text(encoding="utf-8")
