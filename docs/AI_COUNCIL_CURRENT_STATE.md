@@ -1,5 +1,83 @@
 # AI Council — Current State Snapshot
 
+**Snapshot date:** 2026-12-23  
+**Repository:** `Mamoussa1966/free-chat-app`  
+**Production branch:** `gitops-v0.4-final`  
+**Purpose:** durable resume state. This snapshot supplements, but never replaces, the mandatory fresh GitHub continuity preflight.
+
+## Latest verified continuation pointers
+
+- Latest Issue #79 status/reconciliation comment: [#8006209217](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8006209217), created 2026-12-23T19:38Z.
+- Raw owner-provided Runtime Identity report: [#8005884518](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8005884518), created 2026-12-23T19:27:17Z. **This report is retrievable from GitHub; do not ask the owner to paste it again while the comment remains available.**
+- Immutable owner-pinned Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`. The baseline is not edited by this evidence update.
+- Direct GitHub read of `refs/heads/gitops-v0.4-final`: `20ec6c5c213952c250dfb400030356db481eec72`.
+
+## Owner-reported live Runtime Identity — PASS
+
+The owner-provided in-app report for PID 244 (process start 2026-12-23 21:49:07 AST / 18:49:07 UTC) reports:
+
+- Runtime checkout equals Production HEAD `20ec6c5c213952c250dfb400030356db481eec72`, sourced from `git_rev_parse_HEAD`.
+- HOTFIX123 Release Identity = PASS; Runtime Match=True; public runtime probe = PASS; `source_bundle_complete=true`.
+- Source contract: `hotfix164.30-deployment-source-attestation/v1`; main-room UI revision: `council-main-room-v4-20261216`.
+- Module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Complete source bundle SHA-256: `28c88cc3c29d58b28adad34a886374f8c827ad4d4b3da55746da9f71f75135b6`.
+- Public runtime probe source bundle SHA-256: `44626184852b474a3eb303402700976b14d356af2cc6f8822cb53820ae6d535b`.
+
+These are owner-provided authenticated in-app evidence and bind the current runtime identity to the directly inspected Production SHA. Preserve the distinction from the anonymous GitHub Actions verification below, which failed to capture its probe schema.
+
+## Runtime Identity workflow — CI probe failure, reconciled not hidden
+
+- GitHub Actions run [#51408052885](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51408052885), head SHA `20ec6c5c213952c250dfb400030356db481eec72): attempt 1 failed with `RUNTIME_PROBE_SCHEMA_TIMEOUT`.
+- The failed-job-only retry (attempt 2, job `158880660839`) also failed after 19 attempts with the same `RUNTIME_PROBE_SCHEMA_TIMEOUT`.
+- Both attempts observed public app health HTTP 200, but did not observe the anonymous public runtime identity schema. Their workflow fields `runtime_commit`, `source_bundle_complete`, and `main_room_ui_revision` remain NOT_PROVEN by this CI probe.
+- Do not mark the CI probe as PASS. Do not discard the independent owner in-app report above. They are two different evidence paths and both must remain accurately recorded.
+
+## Startup timing — correct scope and interpretation
+
+The report's `startup_module_ready_to_run_app_seconds=642.059` is **not** browser/UI startup duration. It subtracts a process-global module-ready timestamp (`18:51:20.118Z`) from a Streamlit session-scoped first script entry (`19:02:02.177Z`), so it may include elapsed time before that browser session began.
+
+Latest completed normal-run server-side measurements in the owner report:
+- Saved Supabase session revalidation: 1.3182 s.
+- Supabase Auth gate: 1.3202 s.
+- Main room shell render: 0.0849 s.
+- Composer server render: 0.0023 s.
+- Script-entry to composer phase: 1.4871 s.
+
+These are server-side phase timings; they do not establish browser navigation→FCP or navigation→visible native textarea. Browser-side performance remains a separate open measurement.
+
+## Production SHA-bound post-merge checks
+
+For `20ec6c5c213952c250dfb400030356db481eec72`:
+- AI Council CI [#51408052876](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51408052876): SUCCESS; 1,639 passed / 3 skipped; release ZIP/SHA verification and round-trip passed. Release candidate SHA-256: `d1eb61b353d91a22fb9dfe7ec5710f1625d5acfea4c1aaafd239fb8a16d5c2f3`.
+- HOTFIX164.15 [#51408052719](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51408052719): workflow SUCCESS; publication step intentionally SKIPPED by closure condition.
+- HOTFIX164.16 [#51408052737](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51408052737): SUCCESS.
+- HOTFIX164.17 [#51408052924](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51408052924): SUCCESS.
+- Mobile UI [#51408052797](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51408052797): SUCCESS.
+- Voice virtual microphone [#51408052811](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51408052811): SUCCESS.
+- Push-event Auth login/encrypted-restore/account-switch subjob was SKIPPED by workflow conditions; do not misstate it as a fresh post-merge Auth browser PASS. Relevant exact-head PR acceptance before merge had passed the Auth restore/account-switch subjob.
+
+## Chairman live test — still NOT_PROVEN
+
+- Test label: `8571a32c49ce`.
+- Canonical Request ID: `b4d1d6cedb8a431da2f08d12bab9959c`; Round 1.
+- Chairman provider was `groq_cloud`, which also appeared as a participant. The overlap guard blocked with `BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT`; invocation_count=0, result not READY, and no Chairman latency was measured.
+- Fix required before another provider-consuming test: pre-Request selection eligibility must prevent creation of Message/Request/Round whenever Chairman provider is one of the selected participants. Keep the server-side overlap guard as defense in depth.
+- Do not ask the owner to repeat the runtime report from comment #8005884518. Do not claim Chairman latency until one actual invocation naturally completes and its durable Round/Request checkpoints are confirmed.
+
+## Relevant open performance PR
+
+- PR #440, [browser composer mount telemetry](https://github.com/Mamoussa1966/free-chat-app/pull/440), remains OPEN and diagnostic-only.
+- Its base SHA is stale: `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`, not current Production SHA `20ec6c5c213952c250dfb400030356db481eec72`. Its continuity preflight also references an older Issue #79 comment and old Production head.
+- No review submissions or inline review threads were returned. GitHub currently reports mergeable=true, but that does not update its stale base/preflight. Do not merge as-is; any reuse requires refreshed continuity preflight, current-base review and exact-head CI.
+- Its historic 8.947 s median is three warm-process samples on the old SHA, not a current-production measurement. Do not use it as a current baseline.
+
+---
+
+## Historical snapshot retained for audit — 2026-12-22
+
+The prior snapshot text below is retained unchanged as historical context. Its production SHA, latest-comment pointer and run inventory are superseded by the 2026-12-23 evidence above. Always perform a fresh continuity preflight before acting.
+
+
 **Snapshot date:** 2026-12-22  
 **Repository:** `Mamoussa1966/free-chat-app`  
 **Production branch:** `gitops-v0.4-final`  
