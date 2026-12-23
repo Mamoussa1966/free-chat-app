@@ -129,12 +129,11 @@ MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
-# Keep the default Groq Chairman path fast and bounded. Gemini remains an
-# explicit alternative with its previously validated finite 420-second window;
-# do not apply Groq's one-minute ceiling to a different engine.
+# Chairman is Gemini by policy. Groq retains its existing bounded adapter and
+# eligibility as a participant, but is never silently promoted to Chairman.
 CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 60.0
 GEMINI_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 420.0
-DEFAULT_CHAIRMAN_SEAT_KEY = "groq_cloud"
+DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"
 
 
 def _chairman_execution_timeout_seconds(chairman_seat_key: str) -> float:
@@ -3604,6 +3603,15 @@ def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
         return ()
     approved = tuple(get_model_candidates_for_dispatch(seat) or ())
     return tuple(model for model in approved if model in supported)
+
+
+def _gemini_chairman_candidate_pool(eligible_seats):
+    """Return Gemini only when its existing credential, Free-policy and model gates pass."""
+    return [
+        seat for seat in (eligible_seats or [])
+        if str(getattr(seat, "key", "") or "").strip() == "gemini"
+        and _chairman_engine_model_candidates(seat)
+    ]
 
 
 def _chairman_candidates_excluding_participants(eligible_seats, selected_provider_keys):
@@ -11639,20 +11647,10 @@ def run_app() -> None:
         for seat in eligible_provider_seats
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
-    # Reserve one currently eligible structured-output engine for Chairman.
-    # Default to Groq; if unavailable, reserve Gemini. The other two seats are
-    # preselected as participants so a normal Send includes Chairman by default.
-    default_chairman_key = next(
-        (
-            key for key in (DEFAULT_CHAIRMAN_SEAT_KEY, "gemini")
-            if key in eligible_provider_keys
-            and any(
-                seat.key == key and _chairman_engine_model_candidates(seat)
-                for seat in eligible_provider_seats
-            )
-        ),
-        "",
-    )
+    # Gemini is the only Chairman engine. If Gemini is not currently eligible,
+    # do not silently substitute Groq or another provider; keep Chairman unavailable.
+    chairman_candidate_pool = _gemini_chairman_candidate_pool(eligible_provider_seats)
+    default_chairman_key = "gemini" if chairman_candidate_pool else ""
     default_participant_keys = [
         key for key in eligible_provider_keys if key != default_chairman_key
     ][:2]
@@ -11731,10 +11729,6 @@ def run_app() -> None:
                 st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
             # Chairman synthesis is a second provider call inside the same Request.
             # It must use a currently eligible provider that was not called as a participant.
-            chairman_candidate_pool = [
-                seat for seat in eligible_provider_seats
-                if _chairman_engine_model_candidates(seat)
-            ]
             chairman_candidates = (
                 _chairman_candidates_excluding_participants(
                     chairman_candidate_pool, selected_provider_keys
@@ -11754,15 +11748,15 @@ def run_app() -> None:
             elif not chairman_candidates:
                 if chairman_candidate_pool:
                     st.caption(
-                        "لمنع استدعاء المزوّد نفسه مرتين في الطلب، يجب أن يكون محرك الرئيس من مزوّد مؤهل غير محدد كمشارك. "
-                        "اترك Groq أو Gemini خارج قائمة المشاركين واختره للرئيس."
+                        "لمنع استدعاء المزوّد نفسه مرتين في الطلب، يجب إبقاء Gemini خارج قائمة المشاركين ليكون محرك الرئيس. "
+                        "لن يُستبدل تلقائيًا بـ Groq أو أي مزوّد آخر."
                     )
                 else:
                     st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
                 enable_council_chairman = False
             if enable_council_chairman:
                 chairman_options = [seat.key for seat in chairman_candidates]
-                preferred = DEFAULT_CHAIRMAN_SEAT_KEY
+                preferred = "gemini"
                 options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
                 chairman_seat_key = st.selectbox(
                     "اختر محرك رئيس المجلس (مزوّد غير مشارك)",
@@ -12000,7 +11994,7 @@ def run_app() -> None:
             # Recompute the eligible Chairman pool from the current authenticated, zero-cost seats.
             # Never trust a stale widget value or defer overlap detection until after Request allocation.
             current_chairman_candidates = _chairman_candidates_excluding_participants(
-                eligible_provider_seats, selected_provider_keys
+                _gemini_chairman_candidate_pool(eligible_provider_seats), selected_provider_keys
             )
             live_chairman_ok, live_chairman_message = _live_chairman_submission_preflight(
                 selected_provider_keys,
