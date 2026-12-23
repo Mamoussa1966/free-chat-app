@@ -647,6 +647,7 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     runtime_copy_script = source[runtime_copy_start:runtime_copy_end]
     assert '"/* Resource metrics use only initiator types and numeric timing fields; never URLs or names. */"' in runtime_copy_script
     assert '"// Resource metrics use only initiator types and numeric timing fields; never URLs or names."' not in runtime_copy_script
+    assert "//" not in runtime_copy_script
     assert 'doc.getElementById("ai-council-main-room-ui-revision")' in telemetry
     assert 'doc.querySelector(".st-key-council-room-intro")' in telemetry
     assert "getClientRects()" in telemetry
