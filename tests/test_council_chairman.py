@@ -911,7 +911,7 @@ def test_chairman_defaults_to_fast_groq_engine_with_a_strict_one_minute_budget()
     source = Path(main.__file__).read_text(encoding="utf-8")
     assert "preferred = DEFAULT_CHAIRMAN_SEAT_KEY" in source
     assert 'DEFAULT_CHAIRMAN_SEAT_KEY = "groq_cloud"' in source
-    assert 'key=f"council_chairman_provider_v2_{selection_nonce}_{options_key}"' in source
+    assert 'key=f"council_chairman_provider_v3_{selection_nonce}_{options_key}"' in source
     assert 'key=f"council_chairman_provider_{selection_nonce}_{options_key}"' not in source
 
 
