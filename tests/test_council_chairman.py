@@ -1644,7 +1644,7 @@ def test_chairman_failure_guidance_explains_provider_overlap_without_retry():
         "seat_key": "groq_cloud",
         "classification": "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT",
     })
-    assert "مزوّد مؤهل غير محدد كمشارك" in guidance
+    assert "مزوّده محدد بالفعل كمشارك" in guidance
     assert "استدعاء المزوّد نفسه مرتين" in guidance
 
 
