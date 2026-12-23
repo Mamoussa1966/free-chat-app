@@ -4652,6 +4652,8 @@ def test_chairman_prompt_defines_evidence_status_and_quote_anchor_contract():
     ):
         assert status in prompt
     assert "Never put CORRECT, PARTIALLY_CORRECT, INCORRECT or UNVERIFIED in evidence_status" in prompt
+    assert "for a key finding choose the appropriate evidence_status from the explicit contract below" in prompt
+    assert "or use UNVERIFIED, and explain the limitation" not in prompt
     assert "COMPARISON ASPECT-QUOTE ALIGNMENT (CRITICAL)" in prompt
     assert "Timestamp capture" in prompt
 
