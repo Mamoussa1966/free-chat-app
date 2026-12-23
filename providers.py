@@ -1780,7 +1780,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             timeout,
             deadline,
             0,
-            enforce_total_deadline=enforce_chairman_deadline,
+            **({"enforce_total_deadline": True} if enforce_chairman_deadline else {}),
         )
         if not isinstance(data, dict):
             raise ProviderError("Gemini response envelope is invalid", 200, "gemini_execution_identity_mismatch")
@@ -2024,7 +2024,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             timeout,
             deadline,
             0,
-            enforce_total_deadline=enforce_chairman_deadline,
+            **({"enforce_total_deadline": True} if enforce_chairman_deadline else {}),
         )
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
