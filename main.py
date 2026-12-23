@@ -8627,7 +8627,8 @@ def _optimized_council_brand_image(image_path: str) -> bytes:
 
     with Image.open(image_path) as source:
         source.load()
-        source.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
+        resampling = getattr(Image, "Resampling", Image)
+        source.thumbnail((1200, 1200), resampling.LANCZOS)
         if source.mode != "RGB":
             source = source.convert("RGB")
         output = BytesIO()
@@ -8943,10 +8944,9 @@ def _render_main_room_shell() -> None:
 
     council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")
     with st.container(key="council-brand"):
-        # The original PNG remains the canonical Android/share/app-icon asset.
-        # Streamlit 1.66.1 converts this web-only render to JPEG (quality 90),
-        # avoiding transfer of the 1.7 MB source PNG on every initial room load.
-        st.image(_optimized_council_brand_image(council_logo_path), width="stretch", output_format="JPEG")
+        # Keep the original PNG for Android/share/app icon; serve a cached,
+        # display-sized JPEG on the web to reduce initial image transfer.
+        st.image(_optimized_council_brand_image(council_logo_path), width="stretch")
         st.markdown(
             (
                 f'<div class="council-version-badge" role="note" '
