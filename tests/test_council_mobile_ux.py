@@ -127,17 +127,18 @@ def test_compact_privacy_notice_keeps_the_essential_user_warning():
 def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert 'council_selected_providers_' in source
-    assert 'default=[]' in source
+    assert 'default=default_participant_keys' in source
+    assert 'council_selected_providers_v2_' in source
     assert 'council_user_only_mode_' in source
     assert 'allow_user_only=save_without_ai' in source
     assert 'OPERATOR_DID_NOT_SELECT_PROVIDER' in source
     assert 'selected_seat_keys=selected_provider_keys' in source
     assert 'require_two_models=require_two_provider_test' in source
     assert 'if eligible_provider_keys:' in source
-    assert 'placeholder="اختر نموذجًا أو أكثر..."' in source
+    assert 'placeholder="المشاركون المحددون تلقائيًا مع رئيس المجلس..."' in source
     assert 'seat.key: str(seat.label or seat.name)' in source
-    assert 'value=False,' in source[source.index('enable_council_chairman = bool(st.checkbox('):source.index('if len(selected_provider_keys) < 2:', source.index('enable_council_chairman = bool(st.checkbox('))]
-    assert 'key=f"council_chairman_enabled_v2_{selection_nonce}"' in source
+    assert 'value=True,' in source[source.index('enable_council_chairman = bool(st.checkbox('):source.index('if len(selected_provider_keys) < 2:', source.index('enable_council_chairman = bool(st.checkbox('))]
+    assert 'key=f"council_chairman_enabled_v3_{selection_nonce}"' in source
     assert 'لا توجد نماذج مؤهلة للإرسال الآن' in source
     assert 'PREFLIGHT CLEAR' not in source
     assert 'No options to select' not in source
