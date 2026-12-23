@@ -893,7 +893,7 @@ def test_chairman_is_enabled_by_default_with_two_participants_and_a_reserved_eng
     assert "default_participant_keys" in source
     assert "رئيس المجلس مفعّل تلقائيًا لهذه الرسالة" in source
     assert 'len(selected_provider_keys) < 2' in source
-    assert 'if _chairman_engine_model_candidates(seat)' in source
+    assert 'and _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
     assert '"qwen/qwen3.8-27b"' not in source
@@ -914,7 +914,6 @@ def test_chairman_defaults_to_gemini_without_changing_provider_eligibility_or_bu
     source = Path(main.__file__).read_text(encoding="utf-8")
     assert "preferred = DEFAULT_CHAIRMAN_SEAT_KEY" in source
     assert 'DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"' in source
-    assert 'preferred = "gemini"' in source
     assert 'لن يُستبدل تلقائيًا بـ Groq أو أي مزوّد آخر.' in source
     assert 'key=f"council_chairman_provider_v3_{selection_nonce}_{options_key}"' in source
     assert 'key=f"council_chairman_provider_{selection_nonce}_{options_key}"' not in source
@@ -1562,12 +1561,12 @@ def test_chairman_engine_can_be_a_distinct_provider_not_selected_as_participant(
 
 def test_chairman_ui_excludes_every_selected_participant_provider_from_engine_choices():
     source = Path(main.__file__).read_text(encoding="utf-8")
-    start = source.index("            chairman_candidate_pool =")
+    start = source.index("            chairman_candidates = (")
     end = source.index("            enable_council_chairman = bool", start)
     candidate_block = source[start:end]
     assert "_chairman_candidates_excluding_participants(" in candidate_block
     assert "chairman_candidate_pool, selected_provider_keys" in candidate_block
-    assert "مزوّد مؤهل غير محدد كمشارك" in source
+    assert "إبقاء Gemini خارج قائمة المشاركين" in source
     assert "اختر محرك رئيس المجلس (مزوّد غير مشارك)" in source
 
 
