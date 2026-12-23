@@ -5,6 +5,25 @@
 
 This gate exists so project continuity is determined from current repository evidence, not from model memory, old chat summaries, issue bodies, or assumptions. A new chat/session is not an exception.
 
+## Latest project-state reconciliation — 2026-12-24
+
+- Owner-pinned Acceptance Baseline was re-read at commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; file blob `0c2958a4c6886a5a169c68c131cd087067b50284` matches.
+- Latest Issue #79 status pointer: [#8010779645](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8010779645). Detailed root-cause forensic record: [#8010458001](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8010458001).
+- Production `gitops-v0.4-final` directly verified: `59d41bbd4ca9ef25361fa90aa99e73e8b4313d3f`; this is PR #450's squash merge.
+- PR #450 exact tested head `d8295fd7c959f1591771b3b42def2acfc67be5a8`; full PR CI 1,646 passed / 3 skipped; Auth encrypted restore/account switching, phone viewport, Voice and two-account RLS passed. Review submissions and unresolved review threads were empty.
+- Exact Production post-merge AI Council CI #51449567361, HOTFIX164.15 #51449567870, HOTFIX164.16 #51449567726, HOTFIX164.17 #51449567337, phone viewport #51449567296, Voice #51449567642, and read-only Production Status Report #51449817412 all completed SUCCESS. HOTFIX164.15 publication was intentionally SKIPPED by closure condition.
+- Live Runtime Identity run #51449567400 remains **IN_PROGRESS / NOT_VERIFIED** at this snapshot. The anonymous browser step had not yet completed verification of live Git HEAD/source bundle. A previous owner in-app report was bound to old Production SHA `925f5d8230f8c6ee64df7406f364ff3d42f31332`; it cannot be carried forward to `59d41bb...`.
+- Strict $0 policy and Auth/session/recovery/RLS/Message→Request→Round invariants remain unchanged. No secrets, provider config, billing, hosting, Worker, Supabase data/schema or permissions were modified.
+
+## Chairman false-overlap correction — PR #450 MERGED
+
+- Production Request `76da5e377c0d406ea37ffa2897c7f09d` selected Gemini and Cloudflare; both produced real runtime execution events. Groq's same-Request row was `NOT_EXECUTED`, `dispatch_accepted=false`, empty model and zero runtime execution events.
+- PR #444 introduced a lower-level overlap check that counted all same-Request result rows, including the Groq placeholder, and therefore falsely blocked Chairman with invocation_count=0. PR #449's pre-allocation guard did not fix this runtime-level false positive.
+- PR #450 now uses the canonical runtime execution event predicate for Chairman overlap defense-in-depth and request metrics. Genuine provider calls that started—including failed attempts—still block same-provider reuse; unexecuted placeholders do not.
+- Groq remains the default verified-Free Chairman at 60 seconds; explicit Gemini has a separate finite 420-second budget. No second round, retries, paid fallback or Local Engine was introduced. Participant Bridge ordering remains sequential.
+- Live Chairman latency remains **NOT_MEASURED**; the prior Chairman was blocked before invocation. Do not claim live resolution until a post-deploy owner-authenticated Request proves exactly one Chairman invocation, natural completion, READY and durable one-Round checkpoints.
+- The owner-provided browser telemetry v5 sample and Request timings on old SHA `925f5d8...` remain historical. Do not label them as measurements from `59d41bb...`.
+
 ## 1. Hard stop before work
 
 Before inspecting source for a proposed change, editing files, creating a branch/PR, requesting owner action, merging, or deploying:
