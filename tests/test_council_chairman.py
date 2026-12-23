@@ -1575,6 +1575,48 @@ def test_chairman_blocks_provider_overlap_with_a_selected_participant_before_dis
     assert calls == []
 
 
+
+
+
+def test_chairman_blocks_a_provider_present_in_this_request_even_without_selected_keys(monkeypatch):
+    groq = type("Seat", (), {
+        "key": "groq_cloud",
+        "name": "Groq Cloud",
+        "room_slot": 8,
+        "kind": "chat_completions",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [groq])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("openai/gpt-oss-120b",))
+    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        [
+            {
+                **_source("groq_cloud", "Groq Cloud", "إجابة Groq."),
+                "request_id": REQUEST_ID,
+            },
+            {
+                **_source("cloudflare_workers_ai", "Cloudflare", "إجابة Cloudflare."),
+                "request_id": REQUEST_ID,
+            },
+        ],
+        REQUEST_ID,
+        1,
+        None,
+        "groq_cloud",
+        {"groq_cloud": "test-credential"},
+        {"groq_cloud": ("openai/gpt-oss-120b",)},
+        None,
+    )
+
+    assert result["status"] == "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
+    assert result["invocation_count"] == 0
+    assert calls == []
+
+
 def test_chairman_candidate_filter_requires_a_third_distinct_provider(monkeypatch):
     seats = [
         type("Seat", (), {"key": "gemini"})(),
