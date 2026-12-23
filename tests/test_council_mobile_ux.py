@@ -368,7 +368,7 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in run_app
 
     assert 'council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in source
-    assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch", output_format="JPEG")' in source
+    assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in source
     assert 'st.container(key="council-brand")' in source
     assert "council_logo_svg" not in source
 
