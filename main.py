@@ -4253,6 +4253,7 @@ def _live_chairman_smoke_test_acceptance(
     request_record: dict,
     chairman: dict,
     durable_checkpoint: dict,
+    final_save: dict,
     *,
     storage_enabled: bool,
     storage_error: str = "",
@@ -4261,6 +4262,7 @@ def _live_chairman_smoke_test_acceptance(
     record = request_record if isinstance(request_record, dict) else {}
     result = chairman if isinstance(chairman, dict) else {}
     checkpoint = durable_checkpoint if isinstance(durable_checkpoint, dict) else {}
+    final_persist = final_save if isinstance(final_save, dict) else {}
     reasons = []
 
     if record.get("live_chairman_smoke_test") is not True:
@@ -4303,6 +4305,11 @@ def _live_chairman_smoke_test_acceptance(
         reasons.append("DURABLE_ROUND_CHECKPOINT_NOT_CONFIRMED")
     if not storage_enabled:
         reasons.append("SUPABASE_DURABLE_STORAGE_NOT_ENABLED")
+    if (
+        final_persist.get("confirmed") is not True
+        or str(final_persist.get("request_id") or "").strip() != request_id
+    ):
+        reasons.append("FINAL_COMPLETED_REQUEST_SAVE_NOT_CONFIRMED")
     if str(storage_error or "").strip():
         reasons.append("FINAL_DURABLE_SAVE_NOT_CONFIRMED")
 
@@ -4358,6 +4365,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
             latest,
             chairman,
             st.session_state.get("_supabase_last_durable_checkpoint", {}),
+            st.session_state.get("_live_chairman_smoke_final_save", {}),
             storage_enabled=bool(durable_storage_enabled),
             storage_error=str(st.session_state.get("_supabase_last_storage_error") or ""),
         )
@@ -11953,10 +11961,9 @@ def run_app() -> None:
                     chairman_seat_key=chairman_seat_key,
                 )
         st.session_state.last_results = [_public_result(r) for r in results]
-        # _run_council has now finalized the RequestRecord and attached the optional
-        # Chairman report. Render it in this same Send run instead of waiting for a
-        # later interaction or a duplicate-submit rerun.
-        _render_latest_council_chairman(chat)
+        # _run_council has finalized the RequestRecord and attached the optional
+        # Chairman report. Render it after the final owner-scoped save below so the
+        # live-test badge cannot claim PASS before the completed Request is durable.
         # V24 authoritative ledgers derive only from application-owned runtime results.
         ensure_store(chat); touch(chat)
         for rr in list(results or []):
@@ -12004,7 +12011,13 @@ def run_app() -> None:
         rebuild_runtime_indexes_from_canonical(chat, st.session_state)
         commit_canonical_record(chat, st.session_state)
         # Durable storage is attempted only after the canonical request lifecycle completes.
-        _supabase_persist_completed_chat(chat)
+        final_persist_confirmed = _supabase_persist_completed_chat(chat)
+        if live_chairman_test_clicked:
+            st.session_state["_live_chairman_smoke_final_save"] = {
+                "request_id": str(request_id),
+                "confirmed": bool(final_persist_confirmed),
+            }
+        _render_latest_council_chairman(chat)
         authoritative_audit(chat, st.session_state)
         timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
         touch(chat)
