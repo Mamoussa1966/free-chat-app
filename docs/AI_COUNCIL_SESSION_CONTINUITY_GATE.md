@@ -60,8 +60,21 @@ The gate may not be bypassed for speed or convenience. Preserve:
 - Owner-pinned Acceptance Baseline commit: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`
 - Acceptance Baseline file blob: `0c2958a4c6886a5a169c68c131cd087067b50284`
 - Baseline path: `docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md`
-- Latest verified continuation pointer at this snapshot: Issue #79 comment `7960722509`
+- Latest verified continuation pointer at this snapshot: Issue #79 comment `8006209217` (2026-12-23 status reconciliation).
+- Raw owner-provided Runtime Identity report: Issue #79 comment `8005884518` (2026-12-23). It is retained in GitHub; retrieve it directly and do not ask the owner to paste it again while the comment remains available.
+- Production HEAD last directly recorded with that report: `20ec6c5c213952c250dfb400030356db481eec72`. Re-fetch the live branch ref at every continuation.
+- Owner report records HOTFIX123 PASS, Runtime Match=True, public probe PASS, complete `hotfix164.30-deployment-source-attestation/v1` source bundle, module SHA `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`, source bundle SHA `28c88cc3c29d58b28adad34a886374f8c827ad4d4b3da55746da9f71f75135b6`, and public probe bundle SHA `44626184852b474a3eb303402700976b14d356af2cc6f8822cb53820ae6d535b`.
+- Runtime CI run `51408052885` failed on both attempts with `RUNTIME_PROBE_SCHEMA_TIMEOUT` despite health HTTP 200; preserve this as a failed anonymous CI probe, separately from the owner-provided in-app Runtime Identity PASS.
 - Rolling state: `docs/AI_COUNCIL_CURRENT_STATE.md`
 - Enforcement: the preflight validator runs inside the ruleset-required `CI / regression-and-package` job.
 
 When a newer baseline is explicitly designated by the owner, update these pointers and the validator/template/tests in the same reviewed PR. Never silently re-anchor the baseline.
+
+
+## 6. Retained owner Runtime Identity report — do not request it again
+
+The owner-provided in-app Runtime Identity report is stored in Issue #79 comment [#8005884518](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8005884518). The latest status reconciliation is [#8006209217](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8006209217). On continuation, retrieve the complete comment from GitHub; do not ask the owner to repaste the report while that comment is available.
+
+The owner report is an authenticated in-app source-identity observation for PID 244 and Production SHA `20ec6c5c213952c250dfb400030356db481eec72`. Its Runtime Match, HOTFIX123 PASS, public probe PASS and complete source bundle are distinct evidence from GitHub Actions Runtime Identity run `51408052885`, whose two anonymous-browser attempts failed to observe the public schema after an HTTP 200 health response. Report both without conflating them.
+
+The reported `642.059s` module-ready→first-session-script interval is not browser/UI startup. Process-global module timestamps and session-scoped Streamlit phase history have different scopes. Use the owner report's sub-second room-shell/composer server phases only as server-side timings; browser navigation→visible composer must be measured independently. Chairman test `8571a32c49ce` remains NOT_PROVEN with zero invocations due provider overlap; do not claim Chairman latency.
