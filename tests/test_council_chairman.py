@@ -4404,6 +4404,53 @@ def test_truncated_cloudflare_output_is_available_to_later_participant_context()
 
 
 
+def test_live_chairman_submission_preflight_rejects_overlap_before_identity_allocation():
+    ok, message = main._live_chairman_submission_preflight(
+        ("gemini", "groq_cloud"),
+        "groq_cloud",
+        ("cloudflare_workers_ai",),
+        chairman_enabled=True,
+    )
+    assert ok is False
+    assert "محدد كمشارك ورئيس" in message
+    assert "لم ننشئ Message أو Request أو Round" in message
+    assert "لم نستدعِ أي مزوّد" in message
+
+
+def test_live_chairman_submission_preflight_accepts_only_distinct_current_eligible_engine():
+    ok, message = main._live_chairman_submission_preflight(
+        ("gemini", "cloudflare_workers_ai"),
+        "groq_cloud",
+        ("groq_cloud",),
+        chairman_enabled=True,
+    )
+    assert ok is True
+    assert message == ""
+
+    for chair, eligible, enabled in (
+        ("", ("groq_cloud",), True),
+        ("groq_cloud", (), True),
+        ("groq_cloud", ("groq_cloud",), False),
+    ):
+        accepted, reason = main._live_chairman_submission_preflight(
+            ("gemini", "cloudflare_workers_ai"), chair, eligible,
+            chairman_enabled=enabled,
+        )
+        assert accepted is False
+        assert reason
+
+
+def test_live_chairman_submission_preflight_runs_before_any_message_request_or_round_allocation():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app()"):]
+    guard = run_app.index("_live_chairman_submission_preflight(")
+    history_restore = run_app.index("prepare_historical_runtime(chat, st.session_state)")
+    message_id_allocation = run_app.index("user_message_id = uuid.uuid4().hex", guard)
+    request_id_allocation = run_app.index("request_id = uuid.uuid4().hex", message_id_allocation)
+    assert guard < history_restore < message_id_allocation < request_id_allocation
+    assert "if live_chairman_test_clicked:" in run_app[:guard]
+
+
 def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_durable_checkpoint():
     request = {
         "request_id": "live-chairman-test-001",
