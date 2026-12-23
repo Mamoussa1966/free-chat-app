@@ -930,6 +930,9 @@ def test_chairman_candidates_exclude_groq_even_when_groq_is_eligible(monkeypatch
 
     assert main._gemini_chairman_candidate_pool([groq, gemini]) == [gemini]
     assert main._gemini_chairman_candidate_pool([groq]) == []
+    assert main._chairman_candidates_excluding_participants(
+        main._gemini_chairman_candidate_pool([groq, gemini]), {"gemini"}
+    ) == []
 
 
 def test_chairman_uses_groq_strict_json_schema_and_keeps_domain_neutral_v3_parser():
