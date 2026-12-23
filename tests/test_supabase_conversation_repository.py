@@ -116,6 +116,7 @@ class RlsFakeSession:
     def __init__(self):
         self.rows = {}
         self.calls = []
+        self.empty_post_representation_once = False
 
     @staticmethod
     def _assert_append_only(previous, candidate):
@@ -238,6 +239,9 @@ class RlsFakeSession:
             candidate.setdefault("created_at", "2026-10-23T00:00:00Z")
             candidate["updated_at"] = "2026-10-23T00:00:01Z"
             self.rows[cid] = candidate
+            if self.empty_post_representation_once:
+                self.empty_post_representation_once = False
+                return FakeResponse(200, None)
             return FakeResponse(201, [candidate])
         if method == "DELETE":
             cid_filter = params.get("conversation_id", "")
@@ -400,6 +404,17 @@ def test_save_is_idempotent_and_append_only_for_established_identity(fake_sessio
     with pytest.raises(ConversationIdentityConflict):
         repo.save(OwnedConversationSnapshot(OWNER_A, changed))
     assert repo.load(OWNER_A, snapshot.conversation_id).canonical_record == record
+
+
+def test_save_confirms_empty_successful_upsert_representation_by_owner_scoped_readback(fake_session):
+    repo = make_repository(OWNER_A, TOKEN_A, fake_session)
+    snapshot = OwnedConversationSnapshot(OWNER_A, canonical_record())
+    fake_session.empty_post_representation_once = True
+
+    repo.save(snapshot)
+
+    assert repo.load(OWNER_A, snapshot.conversation_id).canonical_record == snapshot.canonical_record
+    assert [call["method"] for call in fake_session.calls] == ["GET", "POST", "GET", "GET"]
 
 
 def test_checksum_corruption_fails_closed(fake_session):
