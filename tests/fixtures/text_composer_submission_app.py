@@ -10,6 +10,8 @@ if "request_cycle_payloads" not in st.session_state:
     st.session_state["request_cycle_payloads"] = []
 if "input_nonce" not in st.session_state:
     st.session_state["input_nonce"] = 0
+if "provider_calls" not in st.session_state:
+    st.session_state["provider_calls"] = []
 
 input_nonce = int(st.session_state["input_nonce"])
 with st.form(
