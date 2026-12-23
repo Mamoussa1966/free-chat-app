@@ -11317,7 +11317,7 @@ def run_app() -> None:
                     options=chairman_options,
                     index=chairman_options.index(preferred) if preferred in chairman_options else 0,
                     format_func=lambda key: provider_labels.get(key, key),
-                    key=f"council_chairman_provider_{selection_nonce}_{options_key}",
+                    key=f"council_chairman_provider_v2_{selection_nonce}_{options_key}",
                 )
                 st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
 
