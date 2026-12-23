@@ -4394,3 +4394,49 @@ def test_truncated_cloudflare_output_is_available_to_later_participant_context()
     assert bridge._handoff_sources[-1]["source_output_available"] is True
     assert bridge._handoff_sources[-1]["source_status"] == "PARTIAL"
 
+
+
+def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_durable_checkpoint():
+    request = {
+        "request_id": "live-chairman-test-001",
+        "live_chairman_smoke_test": True,
+        "state": "COMPLETED",
+        "rounds_executed": 1,
+        "selected_seat_keys": ["gemini", "cloudflare_workers_ai"],
+        "council_chairman_checkpoint": {
+            "status": "READY",
+            "invocation_count": 1,
+            "round": 1,
+        },
+    }
+    chairman = {
+        "status": "READY",
+        "seat_key": "groq_cloud",
+        "invocation_count": 1,
+        "generation_termination_status": "COMPLETED",
+        "round": 1,
+    }
+    durable = {
+        "confirmed": True,
+        "request_id": request["request_id"],
+        "phase": "ROUND_COMPLETED",
+    }
+
+    accepted = main._live_chairman_smoke_test_acceptance(
+        request, chairman, durable, storage_enabled=True
+    )
+    assert accepted["status"] == "PASS"
+    assert accepted["reasons"] == []
+
+    truncated = dict(chairman, generation_termination_status="TRUNCATED")
+    rejected = main._live_chairman_smoke_test_acceptance(
+        request, truncated, durable, storage_enabled=True
+    )
+    assert rejected["status"] == "NOT_PROVEN"
+    assert "CHAIRMAN_GENERATION_NOT_NATURALLY_COMPLETED" in rejected["reasons"]
+
+    no_durable_storage = main._live_chairman_smoke_test_acceptance(
+        request, chairman, durable, storage_enabled=False
+    )
+    assert no_durable_storage["status"] == "NOT_PROVEN"
+    assert "SUPABASE_DURABLE_STORAGE_NOT_ENABLED" in no_durable_storage["reasons"]
