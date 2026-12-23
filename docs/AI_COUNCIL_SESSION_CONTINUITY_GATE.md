@@ -5,6 +5,27 @@
 
 This gate exists so project continuity is determined from current repository evidence, not from model memory, old chat summaries, issue bodies, or assumptions. A new chat/session is not an exception.
 
+## Latest project-state reconciliation — 2026-12-24 (after PR #452)
+
+- Owner-pinned Acceptance Baseline commit/blob re-read and matched: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Latest Issue #79 status: [#8012124677](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8012124677).
+- Production `gitops-v0.4-final` directly verified: `868c13f811f5cc03eb0b3946f80d9ff6d14d09fb`, PR #452 squash merge.
+- PR #452 exact tested head `d2fd284087af9422733a83e4f83c74b7d679329f`: AI Council CI 1,647 passed / 3 skipped; Auth encrypted restore/account switching, phone viewport, Voice, public Streamlit shell and RLS two-account isolation passed on that exact PR head.
+- PR #452 review submissions and unresolved review threads: none. PR #451 Groq Chairman TPM optimization was CLOSED / UNMERGED as superseded.
+- Exact Production post-merge AI Council CI #51458255152, mobile #51458255179, Voice #51458255103, HOTFIX164.15 #51458255184, HOTFIX164.16 #51458255241 and HOTFIX164.17 #51458255277 completed SUCCESS. Existing Cloudflare canary build #159016942105 completed SUCCESS without a Cloudflare configuration change.
+- Live Runtime Identity #51458255207 remains IN_PROGRESS / NOT_VERIFIED at this checkpoint. The old owner report is bound to `59d41bb...` and cannot prove new SHA `868c13f...`.
+- Gemini is now the exclusive Chairman engine. Existing Free-tier credential/model gates, Gemini 420-second timeout, 8,192-token cap, MEDIUM reasoning, strict JSON Schema, one invocation and one-Round persistence lifecycle remain intact. Groq remains an eligible participant only; no silent Chairman substitution is allowed.
+- Strict $0, Auth/session/recovery, RLS, persisted conversation, Message→Request→Round, Cloudflare G9 and other closed gates remain protected.
+
+## Required final gates
+- Do not claim deployment closure until live Runtime Identity/source-bundle matches `868c13f...`.
+- Do not claim live Chairman success or latency until one owner-authenticated request on that exact deployed SHA produces one Gemini Chairman invocation, natural completion, READY, one Round and durable Request/Round checkpoints.
+- Do not invoke paid APIs, retries, Paid fallback or Local Engine. Do not mutate secrets, billing, credentials, permissions, Auth/RLS settings, Supabase production data, Cloudflare Worker configuration or hosting settings.
+
+---
+
+## Historical reconciliation retained below for audit
+
 ## 1. Hard stop before work
 
 Before inspecting source for a proposed change, editing files, creating a branch/PR, requesting owner action, merging, or deploying:
