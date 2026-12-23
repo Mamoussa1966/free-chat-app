@@ -11315,6 +11315,23 @@ def run_app() -> None:
         for seat in eligible_provider_seats
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
+    # Reserve one currently eligible structured-output engine for Chairman.
+    # Default to Groq; if unavailable, reserve Gemini. The other two seats are
+    # preselected as participants so a normal Send includes Chairman by default.
+    default_chairman_key = next(
+        (
+            key for key in (DEFAULT_CHAIRMAN_SEAT_KEY, "gemini")
+            if key in eligible_provider_keys
+            and any(
+                seat.key == key and _chairman_engine_model_candidates(seat)
+                for seat in eligible_provider_seats
+            )
+        ),
+        "",
+    )
+    default_participant_keys = [
+        key for key in eligible_provider_keys if key != default_chairman_key
+    ][:2]
     enable_council_chairman = False
     chairman_seat_key = ""
     participant_controls_started = time.perf_counter()
@@ -11330,10 +11347,10 @@ def run_app() -> None:
                 selected_provider_keys = tuple(st.multiselect(
                     "اختر النماذج التي تريد أن تجيب عن رسالتك",
                     options=eligible_provider_keys,
-                    default=[],
+                    default=default_participant_keys,
                     format_func=lambda key: provider_labels.get(key, key),
-                    placeholder="اختر نموذجًا أو أكثر...",
-                    key=f"council_selected_providers_{selection_nonce}",
+                    placeholder="المشاركون المحددون تلقائيًا مع رئيس المجلس...",
+                    key=f"council_selected_providers_v2_{selection_nonce}",
                     disabled=save_without_ai,
                     help="لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
                 ))
@@ -11368,6 +11385,12 @@ def run_app() -> None:
                     "تم التحقق محليًا من أهلية الاختيارات. لم يتم الاتصال بأي مزوّد حتى تضغط إرسال."
                 )
 
+    if enable_council_chairman and chairman_seat_key:
+        st.caption(
+            f"رئيس المجلس مفعّل تلقائيًا لهذه الرسالة عبر {provider_labels.get(chairman_seat_key, chairman_seat_key)}؛ "
+            "يمكنك تغيير المقاعد من لوحة المشاركين والخيارات الإضافية."
+        )
+
     # Keep the text input first; upload widgets remain inside the same atomic form submission.
     _startup_phase_record(st.session_state, "participant_controls_render", participant_controls_started)
 
@@ -11396,8 +11419,8 @@ def run_app() -> None:
             )
             enable_council_chairman = bool(st.checkbox(
                 "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
-                value=False,
-                key=f"council_chairman_enabled_v2_{selection_nonce}",
+                value=True,
+                key=f"council_chairman_enabled_v3_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
                 help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
             ))
@@ -11422,7 +11445,7 @@ def run_app() -> None:
                     options=chairman_options,
                     index=chairman_options.index(preferred) if preferred in chairman_options else 0,
                     format_func=lambda key: provider_labels.get(key, key),
-                    key=f"council_chairman_provider_v2_{selection_nonce}_{options_key}",
+                    key=f"council_chairman_provider_v3_{selection_nonce}_{options_key}",
                 )
                 st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
 
