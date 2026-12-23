@@ -734,12 +734,12 @@ def test_chairman_zero_cost_gate_blocks_before_any_provider_call(monkeypatch):
     result = main._run_council_chairman(
         "اجمع الإجابات.",
         [
-            _source("groq_cloud", "Groq Cloud", "الأولى."),
+            _source("gemini", "Gemini", "الأولى."),
             _source("cloudflare_workers_ai", "Cloudflare", "الثانية."),
         ],
         REQUEST_ID,
         1,
-        ("groq_cloud", "cloudflare_workers_ai"),
+        ("gemini", "cloudflare_workers_ai"),
         "groq_cloud",
         {"groq_cloud": "test-credential"},
         {"groq_cloud": ("openai/gpt-oss-20b",)},
@@ -772,12 +772,12 @@ def test_chairman_does_not_retry_after_provider_exception(monkeypatch):
     result = main._run_council_chairman(
         "اجمع الإجابات.",
         [
-            _source("groq_cloud", "Groq Cloud", "الأولى."),
+            _source("gemini", "Gemini", "الأولى."),
             _source("cloudflare_workers_ai", "Cloudflare", "الثانية."),
         ],
         REQUEST_ID,
         1,
-        ("groq_cloud", "cloudflare_workers_ai"),
+        ("gemini", "cloudflare_workers_ai"),
         "groq_cloud",
         {"groq_cloud": "test-credential"},
         {"groq_cloud": ("openai/gpt-oss-20b",)},
@@ -1321,8 +1321,8 @@ def test_chairman_execution_downgrades_json_when_provider_did_not_stop_normally(
     })
     result = main._run_council_chairman(
         "حلل النتائج.",
-        [_source("groq_cloud", "Groq Cloud", "الأولى."), _source("cloudflare_workers_ai", "Cloudflare", "الثانية.")],
-        REQUEST_ID, 1, ("groq_cloud", "cloudflare_workers_ai"), "groq_cloud",
+        [_source("gemini", "Gemini", "الأولى."), _source("cloudflare_workers_ai", "Cloudflare", "الثانية.")],
+        REQUEST_ID, 1, ("gemini", "cloudflare_workers_ai"), "groq_cloud",
         {"groq_cloud": "test-credential"},
         {"groq_cloud": ("openai/gpt-oss-20b",)}, None,
     )
@@ -1470,7 +1470,7 @@ def test_chairman_orchestrator_uses_single_round_and_shared_prior_results():
     assert 'record["council_peer_review_requested"] = False' in orchestrator
 
 
-def test_chairman_engine_is_independent_from_selected_participant_seats(monkeypatch):
+def test_chairman_engine_can_be_a_distinct_provider_not_selected_as_participant(monkeypatch):
     groq = type("Seat", (), {
         "key": "groq_cloud",
         "name": "Groq Cloud",
@@ -1523,14 +1523,87 @@ def test_chairman_engine_is_independent_from_selected_participant_seats(monkeypa
     assert calls[0][0][0] is groq
 
 
-def test_chairman_ui_does_not_require_engine_to_be_a_participant():
+def test_chairman_ui_excludes_every_selected_participant_provider_from_engine_choices():
     source = Path(main.__file__).read_text(encoding="utf-8")
-    start = source.index("            chairman_candidates = (")
+    start = source.index("            chairman_candidate_pool =")
     end = source.index("            enable_council_chairman = bool", start)
     candidate_block = source[start:end]
-    assert "seat.key in set(selected_provider_keys)" not in candidate_block
-    assert "رئيس المجلس المنظّم يتطلب اختيار Groq Cloud ضمن المقاعد" not in source
-    assert "اختر محرك رئيس المجلس (مستقل عن المشاركين)" in source
+    assert "_chairman_candidates_excluding_participants(" in candidate_block
+    assert "chairman_candidate_pool, selected_provider_keys" in candidate_block
+    assert "مزوّد مؤهل غير محدد كمشارك" in source
+    assert "اختر محرك رئيس المجلس (مزوّد غير مشارك)" in source
+
+
+
+
+
+def test_chairman_blocks_provider_overlap_with_a_selected_participant_before_dispatch(monkeypatch):
+    groq = type("Seat", (), {
+        "key": "groq_cloud",
+        "name": "Groq Cloud",
+        "room_slot": 8,
+        "kind": "chat_completions",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [groq])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(
+        main, "get_model_candidates_for_dispatch",
+        lambda current: ("openai/gpt-oss-120b", "openai/gpt-oss-20b"),
+    )
+    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        [
+            _source("gemini", "Gemini", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+            _source("groq_cloud", "Groq Cloud", "إجابة ثالثة."),
+        ],
+        REQUEST_ID,
+        1,
+        ("gemini", "cloudflare_workers_ai", "groq_cloud"),
+        "groq_cloud",
+        {"groq_cloud": "test-credential"},
+        {"groq_cloud": ("openai/gpt-oss-120b", "openai/gpt-oss-20b")},
+        None,
+    )
+
+    assert result["status"] == "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
+    assert result["classification"] == "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT"
+    assert result["invocation_count"] == 0
+    assert calls == []
+
+
+def test_chairman_candidate_filter_requires_a_third_distinct_provider(monkeypatch):
+    seats = [
+        type("Seat", (), {"key": "gemini"})(),
+        type("Seat", (), {"key": "groq_cloud"})(),
+        type("Seat", (), {"key": "cloudflare_workers_ai"})(),
+    ]
+    monkeypatch.setattr(
+        main, "_chairman_engine_model_candidates",
+        lambda seat: ("approved-model",) if seat.key in {"gemini", "groq_cloud"} else (),
+    )
+
+    candidates = main._chairman_candidates_excluding_participants(
+        seats, ("gemini", "cloudflare_workers_ai")
+    )
+    assert [seat.key for seat in candidates] == ["groq_cloud"]
+
+    none_available = main._chairman_candidates_excluding_participants(
+        seats, ("gemini", "groq_cloud", "cloudflare_workers_ai")
+    )
+    assert none_available == []
+
+
+def test_chairman_failure_guidance_explains_provider_overlap_without_retry():
+    guidance = main._chairman_failure_recovery_guidance({
+        "seat_key": "groq_cloud",
+        "classification": "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT",
+    })
+    assert "مزوّد مؤهل غير محدد كمشارك" in guidance
+    assert "استدعاء المزوّد نفسه مرتين" in guidance
 
 
 def test_chairman_cloudflare_seat_is_blocked_from_claiming_strict_schema(monkeypatch):
