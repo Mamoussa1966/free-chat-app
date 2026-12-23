@@ -641,6 +641,12 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     telemetry = shell[telemetry_start:]
 
     assert 'schema: "ai-council-browser-startup-telemetry/v5"' in telemetry
+    # JS source is assembled from adjacent Python strings; use a block comment so it cannot swallow the following literals.
+    runtime_copy_start = source.index("const getCopyPayload = () => {")
+    runtime_copy_end = source.index("const copyWithFallback = async () => {", runtime_copy_start)
+    runtime_copy_script = source[runtime_copy_start:runtime_copy_end]
+    assert '"/* Resource metrics use only initiator types and numeric timing fields; never URLs or names. */"' in runtime_copy_script
+    assert '"// Resource metrics use only initiator types and numeric timing fields; never URLs or names."' not in runtime_copy_script
     assert 'doc.getElementById("ai-council-main-room-ui-revision")' in telemetry
     assert 'doc.querySelector(".st-key-council-room-intro")' in telemetry
     assert "getClientRects()" in telemetry

@@ -8484,7 +8484,7 @@ def _render_operational_evidence_cockpit(
                     "const deltaMs = (start, end) => Number.isFinite(start) && Number.isFinite(end) && end >= start ? safeNumber(end - start) : null;"
                     "const waitStart = safeNumber(candidate.composer_panel_observed_after_navigation_ms);"
                     "const waitEnd = safeNumber(candidate.composer_native_textarea_observed_after_navigation_ms);"
-                    "// Resource metrics use only initiator types and numeric timing fields; never URLs or names."
+                    "/* Resource metrics use only initiator types and numeric timing fields; never URLs or names. */"
                     "const resourceEntries = performance.getEntriesByType(\"resource\");"
                     "const logoImage = document.querySelector('.st-key-council-brand img');"
                     "const logoImageStatus = !logoImage ? 'NOT_FOUND' : (logoImage.complete && logoImage.naturalWidth > 0 ? 'LOADED' : (logoImage.complete ? 'FAILED' : 'NOT_COMPLETE'));"
