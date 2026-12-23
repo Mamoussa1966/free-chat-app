@@ -65,10 +65,17 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     assert "disabled=not selected_provider_keys and not save_without_ai" in source
     form_start = source.index("with st.form(")
     send_start = source.index("send_clicked = st.form_submit_button(", form_start)
+    live_test_start = source.index(
+        "live_chairman_test_clicked = st.form_submit_button(",
+        send_start,
+    )
     send_end = source.index("\n\n    prompt = ", send_start)
     assert "clear_on_submit=False" in source[form_start:send_start]
     assert "enter_to_submit=False" in source[form_start:send_start]
     assert "disabled=not selected_provider_keys and not save_without_ai" in source[send_start:send_end]
+    assert '"🧪 اختبار حي فعلي لرئيس المجلس"' in source[send_start:send_end]
+    assert "not chairman_test_storage_ready" in source[send_start:send_end]
+    assert send_start < live_test_start < send_end
     assert "max_chars=MAX_PROMPT_CHARS" in source
     assert 'height=104,' in source
     assert "الحد الأقصى للرسالة:" not in source
@@ -164,12 +171,16 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     folder_picker = source.index("folder_files = _render_attachment_picker()", attachment_picker)
     composer_state = source.index("composer_state = _composer_submission_state(", folder_picker)
     send_button = source.index("send_clicked = st.form_submit_button(", composer_state)
+    live_test_button = source.index(
+        "live_chairman_test_clicked = st.form_submit_button(",
+        send_button,
+    )
     composer_record = source.index(
         '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
         send_button,
     )
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_record)
-    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < composer_state < send_button < composer_record < voice_rooms
+    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < composer_state < send_button < live_test_button < composer_record < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
