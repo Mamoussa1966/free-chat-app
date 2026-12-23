@@ -4421,22 +4421,29 @@ def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_dura
         "request_id": request["request_id"],
         "phase": "ROUND_COMPLETED",
     }
+    final_save = {"confirmed": True, "request_id": request["request_id"]}
 
     accepted = main._live_chairman_smoke_test_acceptance(
-        request, chairman, durable, storage_enabled=True
+        request, chairman, durable, final_save, storage_enabled=True
     )
     assert accepted["status"] == "PASS"
     assert accepted["reasons"] == []
 
     truncated = dict(chairman, generation_termination_status="TRUNCATED")
     rejected = main._live_chairman_smoke_test_acceptance(
-        request, truncated, durable, storage_enabled=True
+        request, truncated, durable, final_save, storage_enabled=True
     )
     assert rejected["status"] == "NOT_PROVEN"
     assert "CHAIRMAN_GENERATION_NOT_NATURALLY_COMPLETED" in rejected["reasons"]
 
     no_durable_storage = main._live_chairman_smoke_test_acceptance(
-        request, chairman, durable, storage_enabled=False
+        request, chairman, durable, final_save, storage_enabled=False
     )
     assert no_durable_storage["status"] == "NOT_PROVEN"
     assert "SUPABASE_DURABLE_STORAGE_NOT_ENABLED" in no_durable_storage["reasons"]
+
+    no_final_save = main._live_chairman_smoke_test_acceptance(
+        request, chairman, durable, {}, storage_enabled=True
+    )
+    assert no_final_save["status"] == "NOT_PROVEN"
+    assert "FINAL_COMPLETED_REQUEST_SAVE_NOT_CONFIRMED" in no_final_save["reasons"]
