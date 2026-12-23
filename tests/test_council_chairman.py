@@ -4631,6 +4631,7 @@ def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_dura
     assert no_final_save["status"] == "NOT_PROVEN"
     assert "FINAL_COMPLETED_REQUEST_SAVE_NOT_CONFIRMED" in no_final_save["reasons"]
 
+
 def test_chairman_prompt_defines_evidence_status_and_quote_anchor_contract():
     bundle = build_council_chairman_prompt(
         "اشرح الفرق بين زمن الواجهة وزمن تنفيذ الطلب.",
