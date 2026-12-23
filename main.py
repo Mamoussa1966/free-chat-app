@@ -2547,6 +2547,36 @@ def _assert_provider_boundary(prompt: str, provider_prompt: str, bridge_controls
             raise RuntimeError("bridge value leaked into provider-layer prompt")
 
 
+def _live_chairman_submission_preflight(
+    selected_seat_keys,
+    chairman_seat_key: str,
+    eligible_chairman_seat_keys,
+    *,
+    chairman_enabled: bool,
+) -> tuple[bool, str]:
+    """Fail closed before identity allocation when a live test has no distinct eligible Chairman."""
+    selected = tuple(dict.fromkeys(
+        str(key).strip() for key in (selected_seat_keys or ()) if str(key).strip()
+    ))
+    chairman_key = str(chairman_seat_key or "").strip()
+    eligible = {
+        str(key).strip()
+        for key in (eligible_chairman_seat_keys or ())
+        if str(key).strip()
+    }
+    if not chairman_enabled:
+        return False, "اختبار Chairman الحي متوقف: فعّل رئيس المجلس أولًا. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
+    if len(selected) < 2:
+        return False, "اختبار Chairman الحي يتطلب مشاركين اثنين على الأقل. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
+    if not chairman_key:
+        return False, "اختبار Chairman الحي مرفوض: لم يُحدد محرك رئيس المجلس. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
+    if chairman_key in selected:
+        return False, f"اختبار Chairman الحي مرفوض: {chairman_key} محدد كمشارك ورئيس للمجلس في الوقت نفسه. اختر محركًا مختلفًا؛ لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
+    if chairman_key not in eligible:
+        return False, "اختبار Chairman الحي مرفوض: المحرك المحدد غير مؤهل حاليًا وفق سياسة صفر دولار وعقد الإخراج الصارم. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
+    return True, ""
+
+
 def _provider_selection_preflight(
     selected_seat_keys,
     *,
@@ -11716,6 +11746,7 @@ def run_app() -> None:
                     format_func=lambda key: provider_labels.get(key, key),
                     key=f"council_chairman_provider_v3_{selection_nonce}_{options_key}",
                 )
+                st.caption("المشاركون الفعليون: " + "، ".join(provider_labels.get(key, key) for key in selected_provider_keys) + " · رئيس المجلس: " + provider_labels.get(chairman_seat_key, chairman_seat_key))
                 st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
 
     # The live Chairman test is available only when the owner session can durably
@@ -11940,6 +11971,21 @@ def run_app() -> None:
         if not selection_ok:
             st.error(selection_message)
             return
+        if live_chairman_test_clicked:
+            # Recompute the eligible Chairman pool from the current authenticated, zero-cost seats.
+            # Never trust a stale widget value or defer overlap detection until after Request allocation.
+            current_chairman_candidates = _chairman_candidates_excluding_participants(
+                eligible_provider_seats, selected_provider_keys
+            )
+            live_chairman_ok, live_chairman_message = _live_chairman_submission_preflight(
+                selected_provider_keys,
+                chairman_seat_key,
+                [seat.key for seat in current_chairman_candidates],
+                chairman_enabled=enable_council_chairman,
+            )
+            if not live_chairman_ok:
+                st.error(live_chairman_message)
+                return
         if not prompt:
             prompt = "حلّل المرفقات المرفقة واذكر أهم ما تحتويه."
         # HOTFIX164.20: a clearly labeled read-only forensics command is a UI action,
