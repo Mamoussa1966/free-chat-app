@@ -11756,7 +11756,7 @@ def run_app() -> None:
                 enable_council_chairman = False
             if enable_council_chairman:
                 chairman_options = [seat.key for seat in chairman_candidates]
-                preferred = "gemini"
+                preferred = DEFAULT_CHAIRMAN_SEAT_KEY
                 options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
                 chairman_seat_key = st.selectbox(
                     "اختر محرك رئيس المجلس (مزوّد غير مشارك)",
