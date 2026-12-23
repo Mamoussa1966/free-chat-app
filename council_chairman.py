@@ -1274,15 +1274,16 @@ def _clean_comparison_matrix(
     value: Any,
     allowed_ids: set[str],
     source_texts: dict[str, str],
-) -> tuple[list[dict], bool]:
+) -> tuple[list[dict], bool, int]:
     # Comparison is optional: narrative synthesis may be more useful than
     # a matrix. Non-empty rows still undergo full source/quote validation.
     if not isinstance(value, list) or len(value) > MAX_COMPARISON_ROWS:
-        return [], False
+        return [], False, 0
     if not value:
-        return [], True
+        return [], True, 0
     cleaned: list[dict] = []
     valid = True
+    downgraded_entries = 0
     expected_row_keys = {"aspect", "classification", "participants"}
     expected_participant_keys = {
         "source_id", "coverage", "accuracy_assessment", "language_compliance",
@@ -1324,22 +1325,42 @@ def _clean_comparison_matrix(
             seen_ids.add(source_id)
             quotes, quotes_valid = _clean_quote_list(participant.get("evidence_quotes"), source_id, source_texts)
             if not quotes_valid:
+                # Wrong source ownership, invented/non-verbatim excerpts, duplicate
+                # quotes and malformed quote collections remain hard failures.
                 row_valid = False
-            if coverage == "ADDRESSED" and not quotes:
-                row_valid = False
-            if coverage == "ADDRESSED" and any(
-                not _comparison_quote_supports_aspect(
-                    aspect, quote, source_texts.get(source_id, "")
+
+            # Insufficient topic coverage is not the same as corrupt evidence.
+            # Preserve the comparison row, but remove the unsupported claim,
+            # its quote and its accuracy label. The resulting cell is explicitly
+            # UNCLEAR/UNVERIFIED and can never contribute to agreement.
+            needs_downgrade = False
+            if coverage == "ADDRESSED" and quotes_valid:
+                needs_downgrade = (
+                    not quotes
+                    or any(
+                        not _comparison_quote_supports_aspect(
+                            aspect, quote, source_texts.get(source_id, "")
+                        )
+                        for quote in quotes
+                    )
                 )
-                for quote in quotes
-            ):
-                row_valid = False
-            if coverage == "NOT_ADDRESSED" and quotes:
-                row_valid = False
-            if coverage == "NOT_ADDRESSED" and _comparison_source_mentions_aspect(
-                aspect, source_texts.get(source_id, "")
-            ):
-                row_valid = False
+            elif coverage == "NOT_ADDRESSED" and quotes_valid:
+                needs_downgrade = bool(quotes) or _comparison_source_mentions_aspect(
+                    aspect, source_texts.get(source_id, "")
+                )
+            elif coverage == "UNCLEAR" and quotes_valid:
+                needs_downgrade = bool(quotes)
+
+            if needs_downgrade:
+                coverage = "UNCLEAR"
+                accuracy_assessment = "UNVERIFIED"
+                quotes = []
+                note = (
+                    "لا يتوفر اقتباس حرفي ملائم يثبت تغطية هذا المحور؛ "
+                    "صُنّف موقف المصدر UNCLEAR ولا يُحتسب اتفاقًا أو اختلافًا."
+                )
+                downgraded_entries += 1
+
             participant_rows.append({
                 "source_id": source_id,
                 "coverage": coverage,
@@ -1354,9 +1375,10 @@ def _clean_comparison_matrix(
             for state in _VALID_COVERAGE_STATUSES
         }
         total = len(allowed_ids)
-        if not participant_coverage_complete:
-            # A partial source set is still useful analysis, but it cannot be
-            # called agreement/disagreement or imply anything about omitted seats.
+        has_unclear = counts["UNCLEAR"] > 0
+        if has_unclear or not participant_coverage_complete:
+            # Unclear/omitted participants never count as agreement or
+            # disagreement, even when the Chairman's original label said so.
             classification = "NOT_COMPARABLE"
         elif classification in {"AGREEMENT", "DISAGREEMENT"}:
             row_valid = row_valid and total >= 2 and counts["ADDRESSED"] == total
@@ -1368,8 +1390,8 @@ def _clean_comparison_matrix(
             row_valid = row_valid and counts["ADDRESSED"] >= 2
         if not row_valid:
             valid = False
-            # Isolate row failures: a rejected row must not erase other rows
-            # whose represented participants and source-owned quotes passed.
+            # Structural corruption remains a hard failure and is not masked
+            # by the safe UNCLEAR fallback.
             continue
         cleaned.append({
             "aspect": aspect,
@@ -1377,10 +1399,10 @@ def _clean_comparison_matrix(
             "participants": participant_rows,
             "participant_coverage_complete": participant_coverage_complete,
         })
-    # The boolean represents structural/source-evidence validity, not whether
-    # every selected source addressed every aspect. Partial coverage is valid
-    # only when represented as NOT_COMPARABLE; invalid rows remain withheld.
-    return cleaned, valid
+    # This boolean means the matrix is structurally sound and source-owned.
+    # It does not claim that an UNCLEAR cell has evidence or that the model's
+    # interpretation is factually correct.
+    return cleaned, valid, downgraded_entries
 
 
 def _clean_source_quality(
@@ -2040,6 +2062,7 @@ def parse_council_chairman_output(
         "referenced_source_ids": [],
         "unsupported_source_references": [],
         "validation_diagnostics": [],
+        "comparison_entries_downgraded": 0,
         "deterministic_accuracy_audit": deterministic_accuracy_audit,
         "raw_text": safe_text,
         "chairman_draft": {},
@@ -2169,9 +2192,10 @@ def parse_council_chairman_output(
         result["limitations"].append("Key findings contain missing, mismatched or non-verbatim source evidence quotes.")
 
     raw_comparison_rows = data.get("comparison_matrix")
-    comparisons, comparisons_valid = _clean_comparison_matrix(
+    comparisons, comparisons_valid, comparison_entries_downgraded = _clean_comparison_matrix(
         raw_comparison_rows, allowed_ids, validation_texts
     )
+    result["comparison_entries_downgraded"] = comparison_entries_downgraded
     for comparison_row in comparisons:
         case_number = _case_number_from_aspect(comparison_row.get("aspect", ""))
         for participant in comparison_row.get("participants", []):
@@ -2183,15 +2207,19 @@ def parse_council_chairman_output(
     # This marker is emitted only after represented-participant ownership,
     # exact-quote, coverage classification and structural checks. It lets the
     # UI render only locally verified rows without trusting raw Chairman JSON.
-    result["comparison_rows_locally_verified"] = True
+    result["comparison_rows_locally_verified"] = bool(comparisons) and comparison_entries_downgraded == 0
     result["comparison_rows_rejected"] = (
         max(0, len(raw_comparison_rows) - len(comparisons))
         if isinstance(raw_comparison_rows, list) else 0
     )
     values_valid = values_valid and comparisons_valid
+    if comparison_entries_downgraded:
+        result["limitations"].append(
+            f"{comparison_entries_downgraded} comparison entries were conservatively downgraded to UNCLEAR/UNVERIFIED because their exact source excerpts did not establish the assigned aspect; they are not counted as agreement or disagreement."
+        )
     if not comparisons_valid:
         result["limitations"].append(
-            "Comparison rows must classify each represented participant and use exact, aspect-relevant source excerpts; omitted participants are not inferred and NOT_ADDRESSED cannot be treated as agreement."
+            "Comparison rows contain structurally invalid or non-verbatim source evidence; rejected rows remain withheld."
         )
 
     source_quality, source_quality_valid = _clean_source_quality(
