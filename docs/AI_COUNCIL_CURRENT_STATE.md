@@ -1,5 +1,59 @@
 # AI Council — Current State Snapshot
 
+**Fresh reconciliation:** 2026-12-24 (Asia/Riyadh), after PR #452 merge  
+**Repository:** `Mamoussa1966/free-chat-app`  
+**Production branch:** `gitops-v0.4-final`  
+**Production HEAD directly verified:** `868c13f811f5cc03eb0b3946f80d9ff6d14d09fb`  
+**Evidence-only branch:** `evidence/acceptance/20261224-868c13f-gemini-chairman`
+
+## Latest verified continuation pointers
+- Latest Issue #79 status: [#8012124677](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8012124677).
+- Prior Production checkpoint: [#8010779645](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8010779645).
+- Immutable Acceptance Baseline commit/blob: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`, both re-read and matched.
+- PR #452 exact tested head: `d2fd284087af9422733a83e4f83c74b7d679329f`; squash merge and directly verified Production HEAD: `868c13f811f5cc03eb0b3946f80d9ff6d14d09fb`.
+- PR #451 was closed UNMERGED as superseded by Gemini-only Chairman policy; comment #8012115328 records the rationale.
+
+## Chairman designation correction — PR #452 MERGED
+- PR #450 had left `DEFAULT_CHAIRMAN_SEAT_KEY = "groq_cloud"`, contradicting the owner's instruction that Gemini chairs the Council. Live Request `fe900252265343da88de2d87bb12e5ae` invoked Groq once, then received `RATE_LIMITED` / HTTP 413; the Chairman result was FAILED and no final synthesis was delivered.
+- PR #452 makes Gemini the only Chairman candidate in the UI and the default. If Gemini does not pass the existing credential, zero-cost, model allowlist and dispatch-time validation gates, or is selected as a participant, Chairman remains unavailable. No substitution to Groq or another provider occurs.
+- Groq's participant eligibility, credentials, Free cascade and provider permissions remain unchanged. Gemini's existing model allowlist, strict JSON Schema, dispatch-time Free validation, finite 420-second Chairman timeout, 8,192 output-token cap and MEDIUM thinking level remain unchanged.
+- Only `main.py` and `tests/test_council_chairman.py` changed. No Auth/session/recovery, RLS, persistence schema/data, secrets, provider credentials, Cloudflare configuration, hosting settings, permissions or billing was changed.
+
+## PR #452 exact-head acceptance
+For exact PR head `d2fd284087af9422733a83e4f83c74b7d679329f`:
+- AI Council CI #51455934097: SUCCESS; 1,647 passed / 3 skipped; continuity gate, frozen release identity and ZIP/SHA round-trip PASS.
+- Exact branch push CI #51455908583: SUCCESS.
+- Supabase RLS two-account isolation #51455916123 attempt 2: SUCCESS; isolated local stack, migrations, RLS tests and cleanup passed. Attempt 1 had Docker port 54324 in use and was rerun once.
+- Auth encrypted restore/account switching #51455916163: SUCCESS.
+- Phone viewport #51455916163: SUCCESS.
+- Voice #51455916165: SUCCESS.
+- Public Streamlit shell #51455916173: SUCCESS.
+- PR #452 reviews and unresolved review threads: none.
+
+## Exact Production post-merge checks
+For Production SHA `868c13f811f5cc03eb0b3946f80d9ff6d14d09fb`:
+- AI Council CI #51458255152: SUCCESS.
+- Mobile phone viewport #51458255179: SUCCESS.
+- Voice virtual microphone #51458255103: SUCCESS.
+- HOTFIX164.15 #51458255184: workflow SUCCESS.
+- HOTFIX164.16 #51458255241: SUCCESS.
+- HOTFIX164.17 #51458255277: SUCCESS.
+- Existing Cloudflare Workers Builds canary #159016942105: SUCCESS; this checks the existing build path only. No Cloudflare account/Worker configuration, traffic, permissions or billing was changed.
+- Supabase Preview #159017250837: SUCCESS.
+
+## Hosted deployment and live Chairman
+- Live Runtime Identity workflow #51458255207 is IN_PROGRESS / NOT_VERIFIED at this snapshot. It must prove hosted Streamlit Git HEAD = `868c13f811f5cc03eb0b3946f80d9ff6d14d09fb`, complete source bundle and runtime attestation.
+- The owner in-app Runtime Identity report before this merge was bound to SHA `59d41bbd4ca9ef25361fa90aa99e73e8b4313d3f` (PID 249); it cannot prove the new SHA.
+- CI does not perform real inference. Live Chairman success and latency remain NOT_PROVEN / NOT_MEASURED until one owner-authenticated request on the new deployed SHA proves Gemini Chairman, exactly one invocation, natural provider completion, READY, one Round, durable Round checkpoint and final Request save.
+- Do not trigger duplicate provider calls. Do not claim full closure before inspecting that single canonical record.
+
+## Safety
+Strict $0 remains in force. No paid APIs, Paid fallback, Local Engine, additional inference, billing, secrets, permissions, Auth/RLS settings, Supabase production data/schema, Cloudflare Worker settings, traffic or hosting configuration was changed. Cloudflare G9 and previously closed gates remain closed.
+
+---
+
+## Prior state snapshots retained below for audit
+
 **Snapshot date:** 2026-12-23  
 **Repository:** `Mamoussa1966/free-chat-app`  
 **Production branch:** `gitops-v0.4-final`  
