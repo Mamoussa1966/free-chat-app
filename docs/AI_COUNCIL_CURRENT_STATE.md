@@ -22,6 +22,7 @@ The owner-provided in-app report for PID 244 (process start 2026-12-23 21:49:07 
 - Module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
 - Complete source bundle SHA-256: `28c88cc3c29d58b28adad34a886374f8c827ad4d4b3da55746da9f71f75135b6`.
 - Public runtime probe source bundle SHA-256: `44626184852b474a3eb303402700976b14d356af2cc6f8822cb53820ae6d535b`.
+- Process-global module import timestamps: started `18:51:19.646Z`, completed `18:51:20.116Z`, module ready `18:51:20.118Z`; the session's first script entry was `19:02:02.177Z`, and the latest script execution shown was `19:19:14.970Z`. These timestamps explain why the 642.059 s cross-scope interval must not be labeled browser startup.
 
 These are owner-provided authenticated in-app evidence and bind the current runtime identity to the directly inspected Production SHA. Preserve the distinction from the anonymous GitHub Actions verification below, which failed to capture its probe schema.
 
