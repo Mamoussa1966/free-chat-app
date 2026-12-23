@@ -3747,11 +3747,11 @@ def _run_council_chairman(
         if str(key).strip()
     }
     request_participant_keys = {
-        str(item.get("seat") or item.get("seat_key") or "").strip()
+        str(item.get("seat_key") or item.get("provider_key") or item.get("seat") or "").strip()
         for item in (all_results or [])
         if isinstance(item, dict)
         and str(item.get("request_id") or "").strip() == str(request_id or "").strip()
-        and str(item.get("seat") or item.get("seat_key") or "").strip()
+        and str(item.get("seat_key") or item.get("provider_key") or item.get("seat") or "").strip()
     }
     if chair_key in selected_participant_keys or chair_key in request_participant_keys:
         outcome["status"] = "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
