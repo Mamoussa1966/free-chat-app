@@ -3850,11 +3850,13 @@ def _run_council_chairman(
             user_prompt,
             all_results,
             request_id=request_id,
+            provider_key=chair_key,
         )
         outcome["prompt_build_ms"] = max(
             0, int((time.perf_counter() - prompt_build_started) * 1000)
         )
         outcome["prompt_chars"] = len(str(prompt_bundle.get("prompt") or ""))
+        outcome["prompt_profile"] = str(prompt_bundle.get("prompt_profile") or "")
         outcome["source_chars_total"] = sum(
             max(0, int(item.get("content_chars") or 0))
             for item in prompt_bundle.get("source_manifest", [])
