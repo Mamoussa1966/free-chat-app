@@ -349,13 +349,22 @@ class SupabaseConversationRepository:
             "canonical_record": record,
             "checksum": _checksum(record),
         }
-        response_rows = self._request(
-            "POST",
-            _TABLE,
-            params={"on_conflict": "conversation_id"},
-            payload=payload,
-            prefer="resolution=merge-duplicates,return=representation",
-        )
+        try:
+            response_rows = self._request(
+                "POST",
+                _TABLE,
+                params={"on_conflict": "conversation_id"},
+                payload=payload,
+                prefer="resolution=merge-duplicates,return=representation",
+            )
+        except ConversationRepositoryError as exc:
+            # A malformed 2xx representation is not proof that the database
+            # rejected the write. _request raises this exact sanitized error
+            # only after receiving a successful HTTP status but failing to
+            # decode its JSON body; all HTTP/auth/RLS failures still propagate.
+            if str(exc) != "Supabase returned an invalid storage response":
+                raise
+            response_rows = None
 
         # Prefer the immediate PostgREST representation when it is complete and
         # exact. Some successful upserts can return an empty or unusable
