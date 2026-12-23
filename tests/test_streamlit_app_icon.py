@@ -59,7 +59,7 @@ def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_ver
     assert all(part.isdigit() for part in version_properties["appVersionName"].split("."))
     assert int(version_properties["appVersionCode"]) > 0
     assert 'os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in main_source
-    assert 'st.image(council_logo_path, width="stretch", output_format="JPEG")' in main_source
+    assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch", output_format="JPEG")' in main_source
     assert (REPOSITORY_ROOT / "app.py").read_text(encoding="utf-8").find('page_icon="ai_council_brand.png"') >= 0
     assert 'class="council-version-badge"' in main_source
     assert "الإصدار {android_app_version}" in render_source
