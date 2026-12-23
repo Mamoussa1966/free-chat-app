@@ -76,3 +76,37 @@ No open PR for the PR #435 startup component-combination experiment was present.
 ## Mandatory resume rule
 
 At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from the beginning. Re-fetch all moving references. This snapshot is a pointer only and must never be treated as current without those reads.
+
+---
+
+## POST-PR #442 LIVE SINGLE-PASS TURN ACCEPTANCE — 2026-12-23
+
+### Production identity and code acceptance
+- Production branch remains `gitops-v0.4-final` at `13bfaec199333a3c86424cf9672f91e7e8b98db5`.
+- Owner in-app Runtime Identity report identifies the same checkout SHA; HOTFIX123 Release Identity PASS; Runtime Match=True; public runtime probe PASS; complete source bundle under `hotfix164.30-deployment-source-attestation/v1`.
+- PR #442 is MERGED at the above SHA. Exact tested PR head: `1b2543d3a4a60d6017378dafd50ac154305c3636`.
+- PR #442 exact-head AI Council CI run #51205563091: SUCCESS; mandatory continuity PASS; 1,631 passed / 3 skipped; ZIP/SHA round-trip PASS.
+- Post-merge AI Council CI push run #51206729498: SUCCESS on exact Production SHA `13bfaec199333a3c86424cf9672f91e7e8b98db5`.
+- Post-merge HOTFIX164.15 #51206151158, HOTFIX164.16 #51206151154, HOTFIX164.17 #51206151167, and Mobile UI #51206150944: SUCCESS.
+- Supabase RLS #51205549470, Auth session/refresh/PostgREST isolation #51205549476, and backup/restore two-account isolation #51205549454: SUCCESS.
+- Cloudflare canary build: SUCCESS; build ID `73b87ca5-96a0-44ab-b258-fcae07660d11`, version ID `85a89000-47c0-4752-a855-ba801563cadb`. No Worker source/config changed in PR #442.
+- The separate GitHub Actions Runtime Identity browser run #51206151913 ended with `RUNTIME_PROBE_SCHEMA_TIMEOUT`: app health HTTP 200, but the probe used a fresh anonymous browser with no login, saved-chat access, prompt submission, Send action, or provider inference. It therefore did not prove a runtime SHA and is not a contradictory authenticated in-app report. Owner in-app Runtime Identity evidence above is retained as a distinct evidence source.
+
+### Owner-performed live Council request — durable PASS
+- Conversation ID: `03c5ee52dd214f5cbf96295ac59fdd03`.
+- Request ID: `9cefb303ba0d4ad6a6c0a647aa1b388c`.
+- Message ID: `fa0980b476a549f899964c6f9c7a7717`.
+- Canonical Round ID: `03c5ee52dd214f5cbf96295ac59fdd03:9cefb303ba0d4ad6a6c0a647aa1b388c:r1`.
+- Canonical Round start: `2026-12-23T00:28:19.906Z`; finish: `2026-12-23T00:28:31.534Z`; persisted start-to-finish duration: 11.628 seconds.
+- Request state `COMPLETED`; one round; Round state `COMPLETED`; two selected seats, two provider executions, two successful seats, two attempts total.
+- Selected/executed seats: `cloudflare_workers_ai` and `groq_cloud`. Owner-visible provider timings: Cloudflare 8.125s, Groq 1.935s. Both provider outputs were visible with finish reason `STOP · COMPLETED`.
+- Chairman requested: `false`; peer review requested: `false`; peer-review status: `NOT_REQUESTED_SINGLE_PASS`. No second/review round.
+- Canonical request and runtime request projection both show `COMPLETED`; request has exactly one linked user Message and one canonical Round. Canonical storage `canonical_store_committed=true`, revision `33`, checksum present; Supabase row updated at `2026-12-23T00:28:35.769788Z`.
+- Seat-result slots retain per-seat keys; only the two explicitly selected seats executed successfully. Other seats remained `NOT_CONFIGURED` / `NOT_EXECUTED`; no unselected provider dispatch is shown.
+- This is a successful live single-pass turn and a durable checkpoint acceptance for PR #442. No synthetic database rows were created and no historical rows were edited.
+
+### Remaining performance boundary — do not conflate with send latency
+- The owner-performed send/round test completed in under one minute; database start-to-finish for the Round was 11.628 seconds.
+- This does **not** close cold-start/navigation performance. The latest owner runtime sample on this SHA reported process-start→run_app 113.447s, main-module-ready→run_app 76.504s, and browser navigation→native textarea visible 7,305.3ms. The browser sample is a single observation; it is not a benchmark.
+- The existing PR #440 remains OPEN / unmerged at head `2a5d92d1c089c6937a95b8622250fc58dfa5da08`, based on old Production SHA `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`; do not repeat or merge it as a side effect. Performance target remains open pending a distinct, measured root cause and a small behavior change with exact-head acceptance.
+- No Auth/session/recovery/RLS/persistence logic, production data, secrets, permissions, Streamlit hosting, Worker configuration, billing, or provider policy was changed for this evidence update. Strict $0 remains in force.
