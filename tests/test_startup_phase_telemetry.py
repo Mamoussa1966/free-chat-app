@@ -640,7 +640,14 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     )
     telemetry = shell[telemetry_start:]
 
-    assert 'schema: "ai-council-browser-startup-telemetry/v3"' in telemetry
+    assert 'schema: "ai-council-browser-startup-telemetry/v5"' in telemetry
+    # JS source is assembled from adjacent Python strings; use a block comment so it cannot swallow the following literals.
+    runtime_copy_start = source.index("const getCopyPayload = () => {")
+    runtime_copy_end = source.index("const copyWithFallback = async () => {", runtime_copy_start)
+    runtime_copy_script = source[runtime_copy_start:runtime_copy_end]
+    assert '"/* Resource metrics use only initiator types and numeric timing fields; never URLs or names. */"' in runtime_copy_script
+    assert '"// Resource metrics use only initiator types and numeric timing fields; never URLs or names."' not in runtime_copy_script
+    assert "//" not in runtime_copy_script
     assert 'doc.getElementById("ai-council-main-room-ui-revision")' in telemetry
     assert 'doc.querySelector(".st-key-council-room-intro")' in telemetry
     assert "getClientRects()" in telemetry
@@ -699,6 +706,42 @@ def test_browser_startup_telemetry_is_read_only_and_uses_allowlisted_fields():
     assert "window.top.__aiCouncilStartupTelemetry" not in copy_builder
     assert "JSON.stringify(browserTelemetry)" in copy_builder
     assert "JSON.stringify(candidate)" not in copy_builder
+    for field in (
+        "logo_image_status", "logo_image_natural_width", "logo_image_natural_height",
+        "image_resource_count", "image_resource_transfer_bytes", "image_resource_decoded_bytes",
+        "image_resource_max_duration_ms", "script_resource_count",
+        "script_resource_transfer_bytes", "script_resource_max_duration_ms",
+        "stylesheet_resource_count", "stylesheet_resource_transfer_bytes",
+        "stylesheet_resource_max_duration_ms",
+    ):
+        assert f"{field}:" in copy_builder
+    assert "getEntriesByType" in copy_builder
+    assert "initiatorType" in copy_builder
+    assert "currentSrc" not in copy_builder
+    assert "logoImageUrl" not in copy_builder
+    assert "entry.name" not in copy_builder
+
+def test_main_room_serves_cached_display_sized_jpeg_brand_artwork():
+    from io import BytesIO
+    from PIL import Image
+
+    source_path = ROOT / "ai_council_brand.png"
+    source_size = source_path.stat().st_size
+    with Image.open(source_path) as original:
+        original_ratio = original.width / original.height
+
+    optimized = main._optimized_council_brand_image(str(source_path))
+    assert optimized.startswith(b"\xff\xd8")
+    assert len(optimized) < source_size * 0.80
+
+    with Image.open(BytesIO(optimized)) as served:
+        assert served.format == "JPEG"
+        assert max(served.size) <= 1440
+        assert served.width / served.height == pytest.approx(original_ratio, rel=0.002)
+
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    assert "@st.cache_data(max_entries=1, show_spinner=False)" in source
+    assert "st.image(_optimized_council_brand_image(council_logo_path)" in source
 
 
 
@@ -878,7 +921,7 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
 def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_frame():
     """The diagnostic observer must not rescan the room for every DOM mutation batch."""
     source = (ROOT / "main.py").read_text(encoding="utf-8")
-    observer_start = source.index("const captureVisibleMilestones = (observedStatus) => {")
+    observer_start = source.index("const captureComposerDomInsertionMilestones = () => {")
     observer_end = source.index(
         "if (telemetry.first_contentful_paint_ms === null && host.PerformanceObserver)",
         observer_start,
@@ -891,6 +934,7 @@ def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_fr
     assert "milestoneCaptureFrame = host.requestAnimationFrame(() => {" in observer
     assert "captureVisibleMilestones(\"OBSERVED_AFTER_OBSERVER\");" in observer
     assert "milestoneObserver = new host.MutationObserver(() => {" in observer
+    assert "captureComposerDomInsertionMilestones();" in observer
     assert "scheduleVisibleMilestoneCapture();" in observer
     assert "milestoneObserver.observe(doc.documentElement, {" in observer
     assert "childList: true" in observer
@@ -898,3 +942,36 @@ def test_browser_startup_milestone_observer_coalesces_dom_reads_per_animation_fr
     assert "characterData: true" in observer
     assert "host.cancelAnimationFrame(milestoneCaptureFrame);" in observer
     assert "telemetry[field[0]] = \"NOT_OBSERVED\";" in observer
+    assert "composer_panel_dom_inserted_after_navigation_ms" in observer
+    assert "composer_textarea_widget_dom_inserted_after_navigation_ms" in observer
+    assert "composer_native_textarea_dom_inserted_after_navigation_ms" in observer
+    assert "composer_send_button_dom_inserted_after_navigation_ms" in observer
+    assert "new host.PerformanceObserver((list) => {" in observer
+    assert 'longTaskObserver.observe({type: "longtask", buffered: true});' in observer
+    assert "if (longTaskEntries.length < 128)" in observer
+    assert "long_task_entries_truncated" in observer
+    assert "entry.name" not in observer
+    assert "entry.attribution" not in observer
+    assert "textContent" not in observer
+    assert ".value" not in observer
+
+
+
+def test_browser_startup_copy_exports_long_task_aggregates_without_raw_entries():
+    """Copied diagnostics expose only bounded timing aggregates, never raw entry objects."""
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    copy_start = source.index('"browserTelemetry = {"')
+    copy_end = source.index('"return payload + String.fromCharCode(10)', copy_start)
+    projection = source[copy_start:copy_end]
+
+    assert '"long_task_observer_status:' in projection
+    assert '"long_task_entry_count:' in projection
+    assert '"long_task_total_duration_ms:' in projection
+    assert '"long_task_max_duration_ms:' in projection
+    assert '"composer_wait_long_task_count:' in projection
+    assert '"composer_wait_long_task_total_ms:' in projection
+    assert '"composer_wait_long_task_max_ms:' in projection
+    assert '"long_task_entries:' not in projection
+    assert '"start_ms:' not in projection
+    assert '"duration_ms:' not in projection
+    assert '"attribution' not in projection

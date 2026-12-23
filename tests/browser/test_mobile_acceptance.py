@@ -206,6 +206,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         left: rect.left,
                         right: rect.right,
                         viewportWidth: window.innerWidth,
+                        devicePixelRatio: window.devicePixelRatio,
                         opacity: Number(style.opacity),
                         filter: style.filter,
                         aspectRatio: rect.width / rect.height
@@ -213,8 +214,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert artwork_metrics["complete"], artwork_metrics
-            assert artwork_metrics["naturalWidth"] >= 1400, artwork_metrics
-            assert artwork_metrics["naturalHeight"] >= 900, artwork_metrics
+            assert artwork_metrics["naturalWidth"] >= artwork_metrics["renderedWidth"] * artwork_metrics["devicePixelRatio"], artwork_metrics
+            assert artwork_metrics["naturalHeight"] >= artwork_metrics["renderedHeight"] * artwork_metrics["devicePixelRatio"], artwork_metrics
             assert artwork_metrics["renderedWidth"] >= artwork_metrics["viewportWidth"] - 2, artwork_metrics
             assert abs(artwork_metrics["left"]) <= 1, artwork_metrics
             assert abs(artwork_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, artwork_metrics
@@ -275,7 +276,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     const report = window.__aiCouncilStartupTelemetry;
                     return Boolean(
                         report &&
-                        report.schema === "ai-council-browser-startup-telemetry/v3" &&
+                        report.schema === "ai-council-browser-startup-telemetry/v5" &&
                         report.app_shell_marker_status !== "PENDING" &&
                         report.room_title_status !== "PENDING" &&
                         [
@@ -321,9 +322,32 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "composer_send_button_observed_after_navigation_ms",
                 "composer_visible_status",
                 "composer_visible_after_navigation_ms",
+                "composer_panel_dom_inserted_after_navigation_ms",
+                "composer_textarea_widget_dom_inserted_after_navigation_ms",
+                "composer_native_textarea_dom_inserted_after_navigation_ms",
+                "composer_send_button_dom_inserted_after_navigation_ms",
+                "long_task_observer_status",
+                "long_task_entry_count",
+                "long_task_total_duration_ms",
+                "long_task_max_duration_ms",
+                "long_task_entries_truncated",
             }
             assert set(browser_telemetry) == expected_browser_fields, browser_telemetry
-            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v3"
+            assert browser_telemetry["schema"] == "ai-council-browser-startup-telemetry/v5"
+            for inserted_key, visible_key in (
+                ("composer_panel_dom_inserted_after_navigation_ms", "composer_panel_observed_after_navigation_ms"),
+                ("composer_textarea_widget_dom_inserted_after_navigation_ms", "composer_textarea_observed_after_navigation_ms"),
+                ("composer_native_textarea_dom_inserted_after_navigation_ms", "composer_native_textarea_observed_after_navigation_ms"),
+                ("composer_send_button_dom_inserted_after_navigation_ms", "composer_send_button_observed_after_navigation_ms"),
+            ):
+                inserted_at = browser_telemetry[inserted_key]
+                visible_at = browser_telemetry[visible_key]
+                assert isinstance(inserted_at, (int, float)), browser_telemetry
+                assert isinstance(visible_at, (int, float)), browser_telemetry
+                assert inserted_at <= visible_at, browser_telemetry
+            assert browser_telemetry["long_task_observer_status"] in {"OBSERVING", "COMPLETE", "UNSUPPORTED"}
+            assert isinstance(browser_telemetry["long_task_entry_count"], int)
+            assert isinstance(browser_telemetry["long_task_entries_truncated"], bool)
             assert browser_telemetry["app_shell_marker_status"] in {
                 "PRESENT_AT_OBSERVER_START",
                 "OBSERVED_AFTER_OBSERVER",
@@ -792,9 +816,85 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             copied_browser_telemetry = json.loads(
                 copied_payload.split(browser_telemetry_marker, 1)[1].splitlines()[0]
             )
-            assert copied_browser_telemetry == browser_telemetry
+            # Long-task counters are live aggregates and may advance between the
+            # browser snapshot above and the clipboard copy. Compare the stable
+            # milestones exactly, then verify monotonic counters and derived fields.
+            mutable_telemetry_fields = {
+                "long_task_entry_count",
+                "long_task_total_duration_ms",
+                "long_task_max_duration_ms",
+            }
+            derived_telemetry_fields = {
+                "composer_widget_insert_to_visible_ms",
+                "composer_native_insert_to_visible_ms",
+                "composer_wait_long_task_count",
+                "composer_wait_long_task_total_ms",
+                "composer_wait_long_task_max_ms",
+            }
+            resource_telemetry_fields = {
+                "logo_image_status", "logo_image_natural_width", "logo_image_natural_height",
+                "image_resource_count", "image_resource_transfer_bytes", "image_resource_decoded_bytes",
+                "image_resource_max_duration_ms", "script_resource_count", "script_resource_transfer_bytes",
+                "script_resource_max_duration_ms", "stylesheet_resource_count",
+                "stylesheet_resource_transfer_bytes", "stylesheet_resource_max_duration_ms",
+            }
+            assert set(copied_browser_telemetry) == (
+                set(browser_telemetry) | derived_telemetry_fields | resource_telemetry_fields
+            ), copied_browser_telemetry
+            for key, expected_value in browser_telemetry.items():
+                actual_value = copied_browser_telemetry[key]
+                if key in mutable_telemetry_fields:
+                    assert isinstance(actual_value, (int, float)) and actual_value >= expected_value, (
+                        key, expected_value, actual_value
+                    )
+                else:
+                    assert actual_value == expected_value, (key, expected_value, actual_value)
+            wait_long_task_fields = {
+                "composer_wait_long_task_count",
+                "composer_wait_long_task_total_ms",
+                "composer_wait_long_task_max_ms",
+            }
+            for key in derived_telemetry_fields:
+                value = copied_browser_telemetry[key]
+                if key in wait_long_task_fields:
+                    assert value is None or (
+                        isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
+                    ), (key, value)
+                else:
+                    assert isinstance(value, (int, float)) and value >= 0, (key, value)
+            if (
+                copied_browser_telemetry["long_task_observer_status"] in {"OBSERVING", "COMPLETE"}
+                and not copied_browser_telemetry["long_task_entries_truncated"]
+            ):
+                for key in wait_long_task_fields:
+                    assert isinstance(copied_browser_telemetry[key], (int, float)), (
+                        key, copied_browser_telemetry[key]
+                    )
+            assert copied_browser_telemetry["logo_image_status"] in {"LOADED", "FAILED", "NOT_FOUND", "NOT_COMPLETE"}
+            for key in resource_telemetry_fields - {"logo_image_status"}:
+                value = copied_browser_telemetry[key]
+                assert value is None or (isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0), (key, value)
+            for derived_key, inserted_key, visible_key in (
+                (
+                    "composer_widget_insert_to_visible_ms",
+                    "composer_textarea_widget_dom_inserted_after_navigation_ms",
+                    "composer_textarea_observed_after_navigation_ms",
+                ),
+                (
+                    "composer_native_insert_to_visible_ms",
+                    "composer_native_textarea_dom_inserted_after_navigation_ms",
+                    "composer_native_textarea_observed_after_navigation_ms",
+                ),
+            ):
+                expected_delta = round(
+                    (copied_browser_telemetry[visible_key] - copied_browser_telemetry[inserted_key]) * 10
+                ) / 10
+                assert copied_browser_telemetry[derived_key] == expected_delta, (
+                    derived_key, expected_delta, copied_browser_telemetry[derived_key]
+                )
             assert "access_token" not in json.dumps(copied_browser_telemetry)
             assert "refresh_token" not in json.dumps(copied_browser_telemetry)
+            assert "long_task_entries" not in copied_browser_telemetry
             for expected_line in (
                 "Runtime checkout commit:",
                 "المصدر:",
@@ -993,11 +1093,15 @@ def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_
                         mainWidth: mainRect.width,
                         complete: element.complete,
                         naturalWidth: element.naturalWidth,
+                        naturalHeight: element.naturalHeight,
+                        devicePixelRatio: window.devicePixelRatio,
                         scrollWidth: document.documentElement.scrollWidth
                     };
                 }"""
             )
-            assert brand_metrics["complete"] and brand_metrics["naturalWidth"] >= 1400, brand_metrics
+            assert brand_metrics["complete"], brand_metrics
+            assert brand_metrics["naturalWidth"] >= brand_metrics["width"] * brand_metrics["devicePixelRatio"], brand_metrics
+            assert brand_metrics["naturalHeight"] >= brand_metrics["height"] * brand_metrics["devicePixelRatio"], brand_metrics
             assert brand_metrics["width"] <= 522, brand_metrics
             expected_brand_left = brand_metrics["mainLeft"] + (
                 brand_metrics["mainWidth"] - brand_metrics["width"]

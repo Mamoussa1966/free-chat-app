@@ -368,7 +368,11 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in run_app
 
     assert 'council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in source
-    assert 'st.image(council_logo_path, width="stretch", output_format="JPEG")' in source
+    assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in source
+    render_start = source.index("def _render_main_room_shell() -> None:")
+    render_end = source.index("\ndef _active_chat_without_initialization", render_start)
+    assert 'output_format="JPEG"' not in source[render_start:render_end]
+
     assert 'st.container(key="council-brand")' in source
     assert "council_logo_svg" not in source
 
@@ -466,7 +470,7 @@ def test_council_brand_artwork_is_fixed_at_zero_outer_spacing_without_cropping()
     image_css_start = source.index('.st-key-council-brand [data-testid="stImage"] img')
     image_css = source[image_css_start:source.index("}", image_css_start)]
     assert "object-fit: contain;" in image_css
-    assert 'st.image(council_logo_path, width="stretch", output_format="JPEG")' in source
+    assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in source
 
 
 
