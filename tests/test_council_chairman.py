@@ -887,7 +887,8 @@ def test_chairman_is_enabled_by_default_with_two_participants_and_a_reserved_eng
     assert "value=True" in source[marker - 500:marker + 200]
     assert "default=default_participant_keys" in source
     assert 'key=f"council_selected_providers_v2_{selection_nonce}"' in source
-    assert "DEFAULT_CHAIRMAN_SEAT_KEY, \"gemini\"" in source
+    assert '_gemini_chairman_candidate_pool(eligible_provider_seats)' in source
+    assert 'key for key in ("gemini",)' not in source
     assert "default_chairman_key" in source
     assert "default_participant_keys" in source
     assert "رئيس المجلس مفعّل تلقائيًا لهذه الرسالة" in source
@@ -903,8 +904,8 @@ def test_chairman_is_enabled_by_default_with_two_participants_and_a_reserved_eng
     assert 'seat.key in {"groq_cloud", "cloudflare_workers_ai"}' not in source
 
 
-def test_chairman_defaults_to_fast_groq_engine_with_a_strict_one_minute_budget():
-    assert main.DEFAULT_CHAIRMAN_SEAT_KEY == "groq_cloud"
+def test_chairman_defaults_to_gemini_without_changing_provider_eligibility_or_budgets():
+    assert main.DEFAULT_CHAIRMAN_SEAT_KEY == "gemini"
     assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 60.0
     assert main._chairman_execution_timeout_seconds("groq_cloud") == 60.0
     assert main._chairman_execution_timeout_seconds("gemini") == 420.0
@@ -912,9 +913,23 @@ def test_chairman_defaults_to_fast_groq_engine_with_a_strict_one_minute_budget()
     assert CHAIRMAN_GEMINI_THINKING_LEVEL == "MEDIUM"
     source = Path(main.__file__).read_text(encoding="utf-8")
     assert "preferred = DEFAULT_CHAIRMAN_SEAT_KEY" in source
-    assert 'DEFAULT_CHAIRMAN_SEAT_KEY = "groq_cloud"' in source
+    assert 'DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"' in source
+    assert 'preferred = "gemini"' in source
+    assert 'لن يُستبدل تلقائيًا بـ Groq أو أي مزوّد آخر.' in source
     assert 'key=f"council_chairman_provider_v3_{selection_nonce}_{options_key}"' in source
     assert 'key=f"council_chairman_provider_{selection_nonce}_{options_key}"' not in source
+
+
+def test_chairman_candidates_exclude_groq_even_when_groq_is_eligible(monkeypatch):
+    gemini = type("Seat", (), {"key": "gemini"})()
+    groq = type("Seat", (), {"key": "groq_cloud"})()
+    monkeypatch.setattr(
+        main, "_chairman_engine_model_candidates",
+        lambda seat: ("gemini-3.8-flash",) if seat.key == "gemini" else ("openai/gpt-oss-120b",),
+    )
+
+    assert main._gemini_chairman_candidate_pool([groq, gemini]) == [gemini]
+    assert main._gemini_chairman_candidate_pool([groq]) == []
 
 
 def test_chairman_uses_groq_strict_json_schema_and_keeps_domain_neutral_v3_parser():
