@@ -3708,6 +3708,13 @@ def _run_council_chairman(
         "classification": "",
         "latency_ms": None,
         "execution_timeout_seconds": CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
+        "prompt_build_ms": None,
+        "schema_build_ms": None,
+        "provider_dispatch_wall_ms": None,
+        "local_validation_ms": None,
+        "prompt_chars": 0,
+        "schema_chars": 0,
+        "source_chars_total": 0,
         "max_output_tokens": (
             CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
             if str(chairman_seat_key or "").strip() == "gemini"
@@ -3778,11 +3785,21 @@ def _run_council_chairman(
         outcome["classification"] = "CREDENTIAL_MISSING"
         return outcome
 
+    prompt_build_started = time.perf_counter()
     try:
         prompt_bundle = build_council_chairman_prompt(
             user_prompt,
             all_results,
             request_id=request_id,
+        )
+        outcome["prompt_build_ms"] = max(
+            0, int((time.perf_counter() - prompt_build_started) * 1000)
+        )
+        outcome["prompt_chars"] = len(str(prompt_bundle.get("prompt") or ""))
+        outcome["source_chars_total"] = sum(
+            max(0, int(item.get("content_chars") or 0))
+            for item in prompt_bundle.get("source_manifest", [])
+            if isinstance(item, dict)
         )
     except ValueError as exc:
         if str(exc) == "PARTICIPANT_CONTEXT_NOT_ISOLATED":
@@ -3793,10 +3810,17 @@ def _run_council_chairman(
             outcome["classification"] = str(exc)[:80]
         return outcome
 
+    schema_build_started = time.perf_counter()
     try:
         response_format = build_council_chairman_response_format(
             prompt_bundle["source_manifest"],
             provider_key=chair_key,
+        )
+        outcome["schema_build_ms"] = max(
+            0, int((time.perf_counter() - schema_build_started) * 1000)
+        )
+        outcome["schema_chars"] = len(
+            json.dumps(response_format, ensure_ascii=False, separators=(",", ":"))
         )
     except Exception:
         outcome["status"] = "FAILED"
@@ -3836,6 +3860,7 @@ def _run_council_chairman(
     # There are zero same-model transport retries, no Paid fallback, and the
     # existing per-seat deadline applies across candidate attempts.
     outcome["invocation_count"] = 1
+    provider_dispatch_started = time.perf_counter()
     try:
         response = call_seat(
             seat,
@@ -3863,7 +3888,13 @@ def _run_council_chairman(
             ),
             request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS,
         )
+        outcome["provider_dispatch_wall_ms"] = max(
+            0, int((time.perf_counter() - provider_dispatch_started) * 1000)
+        )
     except Exception as exc:
+        outcome["provider_dispatch_wall_ms"] = max(
+            0, int((time.perf_counter() - provider_dispatch_started) * 1000)
+        )
         outcome["status"] = "FAILED"
         outcome["classification"] = type(exc).__name__[:80]
         return outcome
@@ -3908,6 +3939,7 @@ def _run_council_chairman(
         outcome["classification"] = "CHAIRMAN_MODEL_IDENTITY_MISMATCH"
         return outcome
 
+    validation_started = time.perf_counter()
     raw_content = _sanitize_agent_prose(str(response.get("content") or ""), request_id)
     parsed = parse_council_chairman_output(
         raw_content,
@@ -3932,6 +3964,9 @@ def _run_council_chairman(
         latency_ms = max(0, int(float(response.get("latency") or 0.0) * 1000))
     except (TypeError, ValueError, OverflowError):
         latency_ms = None
+    local_validation_ms = max(
+        0, int((time.perf_counter() - validation_started) * 1000)
+    )
     output_digest = hashlib.sha256(raw_content.encode("utf-8")).hexdigest()
     outcome.update(parsed)
     outcome.update({
@@ -3953,6 +3988,7 @@ def _run_council_chairman(
         ),
         "classification": str((response or {}).get("classification") or "SUCCESS")[:80],
         "latency_ms": latency_ms,
+        "local_validation_ms": local_validation_ms,
         "output_sha256": output_digest,
         "call_contract": (
             "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
@@ -4299,6 +4335,31 @@ def _render_latest_council_chairman(chat: dict) -> None:
             f"المقعد: {str(chairman.get('provider') or chairman.get('seat_key') or 'غير محدد')} · "
             f"النموذج: {str(chairman.get('model') or 'غير متاح')}"
         )
+        timing_parts = [
+            f"{label}: {chairman[field]} ms"
+            for field, label in (
+                ("prompt_build_ms", "تجهيز المدخل"),
+                ("schema_build_ms", "بناء المخطط"),
+                ("provider_dispatch_wall_ms", "استدعاء المزوّد"),
+                ("local_validation_ms", "التحقق المحلي"),
+            )
+            if isinstance(chairman.get(field), int) and chairman[field] >= 0
+        ]
+        if timing_parts:
+            st.caption("تفصيل زمن رئيس المجلس: " + " · ".join(timing_parts))
+        size_parts = [
+            f"{label}: {chairman[field]:,} حرف"
+            for field, label in (
+                ("prompt_chars", "مدخل Chairman"),
+                ("source_chars_total", "نصوص المصادر"),
+                ("schema_chars", "مخطط JSON"),
+            )
+            if isinstance(chairman.get(field), int) and chairman[field] >= 0
+        ]
+        if size_parts:
+            st.caption("حجم بيانات التوليف: " + " · ".join(size_parts))
+        if isinstance(chairman.get("latency_ms"), int):
+            st.caption(f"زمن التنفيذ المسجل في محرك المزوّد: {chairman['latency_ms']} ms")
         if str(latest.get("council_collaboration_mode") or "") == "INDEPENDENT_THEN_PEER_REVIEW":
             expected_review = latest.get("council_peer_review_expected_seat_keys")
             completed_review = latest.get("council_peer_review_completed_seat_keys")
