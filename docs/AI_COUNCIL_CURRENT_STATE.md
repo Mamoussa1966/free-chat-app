@@ -34,6 +34,7 @@ For PR head `d8295fd7c959f1591771b3b42def2acfc67be5a8`:
 ## Exact Production post-merge checks
 For Production SHA `59d41bbd4ca9ef25361fa90aa99e73e8b4313d3f`:
 - AI Council CI #51449567361: SUCCESS; full regression/package, frozen release identity and ZIP/SHA round-trip passed.
+- A second exact-Production push CI #51449917083: SUCCESS; **1,646 passed / 3 skipped**, frozen HOTFIX164.30 identity, release ZIP/SHA sidecar and archive round-trip PASS. Candidate ZIP SHA-256: `f2a536af68839eb18fedfa99baad96e26211cda32f5cde3a0fb98ef4532080b9`. Its attestation explicitly keeps `live_deployment_closure_proven=false`.
 - HOTFIX164.15 #51449567870: SUCCESS; publication intentionally SKIPPED by its closure condition.
 - HOTFIX164.16 #51449567726: SUCCESS.
 - HOTFIX164.17 #51449567337: SUCCESS.
