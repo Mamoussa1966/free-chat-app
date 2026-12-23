@@ -2097,6 +2097,87 @@ def test_chairman_valid_output_has_no_field_level_validation_diagnostics():
     assert parsed["validation_diagnostics"] == []
 
 
+def test_chairman_aspect_mismatch_downgrades_only_cells_without_failing_ready_gate():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("gemini", "Gemini", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["comparison_matrix"][0]["aspect"] = "قياس زمن واجهة التطبيق"
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["comparison_entries_downgraded"] == 2
+    assert parsed["comparison_rows_rejected"] == 0
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participant_coverage_complete"] is True
+    assert {item["coverage"] for item in row["participants"]} == {"UNCLEAR"}
+    assert {item["accuracy_assessment"] for item in row["participants"]} == {"UNVERIFIED"}
+    assert all(item["evidence_quotes"] == [] for item in row["participants"])
+    assert all("لا يتوفر اقتباس حرفي ملائم" in item["note"] for item in row["participants"])
+    assert parsed["comparison_rows_locally_verified"] is False
+    assert any(
+        item["field"] == "comparison_matrix"
+        and item["code"] == "QUOTE_NOT_RELEVANT_TO_ASPECT"
+        for item in parsed["validation_diagnostics"]
+    )
+
+
+def test_chairman_not_addressed_source_mention_is_downgraded_not_called_absent():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("gemini", "Gemini", "قياس زمن واجهة التطبيق موضح هنا."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["comparison_matrix"][0]["aspect"] = "قياس زمن واجهة التطبيق"
+    first = data["comparison_matrix"][0]["participants"][0]
+    first["coverage"] = "NOT_ADDRESSED"
+    first["accuracy_assessment"] = "UNVERIFIED"
+    first["evidence_quotes"] = []
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    first_cell = parsed["comparison_matrix"][0]["participants"][0]
+    assert first_cell["coverage"] == "UNCLEAR"
+    assert first_cell["accuracy_assessment"] == "UNVERIFIED"
+    assert first_cell["evidence_quotes"] == []
+    assert parsed["comparison_matrix"][0]["classification"] == "NOT_COMPARABLE"
+    assert parsed["status"] == "READY"
+
+
+def test_chairman_timing_prompt_never_invents_client_or_server_log_markers():
+    bundle = build_council_chairman_prompt(
+        "اشرح الفرق بين زمن فتح واجهة التطبيق وزمن تنفيذ رئيس المجلس وكيف نقيس كل زمن من سجلات التطبيق دون افتراض أرقام.",
+        [
+            _source("gemini", "Gemini", "زمن الواجهة يقاس من المتصفح."),
+            _source("cloudflare_workers_ai", "Cloudflare", "زمن التنفيذ يقاس من الخادم."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    prompt = bundle["prompt"]
+    assert "PerformanceNavigationTiming" in prompt
+    assert "PerformancePaintTiming" in prompt
+    assert "Do not invent event names" in prompt
+    assert "Do not assume Chairman execution is always longer than UI load" in prompt
+    assert "TS_UI_Ready" in prompt
+
+
 def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metadata(monkeypatch):
     class ContainerContext:
         def __enter__(self):
