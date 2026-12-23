@@ -387,7 +387,7 @@ class SupabaseConversationRepository:
         # An owner-scoped read-back that cannot prove exact equality remains
         # fail-closed; never infer success from an HTTP status alone.
         raise ConversationRepositoryError(
-            "Supabase write could not be confirmed by owner-scoped canonical read-back"
+            "Supabase did not confirm the write by owner-scoped canonical read-back"
         )
 
     def load(
