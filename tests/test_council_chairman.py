@@ -1468,9 +1468,9 @@ def test_chairman_orchestrator_uses_single_round_and_shared_prior_results():
     assert "total_rounds = _single_pass_round_count(rounds)" in orchestrator
     assert orchestrator.count("independent_provider_context=False") == 3
     assert "require_independent_context=True" not in source
-    checkbox = source[source.index('key=f"council_chairman_enabled_v2_{selection_nonce}"') - 300:
-                      source.index('key=f"council_chairman_enabled_v2_{selection_nonce}"') + 500]
-    assert "value=False" in checkbox
+    checkbox = source[source.index('key=f"council_chairman_enabled_v3_{selection_nonce}"') - 300:
+                      source.index('key=f"council_chairman_enabled_v3_{selection_nonce}"') + 500]
+    assert "value=True" in checkbox
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
     assert "_run_round(\n                        participant_prompt, chat" in orchestrator
     assert "_run_council_chairman(\n                    user_prompt," in orchestrator
