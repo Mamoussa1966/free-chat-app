@@ -3739,7 +3739,14 @@ def _run_council_chairman(
         for key in (selected_seat_keys or ())
         if str(key).strip()
     }
-    if chair_key in selected_participant_keys:
+    request_participant_keys = {
+        str(item.get("seat") or item.get("seat_key") or "").strip()
+        for item in (all_results or [])
+        if isinstance(item, dict)
+        and str(item.get("request_id") or "").strip() == str(request_id or "").strip()
+        and str(item.get("seat") or item.get("seat_key") or "").strip()
+    }
+    if chair_key in selected_participant_keys or chair_key in request_participant_keys:
         outcome["status"] = "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
         outcome["classification"] = "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT"
         return outcome
@@ -4960,7 +4967,7 @@ def _response_has_traceable_source_link(content: str) -> bool:
 
 
 def _chairman_failure_recovery_guidance(chairman: dict) -> str:
-    """Explain the safe, zero-cost next step for a terminal Groq Chairman quota stop."""
+    """Explain the safe, zero-cost next step for a terminal Chairman failure."""
     data = chairman if isinstance(chairman, dict) else {}
     seat = str(data.get("seat_key") or data.get("provider") or "").strip().lower()
     classification = str(data.get("classification") or "").strip().upper()
