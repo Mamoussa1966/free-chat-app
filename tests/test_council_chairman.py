@@ -881,10 +881,16 @@ def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     assert chairman_execution < checkpoint_projection < final_round_checkpoint
 
 
-def test_chairman_ui_requires_explicit_opt_in_for_single_pass_shared_results():
+def test_chairman_is_enabled_by_default_with_two_participants_and_a_reserved_engine():
     source = Path(main.__file__).read_text(encoding="utf-8")
-    marker = source.index('key=f"council_chairman_enabled_v2_{selection_nonce}"')
-    assert "value=False" in source[marker - 500:marker + 200]
+    marker = source.index('key=f"council_chairman_enabled_v3_{selection_nonce}"')
+    assert "value=True" in source[marker - 500:marker + 200]
+    assert "default=default_participant_keys" in source
+    assert 'key=f"council_selected_providers_v2_{selection_nonce}"' in source
+    assert "DEFAULT_CHAIRMAN_SEAT_KEY, \"gemini\"" in source
+    assert "default_chairman_key" in source
+    assert "default_participant_keys" in source
+    assert "رئيس المجلس مفعّل تلقائيًا لهذه الرسالة" in source
     assert 'len(selected_provider_keys) < 2' in source
     assert 'if _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
