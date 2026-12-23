@@ -16,6 +16,14 @@ This gate exists so project continuity is determined from current repository evi
 - The strict $0 policy and Auth/session/RLS/Message→Request→Round invariants remain unchanged. No secrets, billing, permission, Auth/RLS, Supabase, Cloudflare Worker or hosting configuration was modified.
 - The immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
 
+### Assistant-side Runtime Identity attempt disposition — 2026-12-24
+
+- Direct re-verification confirmed Production HEAD `925f5d8230f8c6ee64df7406f364ff3d42f31332`, immutable Baseline blob `0c2958a4c6886a5a169c68c131cd087067b50284`, and newest Issue #79 comment #8009156863.
+- Exact-head Runtime Identity run #51438166642 failed after 19 anonymous attempts with `RUNTIME_PROBE_SCHEMA_TIMEOUT` while app health was HTTP 200 / `ok`. Runtime commit and complete source identity remain NOT_PROVEN.
+- The inspected workflow has only `pull_request` / `push` triggers and no `workflow_dispatch`. The connected GitHub read surface has no workflow-dispatch action. The existing failed job was not rerun because that would repeat the unchanged anonymous path without a material access-path fix.
+- The public probe route is present in checked-in Production source before the Auth gate; the failure log intentionally withholds page/response content. The precise live cause is NOT_IDENTIFIED. A new authenticated in-app report must bind to exact Production SHA `925f5d8230f8c6ee64df7406f364ff3d42f31332`; the retained report #8005884518 is for older SHA `20ec6c5c213952c250dfb400030356db481eec72`.
+- Evidence-only branch was `94875c4d341b017ce9ab3a687a18d42c7f74b166` before this supplemental commit. Production ref remains unchanged. No app, hosting, identity, provider, secret, permission, billing, Supabase, Cloudflare, or conversation mutation was made.
+
 ## 1. Hard stop before work
 
 Before inspecting source for a proposed change, editing files, creating a branch/PR, requesting owner action, merging, or deploying:
