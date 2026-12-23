@@ -27,9 +27,17 @@ with st.form(
         type="primary",
         key=f"send_message_{input_nonce}",
     )
+    live_chairman_test_clicked = st.form_submit_button(
+        "🧪 اختبار حي فعلي لرئيس المجلس",
+        key=f"live_chairman_smoke_test_{input_nonce}",
+    )
 
-# This is the same resolver call used by run_app() in production.
-prompt = _text_prompt_for_submission(typed_prompt, send_clicked)
+# The isolated fixture tests only the UI handoff; it never calls a provider.
+live_test_prompt = "اختبار حي فعلي لرئيس المجلس عبر مسار الإرسال المشترك."
+prompt = _text_prompt_for_submission(
+    live_test_prompt if live_chairman_test_clicked else typed_prompt,
+    bool(send_clicked or live_chairman_test_clicked),
+)
 if prompt:
     # Capture precisely what the real request path receives, without dispatching
     # any network/provider request from an automated regression test.
