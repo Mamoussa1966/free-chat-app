@@ -101,12 +101,15 @@ def canonical_record(conversation_id="conversation-1", message_id="message-1", b
 
 
 class FakeResponse:
-    def __init__(self, status_code, data=None):
+    def __init__(self, status_code, data=None, *, invalid_json=False):
         self.status_code = status_code
         self._data = copy.deepcopy(data)
+        self.invalid_json = invalid_json
         self.text = "" if data is None else json.dumps(data)
 
     def json(self):
+        if self.invalid_json:
+            raise ValueError("simulated malformed response JSON")
         return copy.deepcopy(self._data)
 
 
@@ -117,6 +120,7 @@ class RlsFakeSession:
         self.rows = {}
         self.calls = []
         self.empty_post_representation_once = False
+        self.invalid_post_json_once = False
 
     @staticmethod
     def _assert_append_only(previous, candidate):
@@ -242,6 +246,9 @@ class RlsFakeSession:
             if self.empty_post_representation_once:
                 self.empty_post_representation_once = False
                 return FakeResponse(200, None)
+            if self.invalid_post_json_once:
+                self.invalid_post_json_once = False
+                return FakeResponse(200, [candidate], invalid_json=True)
             return FakeResponse(201, [candidate])
         if method == "DELETE":
             cid_filter = params.get("conversation_id", "")
@@ -410,6 +417,17 @@ def test_save_confirms_empty_successful_upsert_representation_by_owner_scoped_re
     repo = make_repository(OWNER_A, TOKEN_A, fake_session)
     snapshot = OwnedConversationSnapshot(OWNER_A, canonical_record())
     fake_session.empty_post_representation_once = True
+
+    repo.save(snapshot)
+
+    assert repo.load(OWNER_A, snapshot.conversation_id).canonical_record == snapshot.canonical_record
+    assert [call["method"] for call in fake_session.calls] == ["GET", "POST", "GET", "GET"]
+
+
+def test_save_confirms_malformed_successful_upsert_representation_by_owner_scoped_readback(fake_session):
+    repo = make_repository(OWNER_A, TOKEN_A, fake_session)
+    snapshot = OwnedConversationSnapshot(OWNER_A, canonical_record())
+    fake_session.invalid_post_json_once = True
 
     repo.save(snapshot)
 
