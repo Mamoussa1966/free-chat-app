@@ -1,5 +1,51 @@
 # AI Council — Current State Snapshot
 
+**Fresh reconciliation:** 2026-12-24 (Asia/Riyadh)  
+**Repository:** `Mamoussa1966/free-chat-app`  
+**Production branch:** `gitops-v0.4-final`  
+**Production HEAD directly verified:** `925f5d8230f8c6ee64df7406f364ff3d42f31332`  
+**Evidence branch:** `evidence/acceptance/20261224-925f5d8-postmerge-reconciliation`
+
+## Latest verified continuation pointers
+- Latest Issue #79 reconciliation comment: [#8009156863](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8009156863).
+- Immutable Acceptance Baseline commit: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; blob: `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Previous owner-provided in-app Runtime Identity report remains retrievable at Issue #79 comment [#8005884518](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8005884518). It proves the older runtime SHA `20ec6c5c213952c250dfb400030356db481eec72`, not the current `925f5d8…`.
+
+## Merged production changes
+- PR #448 merged at `d1cf0c0347de223d0ebf6c67be7bb9fc557e7674`. Final tested PR head `aa43a61f5eac6abe7e7b8152e82f50be7576dbf0`; its exact-head CI, final phone/Auth UI, Auth refresh, RLS and Voice checks passed. The earlier phone-viewport failure on an older head found a JavaScript runtime-copy handler issue; the fix was included on the final tested head before merge.
+- PR #449 was rebuilt on the exact #448 merge base `d1cf0c0347de223d0ebf6c67be7bb9fc557e7674`, final tested head `40fe474d1ee711e7d9eefae4c0c2b9ef04c6201e`, and merged at current Production HEAD `925f5d8230f8c6ee64df7406f364ff3d42f31332`.
+- #449's fail-closed Chairman submission preflight recomputes the current zero-cost eligible Chairman pool and rejects missing, disabled, ineligible or participant-overlapping choices before history restore and before Message/Request/Round identity allocation. The lower-level overlap guard remains defense in depth.
+
+## Exact Production-HEAD acceptance
+For `925f5d8230f8c6ee64df7406f364ff3d42f31332`:
+- AI Council CI [#51438167086](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51438167086): SUCCESS; **1,644 passed / 3 skipped**; frozen release identity, ZIP/SHA-256 sidecar and extracted ZIP round-trip PASS.
+- Mobile phone viewport [#51438167080](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51438167080): SUCCESS.
+- Voice [#51438166860](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51438166860): SUCCESS.
+- HOTFIX164.15 [#51438166614](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51438166614): workflow SUCCESS; publication was intentionally skipped by its closure condition.
+- HOTFIX164.16 [#51438166728](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51438166728): SUCCESS.
+- HOTFIX164.17 [#51438166676](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51438166676): SUCCESS.
+- The push-event Mobile/Auth run's Auth UI subjob was SKIPPED by its workflow condition. Exact-head PR #449 encrypted Auth restore/account-switch UI acceptance passed in #51436747538; do not describe that as a new post-merge Auth UI run.
+
+## Live deployment identity — NOT_PROVEN
+- Runtime Identity workflow [#51438166642](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51438166642) completed FAILURE after 19 anonymous-browser attempts.
+- Public app health returned HTTP 200 / `ok`, but the anonymous browser did not observe `ai-council-public-runtime-identity/v1`; failure code: `RUNTIME_PROBE_SCHEMA_TIMEOUT`.
+- The workflow's `runtime_commit`, `runtime_commit_source`, `main_room_ui_revision`, `source_bundle_sha256`, `source_bundle_complete` and public probe module SHA remain **NOT_PROVEN** for current Production HEAD.
+- This CI probe did not sign in, read chats, submit a prompt, press Send or invoke any provider. HTTP 200 alone is not deployed-source proof.
+- Do not repeat the same anonymous probe without a material access-path change. A fresh authenticated in-app Runtime Identity report for exact Production SHA `925f5d8230f8c6ee64df7406f364ff3d42f31332` is required to close this gate.
+
+## Performance and Chairman status
+- PR #448 now supplies web-only cached display-sized JPEG serving and browser telemetry v5. The canonical PNG remains the Android/share/app-icon asset. Telemetry emits bounded numeric DOM-insertion, long-task and resource aggregates only; it does not export resource URLs/names, user text, Auth state, cookies or browser storage.
+- Browser startup improvement remains **NOT MEASURED**. No equivalent authenticated navigation-to-composer v5 report has been supplied; logo size or CI success alone is not performance evidence.
+- Chairman live inference and latency remain **NOT_PROVEN**. The previous overlapping selection was blocked with zero invocations; the new preflight is unit/CI validated, but no live Chairman request was run.
+- PR #440 remains open on a stale base; its older v4 diagnostic work is superseded by v5 carried in #448. Do not merge it as-is.
+
+## Safety and invariants
+Strict $0 only. No paid APIs, paid fallback, Local Engine, provider inference, billing, secret, permission, Auth/RLS, Supabase, Cloudflare Worker, hosting or production configuration changes were made. Preserve recovery-first Auth, encrypted sessions, refresh rotation, account-switch isolation, RLS, and persisted Message→Request→Round integrity.
+
+---
+
+## Historical snapshot retained for audit — 2026-12-23
+
 **Snapshot date:** 2026-12-23  
 **Repository:** `Mamoussa1966/free-chat-app`  
 **Production branch:** `gitops-v0.4-final`  
