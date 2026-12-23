@@ -129,10 +129,12 @@ MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
-# An explicitly enabled Chairman keeps its full model/token/reasoning configuration,
-# but its single synchronous dispatch is bounded to seven minutes end-to-end.
-# No same-model retry, paid fallback, or Local Engine fallback is permitted.
-CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 420.0
+# Chairman synthesis is a single synchronous call after participant completion.
+# Cap the complete dispatch window at one minute so optional synthesis cannot
+# hold the user's Request for several minutes. No same-model retry, paid fallback,
+# or Local Engine fallback is permitted.
+CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 60.0
+DEFAULT_CHAIRMAN_SEAT_KEY = "groq_cloud"
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
@@ -11308,7 +11310,7 @@ def run_app() -> None:
                 enable_council_chairman = False
             if enable_council_chairman:
                 chairman_options = [seat.key for seat in chairman_candidates]
-                preferred = "gemini"
+                preferred = DEFAULT_CHAIRMAN_SEAT_KEY
                 options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
                 chairman_seat_key = st.selectbox(
                     "اختر محرك رئيس المجلس (مستقل عن المشاركين)",
