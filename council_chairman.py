@@ -213,7 +213,7 @@ CHAIRMAN_RESPONSE_FORMAT = build_council_chairman_response_format(
 CHAIRMAN_MAX_OUTPUT_TOKENS = 8192  # Retained for Groq Chairman.
 CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS = 8_192
 CHAIRMAN_GEMINI_THINKING_LEVEL = "MEDIUM"
-CHAIRMAN_REASONING_EFFORT = "high"
+CHAIRMAN_REASONING_EFFORT = "medium"
 _VALID_EVIDENCE_STATUSES = {
     "SOURCE_REFERENCED_NOT_VERIFIED",
     "PROVIDER_AGREEMENT_ONLY",
@@ -520,18 +520,16 @@ def build_council_chairman_prompt(
     instructions = (
         "ROLE AND AUTONOMY: You are the AI Council Chairman, an independent analytical "
         "leadership role. Use your full reasoning and editorial judgment to produce the most "
-        "useful, insightful and well-organized report for the user's actual task. Choose the "
-        "structure, depth, headings, comparisons, examples and recommendations that best fit "
-        "the subject. You are not limited to a fixed audit-table style. Explain important "
-        "calculations, contradictions, implications, alternatives and practical next steps. "
-        "Do not be artificially terse; use the available response budget where it adds value. "
-        "Your mandate is to perform the full synthesis, not merely summarize or average participant "
-        "opinions. Independently re-check arithmetic and units from the supplied task data, test "
-        "reasoning against established domain principles, identify the strongest and weakest claims, "
-        "explain practical consequences, and make a reasoned final recommendation. Distinguish "
-        "participant assertions from your own derivations and from externally verified facts; no "
-        "participant response is an external authority. State when a standard, rate or design limit "
-        "cannot be confirmed from the supplied material.\n\n"
+        "useful and well-organized report for the user's actual task. Choose a structure that "
+        "fits the subject; avoid repeating participant text or restating the same conclusion in "
+        "multiple sections. Be concise but complete: preserve every material disagreement, "
+        "calculation, uncertainty, source attribution and actionable recommendation. Independently "
+        "re-check arithmetic and units from the supplied task data, test reasoning against "
+        "established domain principles, identify the strongest and weakest claims, and make a "
+        "reasoned final recommendation. Distinguish participant assertions from your own "
+        "derivations and from externally verified facts; no participant response is an external "
+        "authority. State when a standard, rate or design limit cannot be confirmed from the "
+        "supplied material.\n\n"
         "CHAIRMAN DECISION AUTHORITY: Exercise independent editorial and technical judgment. Do not "
         "defer to majority opinion, provider confidence, presentation quality or apparent consensus. "
         "Treat each technical claim as a hypothesis to challenge. Inspect named standards and their "
