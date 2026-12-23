@@ -848,9 +848,27 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     )
                 else:
                     assert actual_value == expected_value, (key, expected_value, actual_value)
+            wait_long_task_fields = {
+                "composer_wait_long_task_count",
+                "composer_wait_long_task_total_ms",
+                "composer_wait_long_task_max_ms",
+            }
             for key in derived_telemetry_fields:
                 value = copied_browser_telemetry[key]
-                assert isinstance(value, (int, float)) and value >= 0, (key, value)
+                if key in wait_long_task_fields:
+                    assert value is None or (
+                        isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
+                    ), (key, value)
+                else:
+                    assert isinstance(value, (int, float)) and value >= 0, (key, value)
+            if (
+                copied_browser_telemetry["long_task_observer_status"] in {"OBSERVING", "COMPLETE"}
+                and not copied_browser_telemetry["long_task_entries_truncated"]
+            ):
+                for key in wait_long_task_fields:
+                    assert isinstance(copied_browser_telemetry[key], (int, float)), (
+                        key, copied_browser_telemetry[key]
+                    )
             assert copied_browser_telemetry["logo_image_status"] in {"LOADED", "FAILED", "NOT_FOUND", "NOT_COMPLETE"}
             for key in resource_telemetry_fields - {"logo_image_status"}:
                 value = copied_browser_telemetry[key]
