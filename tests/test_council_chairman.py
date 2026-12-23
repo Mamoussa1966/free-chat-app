@@ -906,6 +906,8 @@ def test_chairman_is_enabled_by_default_with_two_participants_and_a_reserved_eng
 def test_chairman_defaults_to_fast_groq_engine_with_a_strict_one_minute_budget():
     assert main.DEFAULT_CHAIRMAN_SEAT_KEY == "groq_cloud"
     assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 60.0
+    assert main._chairman_execution_timeout_seconds("groq_cloud") == 60.0
+    assert main._chairman_execution_timeout_seconds("gemini") == 420.0
     assert CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS == 8_192
     assert CHAIRMAN_GEMINI_THINKING_LEVEL == "MEDIUM"
     source = Path(main.__file__).read_text(encoding="utf-8")
@@ -1612,11 +1614,14 @@ def test_chairman_blocks_a_provider_present_in_this_request_even_without_selecte
         "اجمع إجابات المجلس.",
         [
             {
-                **_source("groq_cloud", "Groq Cloud", "إجابة Groq."),
+                **_source("groq_cloud", "Groq Cloud", "محاولة Groq فعلية فشلت بعد بدء النقل.", status="TRANSIENT_PROVIDER_ERROR"),
                 "seat": "Groq Cloud",
                 "seat_key": "groq_cloud",
                 "provider_key": "groq_cloud",
                 "request_id": REQUEST_ID,
+                "runtime_execution_events": [
+                    {"execution_started": True, "model": "openai/gpt-oss-120b", "attempt": 1}
+                ],
             },
             {
                 **_source("cloudflare_workers_ai", "Cloudflare", "إجابة Cloudflare."),
@@ -1624,6 +1629,9 @@ def test_chairman_blocks_a_provider_present_in_this_request_even_without_selecte
                 "seat_key": "cloudflare_workers_ai",
                 "provider_key": "cloudflare_workers_ai",
                 "request_id": REQUEST_ID,
+                "runtime_execution_events": [
+                    {"execution_started": True, "model": "@cf/zai-org/glm-4.7-flash", "attempt": 1}
+                ],
             },
         ],
         REQUEST_ID,
@@ -1638,6 +1646,108 @@ def test_chairman_blocks_a_provider_present_in_this_request_even_without_selecte
     assert result["status"] == "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
     assert result["invocation_count"] == 0
     assert calls == []
+
+
+def test_chairman_ignores_unexecuted_same_request_placeholder_for_reserved_engine(monkeypatch):
+    groq = type("Seat", (), {
+        "key": "groq_cloud",
+        "name": "Groq Cloud",
+        "room_slot": 8,
+        "kind": "chat_completions",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [groq])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(
+        main, "get_model_candidates_for_dispatch",
+        lambda current: ("openai/gpt-oss-120b", "openai/gpt-oss-20b"),
+    )
+    monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
+
+    def fake_call_seat(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "content": _chairman_json(),
+            "provider_finish_reason": "stop",
+            "provider_output_mode": "GROQ_JSON_SCHEMA",
+            "model": "openai/gpt-oss-120b",
+            "executed_model": "openai/gpt-oss-120b",
+            "provider_reported_model": "openai/gpt-oss-120b",
+            "attempted_models": ["openai/gpt-oss-120b"],
+            "latency": 0.25,
+        }
+
+    monkeypatch.setattr(main, "call_seat", fake_call_seat)
+    gemini = _source("gemini", "Gemini", "إجابة Gemini فعلية.")
+    gemini["runtime_execution_events"] = [
+        {"execution_started": True, "model": "gemini-3.6-flash", "attempt": 1}
+    ]
+    cloudflare = _source("cloudflare_workers_ai", "Cloudflare", "إجابة Cloudflare فعلية.")
+    cloudflare["runtime_execution_events"] = [
+        {"execution_started": True, "model": "@cf/zai-org/glm-4.7-flash", "attempt": 1}
+    ]
+    groq_placeholder = {
+        "request_id": REQUEST_ID,
+        "round": 1,
+        "seat": "groq_cloud",
+        "seat_key": "groq_cloud",
+        "provider_key": "groq_cloud",
+        "name": "Groq Cloud",
+        "status": "NOT_EXECUTED",
+        "classification": "NOT_EXECUTED",
+        "dispatch_accepted": False,
+        "execution_started": False,
+        "runtime_execution_events": [],
+        "attempted_models": [],
+        "attempt_telemetry": [],
+        "content": "",
+    }
+
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        [gemini, cloudflare, groq_placeholder],
+        REQUEST_ID,
+        1,
+        None,
+        "groq_cloud",
+        {"groq_cloud": "test-credential"},
+        {"groq_cloud": ("openai/gpt-oss-120b", "openai/gpt-oss-20b")},
+        None,
+    )
+
+    assert len(calls) == 1
+    assert result["status"] == "READY"
+    assert result["seat_key"] == "groq_cloud"
+    assert result["invocation_count"] == 1
+    assert result["generation_termination_status"] == "COMPLETED"
+
+
+def test_runtime_execution_evidence_excludes_placeholders_and_keeps_failed_started_calls():
+    placeholder = {
+        "status": "NOT_EXECUTED",
+        "dispatch_accepted": False,
+        "execution_started": False,
+        "attempted_models": [],
+        "runtime_execution_events": [],
+        "attempt_telemetry": [],
+    }
+    failed_but_dispatched = {
+        "status": "TRANSIENT_PROVIDER_ERROR",
+        "runtime_execution_events": [
+            {"execution_started": True, "model": "approved-model", "attempt": 1}
+        ],
+    }
+    legacy_dispatched = {
+        "status": "FAILED",
+        "attempted_models": ["approved-model"],
+        "attempt_telemetry": [{"model": "approved-model", "attempt": 1}],
+    }
+
+    assert main._runtime_execution_events_for_result(placeholder) == []
+    assert main._runtime_execution_events_for_result(failed_but_dispatched)
+    assert main._runtime_execution_events_for_result(legacy_dispatched)
 
 
 def test_chairman_candidate_filter_requires_a_third_distinct_provider(monkeypatch):
@@ -1736,11 +1846,12 @@ def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_res
     end = source.index("def _run_hotfix141_abc_harness", start)
     orchestrator = source[start:end]
 
-    assert "chairman_deadline = time.monotonic() + CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in orchestrator
+    assert "chairman_deadline = time.monotonic() + _chairman_execution_timeout_seconds(chairman_seat_key)" in orchestrator
     chairman_call = orchestrator[orchestrator.index("_run_council_chairman("):]
     assert "chairman_deadline" in chairman_call
-    assert main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS == 60.0
-    assert "request_timeout_seconds=CHAIRMAN_EXECUTION_TIMEOUT_SECONDS" in source
+    assert main._chairman_execution_timeout_seconds("groq_cloud") == 60.0
+    assert main._chairman_execution_timeout_seconds("gemini") == 420.0
+    assert "request_timeout_seconds=chairman_timeout_seconds" in source
 
 
 
