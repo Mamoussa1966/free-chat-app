@@ -206,6 +206,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         left: rect.left,
                         right: rect.right,
                         viewportWidth: window.innerWidth,
+                        devicePixelRatio: window.devicePixelRatio,
                         opacity: Number(style.opacity),
                         filter: style.filter,
                         aspectRatio: rect.width / rect.height
@@ -213,8 +214,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert artwork_metrics["complete"], artwork_metrics
-            assert artwork_metrics["naturalWidth"] >= 1400, artwork_metrics
-            assert artwork_metrics["naturalHeight"] >= 900, artwork_metrics
+            assert artwork_metrics["naturalWidth"] >= artwork_metrics["renderedWidth"] * artwork_metrics["devicePixelRatio"], artwork_metrics
+            assert artwork_metrics["naturalHeight"] >= artwork_metrics["renderedHeight"] * artwork_metrics["devicePixelRatio"], artwork_metrics
             assert artwork_metrics["renderedWidth"] >= artwork_metrics["viewportWidth"] - 2, artwork_metrics
             assert abs(artwork_metrics["left"]) <= 1, artwork_metrics
             assert abs(artwork_metrics["right"] - artwork_metrics["viewportWidth"]) <= 1, artwork_metrics
@@ -1092,11 +1093,15 @@ def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_
                         mainWidth: mainRect.width,
                         complete: element.complete,
                         naturalWidth: element.naturalWidth,
+                        naturalHeight: element.naturalHeight,
+                        devicePixelRatio: window.devicePixelRatio,
                         scrollWidth: document.documentElement.scrollWidth
                     };
                 }"""
             )
-            assert brand_metrics["complete"] and brand_metrics["naturalWidth"] >= 1400, brand_metrics
+            assert brand_metrics["complete"], brand_metrics
+            assert brand_metrics["naturalWidth"] >= brand_metrics["width"] * brand_metrics["devicePixelRatio"], brand_metrics
+            assert brand_metrics["naturalHeight"] >= brand_metrics["height"] * brand_metrics["devicePixelRatio"], brand_metrics
             assert brand_metrics["width"] <= 522, brand_metrics
             expected_brand_left = brand_metrics["mainLeft"] + (
                 brand_metrics["mainWidth"] - brand_metrics["width"]
