@@ -1521,6 +1521,15 @@ def test_chairman_engine_can_be_a_distinct_provider_not_selected_as_participant(
     assert result["status"] == "READY"
     assert result["seat_key"] == "groq_cloud"
     assert result["source_count"] == 2
+    for field in (
+        "prompt_build_ms", "schema_build_ms",
+        "provider_dispatch_wall_ms", "local_validation_ms",
+    ):
+        assert isinstance(result[field], int)
+        assert result[field] >= 0
+    assert result["prompt_chars"] > 0
+    assert result["schema_chars"] > 0
+    assert result["source_chars_total"] > 0
     assert len(calls) == 1
     assert calls[0][0][0] is groq
 
