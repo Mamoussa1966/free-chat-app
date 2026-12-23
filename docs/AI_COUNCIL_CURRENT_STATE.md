@@ -1,5 +1,61 @@
 # AI Council — Current State Snapshot
 
+**Fresh reconciliation:** 2026-12-24 (Asia/Riyadh)  
+**Repository:** `Mamoussa1966/free-chat-app`  
+**Production branch:** `gitops-v0.4-final`  
+**Production HEAD directly verified:** `59d41bbd4ca9ef25361fa90aa99e73e8b4313d3f`  
+**Evidence-only branch:** `evidence/acceptance/20261224-59d41bb-postmerge-reconciliation`
+
+## Latest verified continuation pointers
+- Latest Issue #79 post-merge reconciliation: [#8010779645](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8010779645), created 2026-12-23T22:10:xxZ.
+- Previous forensic/root-cause record: [#8010458001](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8010458001).
+- Immutable owner-pinned Acceptance Baseline commit: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; blob: `0c2958a4c6886a5a169c68c131cd087067b50284`. Both were re-read and match.
+- PR #450 merged: exact tested PR head `d8295fd7c959f1591771b3b42def2acfc67be5a8`; squash merge `59d41bbd4ca9ef25361fa90aa99e73e8b4313d3f`. Direct Production ref read matches the merge commit.
+
+## Chairman false-block root cause and correction
+- Owner-authenticated Runtime Identity report supplied in this session was for Production SHA `925f5d8230f8c6ee64df7406f364ff3d42f31332`, process PID 247, module SHA `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`, source bundle `8156e9b58d133344f4414480aae984292d3faea5d95152694e9f19866e554fbc`, public probe bundle `3cd60d2de9ede46bdc9cfbd46354ef21181090e02fac36d2374b8ec9fc0a50d8`. It proves the old `925f5d8...` runtime only; it is not the runtime proof for the new merge SHA.
+- Supabase canonical Request `76da5e377c0d406ea37ffa2897c7f09d`, conversation `1926d9dcf35d47f184c7ac280a024cbe`, Round 1: Gemini and Cloudflare were the selected/executed participants. Gemini produced three genuine cascade attempt events; Cloudflare one. Groq's same-Request result was a placeholder: `NOT_EXECUTED`, `dispatch_accepted=false`, no model and zero runtime execution events. Chairman was configured as Groq but was falsely blocked with `BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT`, invocation count 0 and null latency.
+- The false-positive was in `_run_council_chairman` and was introduced in PR #444: every same-Request result row was counted as a participant, including unexecuted seat placeholders. PR #449 added a pre-Request selection gate but did not fix the lower-level runtime guard.
+- PR #450 extracts the canonical runtime-execution-event interpretation into `_runtime_execution_events_for_result` and reuses it for request accounting and Chairman's defense-in-depth overlap check. An unexecuted placeholder no longer blocks a distinct Chairman; a real request-scoped provider attempt that started still blocks reuse even if it later failed.
+- Timeout policy is now engine-specific: default verified-Free Groq Chairman 60 seconds; explicit Gemini Chairman 420 seconds finite. The Groq 60-second limit is not imposed on Gemini. No model allowlist, retry, paid fallback or Local Engine behavior was broadened.
+- Participant execution ordering was not parallelized; the existing Bridge source→target dependency is preserved.
+
+## PR #450 exact-head acceptance
+For PR head `d8295fd7c959f1591771b3b42def2acfc67be5a8`:
+- Mandatory continuity preflight: SUCCESS.
+- AI Council CI #51448896443: SUCCESS; **1,646 passed / 3 skipped**, frozen HOTFIX164.30 identity and release ZIP/SHA + round-trip PASS.
+- Exact-branch push CI #51448445313: SUCCESS.
+- Mobile phone viewport and Auth login/encrypted restore/account switching #51448896546: SUCCESS (phone: 2 passed; Auth: 2 passed).
+- Supabase RLS two-account isolation #51448896363: SUCCESS; local isolated stack, migrations, RLS tests and cleanup all completed.
+- Voice virtual-microphone #51448896322: SUCCESS (2 passed).
+- Runtime workflow #51448896359: public shell job SUCCESS; deployed Production SHA job SKIPPED because this was a pull-request event, so this is not runtime identity proof.
+- PR review submissions and unresolved review threads: none. Required production ruleset is active; required CI status context passed.
+
+## Exact Production post-merge checks
+For Production SHA `59d41bbd4ca9ef25361fa90aa99e73e8b4313d3f`:
+- AI Council CI #51449567361: SUCCESS; full regression/package, frozen release identity and ZIP/SHA round-trip passed.
+- HOTFIX164.15 #51449567870: SUCCESS; publication intentionally SKIPPED by its closure condition.
+- HOTFIX164.16 #51449567726: SUCCESS.
+- HOTFIX164.17 #51449567337: SUCCESS.
+- Mobile phone viewport #51449567296: SUCCESS. Its Auth UI subjob was skipped by push-event conditions; use exact-head PR #450 Auth evidence above instead.
+- Voice virtual microphone #51449567642: SUCCESS.
+- Read-only AI Council Production Status Report #51449817412: SUCCESS.
+- Live Runtime Identity push run #51449567400: **IN_PROGRESS / NOT_VERIFIED at this snapshot**. Exact Production checkout and Python setup succeeded, but the job was still installing the isolated browser; the live Git HEAD/source-bundle verification step had not started/completed. Do not infer deployed runtime identity from the merge or passing CI. The previous authenticated in-app report is bound to `925f5d8...`, not `59d41bb...`.
+
+## Startup and Chairman live performance status
+- Owner browser telemetry v5 for old SHA `925f5d8...`: FCP 4,376 ms; native composer visible 8,400.3 ms; 9 long tasks totaling 1,195 ms / maximum 224 ms. One sample only, not a median.
+- Request `76da5e...` participant provider timings: Cloudflare 9.625 s; Gemini attempts 4.919 + 1.133 + 20.658 s. These are participant execution timings; Chairman was blocked before any invocation and has no latency observation.
+- Authenticated-startup browser CI on PR #450's isolated local Streamlit/Supabase test harness reported median composer navigation 2,012.8 ms; its 2,000 ms target was narrowly missed. This is not hosted Production telemetry and not Chairman latency.
+- No live Chairman inference was made by CI or by this assistant. Live Chairman latency remains **NOT_MEASURED** after PR #450.
+- Live acceptance requires a new authenticated owner-side request on deployed SHA `59d41bb...` with two actual participants and a distinct currently eligible Chairman, exactly one Chairman invocation, READY, natural completion, one Round, confirmed durable Round checkpoint and final Request save. Do not issue a second test if a result already exists.
+
+## Safety
+Strict $0 remains in force. No provider inference, paid API, paid fallback, Local Engine, secret, credential, billing, permission, Auth/RLS configuration, Supabase data/schema, Cloudflare Worker or hosting configuration was changed during PR #450 or this read-only verification.
+
+---
+
+## Historical snapshots retained below for audit
+
 **Snapshot date:** 2026-12-23  
 **Repository:** `Mamoussa1966/free-chat-app`  
 **Production branch:** `gitops-v0.4-final`  
