@@ -4261,7 +4261,11 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     # The pre-send page pass must not render a stale prior Request while Send
     # is about to synchronously execute a new Request later in this script.
     pre_send_render = run_app.index("_render_latest_council_chairman(chat)")
-    pre_send_guard = run_app.rfind("if not send_clicked:", 0, pre_send_render)
+    pre_send_guard = run_app.rfind(
+        "if not send_clicked and not live_chairman_test_clicked:",
+        0,
+        pre_send_render,
+    )
     assert pre_send_guard >= 0
     assert pre_send_guard < pre_send_render
 
@@ -4270,14 +4274,18 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     completed_results = run_app.index(
         "st.session_state.last_results = [_public_result(r) for r in results]"
     )
-    chairman_render = run_app.index(
-        "_render_latest_council_chairman(chat)", completed_results
-    )
     durable_projection = run_app.index(
         "# V24 authoritative ledgers derive only from application-owned runtime results.",
         completed_results,
     )
-    assert completed_results < chairman_render < durable_projection
+    final_durable_save = run_app.index(
+        "final_persist_confirmed = _supabase_persist_completed_chat(chat)",
+        completed_results,
+    )
+    chairman_render = run_app.index(
+        "_render_latest_council_chairman(chat)", final_durable_save
+    )
+    assert completed_results < durable_projection < final_durable_save < chairman_render
 
     # A duplicate-submit early return still displays the already-saved report;
     # the duplicate guard itself never re-dispatches providers.
@@ -4394,3 +4402,56 @@ def test_truncated_cloudflare_output_is_available_to_later_participant_context()
     assert bridge._handoff_sources[-1]["source_output_available"] is True
     assert bridge._handoff_sources[-1]["source_status"] == "PARTIAL"
 
+
+
+def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_durable_checkpoint():
+    request = {
+        "request_id": "live-chairman-test-001",
+        "live_chairman_smoke_test": True,
+        "state": "COMPLETED",
+        "rounds_executed": 1,
+        "selected_seat_keys": ["gemini", "cloudflare_workers_ai"],
+        "council_chairman_checkpoint": {
+            "status": "READY",
+            "invocation_count": 1,
+            "round": 1,
+        },
+    }
+    chairman = {
+        "status": "READY",
+        "seat_key": "groq_cloud",
+        "invocation_count": 1,
+        "generation_termination_status": "COMPLETED",
+        "round": 1,
+    }
+    durable = {
+        "confirmed": True,
+        "request_id": request["request_id"],
+        "phase": "ROUND_COMPLETED",
+    }
+    final_save = {"confirmed": True, "request_id": request["request_id"]}
+
+    accepted = main._live_chairman_smoke_test_acceptance(
+        request, chairman, durable, final_save, storage_enabled=True
+    )
+    assert accepted["status"] == "PASS"
+    assert accepted["reasons"] == []
+
+    truncated = dict(chairman, generation_termination_status="TRUNCATED")
+    rejected = main._live_chairman_smoke_test_acceptance(
+        request, truncated, durable, final_save, storage_enabled=True
+    )
+    assert rejected["status"] == "NOT_PROVEN"
+    assert "CHAIRMAN_GENERATION_NOT_NATURALLY_COMPLETED" in rejected["reasons"]
+
+    no_durable_storage = main._live_chairman_smoke_test_acceptance(
+        request, chairman, durable, final_save, storage_enabled=False
+    )
+    assert no_durable_storage["status"] == "NOT_PROVEN"
+    assert "SUPABASE_DURABLE_STORAGE_NOT_ENABLED" in no_durable_storage["reasons"]
+
+    no_final_save = main._live_chairman_smoke_test_acceptance(
+        request, chairman, durable, {}, storage_enabled=True
+    )
+    assert no_final_save["status"] == "NOT_PROVEN"
+    assert "FINAL_COMPLETED_REQUEST_SAVE_NOT_CONFIRMED" in no_final_save["reasons"]
