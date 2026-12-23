@@ -135,6 +135,10 @@ DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
 # or Local Engine fallback is permitted.
 CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 60.0
 DEFAULT_CHAIRMAN_SEAT_KEY = "groq_cloud"
+LIVE_CHAIRMAN_SMOKE_TEST_PROMPT = (
+    "اختبار تشغيلي حي للمجلس: اشرح بإيجاز الفرق بين زمن فتح واجهة التطبيق وزمن تنفيذ استدعاء رئيس المجلس. "
+    "اذكر كيف يمكن قياس كل زمن من سجلات التطبيق، ولا تفترض أرقامًا أو نتائج غير موجودة في بيانات الطلب."
+)
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
@@ -4245,6 +4249,73 @@ def _saved_request_deterministic_audit(chat: dict, request_record: dict, chairma
             source_texts[source_id] = str(result.get("content") or "")
     return audit_task_sources(user_prompt, manifest, source_texts)
 
+def _live_chairman_smoke_test_acceptance(
+    request_record: dict,
+    chairman: dict,
+    durable_checkpoint: dict,
+    *,
+    storage_enabled: bool,
+    storage_error: str = "",
+) -> dict:
+    """Return PASS only for a real, completed, durably saved one-Round Chairman Request."""
+    record = request_record if isinstance(request_record, dict) else {}
+    result = chairman if isinstance(chairman, dict) else {}
+    checkpoint = durable_checkpoint if isinstance(durable_checkpoint, dict) else {}
+    reasons = []
+
+    if record.get("live_chairman_smoke_test") is not True:
+        reasons.append("NOT_A_LIVE_CHAIRMAN_SMOKE_TEST")
+    if str(record.get("state") or "").upper() != "COMPLETED":
+        reasons.append("REQUEST_NOT_COMPLETED")
+    if int(record.get("rounds_executed") or 0) != 1:
+        reasons.append("REQUEST_DID_NOT_COMPLETE_EXACTLY_ONE_ROUND")
+
+    selected = {
+        str(key).strip()
+        for key in (record.get("selected_seat_keys") or [])
+        if str(key).strip()
+    }
+    chair_seat = str(result.get("seat_key") or record.get("council_chairman_seat_key") or "").strip()
+    if len(selected) < 2 or not chair_seat or chair_seat in selected:
+        reasons.append("TWO_PARTICIPANTS_AND_DISTINCT_CHAIRMAN_NOT_PROVEN")
+    if str(result.get("status") or "").upper() != "READY":
+        reasons.append("CHAIRMAN_RESULT_NOT_READY")
+    if int(result.get("invocation_count") or 0) != 1:
+        reasons.append("CHAIRMAN_INVOCATION_COUNT_NOT_ONE")
+    if str(result.get("generation_termination_status") or "").upper() != "COMPLETED":
+        reasons.append("CHAIRMAN_GENERATION_NOT_NATURALLY_COMPLETED")
+
+    chairman_checkpoint = record.get("council_chairman_checkpoint")
+    chairman_checkpoint = chairman_checkpoint if isinstance(chairman_checkpoint, dict) else {}
+    if (
+        str(chairman_checkpoint.get("status") or "").upper() != "READY"
+        or int(chairman_checkpoint.get("invocation_count") or 0) != 1
+        or int(chairman_checkpoint.get("round") or 0) != int(result.get("round") or 0)
+    ):
+        reasons.append("CHAIRMAN_RESULT_NOT_BOUND_TO_COMPLETED_ROUND_CHECKPOINT")
+
+    request_id = str(record.get("request_id") or "").strip()
+    if (
+        checkpoint.get("confirmed") is not True
+        or str(checkpoint.get("request_id") or "").strip() != request_id
+        or str(checkpoint.get("phase") or "").upper() != "ROUND_COMPLETED"
+    ):
+        reasons.append("DURABLE_ROUND_CHECKPOINT_NOT_CONFIRMED")
+    if not storage_enabled:
+        reasons.append("SUPABASE_DURABLE_STORAGE_NOT_ENABLED")
+    if str(storage_error or "").strip():
+        reasons.append("FINAL_DURABLE_SAVE_NOT_CONFIRMED")
+
+    return {
+        "status": "PASS" if not reasons else "NOT_PROVEN",
+        "request_id": request_id,
+        "round": int(result.get("round") or 0),
+        "chairman_status": str(result.get("status") or "UNKNOWN").upper(),
+        "invocation_count": int(result.get("invocation_count") or 0),
+        "reasons": reasons,
+    }
+
+
 def _render_latest_council_chairman(chat: dict) -> None:
     """Render only the latest saved Request's chairman result; no provider or storage I/O."""
     records = chat.get("request_records") if isinstance(chat, dict) else None
@@ -4269,6 +4340,8 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     f"حالة الطلب: {str(latest.get('state') or 'UNKNOWN')} · "
                     f"المحرك المطلوب: {str(latest.get('council_chairman_seat_key') or 'غير محدد')}"
                 )
+                if latest.get("live_chairman_smoke_test") is True:
+                    st.warning("اختبار Chairman الحي: NOT_PROVEN — لم يُسجّل ناتج Chairman فعلي مرتبط بهذا الطلب.")
                 st.caption(
                     "منهج المجلس: "
                     + str(latest.get("council_collaboration_mode") or "NOT_RECORDED")
@@ -4278,6 +4351,16 @@ def _render_latest_council_chairman(chat: dict) -> None:
         return
 
     status = str(chairman.get("status") or "UNKNOWN").upper()
+    live_test_acceptance = None
+    if latest.get("live_chairman_smoke_test") is True:
+        _, _, durable_storage_enabled = get_supabase_config(st)
+        live_test_acceptance = _live_chairman_smoke_test_acceptance(
+            latest,
+            chairman,
+            st.session_state.get("_supabase_last_durable_checkpoint", {}),
+            storage_enabled=bool(durable_storage_enabled),
+            storage_error=str(st.session_state.get("_supabase_last_storage_error") or ""),
+        )
     chairman_is_dark = str(st.get_option("theme.base") or "light").strip().lower() == "dark"
     chairman_colors = (
         {
@@ -4330,6 +4413,19 @@ def _render_latest_council_chairman(chat: dict) -> None:
             """,
         )
         st.subheader("🧠 الخلاصة النهائية لرئيس المجلس")
+        if live_test_acceptance is not None:
+            st.subheader("نتيجة اختبار Chairman الحي")
+            if live_test_acceptance["status"] == "PASS":
+                st.success("PASS — استدعاء Chairman حقيقي واحد، نتيجة READY، وجولة واحدة محفوظة بنقطة استمرارية مؤكدة.")
+            else:
+                st.warning("NOT_PROVEN — لم يستوفِ الطلب جميع شروط القبول؛ لن نعتبره اختبارًا ناجحًا.")
+                st.caption("أسباب عدم الاكتمال: " + " · ".join(live_test_acceptance["reasons"]))
+            st.caption(
+                f"Request ID: {live_test_acceptance['request_id']} · "
+                f"Round: {live_test_acceptance['round']} · "
+                f"Chairman: {live_test_acceptance['chairman_status']} · "
+                f"عدد الاستدعاءات: {live_test_acceptance['invocation_count']}"
+            )
         st.caption(
             f"Request: {str(latest.get('request_id') or '')} · "
             f"المقعد: {str(chairman.get('provider') or chairman.get('seat_key') or 'غير محدد')} · "
@@ -11310,6 +11406,7 @@ def run_app() -> None:
         and not provider_zero_cost_policy_block_reason(seat)
     ]
     eligible_provider_keys = [seat.key for seat in eligible_provider_seats]
+    selected_preflight = {"readiness": "BLOCKED"}
     provider_labels = {
         seat.key: str(seat.label or seat.name)
         for seat in eligible_provider_seats
@@ -11449,6 +11546,13 @@ def run_app() -> None:
                 )
                 st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
 
+    # The live Chairman test is available only when the owner session can durably
+    # save the same canonical lifecycle as an ordinary message.
+    _, _, chairman_test_storage_enabled = get_supabase_config(st)
+    chairman_test_storage_ready = bool(
+        chairman_test_storage_enabled and is_supabase_auth_active(st)
+    )
+
     # The normal text composer is the primary action; optional voice capture
     # and saved response rooms are rendered after the message form.
     voice_submission = None
@@ -11506,6 +11610,27 @@ def run_app() -> None:
                 key=f"send_message_{st.session_state.input_nonce}",
                 disabled=not selected_provider_keys and not save_without_ai,
             )
+            live_chairman_test_clicked = st.form_submit_button(
+                "🧪 اختبار حي فعلي لرئيس المجلس",
+                type="secondary",
+                use_container_width=True,
+                key=f"live_chairman_smoke_test_{st.session_state.input_nonce}",
+                disabled=(
+                    not enable_council_chairman
+                    or not chairman_seat_key
+                    or len(selected_provider_keys) < 2
+                    or save_without_ai
+                    or selected_preflight.get("readiness") == "BLOCKED"
+                    or not chairman_test_storage_ready
+                    or bool(str(typed_prompt or "").strip())
+                    or bool(direct_files or folder_files)
+                    or bool(pending_voice_hint)
+                ),
+                help=(
+                    "يرسل سؤال اختبار قصيرًا عبر مسار الإرسال الحقيقي، وينشئ Message وRequest وRound محفوظة، "
+                    "ويستدعي المشاركين ثم Chairman مرة واحدة. يستهلك حصص Free فقط؛ لا Paid fallback ولا Local Engine."
+                ),
+            )
             if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
                 st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
     _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
@@ -11536,7 +11661,7 @@ def run_app() -> None:
     )
     # A Send rerun executes the Request later in this script. Rendering here would
     # show only the previous Request; render the new Chairman result after dispatch.
-    if not send_clicked:
+    if not send_clicked and not live_chairman_test_clicked:
         _render_latest_council_chairman(chat)
 
     prompt = ""
@@ -11600,7 +11725,17 @@ def run_app() -> None:
                 )
                 return
 
-    if voice_submission:
+    if live_chairman_test_clicked:
+        # This is a real user-triggered submission through the exact same lifecycle
+        # below; only the prompt is supplied by the bounded test action. It does not
+        # call providers directly or bypass Message/Request/Round persistence.
+        prompt = (
+            LIVE_CHAIRMAN_SMOKE_TEST_PROMPT
+            + "\n\nمعرّف تشغيل الاختبار: "
+            + uuid.uuid4().hex[:12]
+        )
+        attachments = []
+    elif voice_submission:
         transcript, voice_audio, voice_mime, voice_fingerprint = voice_submission
         typed_prompt = (typed_prompt or "").strip()
         prompt = f"{typed_prompt}\n\n[تفريغ الرسالة الصوتية]:\n{transcript}" if typed_prompt and transcript else (typed_prompt or transcript)
@@ -11734,7 +11869,7 @@ def run_app() -> None:
         chat["request_ids"].append(fingerprint)
         chat["request_ids"] = chat["request_ids"][-MAX_REQUEST_IDS:]
         canonical_round_base = _authoritative_round_base(chat)
-        chat["request_records"].append({"request_id": request_id, "fingerprint": fingerprint, "rounds": rounds, "canonical_round_base": canonical_round_base, "created_at": _now(), "identity_authority": "RUNTIME_REQUEST_ID", "canonical_request_ordinal": len(chat.get("request_records", [])) + 1, "selected_seat_keys": list(selected_provider_keys), "provider_selection_mode": "EXPLICIT_OPERATOR_SELECTION"})
+        chat["request_records"].append({"request_id": request_id, "fingerprint": fingerprint, "rounds": rounds, "canonical_round_base": canonical_round_base, "created_at": _now(), "identity_authority": "RUNTIME_REQUEST_ID", "canonical_request_ordinal": len(chat.get("request_records", [])) + 1, "selected_seat_keys": list(selected_provider_keys), "provider_selection_mode": "EXPLICIT_OPERATOR_SELECTION", "live_chairman_smoke_test": bool(live_chairman_test_clicked), "live_chairman_smoke_test_version": "v1" if live_chairman_test_clicked else ""})
         record0 = next(r for r in chat["request_records"] if r.get("request_id") == request_id)
         attach_request_identity(record0, chat, user_message_id, request_id)
         # V26.3.8: RequestRecord is inserted into the canonical ConversationRecord
