@@ -4261,7 +4261,11 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     # The pre-send page pass must not render a stale prior Request while Send
     # is about to synchronously execute a new Request later in this script.
     pre_send_render = run_app.index("_render_latest_council_chairman(chat)")
-    pre_send_guard = run_app.rfind("if not send_clicked:", 0, pre_send_render)
+    pre_send_guard = run_app.rfind(
+        "if not send_clicked and not live_chairman_test_clicked:",
+        0,
+        pre_send_render,
+    )
     assert pre_send_guard >= 0
     assert pre_send_guard < pre_send_render
 
@@ -4270,14 +4274,18 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     completed_results = run_app.index(
         "st.session_state.last_results = [_public_result(r) for r in results]"
     )
-    chairman_render = run_app.index(
-        "_render_latest_council_chairman(chat)", completed_results
-    )
     durable_projection = run_app.index(
         "# V24 authoritative ledgers derive only from application-owned runtime results.",
         completed_results,
     )
-    assert completed_results < chairman_render < durable_projection
+    final_durable_save = run_app.index(
+        "final_persist_confirmed = _supabase_persist_completed_chat(chat)",
+        completed_results,
+    )
+    chairman_render = run_app.index(
+        "_render_latest_council_chairman(chat)", final_durable_save
+    )
+    assert completed_results < durable_projection < final_durable_save < chairman_render
 
     # A duplicate-submit early return still displays the already-saved report;
     # the duplicate guard itself never re-dispatches providers.
