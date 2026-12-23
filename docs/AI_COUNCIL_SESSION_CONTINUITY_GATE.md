@@ -5,6 +5,17 @@
 
 This gate exists so project continuity is determined from current repository evidence, not from model memory, old chat summaries, issue bodies, or assumptions. A new chat/session is not an exception.
 
+## Latest project-state reconciliation — 2026-12-24
+
+- Latest Issue #79 status comment: [#8009156863](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8009156863).
+- Current Production branch HEAD directly verified: `925f5d8230f8c6ee64df7406f364ff3d42f31332`.
+- PR #448 merged at `d1cf0c0347de223d0ebf6c67be7bb9fc557e7674`; PR #449 was rebased onto that base and merged at `925f5d8230f8f6ee64df7406f364ff3d42f31332`.
+- Production CI #51438167086 passed (1,644 passed / 3 skipped; ZIP/SHA-256 and round-trip PASS); Mobile #51438167080, Voice #51438166860, HOTFIX164.15 #51438166614, HOTFIX164.16 #51438166728 and HOTFIX164.17 #51438166676 succeeded.
+- Live Runtime Identity #51438166642 failed after 19 anonymous attempts with `RUNTIME_PROBE_SCHEMA_TIMEOUT` despite health HTTP 200. The deployed runtime SHA and complete source bundle are **NOT_PROVEN**; a fresh authenticated in-app report for the exact current SHA is still required.
+- Browser startup speed and live Chairman latency remain **NOT_PROVEN**. No live provider call or app-side prompt was made.
+- The strict $0 policy and Auth/session/RLS/Message→Request→Round invariants remain unchanged. No secrets, billing, permission, Auth/RLS, Supabase, Cloudflare Worker or hosting configuration was modified.
+- The immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
+
 ## 1. Hard stop before work
 
 Before inspecting source for a proposed change, editing files, creating a branch/PR, requesting owner action, merging, or deploying:
@@ -60,7 +71,7 @@ The gate may not be bypassed for speed or convenience. Preserve:
 - Owner-pinned Acceptance Baseline commit: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`
 - Acceptance Baseline file blob: `0c2958a4c6886a5a169c68c131cd087067b50284`
 - Baseline path: `docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md`
-- Latest verified continuation pointer at this snapshot: Issue #79 comment `8006209217` (2026-12-23 status reconciliation).
+- Latest verified continuation pointer at this snapshot: Issue #79 comment `8009156863` (2026-12-24 post-merge reconciliation).
 - Raw owner-provided Runtime Identity report: Issue #79 comment `8005884518` (2026-12-23). It is retained in GitHub; retrieve it directly and do not ask the owner to paste it again while the comment remains available.
 - Production HEAD last directly recorded with that report: `20ec6c5c213952c250dfb400030356db481eec72`. Re-fetch the live branch ref at every continuation.
 - Owner report records HOTFIX123 PASS, Runtime Match=True, public probe PASS, complete `hotfix164.30-deployment-source-attestation/v1` source bundle, module SHA `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`, source bundle SHA `28c88cc3c29d58b28adad34a886374f8c827ad4d4b3da55746da9f71f75135b6`, and public probe bundle SHA `44626184852b474a3eb303402700976b14d356af2cc6f8822cb53820ae6d535b`.
