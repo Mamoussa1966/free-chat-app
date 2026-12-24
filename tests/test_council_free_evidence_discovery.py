@@ -140,3 +140,44 @@ def test_crossref_public_metadata_candidate_drops_invalid_doi_and_keeps_claim_un
     assert record["doi"] == ""
     assert record["doi_url"] == ""
     assert record["evidence_status"] == "METADATA_CANDIDATE_NOT_CLAIM_VERIFICATION"
+
+
+def test_crossref_discovery_runs_after_participants_and_before_the_single_chairman_call():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    start = source.index("def _run_council(")
+    end = source.index("\\ndef _run_hotfix141_abc_harness(", start)
+    orchestrator = source[start:end]
+
+    participant_dispatch = orchestrator.index("_run_round(")
+    local_auditor = orchestrator.index("build_independent_auditor_report(")
+    external_discovery = orchestrator.index("discover_crossref_metadata(")
+    chairman_dispatch = orchestrator.index("chairman_result = _run_council_chairman(")
+
+    assert participant_dispatch < local_auditor < external_discovery < chairman_dispatch
+    assert orchestrator.count("discover_crossref_metadata(") == 1
+    assert "if evidence_topic and int(independent_auditor_result.get(\"participant_count\") or 0) > 0" in orchestrator
+    assert "free_evidence_topic: str = \"\"" in orchestrator
+
+
+def test_crossref_search_is_explicitly_opt_in_and_topic_is_not_injected_into_participant_prompt():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    checkbox_start = source.index("free_evidence_search_enabled = bool(st.checkbox(")
+    checkbox_end = source.index("if require_two_provider_test", checkbox_start)
+    option = source[checkbox_start:checkbox_end]
+    assert 'value=False' in option
+    assert 'disabled=save_without_ai or not selected_provider_keys' in option
+    assert 'st.text_input(' in option
+    assert "لا تدخل بيانات مصنع سرية" in option
+
+    start = source.index("def _run_council(")
+    end = source.index("\\ndef _run_hotfix141_abc_harness(", start)
+    orchestrator = source[start:end]
+    participant_prompt_build = orchestrator.index("_participant_prompt_with_source_grounding(")
+    participant_dispatch = orchestrator.index("_run_round(")
+    evidence_discovery = orchestrator.index("discover_crossref_metadata(")
+    assert participant_prompt_build < participant_dispatch < evidence_discovery
+    assert "free_evidence_topic" not in orchestrator[:participant_dispatch]
