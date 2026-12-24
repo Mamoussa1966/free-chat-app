@@ -83,7 +83,7 @@ def test_independent_auditor_does_not_flag_correct_salt_to_ionic_nickel_conversi
 
 def test_independent_auditor_associates_ranges_when_salt_formula_follows_its_range():
     row = _result(
-        "240–300 g/L NiSO4·6H2O salt; Ni2+ concentration is 53.6–67.0 g/L."
+        "240–300 g/L NiSO4·6H2O salt, and Ni2+ concentration is 53.6–67.0 g/L."
     )
     report = build_independent_auditor_report(
         "Check the salt and ionic concentration bases.",
