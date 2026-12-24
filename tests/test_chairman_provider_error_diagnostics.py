@@ -96,6 +96,68 @@ def test_groq_failed_generation_is_reduced_to_safe_length_hash_and_request_id(mo
         raise AssertionError("HTTP 400 must remain a provider failure")
 
 
+def test_call_seat_success_telemetry_separates_attempt_latency_from_cascade_wall_time(monkeypatch):
+    import time
+
+    seat = providers.GEMINI_SEAT
+    models = ("gemini-3.8-flash", "gemini-3.7-flash")
+    monkeypatch.setattr(providers, "get_model_candidates_for_dispatch", lambda current: models)
+    calls = []
+
+    def controlled_attempt(*args, **kwargs):
+        model = args[2]
+        calls.append(model)
+        if model == models[0]:
+            time.sleep(0.02)
+            raise providers.ProviderError(
+                "temporary service unavailable",
+                503,
+                "transient_provider_error",
+            )
+        time.sleep(0.04)
+        return {
+            "text": '{"result":"ready"}',
+            "provider_reported_model": model,
+            "provider_model_version": model,
+            "provider_finish_reason": "stop",
+        }
+
+    monkeypatch.setattr(providers, "call_official", controlled_attempt)
+    response = providers.call_seat(
+        seat,
+        "timing test prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        attachments=[],
+        model_candidates=models,
+        request_id="chairman-cascade-timing",
+        response_format={"type": "gemini_json_schema", "schema": {"type": "object"}},
+        max_output_tokens=128,
+        thinking_level="medium",
+    )
+
+    assert response["status"] == "SUCCESS"
+    assert calls == list(models)
+    assert response["attempted_models"] == list(models)
+    assert len(response["attempt_telemetry"]) == 2
+    failed_attempt, successful_attempt = response["attempt_telemetry"]
+    assert failed_attempt["final_result"] == "FAILED"
+    assert successful_attempt["final_result"] == "SUCCESS"
+    assert 0.015 <= failed_attempt["execution_time"] < 0.2
+    assert 0.035 <= response["successful_attempt_latency"] < 0.2
+    assert abs(
+        successful_attempt["execution_time"] - response["successful_attempt_latency"]
+    ) < 0.01
+    # The result-level latency remains the complete cascade wall time and must
+    # include both attempts; the fourth/last attempt entry must not copy it.
+    assert response["latency"] >= (
+        failed_attempt["execution_time"] + successful_attempt["execution_time"] - 0.01
+    )
+    assert response["latency"] > successful_attempt["execution_time"]
+
+
 def test_call_seat_carries_only_safe_groq_error_identifiers_into_telemetry(monkeypatch):
     seat = providers.GROQ_CLOUD_SEAT
     monkeypatch.setattr(
