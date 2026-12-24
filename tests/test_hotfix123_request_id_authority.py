@@ -42,19 +42,30 @@ def test_hotfix123_authoritative_metrics_from_request_audit_not_prose():
 
 def test_request_fingerprint_dedupes_against_canonical_records_after_projection_drift():
     fingerprint = "sha256:logical-message-fingerprint"
-    chat = {
+    canonical_only = {
+        "request_ids": [],
+        "request_records": [],
+        "conversation_record": {
+            "requests": [
+                {"request_id": "accepted-request", "fingerprint": fingerprint, "state": "RUNNING"},
+            ],
+        },
+    }
+    compatibility_only = {
         "request_ids": [],
         "request_records": [
-            {"request_id": "accepted-request", "fingerprint": fingerprint, "state": "RUNNING"},
+            {"request_id": "accepted-compat-request", "fingerprint": fingerprint, "state": "RUNNING"},
         ],
+        "conversation_record": {"requests": []},
     }
 
-    assert main._request_fingerprint_seen(chat, fingerprint) is True
+    assert main._request_fingerprint_seen(canonical_only, fingerprint) is True
+    assert main._request_fingerprint_seen(compatibility_only, fingerprint) is True
     assert main._request_fingerprint_seen(
         {"request_ids": [fingerprint], "request_records": []},
         fingerprint,
     ) is True
-    assert main._request_fingerprint_seen(chat, "sha256:different-message") is False
+    assert main._request_fingerprint_seen(canonical_only, "sha256:different-message") is False
 
 
 def test_request_fingerprint_gate_uses_canonical_record_fallback():
