@@ -598,51 +598,74 @@ def test_response_cards_keep_provider_diagnostics_collapsed_and_hide_seat_number
     assert "usageMetadata" in ai_room[details_start:]
 
 
-def test_latest_request_room_scope_uses_only_explicitly_selected_seats():
+def test_shared_result_room_keeps_prior_request_answers_visible_while_latest_request_runs(monkeypatch):
+    seats = [
+        SimpleNamespace(key="gemini", name="Gemini"),
+        SimpleNamespace(key="groq_cloud", name="Groq Cloud"),
+        SimpleNamespace(key="cloudflare_workers_ai", name="Cloudflare Workers AI"),
+    ]
     chat = {
-        "request_records": [
-            {"request_id": "request-old", "selected_seat_keys": ["gemini", "groq_cloud"]},
-            {"request_id": "request-latest", "selected_seat_keys": ["cloudflare_workers_ai"]},
-        ]
-    }
-    request_id, selected = main._latest_request_room_scope(chat)
-    assert request_id == "request-latest"
-    assert selected == {"cloudflare_workers_ai"}
-
-    user_only = {
-        "request_records": [
-            {"request_id": "request-latest", "selected_seat_keys": []},
-        ]
-    }
-    request_id, selected = main._latest_request_room_scope(user_only)
-    assert request_id == "request-latest"
-    assert selected == set()
-
-    legacy = {"request_records": [{"request_id": "legacy-request"}]}
-    request_id, selected = main._latest_request_room_scope(legacy)
-    assert request_id == "legacy-request"
-    assert selected is None
-
-
-def test_latest_seat_result_can_be_filtered_to_one_request():
-    chat = {
+        "messages": [
+            {"role": "assistant", "seat": "Gemini", "request_id": "request-old", "content": "old Gemini answer"},
+            {"role": "assistant", "seat": "Groq Cloud", "request_id": "request-old", "content": "old Groq answer"},
+        ],
         "request_records": [
             {
                 "request_id": "request-old",
-                "results": [{"request_id": "request-old", "seat": "gemini", "status": "SUCCESS", "content": "old"}],
+                "state": "COMPLETED",
+                "selected_seat_keys": ["gemini", "groq_cloud"],
+                "results": [
+                    {"request_id": "request-old", "seat": "gemini", "round": 1, "status": "SUCCESS", "content": "old Gemini answer"},
+                    {"request_id": "request-old", "seat": "groq_cloud", "round": 1, "status": "SUCCESS", "content": "old Groq answer"},
+                ],
             },
             {
                 "request_id": "request-latest",
-                "results": [{"request_id": "request-latest", "seat": "cloudflare_workers_ai", "status": "SUCCESS", "content": "latest"}],
+                "state": "RUNNING",
+                "selected_seat_keys": ["cloudflare_workers_ai"],
+                "results": [],
             },
-        ]
+        ],
     }
-    assert main._latest_seat_execution_result(chat, "gemini", request_id="request-latest") is None
-    latest = main._latest_seat_execution_result(chat, "cloudflare_workers_ai", request_id="request-latest")
-    assert latest is not None
-    assert latest["request_id"] == "request-latest"
-    assert latest["content"] == "latest"
 
+    class _Column:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    rendered = []
+    fake_streamlit = SimpleNamespace(
+        subheader=lambda *_args, **_kwargs: None,
+        columns=lambda count, **_kwargs: [_Column() for _ in range(count)],
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+    monkeypatch.setattr(main, "_render_user_room", lambda *_args, **_kwargs: "voice-result")
+    monkeypatch.setattr(
+        main,
+        "_render_ai_room",
+        lambda _chat, seat, _models: rendered.append(seat.key),
+    )
+
+    result = main._render_agent_rooms(
+        chat, {}, {}, selected_provider_keys=("cloudflare_workers_ai",)
+    )
+
+    assert result == "voice-result"
+    assert rendered == ["gemini", "groq_cloud"]
+
+
+def test_duplicate_send_fingerprint_is_rejected_before_new_identity_allocation():
+    source = (Path(main.__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    send_path = source[source.index("prepare_historical_runtime(chat, st.session_state)"):]
+    duplicate_check = send_path.index("if fingerprint in chat.get(\"request_ids\", []):")
+    active_check = send_path.index("if fingerprint in _ACTIVE_REQUEST_FINGERPRINTS:")
+    reserve = send_path.index("_ACTIVE_REQUEST_FINGERPRINTS.add(fingerprint)")
+    allocate_message = send_path.index("user_message_id = uuid.uuid4().hex")
+    allocate_request = send_path.index("request_id = uuid.uuid4().hex")
+    assert duplicate_check < active_check < reserve < allocate_message < allocate_request
 
 def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
@@ -676,13 +699,14 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     user_end = source.index("def _display_safe_agent_content(", user_start)
     user_room = source[user_start:user_end]
 
-    # Result cards are scoped to the latest Request's explicit participant selection.
-    assert "latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)" in agent
-    assert "if seat.key not in latest_selected_keys:" in agent
-    assert "_latest_seat_execution_result(chat, seat.key, request_id=latest_request_id)" in agent
+    # The shared room is conversation-wide; later Request selections cannot
+    # filter earlier saved participant answers out of the visible result room.
+    assert "latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)" not in agent
+    assert "selected_seat_keys" not in agent
+    assert "has_saved_messages = any(" in agent
+    assert "_latest_seat_execution_result(chat, seat.key)" in agent
     assert 'st.subheader("إجابات أعضاء المجلس")' in agent
-    assert 'request_id=latest_request_id if latest_selected_keys is not None else None' in agent
-    assert "if has_saved_messages or has_latest_result:" in agent
+    assert "_render_ai_room(chat, active_seats[index], model_candidates)" in agent
     assert agent.index("if active_seats:") < agent.index("st.columns(2, gap=")
 
     # Guard before the card is created, and use content height for result-only states.
