@@ -2782,7 +2782,7 @@ def hotfix1634_bridge_boundary_self_test() -> dict:
 
 
 
-def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None) -> list[dict]:
+def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None) -> list[dict]:
     # HOTFIX125.4: a continuation may never reach the round/provider layer.  The
     # orchestrator gate normally catches this earlier; this invariant is defense-in-depth.
     for msg in chat.get("messages", []):
@@ -2856,6 +2856,15 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         if selected_seat_keys is None
         else {str(key).strip() for key in selected_seat_keys if str(key).strip()}
     )
+    def notify_completed_seat(seat) -> None:
+        """Publish exactly one selected seat outcome after its provider/Bridge work finishes."""
+        if not callable(on_seat_result):
+            return
+        if selected_set is not None and seat.key not in selected_set:
+            return
+        completed = results.get(seat.key)
+        if isinstance(completed, dict):
+            on_seat_result(copy.deepcopy(completed))
     # Keep the legacy source-inspection seam while executing the dependency
     # order selected above; the false branch is intentionally unreachable.
     for seat in SEATS if False else bridge_order:
@@ -2914,6 +2923,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             # A selected seat blocked before provider dispatch is still an
             # authoritative unavailable source for any later selected target.
             bridge.record_handoff_source(seat, results[seat.key], output_validated=False)
+            notify_completed_seat(seat)
             continue
         # FINAL CLOSURE P0: target execution is not independent of Bridge readiness.
         # Never dispatch Gemini while the DeepSeek source transaction is uncommitted.
@@ -2933,6 +2943,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 "execution_id": execution_id,
                 "execution_claim": f"{request_id}:{round_no}:{seat.key}",
             }
+            notify_completed_seat(seat)
             continue
         execution_stage = "PRE_DISPATCH"
         provider_result = None
@@ -3227,6 +3238,10 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 bridge._record_bridge_event("TARGET_RESPONSE", seat=2, target_seat=2, provider="Gemini", status="PROVIDER_ERROR")
             bridge.record_handoff_source(seat, failure, output_validated=False)
             results[seat.key] = failure
+
+        # Outside the per-seat try/except: a failed checkpoint aborts the Round
+        # before the next participant can dispatch.
+        notify_completed_seat(seat)
 
     for seat in seats:
         if seat.key not in results and strict_live_bridge and seat.key not in {"deepseek", "gemini"}:
@@ -5421,6 +5436,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     chat.setdefault("audit_events", [])
     chat["audit_events"] = [e for e in chat.get("audit_events", []) if e.get("request_id") != request_id]
     all_results: list[dict] = []
+    partial_participant_results: list[dict] = []
     chairman_result = None
     total_rounds = _single_pass_round_count(rounds)
     # HOTFIX126: round identity is conversation-scoped, not reset to r1 for every
@@ -5477,6 +5493,71 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             round_no = round_base + local_round_no - 1
             round_registry.claim_round(round_no)
             lifecycle.start_round(round_no)
+
+            def checkpoint_completed_participant_result(participant_result: dict) -> None:
+                """Checkpoint and render one selected participant before the next seat dispatch."""
+                if not enable_council_chairman or not isinstance(participant_result, dict):
+                    return
+                seat_key = str(participant_result.get("seat") or "").strip()
+                if not seat_key:
+                    return
+                if (
+                    normalized_selected_seat_keys is not None
+                    and seat_key not in set(normalized_selected_seat_keys)
+                ):
+                    return
+                if any(
+                    str(row.get("seat") or "").strip() == seat_key
+                    and int(row.get("round") or 0) == int(round_no)
+                    for row in partial_participant_results
+                    if isinstance(row, dict)
+                ):
+                    raise RuntimeError(f"DUPLICATE_PARTICIPANT_PROGRESS_RESULT:{seat_key}")
+                participant_row = _public_result(participant_result)
+                participant_row["request_id"] = request_id
+                participant_row["round"] = int(round_no)
+                participant_row["participant_stage"] = participant_stage
+                participant_row["participant_context_mode"] = (
+                    "SHARED_PRIOR_RESULTS" if enable_council_chairman
+                    else "SHARED_CONVERSATION_CONTEXT"
+                )
+                participant_row["result_key"] = f"{request_id}:{round_no}:{seat_key}"
+                participant_row["peer_review_receipt"] = _safe_peer_review_receipt(
+                    participant_result.get("peer_review_receipt")
+                )
+                if str(participant_row.get("status") or "").upper() in {"SUCCESS", "PARTIAL"} and str(participant_row.get("content") or "").strip():
+                    executed_model = str(participant_row.get("executed_model") or "").strip()
+                    result_model = str(participant_row.get("model") or "").strip()
+                    provider_reported_model = str(participant_row.get("provider_reported_model") or "").strip()
+                    if not executed_model or result_model != executed_model:
+                        raise RuntimeError("PARTICIPANT_PROGRESS_EXECUTION_IDENTITY_MISMATCH")
+                    if not _provider_identity_matches(seat_key, executed_model, provider_reported_model):
+                        raise RuntimeError("PARTICIPANT_PROGRESS_PROVIDER_IDENTITY_MISMATCH")
+                partial_participant_results.append(participant_row)
+                record["results"] = copy.deepcopy(partial_participant_results)
+                record["participant_result_seat_keys"] = [
+                    str(row.get("seat") or "").strip()
+                    for row in partial_participant_results
+                    if str(row.get("seat") or "").strip()
+                ]
+                record["participant_result_count"] = len(partial_participant_results)
+                record["participant_result_expected_count"] = (
+                    len(normalized_selected_seat_keys)
+                    if normalized_selected_seat_keys is not None
+                    else len(partial_participant_results)
+                )
+                record["participant_results_updated_at"] = _now()
+                if not _durable_round_checkpoint(
+                    chat,
+                    request_id,
+                    phase="PARTICIPANT_RESULT_SAVED",
+                    results=partial_participant_results,
+                    rounds_executed=local_round_no,
+                ):
+                    raise RuntimeError("SUPABASE_PARTICIPANT_RESULT_CHECKPOINT_NOT_CONFIRMED")
+                _render_live_request_participant_checkpoint(
+                    chat, request_id, model_candidates, seat_key=seat_key
+                )
             runtime_round_id = begin_round(chat, current_user_message_id, request_id, round_no, st.session_state)
             round_row = next((x for x in reversed(chat.get("round_ledger", [])) if isinstance(x, dict) and x.get("round_id") == runtime_round_id), None)
             if round_row:
@@ -5531,6 +5612,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
+                        on_seat_result=checkpoint_completed_participant_result,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -5551,6 +5633,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
+                        on_seat_result=checkpoint_completed_participant_result,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -5684,9 +5767,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     record["council_chairman_status"] = "NOT_STARTED_CHECKPOINT_FAILED"
                     record["council_chairman_dispatch_claimed"] = False
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULTS_CHECKPOINT_NOT_CONFIRMED")
-                _render_live_request_participant_checkpoint(
-                    chat, request_id, model_candidates
-                )
+                # Every participant result was already saved and rendered immediately
+                # after its own provider/Bridge execution. This aggregate checkpoint
+                # binds the full result set before the single Chairman call.
                 # Persist the one-shot claim before entering the external Chairman call.
                 # An interrupted/uncertain claim is never replayed automatically.
                 # The Chairman is part of the final Round's execution window:
@@ -5790,6 +5873,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
         )
         lifecycle.finish(success=any_success)
     except BaseException:
+        # Preserve the participant rows already saved as individual seats returned.
+        if partial_participant_results:
+            all_results = copy.deepcopy(partial_participant_results)
         # Streamlit rerun/stop control exceptions inherit BaseException rather
         # than Exception. Treat an interrupted orchestration as an incomplete
         # Request, never leave a durable RUNNING ghost or replay its providers.
@@ -7585,7 +7671,7 @@ def _saved_result_uses_different_current_first_model(result: dict, current_model
     return bool(executed and executed != models[0] and models[0] not in attempted)
 
 
-def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | None = None) -> None:
+def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | None = None, progress_result_only: bool = False) -> None:
     target_request_id = str(request_id or "").strip()
     messages = [
         message for message in chat.get("messages", [])
@@ -7631,12 +7717,15 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | 
                         )
                     else:
                         st.info(f"حالة آخر تنفيذ: {latest_status['label']}")
-                elif latest_status["status"] == "SUCCESS":
-                    st.warning("سُجّل نجاح طلب المزوّد، لكن لم تُعثر على رسالة رد مرتبطة به في سجل المحادثة.")
+                elif latest_status["status"] in {"SUCCESS", "PARTIAL"}:
+                    if progress_result_only:
+                        st.caption("حُفظت نتيجة هذا المشارك داخل الطلب الحالي؛ سيُستكمل ربط الرسالة النهائي عند إغلاق الجولة.")
+                    else:
+                        st.warning("سُجّل نجاح طلب المزوّد، لكن لم تُعثر على رسالة رد مرتبطة به في سجل المحادثة.")
                     saved_content = str(latest_result.get("content") or "").strip()
                     if saved_content:
                         st.markdown("**الرد المحفوظ**")
-                        st.markdown(saved_content)
+                        st.markdown(_display_safe_agent_content(saved_content))
                 elif (
                     latest_status["status"] == "NOT_EXECUTED"
                     and _is_chairman_only_seat_for_request(
@@ -7801,8 +7890,10 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | 
             st.divider()
 
 
-def _render_live_request_participant_checkpoint(chat: dict, request_id: str, model_candidates: dict) -> None:
-    """Render exact-Request participant answers before a synchronous Chairman synthesis."""
+def _render_live_request_participant_checkpoint(
+    chat: dict, request_id: str, model_candidates: dict, seat_key: str | None = None
+) -> None:
+    """Render one completed selected seat immediately, scoped to its exact Request."""
     target = str(request_id or "").strip()
     record = _request_record(chat, target)
     if not target or not isinstance(record, dict):
@@ -7811,6 +7902,9 @@ def _render_live_request_participant_checkpoint(chat: dict, request_id: str, mod
     if not isinstance(selected_keys, (list, tuple, set)):
         return
     selected = tuple(dict.fromkeys(str(key).strip() for key in selected_keys if str(key).strip()))
+    if seat_key is not None:
+        target_seat = str(seat_key or "").strip()
+        selected = (target_seat,) if target_seat in selected else ()
     if not selected:
         return
     seats_by_key = {
@@ -7821,15 +7915,25 @@ def _render_live_request_participant_checkpoint(chat: dict, request_id: str, mod
     participants = [seats_by_key[key] for key in selected if key in seats_by_key]
     if not participants:
         return
-    with st.container(key=f"participant-checkpoint-{target[:16]}"):
-        st.subheader("إجابات المشاركين — محفوظة قبل توليف رئيس المجلس")
-        st.caption(f"Request: {target} · Round: {int(record.get('canonical_round_base') or 1)}")
-        for seat in participants:
-            _render_ai_room(chat, seat, model_candidates, request_id=target)
-        st.info(
-            "تم حفظ ردود المشاركين لهذا الطلب. يجري تحكيم رئيس المجلس بعدها في الاستدعاء نفسه؛ "
-            "لا حاجة لإعادة إرسال السؤال."
-        )
+    result_rows = record.get("results") if isinstance(record.get("results"), list) else []
+    completed_keys = {
+        str(row.get("seat") or "").strip()
+        for row in result_rows
+        if isinstance(row, dict)
+        and str(row.get("request_id") or target).strip() == target
+        and str(row.get("seat") or "").strip()
+    }
+    expected_count = len(record.get("selected_seat_keys") or [])
+    for seat in participants:
+        with st.container(key=f"participant-checkpoint-{target[:16]}-{seat.key}"):
+            st.caption(
+                f"إجابة مشارك محفوظة · {len(completed_keys)} من {expected_count} · "
+                f"Request: {target[:12]} · Round: {int(record.get('canonical_round_base') or 1)}"
+            )
+            _render_ai_room(
+                chat, seat, model_candidates, request_id=target,
+                progress_result_only=True,
+            )
 
 
 def _request_room_participant_keys(chat: dict, request_record: dict, seats=None) -> tuple[str, ...]:
