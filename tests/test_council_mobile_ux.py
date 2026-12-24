@@ -798,7 +798,8 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
 
     # Every request has its own participant projection; old answers stay in their own group.
     assert "_request_room_participant_keys(chat, record" in agent
-    assert "_latest_seat_execution_result(chat, seat.key, request_id=request_id)" in agent
+    assert "_latest_seat_execution_result(" in agent
+    assert "chat, seat.key, request_id=request_id" in agent
     assert "_render_ai_room(chat, seat, model_candidates, request_id=request_id)" in agent
     assert "expanded=(group_index == len(request_groups) - 1)" in agent
     assert "لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب" in agent
