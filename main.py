@@ -12257,7 +12257,7 @@ def run_app() -> None:
                     "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
                     "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
                 )
-            send_button_col, send_status_col = st.columns([5, 1], gap="small", vertical_alignment="center")
+            send_button_col, send_status_col = st.columns([5, 1], gap="small", vertical_alignment="center", wrap=False)
             with send_button_col:
                 send_clicked = st.form_submit_button(
                     "📨 إرسال إلى المجلس",
