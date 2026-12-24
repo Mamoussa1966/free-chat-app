@@ -43,7 +43,7 @@ def test_send_progress_indicator_is_anchored_beside_the_send_button_for_each_req
 
     form_start = run_app.index("with st.form(")
     send_row = run_app.index(
-        'send_button_col, send_status_col = st.columns([5, 1], gap="small", vertical_alignment="center")',
+        'send_button_col, send_status_col = st.columns([5, 1], gap="small", vertical_alignment="center", wrap=False)',
         form_start,
     )
     send_button = run_app.index("send_clicked = st.form_submit_button(", send_row)
