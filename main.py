@@ -9142,6 +9142,9 @@ def _render_main_room_shell() -> None:
         }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
            The original brand image/container and its sizing rules above remain untouched. */
+        [data-testid="stAppViewContainer"] {
+            font-family: "Noto Sans Arabic", "Noto Kufi Arabic", system-ui, sans-serif !important;
+        }
         [data-testid="stAppViewContainer"] h1,
         [data-testid="stAppViewContainer"] h2,
         [data-testid="stAppViewContainer"] h3 {
@@ -9182,6 +9185,17 @@ def _render_main_room_shell() -> None:
             color: var(--text-color) !important;
             font-weight: 650 !important;
             line-height: 1.5 !important;
+        }
+        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {
+            color: #ffffff !important;
+            background: linear-gradient(118deg, #0f766e, #2563eb) !important;
+            border: 0 !important;
+            box-shadow: 0 6px 16px rgba(13, 148, 136, 0.22) !important;
+            transition: filter 150ms ease, transform 150ms ease;
+        }
+        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button:hover {
+            filter: brightness(1.06) saturate(1.08);
+            transform: translateY(-1px);
         }
         [data-testid="stMarkdownContainer"] p,
         [data-testid="stCaptionContainer"] {
