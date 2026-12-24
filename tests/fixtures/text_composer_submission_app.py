@@ -29,23 +29,11 @@ with st.form(
         type="primary",
         key=f"send_message_{input_nonce}",
     )
-    live_chairman_test_clicked = st.form_submit_button(
-        "🧪 اختبار حي فعلي لرئيس المجلس",
-        key=f"live_chairman_smoke_test_{input_nonce}",
-    )
 
-# The isolated fixture tests only the UI handoff; it never calls a provider.
-live_test_prompt = "اختبار حي فعلي لرئيس المجلس عبر مسار الإرسال المشترك."
-prompt = _text_prompt_for_submission(
-    live_test_prompt if live_chairman_test_clicked else typed_prompt,
-    bool(send_clicked or live_chairman_test_clicked),
-)
+# The isolated fixture tests only the ordinary user Send action; it never dispatches a provider.
+prompt = _text_prompt_for_submission(typed_prompt, bool(send_clicked))
 if prompt:
-    # Capture precisely what the real request path receives, without dispatching
-    # any network/provider request from an automated regression test.
     st.session_state["request_cycle_payloads"].append(prompt)
-    # A submitted message is considered consumed only after it enters the
-    # application request path. New widget keys make the next composer empty.
     st.session_state["input_nonce"] += 1
     st.rerun()
 
