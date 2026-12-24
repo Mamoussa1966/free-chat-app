@@ -303,3 +303,10 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Corrected the Streamlit form element order: construct the native `st.audio_input` inside the microphone column before the form's single `st.form_submit_button`. The visual column order is unchanged (Send / microphone / progress anchor). The input remains in the same form; only explicit Send triggers Gemini transcription and the existing single Request path.
 - Source commit `22931086cb980a002e9d9fa3fd86dc837c4baa88`; source-order regression updates `f8ea79db49143d5b0272d3a826a40779593c01ef` and `538d9df482252b0ca236ea27a66b46e16f4b65fc`.
 - Fresh phone viewport and all exact-final-head gates are still required. PR #468 remains Draft/unmerged. See Issue #79 comment #8048604808.
+
+## PR #468 form order follow-up (2026-12-25)
+
+- A phone browser run on candidate `dddcda85332c092fe4b6f3e0a11ca71bf40fd943` showed the microphone wrapper without a descendant native audio button. The fix moves `st.audio_input` construction before the form's only submit button, preserving the same three-column display order (Send / microphone / progress).
+- Source fix: `22931086cb980a002e9d9fa3fd86dc837c4baa88`.
+- The full regression run then exposed one source-order assertion still expecting the previous widget order. It was corrected in `cd8305be1695d71b23774965be73d571c123cd63`; no production code changed in that follow-up.
+- Issue #79 comments #8048604808 and #8048661003 hold the exact failure/fix history. Final phone browser acceptance remains required before PR #468 can be marked accepted. PR #468 stays Draft/unmerged.

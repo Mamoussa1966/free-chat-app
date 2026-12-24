@@ -167,3 +167,10 @@ A successful PR CI or merge is not proof of deployment. After any application-co
 - The fix moves only the `st.audio_input` construction before the form submit button while preserving the same visual columns and explicit Send-controlled Request dispatch. Regression source-order assertions were updated.
 - New code commits: `22931086cb980a002e9d9fa3fd86dc837c4baa88`, `f8ea79db49143d5b0272d3a826a40779593c01ef`, `538d9df482252b0ca236ea27a66b46e16f4b65fc`.
 - Do not merge based on previous-head CI. Fresh exact-final-head phone browser, complete CI/package, Auth/session, RLS, voice, and final diff/review gates are mandatory. Issue #79 records the repair in comment #8048604808.
+
+## 2026-12-25 — PR #468 form-order repair and regression assertion correction
+
+- A new mobile smoke found the microphone wrapper without a descendant native action button after the original exact-head rebase. The audio input widget is now constructed before the single form submitter in the same microphone column; this preserves visual Send/microphone/status order and same-form explicit-send semantics.
+- Production fix commit: `22931086cb980a002e9d9fa3fd86dc837c4baa88`.
+- A full regression pass then identified one source inspection test that still encoded the old submit-before-audio order; it was corrected in `cd8305be1695d71b23774965be73d571c123cd63`.
+- No previous browser failure is reclassified as PASS. Fresh exact-final-head mobile phone, Auth, voice, RLS and full CI/release tests remain mandatory. PR #468 remains Draft/unmerged. Issue #79 comments #8048604808 and #8048661003 contain evidence and correction details.
