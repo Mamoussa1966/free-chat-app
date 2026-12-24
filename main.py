@@ -5374,6 +5374,51 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
                     "المراجع لا يفرض سقفًا عامًا ولا يستبدل تقدير النموذج."
                 )
 
+        discovery = report.get("external_evidence_discovery")
+        if isinstance(discovery, dict):
+            st.markdown("**اكتشاف المراجع العلمية — Crossref**")
+            discovery_status = str(discovery.get("status") or "UNKNOWN")
+            st.caption(
+                f"الحالة: {discovery_status} · النتائج: {int(discovery.get('result_count') or 0)} · "
+                f"طلبات الشبكة: {int(discovery.get('network_requests') or 0)} · "
+                "بيانات وصفية فقط؛ لم يُجلب النص الكامل ولم يُتحقق من دعم أي ادعاء."
+            )
+            if discovery_status in {"DISCOVERY_COMPLETED", "CACHE_HIT"}:
+                st.write("موضوع البحث: " + str(discovery.get("topic") or ""))
+                for index, candidate in enumerate(discovery.get("results") or [], start=1):
+                    if not isinstance(candidate, dict):
+                        continue
+                    title = str(candidate.get("title") or "عنوان غير متاح")
+                    with st.expander(f"{index}. {title}", expanded=False):
+                        authors = candidate.get("authors") if isinstance(candidate.get("authors"), list) else []
+                        if authors:
+                            st.write("المؤلفون: " + ", ".join(str(name) for name in authors[:8]))
+                        details = [
+                            str(candidate.get("year") or ""),
+                            str(candidate.get("container_title") or ""),
+                            str(candidate.get("publisher") or ""),
+                            str(candidate.get("work_type") or ""),
+                        ]
+                        st.caption(" · ".join(value for value in details if value))
+                        doi = str(candidate.get("doi") or "")
+                        doi_url = str(candidate.get("doi_url") or "")
+                        if doi and doi_url.startswith("https://doi.org/"):
+                            st.markdown(f"[فتح صفحة DOI الأصلية]({doi_url})")
+                        st.caption(
+                            "مرجع مرشح للفحص اليدوي فقط. العنوان أو DOI لا يثبت صحة الادعاء ولا أن محتوى البحث يدعمه."
+                        )
+            elif discovery_status == "NO_RESULTS":
+                st.info("لم يُعثر على سجلات مطابقة في Crossref لهذا الموضوع.")
+            elif discovery_status == "RATE_LIMIT_COOLDOWN":
+                st.info("تم احترام حد الطلبات العامة لدى Crossref؛ لم يُرسل طلب بحث إضافي.")
+            elif discovery_status == "NOT_RUN_INVALID_TOPIC":
+                st.warning("لم يُرسل الموضوع إلى Crossref لأنه يحتوي بيانات شخصية أو رابطًا أو بيانات اعتماد، أو أنه غير صالح.")
+            else:
+                st.warning(
+                    "تعذر التحقق من استجابة Crossref. لم تُجرَ إعادة محاولة تلقائية. "
+                    + str(discovery.get("error_code") or "")
+                )
+
         findings = report.get("findings") if isinstance(report.get("findings"), list) else []
         if findings:
             st.markdown("**نتائج التدقيق**")
@@ -5435,8 +5480,9 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
             + f"الروابط الخارجية={coverage.get('external_source_content', 'NOT_FETCHED_BY_THIS_AUDIT')}."
         )
         st.caption(
-            "المراجع لا يعدّل إجابات المشاركين ولا يحذفها ولا يستدعي نموذجًا أو شبكة إضافية. "
-            "عدم رصد خطأ بقواعد محدودة ليس شهادة بصحة الإجابة."
+            "قواعد التدقيق المحلية لا تعدّل إجابات المشاركين ولا تحذفها ولا تستدعي نموذجًا أو شبكة. "
+            "وقد يظهر بحث Crossref منفصلًا فقط عند تفعيله صراحةً بموضوع مختصر بعد توليد الإجابات. "
+            "عدم رصد خطأ بقواعد محدودة أو العثور على عنوان بحث ليس شهادة بصحة الإجابة."
         )
 
 
