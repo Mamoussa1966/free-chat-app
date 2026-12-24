@@ -2522,7 +2522,17 @@ def test_chairman_rejects_verbatim_but_wrong_stage_or_unevaluated_comparison_evi
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["comparison_entries_downgraded"] == 1
+    assert parsed["comparison_rows_rejected"] == 0
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][0]["coverage"] == "ADDRESSED"
+    assert row["participants"][1]["coverage"] == "UNCLEAR"
+    assert row["participants"][1]["accuracy_assessment"] == "UNVERIFIED"
+    assert row["participants"][1]["evidence_quotes"] == []
+    assert parsed["comparison_rows_locally_verified"] is False
     assert any(
         row.get("field") == "comparison_matrix"
         and row.get("code") == "QUOTE_NOT_RELEVANT_TO_ASPECT"
@@ -2532,7 +2542,7 @@ def test_chairman_rejects_verbatim_but_wrong_stage_or_unevaluated_comparison_evi
     )
 
     # Replacing only the mismatched excerpt with the same source's final-mass
-    # evidence restores READY; no validation gate is relaxed.
+    # evidence removes the downgrade; no quote/source gate is relaxed.
     comparison["source_2_evidence_quote"] = handle("source-2", "Final active-material mass:")
     accepted = parse_council_chairman_output(
         json.dumps(data, ensure_ascii=False),
@@ -2584,7 +2594,17 @@ def test_chairman_rejects_heading_only_quote_for_quantitative_comparison():
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["comparison_entries_downgraded"] == 1
+    assert parsed["comparison_rows_rejected"] == 0
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][0]["coverage"] == "ADDRESSED"
+    assert row["participants"][1]["coverage"] == "UNCLEAR"
+    assert row["participants"][1]["accuracy_assessment"] == "UNVERIFIED"
+    assert row["participants"][1]["evidence_quotes"] == []
+    assert parsed["comparison_rows_locally_verified"] is False
     assert any(
         row.get("field") == "comparison_matrix"
         and row.get("code") == "QUOTE_NOT_RELEVANT_TO_ASPECT"
@@ -2748,7 +2768,17 @@ def test_chairman_rejects_irrelevant_quote_in_a_consumer_product_comparison():
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["comparison_entries_downgraded"] == 1
+    assert parsed["comparison_rows_rejected"] == 0
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][0]["coverage"] == "UNCLEAR"
+    assert row["participants"][0]["accuracy_assessment"] == "UNVERIFIED"
+    assert row["participants"][0]["evidence_quotes"] == []
+    assert row["participants"][1]["coverage"] == "ADDRESSED"
+    assert parsed["comparison_rows_locally_verified"] is False
     assert any(
         row.get("field") == "comparison_matrix"
         and row.get("code") == "QUOTE_NOT_RELEVANT_TO_ASPECT"
