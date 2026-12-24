@@ -100,6 +100,12 @@ def test_successful_search_is_cached_without_another_network_request(monkeypatch
     assert second["status"] == "CACHE_HIT"
     assert second["cache_hit"] is True
     assert second["network_requests"] == 0
+    import hashlib
+    import json
+
+    unsigned = {key: value for key, value in second.items() if key != "integrity_sha256"}
+    canonical = json.dumps(unsigned, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assert second["integrity_sha256"] == hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     assert len(calls) == 1
 
 
