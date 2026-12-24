@@ -644,6 +644,54 @@ def test_latest_seat_result_can_be_filtered_to_one_request():
     assert latest["content"] == "latest"
 
 
+def test_shared_result_room_keeps_previous_request_answers_visible():
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    seats = [
+        SimpleNamespace(key="gemini", name="Gemini"),
+        SimpleNamespace(key="groq_cloud", name="Groq Cloud"),
+        SimpleNamespace(key="cloudflare_workers_ai", name="Cloudflare Workers AI"),
+    ]
+    chat = {
+        "messages": [
+            {"role": "assistant", "seat": "Gemini", "request_id": "request-1", "content": "old Gemini answer"},
+            {"role": "assistant", "seat": "Groq Cloud", "request_id": "request-1", "content": "old Groq answer"},
+            {"role": "assistant", "seat": "Cloudflare Workers AI", "request_id": "request-2", "content": "new Cloudflare answer"},
+        ],
+        "request_records": [
+            {
+                "request_id": "request-1",
+                "selected_seat_keys": ["gemini", "groq_cloud"],
+                "results": [
+                    {"request_id": "request-1", "round": 1, "seat": "gemini", "status": "SUCCESS", "content": "old Gemini answer"},
+                    {"request_id": "request-1", "round": 1, "seat": "groq_cloud", "status": "SUCCESS", "content": "old Groq answer"},
+                ],
+            },
+            {
+                "request_id": "request-2",
+                "selected_seat_keys": ["cloudflare_workers_ai"],
+                "results": [
+                    {"request_id": "request-2", "round": 2, "seat": "cloudflare_workers_ai", "status": "SUCCESS", "content": "new Cloudflare answer"},
+                ],
+            },
+        ],
+    }
+    rendered = []
+    main.get_seats = lambda: seats
+    main._render_user_room = lambda *args, **kwargs: None
+    main._render_ai_room = lambda chat, seat, model_candidates, request_id=None: rendered.append((seat.key, request_id))
+    main.st.subheader = lambda *args, **kwargs: None
+    main.st.columns = lambda count, gap=None: [nullcontext() for _ in range(count)]
+
+    main._render_agent_rooms(chat, {}, {}, selected_provider_keys=("cloudflare_workers_ai",))
+
+    assert {seat_key for seat_key, _request_id in rendered} == {
+        "gemini", "groq_cloud", "cloudflare_workers_ai"
+    }
+    assert all(request_id is None for _seat_key, request_id in rendered)
+
+
 def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
@@ -676,13 +724,14 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     user_end = source.index("def _display_safe_agent_content(", user_start)
     user_room = source[user_start:user_end]
 
-    # Result cards are scoped to the latest Request's explicit participant selection.
-    assert "latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)" in agent
-    assert "if seat.key not in latest_selected_keys:" in agent
-    assert "_latest_seat_execution_result(chat, seat.key, request_id=latest_request_id)" in agent
+    # The room remains shared across successive Requests; latest participant
+    # selection must never hide answers already saved by earlier participants.
+    assert "_latest_request_room_scope(chat)" not in agent
+    assert "_latest_seat_execution_result(chat, seat.key) is not None" in agent
     assert 'st.subheader("إجابات أعضاء المجلس")' in agent
-    assert 'request_id=latest_request_id if latest_selected_keys is not None else None' in agent
-    assert "if has_saved_messages or has_latest_result:" in agent
+    assert "if has_saved_messages or has_saved_result:" in agent
+    assert "_render_ai_room(chat, active_seats[index], model_candidates)" in agent
+    assert "_render_ai_room(chat, active_seats[index + 1], model_candidates)" in agent
     assert agent.index("if active_seats:") < agent.index("st.columns(2, gap=")
 
     # Guard before the card is created, and use content height for result-only states.
