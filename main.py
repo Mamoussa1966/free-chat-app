@@ -44,6 +44,11 @@ from council_evidence_tools import (
 from council_source_verification import verify_source_claim
 from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_THINKING_LEVEL, CHAIRMAN_REASONING_EFFORT)
 from council_deterministic_audit import audit_task_sources
+from council_independent_auditor import (
+    add_chairman_confidence_review,
+    build_independent_auditor_report,
+    chairman_audit_context,
+)
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -3803,6 +3808,7 @@ def _run_council_chairman(
     model_candidates: dict,
     deadline: float | None,
     bridge_controls: list[tuple[str, str]] | None = None,
+    application_independent_audit: dict | None = None,
 ) -> dict:
     """Run one Chairman dispatch; Gemini may cascade through verified Free models only."""
     chairman_timeout_seconds = _chairman_execution_timeout_seconds(chairman_seat_key)
@@ -3914,6 +3920,7 @@ def _run_council_chairman(
             user_prompt,
             all_results,
             request_id=request_id,
+            application_independent_audit=chairman_audit_context(application_independent_audit),
         )
         outcome["prompt_build_ms"] = max(
             0, int((time.perf_counter() - prompt_build_started) * 1000)
@@ -5313,6 +5320,125 @@ def _chairman_failure_recovery_guidance(chairman: dict) -> str:
     return ""
 
 
+def _render_latest_council_independent_auditor(chat: dict) -> None:
+    """Render the saved application-owned Auditor report without provider or network I/O."""
+    records = chat.get("request_records") if isinstance(chat, dict) else None
+    if not isinstance(records, list) or not records:
+        return
+    latest = next((row for row in reversed(records) if isinstance(row, dict)), None)
+    if not isinstance(latest, dict):
+        return
+    synthesis = latest.get("synthesis") if isinstance(latest.get("synthesis"), dict) else {}
+    report = latest.get("independent_auditor")
+    if not isinstance(report, dict):
+        report = synthesis.get("independent_auditor")
+    if not isinstance(report, dict):
+        return
+
+    status = str(report.get("status") or "UNKNOWN")
+    with st.container(border=True, key="independent-auditor-report"):
+        st.subheader("🧭 المراجع المستقل — Independent Auditor")
+        st.caption(
+            f"Request: {str(report.get('request_id') or latest.get('request_id') or '')} · "
+            f"Round: {report.get('round') or 'غير محددة'} · "
+            "تقييم برمجي بعد توليد الإجابات"
+        )
+        st.write(str(report.get("summary") or "لا يوجد ملخص للتدقيق."))
+        st.caption(
+            f"المشاركون: {int(report.get('participant_count') or 0)} · "
+            f"ردود مكتملة: {int(report.get('successful_participant_count') or 0)} · "
+            f"جزئية/مبتورة: {int(report.get('partial_participant_count') or 0)} · "
+            f"ملاحظات جوهرية: {int(report.get('material_finding_count') or 0)} · "
+            f"مراجعات إضافية: {int(report.get('review_finding_count') or 0)}"
+        )
+        if status == "COMPLETED_WITH_FINDINGS":
+            st.warning("رُصدت نقاط محددة تستحق التصحيح أو المراجعة؛ راجع تفاصيل كل نقطة أدناه.")
+        elif status == "COMPLETED_NO_RULE_TRIGGERED":
+            st.info("لم تُفعّل القواعد المحلية الحالية أي تحذير. هذا لا يثبت صحة الإجابات علميًا.")
+        else:
+            st.info("لم تتوفر مخرجات كافية لتطبيق قواعد التدقيق.")
+
+        confidence_review = report.get("chairman_confidence_review")
+        if isinstance(confidence_review, dict):
+            confidence_status = str(confidence_review.get("assessment_status") or "")
+            model_confidence = str(confidence_review.get("model_reported_confidence") or "UNASSESSED")
+            if confidence_status == "HIGH_MODEL_CONFIDENCE_CONFLICTS_WITH_AUDITOR_FINDINGS":
+                st.warning(
+                    f"تعارض يستحق الانتباه: Chairman أعاد ثقة {model_confidence}، "
+                    "بينما رصد التدقيق المستقل ملاحظة جوهرية. لم نغيّر تقدير Chairman؛ نعرض التعارض منفصلًا."
+                )
+            elif confidence_status:
+                st.caption(
+                    f"مراجعة الثقة: {confidence_status} · تقدير Chairman الأصلي: {model_confidence}. "
+                    "المراجع لا يفرض سقفًا عامًا ولا يستبدل تقدير النموذج."
+                )
+
+        findings = report.get("findings") if isinstance(report.get("findings"), list) else []
+        if findings:
+            st.markdown("**نتائج التدقيق**")
+            for index, item in enumerate(findings, start=1):
+                if not isinstance(item, dict):
+                    continue
+                severity = str(item.get("severity") or "INFO").upper()
+                provider = str(item.get("provider") or item.get("seat_key") or "غير محدد")
+                code = str(item.get("finding_code") or "UNCLASSIFIED")
+                with st.expander(f"{index}. {provider} · {code} · {severity}", expanded=severity == "MATERIAL"):
+                    st.write(str(item.get("message") or "لا يوجد تفسير إضافي."))
+                    excerpt = str(item.get("claim_excerpt") or "").strip()
+                    if excerpt:
+                        st.caption("مقتطف من الإجابة الأصلية (مع حجب الأنماط الشبيهة بالأسرار):")
+                        st.code(excerpt)
+                    calculation = item.get("calculation")
+                    if isinstance(calculation, dict) and calculation:
+                        st.write("الحساب والافتراضات:")
+                        st.json(calculation)
+                    if item.get("validator"):
+                        st.caption("القاعدة: " + str(item.get("validator")))
+                    if item.get("response_sha256"):
+                        st.caption("بصمة الرد: " + str(item.get("response_sha256"))[:24] + "…")
+        deterministic = report.get("deterministic_rule_assessments")
+        deterministic = deterministic if isinstance(deterministic, list) else []
+        if deterministic:
+            with st.expander("نطاق القواعد البرمجية المطبقة", expanded=False):
+                for item in deterministic[:40]:
+                    if not isinstance(item, dict):
+                        continue
+                    st.caption(
+                        f"الحالة {item.get('case_number', '?')} · {item.get('source_id', '')} · "
+                        f"{item.get('validator', '')} · {item.get('accuracy_assessment', 'UNVERIFIED')}"
+                    )
+                    st.write(str(item.get("detail") or ""))
+        assessments = report.get("participant_assessments")
+        assessments = assessments if isinstance(assessments, list) else []
+        if assessments:
+            with st.expander("اكتمال ردود المشاركين ومصادرهم", expanded=False):
+                for item in assessments:
+                    if not isinstance(item, dict):
+                        continue
+                    st.caption(
+                        f"{item.get('provider', item.get('seat_key', ''))} · "
+                        f"{item.get('model', '')} · {item.get('status', 'UNKNOWN')} · "
+                        f"{item.get('response_chars', 0)} حرف · "
+                        f"{item.get('generation_termination_status', 'UNCONFIRMED')}"
+                    )
+                    st.caption(
+                        f"الروابط المذكورة: {item.get('source_link_count', 0)} · "
+                        "لم يتم التحقق من محتواها في هذا الفحص."
+                    )
+        coverage = report.get("coverage") if isinstance(report.get("coverage"), dict) else {}
+        st.caption(
+            "حدود الفحص: "
+            + f"قواعد حسابية مدعومة={coverage.get('deterministic_task_checks', 0)}؛ "
+            + f"التحقق الدلالي العام={coverage.get('general_semantic_relevance', 'NOT_ASSESSED')}؛ "
+            + f"الحقيقة العلمية العامة={coverage.get('general_scientific_truth', 'NOT_ASSESSED')}؛ "
+            + f"الروابط الخارجية={coverage.get('external_source_content', 'NOT_FETCHED_BY_THIS_AUDIT')}."
+        )
+        st.caption(
+            "المراجع لا يعدّل إجابات المشاركين ولا يحذفها ولا يستدعي نموذجًا أو شبكة إضافية. "
+            "عدم رصد خطأ بقواعد محدودة ليس شهادة بصحة الإجابة."
+        )
+
+
 def _single_pass_round_count(requested_rounds: int | None = None) -> int:
     """The Council uses one shared-results Round; peer review never dispatches a second Round."""
     return 1
@@ -5422,6 +5548,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     chat["audit_events"] = [e for e in chat.get("audit_events", []) if e.get("request_id") != request_id]
     all_results: list[dict] = []
     chairman_result = None
+    independent_auditor_result = None
     total_rounds = _single_pass_round_count(rounds)
     # HOTFIX126: round identity is conversation-scoped, not reset to r1 for every
     # new Request. The provider still executes exactly `total_rounds` rounds for
@@ -5667,6 +5794,17 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         "attempt_summaries": _history_attempt_summaries(result.get("attempt_diagnostics", []) or []),
                         "request_id": request_id, "result_key": result_key, "created_at": _now(),
                     })
+            if local_round_no == total_rounds:
+                # Post-generation Auditor: read the exact saved Request/Round results once.
+                # It never calls a provider/network, rewrites participant output or creates a Round.
+                independent_auditor_result = build_independent_auditor_report(
+                    user_prompt,
+                    all_results,
+                    request_id=request_id,
+                    round_no=round_no,
+                )
+                record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
+
             if enable_council_chairman and local_round_no == total_rounds:
                 # Preserve and expose participant answers before the potentially slow Chairman call.
                 # The single Request/Round is still open; this checkpoint is an intermediate
@@ -5708,7 +5846,13 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     model_candidates,
                     chairman_deadline,
                     bridge_controls,
+                    application_independent_audit=independent_auditor_result,
                 )
+                independent_auditor_result = add_chairman_confidence_review(
+                    independent_auditor_result,
+                    chairman_result,
+                )
+                record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
                 record["council_chairman_status"] = str(chairman_result.get("status") or "UNKNOWN")
                 record["council_chairman_invocation_count"] = int(chairman_result.get("invocation_count") or 0)
                 record["council_chairman_finished_at"] = _now()
@@ -5739,6 +5883,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 if isinstance(checkpoint_record, dict):
                     checkpoint_record["synthesis"] = synthesize_council_results(all_results)
                     checkpoint_record["synthesis"]["chairman"] = copy.deepcopy(chairman_result)
+                    if isinstance(independent_auditor_result, dict):
+                        checkpoint_record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
+                        checkpoint_record["synthesis"]["independent_auditor"] = copy.deepcopy(independent_auditor_result)
                     checkpoint_record["council_chairman_checkpoint"] = {
                         "status": str(chairman_result.get("status") or "UNKNOWN"),
                         "invocation_count": int(chairman_result.get("invocation_count") or 0),
@@ -5851,6 +5998,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     "seat_key": str(chairman_result.get("seat_key") or ""),
                     "model": str(chairman_result.get("model") or ""),
                 }
+            if isinstance(independent_auditor_result, dict):
+                record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
+                record["synthesis"]["independent_auditor"] = copy.deepcopy(independent_auditor_result)
             record["synthesis"]["conversation_id"] = chat.get("conversation_id")
             record["synthesis"]["session_id"] = chat.get("session_id")
             record["synthesis"]["provenance_count"] = sum(len(provenance_for_result(chat, current_user_message_id, int(r.get("round") or 1), r)) for r in all_results if isinstance(r, dict))
@@ -12336,6 +12486,7 @@ def run_app() -> None:
     # show only the previous Request; render the new Chairman result after dispatch.
     if not send_clicked:
         _render_latest_council_chairman(chat)
+        _render_latest_council_independent_auditor(chat)
 
     prompt = ""
     attachments: list[dict] = []
@@ -12696,6 +12847,7 @@ def run_app() -> None:
         # Durable storage is attempted only after the canonical request lifecycle completes.
         final_persist_confirmed = _supabase_persist_completed_chat(chat)
         _render_latest_council_chairman(chat)
+        _render_latest_council_independent_auditor(chat)
         authoritative_audit(chat, st.session_state)
         timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
         touch(chat)
