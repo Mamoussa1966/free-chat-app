@@ -29,3 +29,49 @@ def test_v26_never_invents_missing_message_identity():
     a=authoritative_audit(c)
     assert a["message_1_id"] == "NOT_PROVEN"
     assert a["overall_authoritative_status"] == "NOT_PROVEN"
+
+
+def test_v26_identity_sync_does_not_infer_request_completion():
+    chat = {
+        "id": "chat",
+        "conversation_id": "conv-sync",
+        "session_id": "sess-sync",
+        "request_records": [{"request_id": "req-1", "message_id": "msg-1"}],
+    }
+    ensure_store(chat)
+    ensure_v25_store(chat)
+
+    sync_v26_message_record(chat, "msg-1", "req-1")
+    stored = next(
+        row for row in chat["conversation_record"]["requests"]
+        if row.get("request_id") == "req-1"
+    )
+    assert stored.get("state") in (None, "")
+
+    # Once the orchestrator explicitly begins, that real state is propagated.
+    chat["request_records"][0]["state"] = "RUNNING"
+    sync_v26_message_record(chat, "msg-1", "req-1")
+    stored = next(
+        row for row in chat["conversation_record"]["requests"]
+        if row.get("request_id") == "req-1"
+    )
+    assert stored["state"] == "RUNNING"
+
+
+def test_v25_reconciliation_keeps_missing_request_state_unproven():
+    chat = {
+        "id": "chat",
+        "conversation_id": "conv-reconcile",
+        "session_id": "sess-reconcile",
+        "request_records": [{"request_id": "req-2", "message_id": "msg-2"}],
+    }
+    ensure_store(chat)
+    ensure_v25_store(chat)
+
+    row = reconcile_request(chat, "req-2", "msg-2", [], {})
+    stored = next(
+        item for item in chat["conversation_record"]["requests"]
+        if item.get("request_id") == "req-2"
+    )
+    assert stored.get("state") in (None, "")
+    assert row["status"] == "NOT_PROVEN"
