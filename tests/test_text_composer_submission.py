@@ -77,7 +77,9 @@ def test_production_run_app_wires_exact_text_widget_and_send_event_to_request_pa
     assert 'composer_state["can_submit"]' not in disabled_expression
     assert "(not selected_provider_keys and not save_without_ai)" in disabled_expression
     assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in disabled_expression
-    assert 'if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:' in source
+    assert 'if send_clicked and not composer_state["can_submit"]:' in source
+    assert 'st.session_state["_council_composer_notice"] = notice' in source
+    assert "st.session_state.input_nonce += 1" in source
 
     # The test button is an alternate submit action in the same form, and its
     # prompt enters the shared request path rather than a direct provider call.
@@ -97,7 +99,7 @@ def test_production_run_app_wires_exact_text_widget_and_send_event_to_request_pa
     rotate_input = source.index("st.session_state.input_nonce += 1", message_commit)
     provider_work = source.index('with st.spinner("المجلس ينفذ Free API Cascade…")', rotate_input)
     assert message_commit < rotate_input < provider_work
-    assert source.count("st.session_state.input_nonce += 1") == 1
+    assert source.count("st.session_state.input_nonce += 1") >= 3
 
 
 def test_live_chairman_smoke_button_submits_once_through_isolated_form_handoff():
