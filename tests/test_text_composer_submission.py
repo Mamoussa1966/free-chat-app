@@ -46,10 +46,10 @@ def test_send_progress_indicator_is_anchored_beside_the_send_button_for_each_req
         "send_button_col, voice_button_col, send_status_col = st.columns(",
         form_start,
     )
-    send_button = run_app.index("send_clicked = st.form_submit_button(", send_row)
-    voice_column = run_app.index("with voice_button_col:", send_button)
+    voice_column = run_app.index("with voice_button_col:", send_row)
     voice_control = run_app.index('with st.container(key="council-composer-voice-button"):', voice_column)
-    status_column = run_app.index("with send_status_col:", voice_control)
+    send_button = run_app.index("send_clicked = st.form_submit_button(", voice_control)
+    status_column = run_app.index("with send_status_col:", send_button)
     status_slot = run_app.index("send_status_slot = st.empty()", status_column)
     status_anchor = run_app.index('data-testid="ai-council-send-status-anchor"', status_slot)
 
@@ -58,7 +58,7 @@ def test_send_progress_indicator_is_anchored_beside_the_send_button_for_each_req
     spinner = run_app.index('with st.spinner("جارٍ"):', spinner_slot)
     request_dispatch = run_app.index("results = _run_council(", spinner)
 
-    assert send_row < send_button < voice_column < voice_control < status_column < status_slot < status_anchor
+    assert send_row < voice_column < voice_control < send_button < status_column < status_slot < status_anchor
     assert accepted_message < spinner_slot < spinner < request_dispatch
     assert 'with st.spinner("المجلس ينفذ Free API Cascade…")' not in source
     assert 'data-testid="ai-council-send-status-anchor"' in source
