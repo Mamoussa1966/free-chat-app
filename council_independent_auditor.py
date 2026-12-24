@@ -34,31 +34,31 @@ _NICL2_6H2O_MOLAR_MASS = _ATOMIC_NI + Decimal("2") * _ATOMIC_CL + Decimal("6") *
 _NI_FRACTION_IN_NISO4_6H2O = _ATOMIC_NI / _NISO4_6H2O_MOLAR_MASS
 _CL_FRACTION_IN_NICL2_6H2O = (Decimal("2") * _ATOMIC_CL) / _NICL2_6H2O_MOLAR_MASS
 
-_NUMBER = r"(?:\\d{1,6}(?:[.,]\\d{1,4})?)"
+_NUMBER = r"(?:\d{1,6}(?:[.,]\d{1,4})?)"
 _RANGE_RE = re.compile(
-    rf"(?P<lo>{_NUMBER})\\s*(?:–|—|−|-|\\bto\\b|إلى)\\s*"
-    rf"(?P<hi>{_NUMBER})\\s*(?P<unit>mg\\s*/\\s*l|g\\s*/\\s*l|mg/l|g/l)\\b",
+    rf"(?P<lo>{_NUMBER})\s*(?:–|—|−|-|\bto\b|إلى)\s*"
+    rf"(?P<hi>{_NUMBER})\s*(?P<unit>mg\s*/\s*l|g\s*/\s*l|mg/l|g/l)\b",
     flags=re.IGNORECASE,
 )
-_NI_SALT_RE = re.compile(r"ni\\s*so\\s*4\\s*(?:[·⋅.•*]\\s*)?6\\s*h\\s*2\\s*o", flags=re.IGNORECASE)
-_NICL_SALT_RE = re.compile(r"ni\\s*cl\\s*2\\s*(?:[·⋅.•*]\\s*)?6\\s*h\\s*2\\s*o", flags=re.IGNORECASE)
+_NI_SALT_RE = re.compile(r"ni\s*so\s*4\s*(?:[·⋅.•*]\s*)?6\s*h\s*2\s*o", flags=re.IGNORECASE)
+_NICL_SALT_RE = re.compile(r"ni\s*cl\s*2\s*(?:[·⋅.•*]\s*)?6\s*h\s*2\s*o", flags=re.IGNORECASE)
 _NI_ION_RE = re.compile(
-    r"(?:ni\\s*2\\s*\\+|ni\\s+ions?|nickel\\s+ions?|free\\s+nickel|ionic\\s+nickel|"
-    r"elemental\\s+nickel|أيونات\\s+النيكل|النيكل\\s+الأيوني|النيكل\\s+الحر|نيكل\\s+حر)",
+    r"(?:ni\s*2\s*\+|ni\s+ions?|nickel\s+ions?|free\s+nickel|ionic\s+nickel|"
+    r"elemental\s+nickel|أيونات\s+النيكل|النيكل\s+الأيوني|النيكل\s+الحر|نيكل\s+حر)",
     flags=re.IGNORECASE,
 )
 _CHLORIDE_ION_RE = re.compile(
-    r"(?:chloride\\s+ions?|cl\\s*[-−]|free\\s+chloride|ionic\\s+chloride|"
-    r"أيونات\\s+الكلوريد|الكلوريد\\s+الأيوني)",
+    r"(?:chloride\s+ions?|cl\s*[-−]|free\s+chloride|ionic\s+chloride|"
+    r"أيونات\s+الكلوريد|الكلوريد\s+الأيوني)",
     flags=re.IGNORECASE,
 )
 _NEGATION_RE = re.compile(
-    r"(?:\\bnot\\b|\\bnever\\b|\\brather than\\b|\\bnot equal\\b|"
-    r"\\bshould not\\b|\\bis not\\b|\\bincorrectly\\b|ليس|ليست|"
-    r"لا\\s+يمثل|لا\\s+يعني|لا\\s+تساوي)",
+    r"(?:\bnot\b|\bnever\b|\brather than\b|\bnot equal\b|"
+    r"\bshould not\b|\bis not\b|\bincorrectly\b|ليس|ليست|"
+    r"لا\s+يمثل|لا\s+يعني|لا\s+تساوي)",
     flags=re.IGNORECASE,
 )
-_URL_RE = re.compile(r"https?://[^\\s<>\\]\"']+", flags=re.IGNORECASE)
+_URL_RE = re.compile(r"""https?://[^\s<>"']+""", flags=re.IGNORECASE)
 
 
 def _normalise_text(value: Any) -> str:
@@ -127,7 +127,7 @@ def _chemistry_basis_findings(text: str, *, provider: str, seat_key: str, respon
     normalised = _normalise_text(text)
     # A sentence/line is the unit of evidence. Decimal points are not sentence breaks.
     clauses = re.split(
-        r"[\\r\\n;|]+|(?<=[.!?؟])\\s+(?=[A-Za-z0-9\\u0600-\\u06FF])",
+        r"[\r\n;|]+|(?<=[.!?؟])\s+(?=[A-Za-z0-9\u0600-\u06FF])",
         normalised,
     )
     checks = (
