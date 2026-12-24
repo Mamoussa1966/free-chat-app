@@ -67,6 +67,18 @@ def _normalise_text(value: Any) -> str:
     return text.replace("−", "-").replace("٫", ".").replace("٬", ",")
 
 
+def _safe_excerpt(value: Any) -> str:
+    text = str(value or "")
+    text = re.sub(
+        r"(?i)\\b(api[_ -]?key|access[_ -]?token|refresh[_ -]?token|password|secret|authorization)\\b\\s*[:=]\\s*[^\\s,;]+",
+        r"\\1=[REDACTED]",
+        text,
+    )
+    text = re.sub(r"(?i)\\bBearer\\s+[^\\s,;]+", "Bearer [REDACTED]", text)
+    text = re.sub(r"(?i)\\b(?:sk-[A-Za-z0-9-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,})\\b", "[REDACTED]", text)
+    return text[:MAX_EXCERPT_CHARS]
+
+
 def _decimal(value: Any) -> Decimal | None:
     raw = str(value or "").strip().replace(",", ".")
     try:
@@ -183,7 +195,7 @@ def _chemistry_basis_findings(text: str, *, provider: str, seat_key: str, respon
                     "provider": provider,
                     "seat_key": seat_key,
                     "response_sha256": response_sha256,
-                    "claim_excerpt": clause[:MAX_EXCERPT_CHARS],
+                    "claim_excerpt": _safe_excerpt(clause),
                     "message": (
                         f"The same local statement associates hydrated {formula} salt mass with "
                         f"{basis} concentration, but the stated range is not consistent with "
@@ -323,7 +335,7 @@ def build_independent_auditor_report(
                     "provider": provider,
                     "seat_key": seat_key,
                     "response_sha256": digest,
-                    "claim_excerpt": content[-MAX_EXCERPT_CHARS:],
+                    "claim_excerpt": _safe_excerpt(content[-MAX_EXCERPT_CHARS:]),
                     "message": (
                         "The application/provider completion metadata marks this response as partial "
                         "or stopped at an output limit. Use the visible text only; do not assume "
