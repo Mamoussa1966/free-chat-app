@@ -12547,6 +12547,70 @@ def run_app() -> None:
         chat, model_candidates, credentials, selected_provider_keys,
         require_two_provider_test,
     )
+    # The inline composer microphone is a form widget. It is consumed only when
+    # the adjacent Send submit button is explicitly pressed; microphone recording
+    # alone cannot create a Message/Request/Round or invoke Gemini.
+    if send_clicked and not voice_submission and composer_voice_audio is not None:
+        audio_bytes = bytes(composer_voice_audio.getvalue())
+        mime = str(getattr(composer_voice_audio, "type", None) or "audio/wav")
+        if not audio_bytes:
+            st.error("لم يصل تسجيل صوتي صالح؛ أعد التسجيل ثم اضغط إرسال.")
+            return
+        fingerprint = hashlib.sha256(audio_bytes).hexdigest()
+        st.session_state["pending_voice_recording"] = {
+            "chat_id": str(chat.get("id") or ""),
+            "audio_bytes": audio_bytes,
+            "mime": mime,
+            "fingerprint": fingerprint,
+        }
+        selection_ok, selection_message = _provider_selection_preflight(
+            selected_provider_keys,
+            require_two_models=require_two_provider_test,
+        )
+        if not selection_ok:
+            st.error(selection_message)
+            return
+        if "gemini" not in set(selected_provider_keys):
+            st.error("لم يُستدع Gemini: اختر مقعد Gemini صراحةً ضمن المشاركين قبل تفريغ الصوت.")
+            return
+        if len(audio_bytes) > MAX_VOICE_BYTES:
+            st.error("الرسالة الصوتية أكبر من الحد المسموح 8 MB؛ لم تُرسل إلى المجلس.")
+            return
+        seen = set(
+            (st.session_state.get("voice_fingerprints") or {}).get(chat.get("id"), set()) or set()
+        )
+        if fingerprint in seen:
+            st.warning("هذه الرسالة الصوتية تم إرسالها بالفعل؛ لم نكرر إرسالها.")
+            return
+        with st.spinner("تحويل التسجيل إلى نص ثم إرساله إلى المجلس…"):
+            transcription_started = time.perf_counter()
+            transcription = transcribe_audio_gemini(
+                audio_bytes,
+                mime,
+                credentials.get("gemini"),
+                model_candidates.get("gemini"),
+            )
+        transcription_seconds = max(0.0, time.perf_counter() - transcription_started)
+        if transcription.get("status") == "SUCCESS" and str(transcription.get("text") or "").strip():
+            transcript_text = str(transcription.get("text") or "").strip()
+            transcription_model = str(transcription.get("model") or "").strip()
+            st.session_state.last_voice_error = ""
+            st.session_state.last_voice_transcription = {
+                "chat_id": str(chat.get("id") or ""),
+                "text": transcript_text,
+                "seconds": float(transcription_seconds),
+                "model": transcription_model,
+            }
+            voice_submission = (transcript_text, audio_bytes, mime, fingerprint)
+        else:
+            st.session_state.last_voice_transcription = {}
+            st.session_state.last_voice_error = str(transcription.get("error", "unknown error"))
+            st.error(
+                "تعذر إرسال التسجيل إلى المجلس لأن تفريغ الصوت فشل: "
+                f"{st.session_state.last_voice_error}. بقي التسجيل في المعاينة؛ أعد المحاولة أو أعد التسجيل."
+            )
+            return
+
     # A Send rerun executes the Request later in this script. Rendering here would
     # show only the previous Request; render the new Chairman result after dispatch.
     if not send_clicked:
