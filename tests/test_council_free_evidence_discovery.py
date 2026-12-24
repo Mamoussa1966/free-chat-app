@@ -180,4 +180,6 @@ def test_crossref_search_is_explicitly_opt_in_and_topic_is_not_injected_into_par
     participant_dispatch = orchestrator.index("_run_round(")
     evidence_discovery = orchestrator.index("discover_crossref_metadata(")
     assert participant_prompt_build < participant_dispatch < evidence_discovery
-    assert "free_evidence_topic" not in orchestrator[:participant_dispatch]
+    # The function signature has one optional topic argument, but its value is
+    # not read or injected into participant prompt construction or dispatch.
+    assert orchestrator[:participant_dispatch].count("free_evidence_topic") == 1
