@@ -172,7 +172,7 @@ def discover_crossref_metadata(topic) -> dict:
             result["cache_hit"] = True
             result["generated_at"] = datetime.now(timezone.utc).isoformat()
             result["network_requests"] = 0
-            result["integrity_sha256"] = ""
+            result.pop("integrity_sha256", None)
             return _seal(result)
 
         wait = MIN_SECONDS_BETWEEN_QUERIES - (now_mono - _LAST_REQUEST_MONOTONIC)
