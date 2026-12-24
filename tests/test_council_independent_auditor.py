@@ -114,6 +114,36 @@ def test_independent_auditor_flags_hydrated_nickel_chloride_mass_mislabeled_as_c
     assert derived[1] == pytest.approx(26.85, abs=0.15)
 
 
+def test_independent_auditor_skips_ambiguous_thousands_or_decimal_comma():
+    row = _result("NiSO4·6H2O: 240,000 g/L as Ni2+ concentration.")
+    report = build_independent_auditor_report(
+        "Check nickel salt and ion concentration.",
+        [row],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    assert not any(
+        item["finding_code"] == "NICKEL_SULFATE_SALT_MASS_MISLABELED_AS_NI_ION"
+        for item in report["findings"]
+    )
+
+
+def test_independent_auditor_respects_an_explicit_negative_claim():
+    row = _result(
+        "NiSO4·6H2O 240–300 g/L is not the Ni2+ concentration; it is the hydrated salt mass."
+    )
+    report = build_independent_auditor_report(
+        "Check the wording, not a bath setpoint.",
+        [row],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    assert not any(
+        item["finding_code"] == "NICKEL_SULFATE_SALT_MASS_MISLABELED_AS_NI_ION"
+        for item in report["findings"]
+    )
+
+
 def test_independent_auditor_does_not_treat_salt_mass_alone_as_an_ionic_claim():
     row = _result("A Watts bath may contain NiCl2·6H2O at 30–90 g/L.")
     report = build_independent_auditor_report(
