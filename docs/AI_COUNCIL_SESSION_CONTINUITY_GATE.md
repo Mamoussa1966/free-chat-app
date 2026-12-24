@@ -101,3 +101,28 @@ Strict $0 remains. No paid API/model/fallback, Local Engine, metered browser aut
 Phase 1 Auditor is merged by PR #465; broader evidence discovery, typed claim ledger, contextual source support/conflict verification, bath-specific chemistry validation, improved synthesis and factual-result statuses remain open. Extend the existing secure HTTPS verifier; do not duplicate or weaken its protections.
 
 This section supersedes older rolling-state/runtime pointers above where they conflict. The immutable Acceptance Baseline pins at `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284` and is not re-anchored.
+
+
+## 9. Fresh owner Runtime Identity and inline voice composer PR — 2026-12-25
+
+### Current exact Production/runtime identity
+- Production branch was directly read as gitops-v0.4-final = 356e541867248f9665a9aaf8f47cc22cb120b24c.
+- A fresh owner-generated in-app Runtime Identity report for PID 247 in the current conversation matches this exact SHA: HOTFIX123 PASS; Runtime Match=True; public runtime probe PASS; complete hotfix164.30-deployment-source-attestation/v1 bundle.
+- Module SHA-256: a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29.
+- Source bundle SHA-256: 9e6e67ec4668d10f1c44bdc5b23dfbdcf8c4bd0974397f9f4206d31a5f374b00.
+- Public probe bundle SHA-256: 74d1d50a08c32c8656215873734c2c67141f0160c70c30e8528a9c8bebad5db2.
+- This resolves live Runtime Identity for 356e541... only. It is not proof for any later commit.
+
+### Inline voice composer implementation branch
+- Branch feat/voice-composer-inline-recorder-20261225, created from exact Production SHA 356e541....
+- The microphone recorder is integrated as a native st.audio_input form control in the same row as the existing Send submit control. Recording by itself does not dispatch a request; user presses Send to submit the transcript/audio.
+- The inline recorder is disabled unless Gemini is explicitly selected and existing two-seat preflight is satisfied. Existing zero-cost/free-tier provider gates remain authoritative.
+- Transcription is invoked only after the Send submit action, via the existing transcribe_audio_gemini route. Duplicate audio fingerprints, the 8 MB limit, current-chat binding and persisted voice attachment behavior are preserved.
+- The recorder's widget key is scoped to the active chat so an unsubmitted recording cannot leak into another conversation. If a text-limit validation causes a rerun, the pending recording is retained for that same chat.
+- Voice button visual styles are scoped to the composer and provide a gradient microphone control, hover/focus states, and a visible disabled state. Browser acceptance checks same-form membership, same-row alignment, phone width, gradient treatment and no horizontal overflow.
+- No provider allowlists, secrets, model prompts, billing, Auth/RLS, Cloudflare, hosting, or Message→Request→Round lifecycle changes are included. Participant call count and Chairman invocation count remain unchanged.
+- No merge or deployment is claimed by this branch record.
+
+### Other current PR continuity
+- PR #467 (Crossref evidence discovery) remains open/Draft and separate. Its exact current head at this snapshot is abaeb07e8e25673e6875ea9cf131ac90cd706b3e; CI #51677706683 failed, while a newer exact-head AI Council CI run #51677719112 was still in progress at the time of inspection. The PR has no submitted reviews or unresolved review threads. Its code failure must be diagnosed independently and must not be conflated with the voice UI branch.
+- The production voice PR is independent and based on Production, not stacked on PR #467.
