@@ -3720,6 +3720,12 @@ def _safe_chairman_provider_attempt_diagnostics(
                 elapsed = 0.0
         except (TypeError, ValueError, OverflowError):
             elapsed = 0.0
+        try:
+            timeout_seconds = float(row.get("timeout_seconds"))
+            if not 0.0 < timeout_seconds <= 900.0:
+                timeout_seconds = None
+        except (TypeError, ValueError, OverflowError):
+            timeout_seconds = None
         safe = {
             "attempt": attempt,
             "model": model,
@@ -3728,6 +3734,7 @@ def _safe_chairman_provider_attempt_diagnostics(
             "classification": classification,
             "failure_code": failure_code,
             "execution_time_seconds": round(elapsed, 3),
+            "timeout_seconds": round(timeout_seconds, 3) if timeout_seconds is not None else None,
             "retryable": bool(row.get("retryable", False)),
         }
         # The sanitized response-level error envelope belongs only to the final
@@ -4918,6 +4925,8 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         f"النقل {attempt.get('transport_attempt_status') or 'NOT_PROVEN'}",
                         f"الزمن {attempt.get('execution_time_seconds', 0)} ثانية",
                     ]
+                    if attempt.get("timeout_seconds") is not None:
+                        details.append(f"مهلة الطلب {attempt['timeout_seconds']} ثانية")
                     if attempt.get("failure_code"):
                         details.append(f"failure_code={attempt['failure_code']}")
                     for key in (
