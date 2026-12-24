@@ -65,7 +65,7 @@ def _seal(payload):
     return {**payload, "integrity_sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest()}
 
 
-def _validate_and_resolve(url):
+def _validate_and_resolve(url, *, allow_query=False, allowed_hosts=None):
     raw = str(url or "").strip()
     if len(raw) > 2048:
         raise ValueError("URL_TOO_LONG")
@@ -74,8 +74,14 @@ def _validate_and_resolve(url):
         raise ValueError("HTTPS_PUBLIC_URL_REQUIRED")
     if parts.username is not None or parts.password is not None:
         raise ValueError("URL_CREDENTIALS_REJECTED")
-    if parts.query or parts.fragment:
+    if parts.fragment:
+        raise ValueError("URL_FRAGMENT_NOT_ALLOWED")
+    # Query strings remain denied by default. The only current query-enabled
+    # caller is the fixed Crossref endpoint with an exact hostname allowlist.
+    if parts.query and not allow_query:
         raise ValueError("QUERY_AND_FRAGMENT_NOT_ALLOWED")
+    if allow_query and not allowed_hosts:
+        raise ValueError("QUERY_REQUIRES_HOST_ALLOWLIST")
     try:
         host = parts.hostname.encode("idna").decode("ascii").lower().rstrip(".")
         port = parts.port or 443
@@ -83,6 +89,13 @@ def _validate_and_resolve(url):
         raise ValueError("INVALID_HOST_OR_PORT")
     if not host or port != 443:
         raise ValueError("ONLY_STANDARD_HTTPS_PORT_ALLOWED")
+    if allowed_hosts is not None:
+        normalized_allowed = {
+            str(item).encode("idna").decode("ascii").lower().rstrip(".")
+            for item in allowed_hosts
+        }
+        if host not in normalized_allowed:
+            raise ValueError("HOST_NOT_ALLOWLISTED")
     if host in {"localhost"} or host.endswith((".localhost", ".local", ".internal", ".test", ".invalid")):
         raise ValueError("NON_PUBLIC_HOST_REJECTED")
     try:
@@ -104,12 +117,15 @@ def _validate_and_resolve(url):
     # Pin the TCP connection to the already-validated public IP. TLS SNI and
     # certificate hostname verification remain bound to the original host.
     path = parts.path or "/"
-    safe_url = urlunsplit(("https", host, path, "", ""))
-    return host, addresses[0], path, safe_url
+    request_target = path + (("?" + parts.query) if allow_query and parts.query else "")
+    safe_url = urlunsplit(("https", host, path, parts.query if allow_query else "", ""))
+    return host, addresses[0], request_target, safe_url
 
 
-def _fetch_public_https(url):
-    host, ip, path, safe_url = _validate_and_resolve(url)
+def _fetch_public_https(url, *, allow_query=False, allowed_hosts=None, parse_json=False):
+    host, ip, path, safe_url = _validate_and_resolve(
+        url, allow_query=allow_query, allowed_hosts=allowed_hosts
+    )
     pool = HTTPSConnectionPool(
         host=ip, port=443, server_hostname=host, assert_hostname=host,
         cert_reqs=ssl.CERT_REQUIRED, timeout=Timeout(connect=CONNECT_TIMEOUT, read=READ_TIMEOUT),
@@ -158,8 +174,12 @@ def _fetch_public_https(url):
             elif content_type == "application/json":
                 try:
                     data = json.loads(decoded)
+                    if parse_json:
+                        structured_data = data
                     text = " ".join(str(v) for v in _json_strings(data))
                 except (ValueError, TypeError):
+                    if parse_json:
+                        raise ValueError("INVALID_JSON_SOURCE")
                     text = decoded
                 title = ""
             else:
@@ -167,12 +187,15 @@ def _fetch_public_https(url):
             text = re.sub(r"\s+", " ", text).strip()[:MAX_EXTRACTED_CHARS]
             if len(text) < 40:
                 raise ValueError("INSUFFICIENT_EXTRACTABLE_TEXT")
-            return {
+            result = {
                 "url": safe_url, "host": host, "http_status": status,
                 "content_type": content_type, "title": title,
                 "text": text, "content_sha256": hashlib.sha256(raw).hexdigest(),
                 "bytes_read": len(raw),
             }
+            if parse_json:
+                result["structured_data"] = data
+            return result
         finally:
             response.release_conn()
     finally:
