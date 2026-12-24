@@ -141,10 +141,6 @@ def _chairman_execution_timeout_seconds(chairman_seat_key: str) -> float:
     if str(chairman_seat_key or "").strip() == "gemini":
         return GEMINI_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
     return CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
-LIVE_CHAIRMAN_SMOKE_TEST_PROMPT = (
-    "اختبار تشغيلي حي للمجلس: اشرح بإيجاز الفرق بين زمن فتح واجهة التطبيق وزمن تنفيذ استدعاء رئيس المجلس. "
-    "اذكر كيف يمكن قياس كل زمن من سجلات التطبيق، ولا تفترض أرقامًا أو نتائج غير موجودة في بيانات الطلب."
-)
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
 
@@ -7740,39 +7736,165 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | 
             st.divider()
 
 
+def _request_room_participant_keys(chat: dict, request_record: dict, seats=None) -> tuple[str, ...]:
+    """Return only participants explicitly selected or evidenced for one Request.
+
+    New RequestRecords carry selected_seat_keys, including an intentional empty
+    list for user-only messages. Legacy records without that field are inferred
+    strictly from that Request's own result rows and assistant messages; current
+    UI selection and other Requests are never used as evidence.
+    """
+    available_seats = list(seats if seats is not None else get_seats())
+    key_by_alias = {}
+    valid_keys = []
+    for seat in available_seats:
+        key = str(getattr(seat, "key", "") or "").strip()
+        if not key:
+            continue
+        valid_keys.append(key)
+        key_by_alias[key] = key
+        for alias in (getattr(seat, "name", ""), getattr(seat, "label", "")):
+            alias = str(alias or "").strip()
+            if alias:
+                key_by_alias[alias] = key
+
+    record = request_record if isinstance(request_record, dict) else {}
+    selected = record.get("selected_seat_keys")
+    if isinstance(selected, (list, tuple, set)):
+        raw_keys = list(selected) if not isinstance(selected, set) else sorted(selected)
+        result = []
+        for item in raw_keys:
+            key = str(item or "").strip()
+            if key in valid_keys and key not in result:
+                result.append(key)
+        return tuple(result)
+
+    request_id = str(record.get("request_id") or "").strip()
+    if not request_id:
+        return ()
+
+    evidenced = set()
+    result_rows = record.get("results")
+    if isinstance(result_rows, list):
+        for row in result_rows:
+            if not isinstance(row, dict):
+                continue
+            row_request_id = str(row.get("request_id") or request_id).strip()
+            if row_request_id != request_id:
+                continue
+            alias = str(row.get("seat_key") or row.get("seat") or "").strip()
+            key = key_by_alias.get(alias)
+            if key:
+                evidenced.add(key)
+
+    messages = chat.get("messages") if isinstance(chat, dict) else None
+    if isinstance(messages, list):
+        for message in messages:
+            if not isinstance(message, dict):
+                continue
+            if str(message.get("role") or "").strip().lower() != "assistant":
+                continue
+            if str(message.get("request_id") or "").strip() != request_id:
+                continue
+            alias = str(
+                message.get("seat_key") or message.get("provider_key")
+                or message.get("seat") or message.get("provider_identity") or ""
+            ).strip()
+            key = key_by_alias.get(alias)
+            if key:
+                evidenced.add(key)
+
+    return tuple(key for key in valid_keys if key in evidenced)
+
+
 def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = (), require_two_provider_test: bool = False):
-    """Render every seat with saved results across the complete conversation."""
+    """Render one isolated answer room per Request, showing only its participants."""
     selected_provider_keys = tuple(str(key) for key in (selected_provider_keys or ()))
     voice_submission = _render_user_room(
         chat, credentials, model_candidates, selected_provider_keys,
         require_two_provider_test,
     )
 
-    conversation_messages = chat.get("messages")
-    if not isinstance(conversation_messages, list):
-        conversation_messages = []
-    active_seats = []
-    for seat in get_seats():
-        # This is a shared conversation room, not a projection of the latest
-        # Request's participant selection. A later message must not hide earlier
-        # participant answers; each seat card renders all of its saved messages.
-        has_saved_messages = any(
-            isinstance(message, dict) and message.get("seat") == seat.name
-            for message in conversation_messages
-        )
-        has_saved_result = _latest_seat_execution_result(chat, seat.key) is not None
-        if has_saved_messages or has_saved_result:
-            active_seats.append(seat)
+    source_records = chat.get("request_records") if isinstance(chat, dict) else None
+    request_records = [
+        dict(row) for row in source_records
+        if isinstance(row, dict) and str(row.get("request_id") or "").strip()
+    ] if isinstance(source_records, list) else []
+    seen_request_ids = {
+        str(row.get("request_id") or "").strip() for row in request_records
+    }
 
-    if active_seats:
+    # Preserve assistant history that predates RequestRecord selection metadata.
+    # These synthetic, read-only rows are inferred only from messages carrying the
+    # exact same Request ID; they never inherit the current participant selection.
+    conversation_messages = chat.get("messages") if isinstance(chat, dict) else None
+    if isinstance(conversation_messages, list):
+        for message in conversation_messages:
+            if not isinstance(message, dict) or str(message.get("role") or "").lower() != "assistant":
+                continue
+            request_id = str(message.get("request_id") or "").strip()
+            if request_id and request_id not in seen_request_ids:
+                request_records.append({"request_id": request_id, "state": "HISTORY_ONLY"})
+                seen_request_ids.add(request_id)
+
+    seat_by_key = {
+        str(getattr(seat, "key", "") or "").strip(): seat
+        for seat in get_seats()
+        if str(getattr(seat, "key", "") or "").strip()
+    }
+    request_groups = []
+    for record in request_records:
+        request_id = str(record.get("request_id") or "").strip()
+        participant_keys = _request_room_participant_keys(chat, record, tuple(seat_by_key.values()))
+        participants = [seat_by_key[key] for key in participant_keys if key in seat_by_key]
+        if request_id and participants:
+            request_groups.append((record, request_id, participants))
+
+    if request_groups:
         st.subheader("إجابات أعضاء المجلس")
-        for index in range(0, len(active_seats), 2):
-            cols = st.columns(2, gap="medium")
-            with cols[0]:
-                _render_ai_room(chat, active_seats[index], model_candidates)
-            if index + 1 < len(active_seats):
-                with cols[1]:
-                    _render_ai_room(chat, active_seats[index + 1], model_candidates)
+        for group_index, (record, request_id, participants) in enumerate(request_groups):
+            state = str(record.get("state") or "UNKNOWN").strip().upper()
+            label = f"الطلب {group_index + 1} · {request_id[:12]} · {state}"
+            with st.expander(label, expanded=(group_index == len(request_groups) - 1)):
+                st.caption(f"Request ID: {request_id} · حالة الطلب: {state}")
+                user_messages = [
+                    message for message in (conversation_messages or [])
+                    if isinstance(message, dict)
+                    and str(message.get("role") or "").strip().lower() == "user"
+                    and str(message.get("request_id") or "").strip() == request_id
+                ] if isinstance(conversation_messages, list) else []
+                if user_messages:
+                    user_prompt = str(user_messages[-1].get("content") or "").strip()
+                    if user_prompt:
+                        st.markdown("**رسالة هذا الطلب**")
+                        st.markdown(user_prompt)
+
+                saved_for_request = False
+                for seat in participants:
+                    seat_messages = [
+                        message for message in (conversation_messages or [])
+                        if isinstance(message, dict)
+                        and str(message.get("role") or "").strip().lower() == "assistant"
+                        and str(message.get("request_id") or "").strip() == request_id
+                        and (
+                            str(message.get("seat_key") or message.get("provider_key") or "").strip() == seat.key
+                            or str(message.get("seat") or "").strip() == seat.name
+                        )
+                    ] if isinstance(conversation_messages, list) else []
+                    seat_result = _latest_seat_execution_result(
+                        chat, seat.key, request_id=request_id
+                    )
+                    if seat_messages or seat_result is not None:
+                        saved_for_request = True
+                        _render_ai_room(chat, seat, model_candidates, request_id=request_id)
+                    else:
+                        with st.container(border=True):
+                            st.subheader(str(seat.label or seat.name))
+                            st.info("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب.")
+                if state in {"RUNNING", "STARTED", "IN_PROGRESS"} and not saved_for_request:
+                    st.warning(
+                        "هذا الطلب لم يسجّل إجابات مكتملة بعد. لن تُعرض إجابات طلب سابق على أنها رد على هذا السؤال."
+                    )
     return voice_submission
 
 def _result_error_classification(result: dict) -> str:
@@ -9015,6 +9137,71 @@ def _render_main_room_shell() -> None:
             font-weight: 800 !important;
             box-shadow: 0 5px 14px rgba(13, 148, 136, 0.17);
         }
+        /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
+           The original brand image/container and its sizing rules above remain untouched. */
+        [data-testid="stAppViewContainer"] h1,
+        [data-testid="stAppViewContainer"] h2,
+        [data-testid="stAppViewContainer"] h3 {
+            color: var(--text-color) !important;
+            font-family: "Noto Sans Arabic", "Noto Kufi Arabic", system-ui, sans-serif !important;
+            font-weight: 800 !important;
+            white-space: normal !important;
+            overflow: visible !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+            text-overflow: clip !important;
+            max-width: 100% !important;
+        }
+        [data-testid="stAppViewContainer"] h1 {
+            line-height: 1.38 !important;
+            letter-spacing: -0.018em;
+        }
+        [data-testid="stAppViewContainer"] h2 {
+            margin: 1.05rem 0 0.65rem !important;
+            padding-right: 0.7rem;
+            border-right: 3px solid #0d9488;
+            line-height: 1.48 !important;
+        }
+        [data-testid="stAppViewContainer"] h3 {
+            margin: 0.85rem 0 0.5rem !important;
+            line-height: 1.5 !important;
+        }
+        [data-testid="stExpander"] summary,
+        [data-testid="stExpander"] summary p {
+            color: var(--text-color) !important;
+            font-weight: 700 !important;
+            white-space: normal !important;
+            overflow: visible !important;
+            overflow-wrap: anywhere !important;
+            line-height: 1.5 !important;
+        }
+        [data-testid="stWidgetLabel"] p {
+            color: var(--text-color) !important;
+            font-weight: 650 !important;
+            line-height: 1.5 !important;
+        }
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stCaptionContainer"] {
+            line-height: 1.62 !important;
+            overflow-wrap: anywhere;
+        }
+        @media (max-width: 768px) {
+            [data-testid="stAppViewContainer"] h1 {
+                font-size: clamp(1.2rem, 5vw, 1.45rem) !important;
+            }
+            [data-testid="stAppViewContainer"] h2 {
+                font-size: clamp(1.02rem, 4.2vw, 1.18rem) !important;
+                margin: 0.9rem 0 0.55rem !important;
+            }
+            [data-testid="stAppViewContainer"] h3 {
+                font-size: 1rem !important;
+            }
+            [data-testid="stExpander"] summary,
+            [data-testid="stExpander"] summary p {
+                font-size: 0.94rem !important;
+            }
+        }
+
         @media (max-width: 768px) {
             /* Keep the title informative but compact so the Send action stays in the first fold. */
             .st-key-council-room-intro {
@@ -11905,13 +12092,6 @@ def run_app() -> None:
                 st.caption("المشاركون الفعليون: " + "، ".join(provider_labels.get(key, key) for key in selected_provider_keys) + " · رئيس المجلس: " + provider_labels.get(chairman_seat_key, chairman_seat_key))
                 st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
 
-    # The live Chairman test is available only when the owner session can durably
-    # save the same canonical lifecycle as an ordinary message.
-    _, _, chairman_test_storage_enabled = get_supabase_config(st)
-    chairman_test_storage_ready = bool(
-        chairman_test_storage_enabled and is_supabase_auth_active(st)
-    )
-
     # The normal text composer is the primary action; optional voice capture
     # and saved response rooms are rendered after the message form.
     voice_submission = None
@@ -11981,27 +12161,6 @@ def run_app() -> None:
                     or (require_two_provider_test and len(selected_provider_keys) < 2)
                 ),
             )
-            live_chairman_test_clicked = st.form_submit_button(
-                "🧪 اختبار حي فعلي لرئيس المجلس",
-                type="secondary",
-                use_container_width=True,
-                key=f"live_chairman_smoke_test_{st.session_state.input_nonce}",
-                disabled=(
-                    not enable_council_chairman
-                    or not chairman_seat_key
-                    or len(selected_provider_keys) < 2
-                    or save_without_ai
-                    or selected_preflight.get("readiness") == "BLOCKED"
-                    or not chairman_test_storage_ready
-                    or bool(str(typed_prompt or "").strip())
-                    or bool(direct_files or folder_files)
-                    or bool(pending_voice_hint)
-                ),
-                help=(
-                    "يرسل سؤال اختبار قصيرًا عبر مسار الإرسال الحقيقي، وينشئ Message وRequest وRound محفوظة، "
-                    "ويستدعي المشاركين ثم Chairman مرة واحدة. يستهلك حصص Free فقط؛ لا Paid fallback ولا Local Engine."
-                ),
-            )
             if send_clicked and not composer_state["can_submit"]:
                 notice = (
                     "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
@@ -12023,7 +12182,7 @@ def run_app() -> None:
         st.markdown(
             "<span id='ai-council-submission-cycle' "
             f"data-input-nonce='{int(st.session_state.input_nonce)}' "
-            f"data-pending='{'true' if submission_pending_for_chat or send_clicked or live_chairman_test_clicked else 'false'}' "
+            f"data-pending='{'true' if submission_pending_for_chat or send_clicked else 'false'}' "
             f"data-run-token='{app_script_execution_started_at_utc}' "
             "hidden aria-hidden='true'></span>",
             unsafe_allow_html=True,
@@ -12056,7 +12215,7 @@ def run_app() -> None:
     )
     # A Send rerun executes the Request later in this script. Rendering here would
     # show only the previous Request; render the new Chairman result after dispatch.
-    if not send_clicked and not live_chairman_test_clicked:
+    if not send_clicked:
         _render_latest_council_chairman(chat)
 
     prompt = ""
@@ -12120,17 +12279,7 @@ def run_app() -> None:
                 )
                 return
 
-    if live_chairman_test_clicked:
-        # This is a real user-triggered submission through the exact same lifecycle
-        # below; only the prompt is supplied by the bounded test action. It does not
-        # call providers directly or bypass Message/Request/Round persistence.
-        prompt = (
-            LIVE_CHAIRMAN_SMOKE_TEST_PROMPT
-            + "\n\nمعرّف تشغيل الاختبار: "
-            + uuid.uuid4().hex[:12]
-        )
-        attachments = []
-    elif voice_submission:
+    if voice_submission:
         transcript, voice_audio, voice_mime, voice_fingerprint = voice_submission
         typed_prompt = (typed_prompt or "").strip()
         prompt = f"{typed_prompt}\n\n[تفريغ الرسالة الصوتية]:\n{transcript}" if typed_prompt and transcript else (typed_prompt or transcript)
@@ -12163,21 +12312,6 @@ def run_app() -> None:
         if not selection_ok:
             st.error(selection_message)
             return
-        if live_chairman_test_clicked:
-            # Recompute the eligible Chairman pool from the current authenticated, zero-cost seats.
-            # Never trust a stale widget value or defer overlap detection until after Request allocation.
-            current_chairman_candidates = _chairman_candidates_excluding_participants(
-                _gemini_chairman_candidate_pool(eligible_provider_seats), selected_provider_keys
-            )
-            live_chairman_ok, live_chairman_message = _live_chairman_submission_preflight(
-                selected_provider_keys,
-                chairman_seat_key,
-                [seat.key for seat in current_chairman_candidates],
-                chairman_enabled=enable_council_chairman,
-            )
-            if not live_chairman_ok:
-                st.error(live_chairman_message)
-                return
         if not prompt:
             prompt = "حلّل المرفقات المرفقة واذكر أهم ما تحتويه."
         # HOTFIX164.20: a clearly labeled read-only forensics command is a UI action,
@@ -12296,7 +12430,7 @@ def run_app() -> None:
         chat["request_ids"].append(fingerprint)
         chat["request_ids"] = chat["request_ids"][-MAX_REQUEST_IDS:]
         canonical_round_base = _authoritative_round_base(chat)
-        chat["request_records"].append({"request_id": request_id, "fingerprint": fingerprint, "rounds": rounds, "canonical_round_base": canonical_round_base, "created_at": _now(), "identity_authority": "RUNTIME_REQUEST_ID", "canonical_request_ordinal": len(chat.get("request_records", [])) + 1, "selected_seat_keys": list(selected_provider_keys), "provider_selection_mode": "EXPLICIT_OPERATOR_SELECTION", "live_chairman_smoke_test": bool(live_chairman_test_clicked), "live_chairman_smoke_test_version": "v1" if live_chairman_test_clicked else ""})
+        chat["request_records"].append({"request_id": request_id, "fingerprint": fingerprint, "rounds": rounds, "canonical_round_base": canonical_round_base, "created_at": _now(), "identity_authority": "RUNTIME_REQUEST_ID", "canonical_request_ordinal": len(chat.get("request_records", [])) + 1, "selected_seat_keys": list(selected_provider_keys), "provider_selection_mode": "EXPLICIT_OPERATOR_SELECTION"})
         record0 = next(r for r in chat["request_records"] if r.get("request_id") == request_id)
         attach_request_identity(record0, chat, user_message_id, request_id)
         # V26.3.8: RequestRecord is inserted into the canonical ConversationRecord
@@ -12441,11 +12575,6 @@ def run_app() -> None:
         commit_canonical_record(chat, st.session_state)
         # Durable storage is attempted only after the canonical request lifecycle completes.
         final_persist_confirmed = _supabase_persist_completed_chat(chat)
-        if live_chairman_test_clicked:
-            st.session_state["_live_chairman_smoke_final_save"] = {
-                "request_id": str(request_id),
-                "confirmed": bool(final_persist_confirmed),
-            }
         _render_latest_council_chairman(chat)
         authoritative_audit(chat, st.session_state)
         timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
