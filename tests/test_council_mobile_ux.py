@@ -949,7 +949,7 @@ def test_mobile_composer_still_rejects_empty_message_without_voice_or_attachment
     assert state["voice_input_ready"] is False
 
 
-def test_inline_voice_recorder_is_in_the_same_form_action_row_as_send_and_gemini_gated():
+def test_inline_voice_recorder_is_the_only_recorder_in_the_same_two_action_form_row():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app()"):]
     composer_start = run_app.index('with st.container(key="council-composer-panel"):')
@@ -959,20 +959,34 @@ def test_inline_voice_recorder_is_in_the_same_form_action_row_as_send_and_gemini
     )
     composer = run_app[composer_start:composer_end]
     form_start = composer.index("with st.form(")
-    form = composer[form_start:]
+    form_end = composer.index("        send_status_slot = st.empty()", form_start)
+    form = composer[form_start:form_end]
 
-    send_columns = form.index("send_button_col, voice_button_col, send_status_col = st.columns(")
-    send_button = form.index("send_clicked = st.form_submit_button(")
-    voice_container = form.index('with st.container(key="council-composer-voice-button"):')
-    audio_input = form.index("composer_voice_audio = st.audio_input(")
-    status_slot = form.index("send_status_slot = st.empty()")
-    assert send_columns < voice_container < audio_input < send_button < status_slot
+    action_row = form.index('with st.container(key="council-composer-actions"):')
+    action_columns = form.index("send_button_col, voice_button_col = st.columns(", action_row)
+    voice_column = form.index("with voice_button_col:", action_columns)
+    voice_container = form.index('with st.container(key="council-composer-voice-button"):', voice_column)
+    audio_input = form.index("composer_voice_audio = st.audio_input(", voice_container)
+    send_column = form.index("with send_button_col:", audio_input)
+    send_button = form.index("send_clicked = st.form_submit_button(", send_column)
+    assert action_row < action_columns < voice_column < voice_container < audio_input < send_column < send_button
+
     assert 'disabled=not gemini_voice_ready' in form
     assert '"gemini" in set(selected_provider_keys)' in form
     assert 'key=voice_input_key' in form
     assert 'sample_rate=16000' in form
     assert 'label_visibility="collapsed"' in form
+    assert 'width="content"' in form
     assert "composer_voice_audio" in form
+
+    # There is exactly one native recorder in the app; the former lower-page
+    # voice expander was removed instead of leaving a duplicate control.
+    user_start = source.index("def _render_user_room(")
+    user_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", user_start)
+    user_room = source[user_start:user_end]
+    assert "st.audio_input(" not in user_room
+    assert source.count("st.audio_input(") == 1
+    assert 'تسجيل رسالة صوتية (اختياري)' not in source
 
     # A recording is transcribed only after the same form's explicit Send event.
     assert "if send_clicked and not voice_submission and composer_voice_audio is not None:" in run_app
@@ -988,10 +1002,15 @@ def test_inline_voice_recorder_is_in_the_same_form_action_row_as_send_and_gemini
     assert "voice_submission = (transcript_text, audio_bytes, mime, fingerprint)" in transcription_gate
 
 
-def test_inline_voice_button_has_responsive_gradient_and_focus_treatment():
+def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
+    assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
+    assert "flex-wrap: nowrap !important;" in source
+    assert '.st-key-council-composer-actions [data-testid="column"]:last-child' in source
+    assert 'min-width: 3.5rem !important;' in source
     assert ".st-key-council-composer-voice-button" in source
-    assert "linear-gradient(135deg, #f97316 0%, #ec4899 52%, #7c3aed 100%)" in source
+    assert "linear-gradient(118deg, #0f766e, #2563eb)" in source
+    assert "[data-testid=\"stAudioInputWaveformTimeCode\"]" in source
     assert "button:focus-visible" in source
     assert "outline-offset: 3px" in source
     assert "button:disabled" in source
