@@ -2533,7 +2533,11 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                         f"per-call request timeout is outside the safe 1..{int(maximum_timeout)} second bound",
                         error_class="configuration",
                     )
-                configured_timeout = timeout_override
+                # request_timeout_seconds is the aggregate Chairman budget. When a
+                # Gemini per-attempt bound is present, do not let this aggregate
+                # value overwrite the shorter HTTP timeout selected above.
+                if chairman_attempt_timeout_override is None:
+                    configured_timeout = timeout_override
             effective_timeout = configured_timeout
             if seat_deadline is not None:
                 remaining_seat = _remaining(seat_deadline) or 0.0
