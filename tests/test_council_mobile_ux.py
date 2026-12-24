@@ -644,7 +644,7 @@ def test_latest_seat_result_can_be_filtered_to_one_request():
     assert latest["content"] == "latest"
 
 
-def test_shared_result_room_keeps_previous_request_answers_visible():
+def test_shared_result_room_keeps_previous_request_answers_visible(monkeypatch):
     from contextlib import nullcontext
     from types import SimpleNamespace
 
@@ -678,11 +678,14 @@ def test_shared_result_room_keeps_previous_request_answers_visible():
         ],
     }
     rendered = []
-    main.get_seats = lambda: seats
-    main._render_user_room = lambda *args, **kwargs: None
-    main._render_ai_room = lambda chat, seat, model_candidates, request_id=None: rendered.append((seat.key, request_id))
-    main.st.subheader = lambda *args, **kwargs: None
-    main.st.columns = lambda count, gap=None: [nullcontext() for _ in range(count)]
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+    monkeypatch.setattr(main, "_render_user_room", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        main, "_render_ai_room",
+        lambda chat, seat, model_candidates, request_id=None: rendered.append((seat.key, request_id)),
+    )
+    monkeypatch.setattr(main.st, "subheader", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "columns", lambda count, gap=None: [nullcontext() for _ in range(count)])
 
     main._render_agent_rooms(chat, {}, {}, selected_provider_keys=("cloudflare_workers_ai",))
 
