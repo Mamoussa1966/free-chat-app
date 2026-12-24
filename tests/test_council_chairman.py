@@ -2223,6 +2223,62 @@ def test_chairman_source_quality_guard_flags_multiple_self_planning_markers():
     assert quality["evidence_quotes"][0] in bundle["source_validation_texts"]["source-2"]
 
 
+def test_chairman_local_quality_gate_overrides_false_coherent_for_multiple_self_planning_markers():
+    leaked_source = (
+        "Prepare Final Output.\\n"
+        "User requested: explain the timing.\\n"
+        "Plan: I will now prepare the final answer.\\n"
+        "Proceeding.\\n"
+        "The UI is measured in the browser."
+    )
+    bundle = build_council_chairman_prompt(
+        "أجب مباشرة عن الفرق بين زمن الواجهة وزمن تنفيذ المجلس.",
+        [
+            _source("gemini", "Gemini", "الواجهة تقاس من المتصفح."),
+            _source("cloudflare_workers_ai", "Cloudflare", leaked_source),
+        ],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    cloudflare = next(item for item in parsed["source_quality"] if item["source_id"] == "source-2")
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["source_quality"] is True
+    assert cloudflare["assessment"] == "PARTLY_INCOHERENT"
+    assert cloudflare["evidence_quotes"] == ["Prepare Final Output."]
+    assert "فحص محلي" in cloudflare["rationale"] or "كشف الفحص المحلي" in cloudflare["rationale"]
+    assert parsed["source_quality_local_flags"] == [
+        {
+            "source_id": "source-2",
+            "marker_count": 4,
+            "assessment": "PARTLY_INCOHERENT",
+        }
+    ]
+
+
+def test_chairman_local_quality_gate_does_not_flag_a_single_literal_marker():
+    bundle = build_council_chairman_prompt(
+        "حلل النص.",
+        [
+            _source("gemini", "Gemini", "إجابة موضوعية."),
+            _source("cloudflare_workers_ai", "Cloudflare", "Prepare Final Output."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    cloudflare = next(item for item in parsed["source_quality"] if item["source_id"] == "source-2")
+    assert cloudflare["assessment"] == "COHERENT"
+    assert cloudflare["evidence_quotes"] == []
+    assert parsed["source_quality_local_flags"] == []
+
+
 def test_chairman_timing_prompt_never_invents_client_or_server_log_markers():
     bundle = build_council_chairman_prompt(
         "اشرح الفرق بين زمن فتح واجهة التطبيق وزمن تنفيذ رئيس المجلس وكيف نقيس كل زمن من سجلات التطبيق دون افتراض أرقام.",
