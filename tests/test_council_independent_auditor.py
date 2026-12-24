@@ -81,6 +81,22 @@ def test_independent_auditor_does_not_flag_correct_salt_to_ionic_nickel_conversi
     )
 
 
+def test_independent_auditor_associates_ranges_when_salt_formula_follows_its_range():
+    row = _result(
+        "240–300 g/L NiSO4·6H2O salt; Ni2+ concentration is 53.6–67.0 g/L."
+    )
+    report = build_independent_auditor_report(
+        "Check the salt and ionic concentration bases.",
+        [row],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    assert not any(
+        item["finding_code"] == "NICKEL_SULFATE_SALT_MASS_MISLABELED_AS_NI_ION"
+        for item in report["findings"]
+    )
+
+
 def test_independent_auditor_flags_hydrated_nickel_chloride_mass_mislabeled_as_chloride_ions():
     row = _result("NiCl₂·6H₂O: 30–90 g/L as chloride ion (Cl−).")
     report = build_independent_auditor_report(
