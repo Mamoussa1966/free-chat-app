@@ -7528,7 +7528,10 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | 
     messages = [
         message for message in chat.get("messages", [])
         if isinstance(message, dict)
-        and message.get("seat") == seat.name
+        and (
+            str(message.get("seat") or "").strip() == str(seat.name)
+            or str(message.get("seat_key") or message.get("provider_key") or "").strip() == str(seat.key)
+        )
         and (not target_request_id or str(message.get("request_id") or "").strip() == target_request_id)
     ]
     latest_result = _latest_seat_execution_result(chat, seat.key, request_id=target_request_id or None)
