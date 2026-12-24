@@ -1100,12 +1100,14 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             send_button = composer_panel.get_by_role("button", name="📨 إرسال إلى المجلس")
             voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
             voice_shell.wait_for(state="visible", timeout=10_000)
-            # Streamlit's audio widget can retain an internal hidden button
-            # alongside the visible recorder control. Select the visible accessible
-            # action, not the first hidden descendant in DOM order.
-            action_candidates = voice_shell.locator("button, [role='button']")
-            visible_actions = voice_shell.locator("button:visible, [role='button']:visible")
-            action_diagnostics = action_candidates.evaluate_all(
+            send_box = send_button.bounding_box()
+            assert send_box, "Send control did not render a measurable mobile bounding box."
+
+            # Streamlit may portal part of st.audio_input's native action outside
+            # the keyed wrapper. Identify the visible microphone control by its
+            # same-row geometry and scoped gradient style, not DOM order.
+            visible_actions = page.locator("button:visible, [role='button']:visible")
+            action_diagnostics = visible_actions.evaluate_all(
                 """elements => elements.map(element => {
                     const style = getComputedStyle(element);
                     const rect = element.getBoundingClientRect();
@@ -1116,22 +1118,50 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                         title: element.getAttribute("title"),
                         disabled: element.disabled === true
                             || element.getAttribute("aria-disabled") === "true",
-                        display: style.display,
-                        visibility: style.visibility,
+                        backgroundImage: style.backgroundImage,
+                        borderRadius: style.borderRadius,
+                        x: rect.x,
+                        y: rect.y,
                         width: rect.width,
                         height: rect.height,
+                        sameForm: !!element.closest('[data-testid="stForm"]'),
                     };
                 })"""
             )
-            assert visible_actions.count() >= 1, {
-                "visible_actions": visible_actions.count(),
-                "all_actions": action_diagnostics,
+            send_center_y = send_box["y"] + send_box["height"] / 2
+            voice_index = next(
+                (
+                    index for index, item in enumerate(action_diagnostics)
+                    if item["x"] > send_box["x"] + send_box["width"]
+                    and 44 <= item["width"] <= 54
+                    and 44 <= item["height"] <= 54
+                    and abs((item["y"] + item["height"] / 2) - send_center_y) <= 8
+                    and "linear-gradient" in item["backgroundImage"]
+                ),
+                None,
+            )
+            widget_diagnostics = voice_shell.evaluate(
+                """element => ({
+                    className: element.className,
+                    testId: element.getAttribute("data-testid"),
+                    descendantTags: Array.from(element.querySelectorAll("*"))
+                        .slice(0, 40)
+                        .map(child => ({
+                            tag: child.tagName,
+                            testId: child.getAttribute("data-testid"),
+                            role: child.getAttribute("role"),
+                        })),
+                })"""
+            )
+            assert voice_index is not None, {
+                "send": send_box,
+                "visible_actions": action_diagnostics,
+                "voice_widget": widget_diagnostics,
             }
-            voice_button = visible_actions.first
-
-            send_box = send_button.bounding_box()
+            voice_button = visible_actions.nth(voice_index)
             voice_box = voice_button.bounding_box()
-            assert send_box and voice_box, {"send": send_box, "voice": voice_box}
+            assert voice_box, {"send": send_box, "voice": action_diagnostics[voice_index]}
+
             send_center_y = send_box["y"] + send_box["height"] / 2
             voice_center_y = voice_box["y"] + voice_box["height"] / 2
             assert abs(send_center_y - voice_center_y) <= 8, {
@@ -1144,10 +1174,14 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 "voice": voice_box,
             }
 
-            same_form = voice_shell.evaluate(
+            shell_same_form = voice_shell.evaluate(
                 "element => !!element.closest('[data-testid=\"stForm\"]')"
             )
-            assert same_form is True
+            action_same_form = voice_button.evaluate(
+                "element => !!element.closest('[data-testid=\"stForm\"]')"
+            )
+            assert shell_same_form is True
+            assert action_same_form is True
 
             visual = voice_button.evaluate(
                 """element => {
