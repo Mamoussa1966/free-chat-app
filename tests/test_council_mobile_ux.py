@@ -668,6 +668,17 @@ def test_duplicate_send_fingerprint_is_rejected_before_new_identity_allocation()
     allocate_request = send_path.index("request_id = uuid.uuid4().hex")
     assert duplicate_check < active_check < reserve < allocate_message < allocate_request
 
+def test_send_button_has_client_side_single_click_guard_for_active_dispatch():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    guard_start = source.index('const selector = ".st-key-council-composer-panel [data-testid=\'stFormSubmitButton\']"')
+    guard_end = source.index("unsafe_allow_javascript=True", guard_start)
+    guard = source[guard_start:guard_end]
+    assert "button.disabled = true" in guard
+    assert "aria-disabled" in guard
+    assert "once: true" in guard
+    assert "new MutationObserver(attach)" in guard
+
+
 def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
