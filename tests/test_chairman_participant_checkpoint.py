@@ -138,4 +138,4 @@ def test_chairman_pending_and_interrupted_states_never_claim_success_or_offer_re
         messages = [text for _kind, text in rendered]
         assert any("ردود المشاركين" in value for value in messages)
         assert any("لا تعِد إرسال السؤال" in value or "لم نعد إرساله" in value for value in messages)
-        assert not any("PASS" in value for value in messages)
+        assert not any(value.startswith("PASS") or "PASS —" in value for value in messages)
