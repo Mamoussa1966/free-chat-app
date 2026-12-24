@@ -160,8 +160,8 @@ def build_council_chairman_response_format(
     properties = {
         "domain": string_schema(),
         "task_type": string_schema(),
-        "executive_summary": ("ملخص موجز لتوليف إجابات المشاركين، مع التمييز بوضوح بين الإجابات المكتملة والجزئية." if arabic_task else "Concise synthesis of available participant outputs, distinguishing completed and partial sources."),
-        "assumptions_and_method": ("اشرح منهج المقارنة والافتراضات والقيود." if arabic_task else "Explain the comparison method, assumptions and limitations."),
+        "executive_summary": string_schema(),
+        "assumptions_and_method": string_schema(),
         "key_findings": array_schema(object_schema({
             "finding": string_schema(),
             "source_ids": string_array(),
@@ -190,7 +190,7 @@ def build_council_chairman_response_format(
         "recommendations": string_array(),
         "next_steps": string_array(),
         "confidence_level": string_schema(),
-        "confidence_rationale": ("اذكر أساس مستوى الثقة النوعي وحدوده." if arabic_task else "State the basis and limitations of this qualitative confidence."),
+        "confidence_rationale": string_schema(),
     }
     schema = object_schema(properties)
     if provider == "gemini":
@@ -488,8 +488,8 @@ def build_council_chairman_prompt(
     output_template = {
         "domain": "engineering",
         "task_type": "comparative_analysis",
-        "executive_summary": "Concise synthesis of available single-pass participant outputs, explicitly distinguishing completed and truncated sources.",
-        "assumptions_and_method": "Explain the comparison method and its limitations.",
+        "executive_summary": ("ملخص موجز لتوليف إجابات المشاركين، مع التمييز بوضوح بين الإجابات المكتملة والجزئية." if arabic_task else "Concise synthesis of available participant outputs, distinguishing completed and partial sources."),
+        "assumptions_and_method": ("اشرح منهج المقارنة والافتراضات والقيود." if arabic_task else "Explain the comparison method, assumptions and limitations."),
         "key_findings": [],
         "comparison_matrix": [],
         "source_quality": [],
@@ -501,7 +501,7 @@ def build_council_chairman_prompt(
         "recommendations": [],
         "next_steps": [],
         "confidence_level": "MODERATE",
-        "confidence_rationale": "State the basis and limitations of this qualitative confidence.",
+        "confidence_rationale": ("اذكر أساس مستوى الثقة النوعي وحدوده." if arabic_task else "State the basis and limitations of this qualitative confidence."),
     }
     output_template_json = json.dumps(output_template, ensure_ascii=False, separators=(",", ":"))
     source_validation_texts = {
