@@ -167,8 +167,6 @@ def test_call_seat_success_telemetry_separates_attempt_latency_from_cascade_wall
     assert projected[1]["execution_time_seconds"] < response["latency"]
     assert projected[1]["http_status_code"] == 200
     assert projected[1]["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
-    assert projected[0]["timeout_seconds"] == 45.0
-    assert projected[1]["timeout_seconds"] == 45.0
 
 
 
@@ -235,6 +233,10 @@ def test_gemini_attempt_timeout_is_independent_of_aggregate_chairman_cascade_bud
     assert response["attempt_telemetry"][-1]["timeout_seconds"] == 45.0
     assert response["attempt_telemetry"][0]["status_code"] == 503
     assert response["attempt_telemetry"][-1]["status_code"] == 200
+    projected = main._safe_chairman_provider_attempt_diagnostics(response, models)
+    assert [row["attempt"] for row in projected] == [1, 2]
+    assert projected[0]["timeout_seconds"] == 45.0
+    assert projected[1]["timeout_seconds"] == 45.0
     assert response["latency"] > response["successful_attempt_latency"]
     assert response["latency"] < 0.5
 
