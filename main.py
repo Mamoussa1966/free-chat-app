@@ -4553,6 +4553,23 @@ def _render_latest_council_chairman(chat: dict) -> None:
             """,
         )
         st.subheader("🧠 الخلاصة النهائية لرئيس المجلس")
+        factual_status = str(chairman.get("factual_verification_status") or "FACTS_UNVERIFIED").upper()
+        synthesis_status = str(chairman.get("synthesis_validation_status") or "SYNTHESIS_PARTIAL").upper()
+        factual_labels = {
+            "FACTS_VERIFIED": "الحقائق الجوهرية اجتازت التحقق المستقل المحدد",
+            "FACTS_PARTIALLY_VERIFIED": "تم التحقق من جزء فقط؛ توجد ادعاءات غير محسومة",
+            "FACTS_UNVERIFIED": "الصحة الواقعية غير مثبتة استقلاليًا",
+        }
+        st.caption(
+            f"سلامة التقرير: {synthesis_status} · "
+            f"حالة التحقق الواقعي: {factual_status} — "
+            f"{factual_labels.get(factual_status, 'الحقيقة غير مثبتة')}"
+        )
+        if factual_status != "FACTS_VERIFIED":
+            st.warning(
+                "اكتمال التنفيذ أو سلامة تقرير Chairman لا يعني صحة جميع المعلومات الفنية. "
+                "لا تعتمد القيم أو التوصيات غير المثبتة قبل التحقق من مرجع مستقل وبيانات الحالة الفعلية."
+            )
         if live_test_acceptance is not None:
             st.subheader("نتيجة اختبار Chairman الحي")
             if live_test_acceptance["status"] == "PASS":
@@ -4738,9 +4755,13 @@ def _render_latest_council_chairman(chat: dict) -> None:
                     st.markdown(f"**{title}**")
                     for value in values:
                         st.markdown(f"- {value}")
-            confidence = str(chairman.get("confidence_level") or "UNASSESSED")
+            confidence = str(chairman.get("application_confidence_level") or chairman.get("confidence_level") or "UNASSESSED")
+            model_confidence = str(chairman.get("model_reported_confidence_level") or "UNASSESSED")
             rationale = str(chairman.get("confidence_rationale") or "")
-            st.caption(f"تقدير الثقة النوعي الذي أعاده النموذج: {confidence}. {rationale}")
+            st.caption(
+                f"مستوى الثقة بعد المعايرة البرمجية: {confidence} · "
+                f"تقدير النموذج الأصلي: {model_confidence}. {rationale}"
+            )
             st.caption(
                 f"اكتمال التوليد: {chairman.get('generation_termination_status', 'UNCONFIRMED')} · "
                 f"نوع الإخراج: {chairman.get('provider_output_mode', 'غير متاح')}"
