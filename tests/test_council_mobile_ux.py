@@ -966,7 +966,7 @@ def test_inline_voice_recorder_is_in_the_same_form_action_row_as_send_and_gemini
     voice_container = form.index('with st.container(key="council-composer-voice-button"):')
     audio_input = form.index("composer_voice_audio = st.audio_input(")
     status_slot = form.index("send_status_slot = st.empty()")
-    assert send_columns < send_button < voice_container < audio_input < status_slot
+    assert send_columns < voice_container < audio_input < send_button < status_slot
     assert 'disabled=not gemini_voice_ready' in form
     assert '"gemini" in set(selected_provider_keys)' in form
     assert 'key=voice_input_key' in form
