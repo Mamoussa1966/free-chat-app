@@ -160,3 +160,10 @@ A successful PR CI or merge is not proof of deployment. After any application-co
 - Compare against Production confirms 14 commits ahead, 0 behind, merge-base exactly `c928b205...`, and only the six intended PR #468 files in the PR diff.
 - Keep PR #468 Draft until a fresh exact-head continuity preflight, complete regression/package CI, mobile phone viewport, voice, Auth/session, RLS, and full diff review all pass. Do not treat any cancelled pre-rebase browser job or stale-event preflight as a code-test pass.
 
+## 2026-12-25 — PR #468 mobile native audio input fix
+
+- Production base is `c928b20539779ff41cb03678e348f89bc684af9c`; branch comparison must remain 0 behind.
+- Phone acceptance failed on candidate `dddcda85332c092fe4b6f3e0a11ca71bf40fd943` because the microphone wrapper had no descendant native audio action button.
+- The fix moves only the `st.audio_input` construction before the form submit button while preserving the same visual columns and explicit Send-controlled Request dispatch. Regression source-order assertions were updated.
+- New code commits: `22931086cb980a002e9d9fa3fd86dc837c4baa88`, `f8ea79db49143d5b0272d3a826a40779593c01ef`, `538d9df482252b0ca236ea27a66b46e16f4b65fc`.
+- Do not merge based on previous-head CI. Fresh exact-final-head phone browser, complete CI/package, Auth/session, RLS, voice, and final diff/review gates are mandatory. Issue #79 records the repair in comment #8048604808.

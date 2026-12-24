@@ -296,3 +296,10 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Module import 0.4455 s. Module-ready→first app script 70.511 s and process-start→first app script 76.03 s are process-to-first-execution measurements, not the browser composer-render duration. Browser navigation→composer visible 11.110 s; FCP 4.468 s; server composer render 0.0043 s.
 - Post-merge CI, mobile viewport, virtual-microphone, and HOTFIX164.15/.16/.17 closure workflows on merge commit `c928b205...` completed SUCCESS. The separate GitHub runtime-identity workflow was still in progress when this note was recorded; the owner-generated PID 248 attestation independently proves the live runtime identity.
 
+## PR #468 — mobile voice action-row rendering fix (2026-12-25)
+
+- Exact Production base remains `c928b20539779ff41cb03678e348f89bc684af9c`; live PID 248 Runtime Identity and complete source bundle are recorded in Issue #79 comment #8048419905.
+- On candidate head `dddcda85332c092fe4b6f3e0a11ca71bf40fd943`, the phone browser test found the voice wrapper but no descendant native audio action button; this was a real mobile acceptance failure, not an approved PASS.
+- Corrected the Streamlit form element order: construct the native `st.audio_input` inside the microphone column before the form's single `st.form_submit_button`. The visual column order is unchanged (Send / microphone / progress anchor). The input remains in the same form; only explicit Send triggers Gemini transcription and the existing single Request path.
+- Source commit `22931086cb980a002e9d9fa3fd86dc837c4baa88`; source-order regression updates `f8ea79db49143d5b0272d3a826a40779593c01ef` and `538d9df482252b0ca236ea27a66b46e16f4b65fc`.
+- Fresh phone viewport and all exact-final-head gates are still required. PR #468 remains Draft/unmerged. See Issue #79 comment #8048604808.
