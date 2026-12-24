@@ -1079,7 +1079,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
 
 
 def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_council_app):
-    """The recording control is a native, accessible form widget beside Send."""
+    """One readable Send button and one compact microphone stay on one row."""
+    import json
     from playwright.sync_api import sync_playwright
 
     artifact_dir = ROOT / "artifacts" / "mobile-acceptance"
@@ -1092,96 +1093,100 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             has_touch=True,
         )
         page = context.new_page()
+        diagnostics = {}
         try:
             page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
             composer_panel = page.locator(".st-key-council-composer-panel")
             composer_panel.wait_for(state="visible", timeout=45_000)
 
             send_button = composer_panel.get_by_role("button", name="📨 إرسال إلى المجلس")
+            send_button.wait_for(state="visible", timeout=10_000)
             voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
             voice_shell.wait_for(state="visible", timeout=10_000)
-            send_box = send_button.bounding_box()
-            assert send_box, "Send control did not render a measurable mobile bounding box."
+            voice_button = voice_shell.locator('[data-testid="stAudioInputActionButton"]')
+            voice_button.wait_for(state="visible", timeout=12_000)
 
-            # Streamlit may portal part of st.audio_input's native action outside
-            # the keyed wrapper. Identify the visible microphone control by its
-            # same-row geometry and scoped gradient style, not DOM order.
-            visible_actions = page.locator("button:visible, [role='button']:visible")
-            action_diagnostics = visible_actions.evaluate_all(
-                """elements => elements.map(element => {
+            send_box = send_button.bounding_box()
+            voice_box = voice_button.bounding_box()
+            assert send_box and voice_box, {"send": send_box, "voice": voice_box}
+
+            # The button label must remain fully readable; the previous 3-column
+            # layout collapsed Send to ~128px and clipped its Arabic caption.
+            send_text = send_button.inner_text().strip()
+            send_visual = send_button.evaluate(
+                """element => {
                     const style = getComputedStyle(element);
                     const rect = element.getBoundingClientRect();
+                    const label = element.querySelector('[data-testid="stMarkdownContainer"]');
+                    const labelStyle = label ? getComputedStyle(label) : null;
                     return {
-                        tag: element.tagName,
-                        role: element.getAttribute("role"),
-                        ariaLabel: element.getAttribute("aria-label"),
-                        title: element.getAttribute("title"),
-                        disabled: element.disabled === true
-                            || element.getAttribute("aria-disabled") === "true",
+                        text: element.innerText,
                         backgroundImage: style.backgroundImage,
                         borderRadius: style.borderRadius,
-                        x: rect.x,
-                        y: rect.y,
+                        whiteSpace: style.whiteSpace,
+                        overflow: style.overflow,
                         width: rect.width,
                         height: rect.height,
-                        sameForm: !!element.closest('[data-testid="stForm"]'),
+                        labelWhiteSpace: labelStyle?.whiteSpace || "",
+                        labelOverflow: labelStyle?.overflow || "",
                     };
-                })"""
+                }"""
             )
-            send_center_y = send_box["y"] + send_box["height"] / 2
-            voice_index = next(
-                (
-                    index for index, item in enumerate(action_diagnostics)
-                    if item["x"] > send_box["x"] + send_box["width"]
-                    and 44 <= item["width"] <= 54
-                    and 44 <= item["height"] <= 54
-                    and abs((item["y"] + item["height"] / 2) - send_center_y) <= 8
-                    and "linear-gradient" in item["backgroundImage"]
-                ),
-                None,
-            )
-            widget_diagnostics = voice_shell.evaluate(
-                """element => ({
-                    className: element.className,
-                    testId: element.getAttribute("data-testid"),
-                    descendantTags: Array.from(element.querySelectorAll("*"))
-                        .slice(0, 40)
-                        .map(child => ({
-                            tag: child.tagName,
-                            testId: child.getAttribute("data-testid"),
-                            role: child.getAttribute("role"),
-                        })),
-                })"""
-            )
-            assert voice_index is not None, {
-                "send": send_box,
-                "visible_actions": action_diagnostics,
-                "voice_widget": widget_diagnostics,
-            }
-            voice_button = visible_actions.nth(voice_index)
-            voice_box = voice_button.bounding_box()
-            assert voice_box, {"send": send_box, "voice": action_diagnostics[voice_index]}
+            assert "إرسال إلى المجلس" in send_text, send_visual
+            assert send_box["width"] >= 210, {"send": send_box, "visual": send_visual}
+            assert send_visual["whiteSpace"] == "nowrap", send_visual
+            assert send_visual["labelWhiteSpace"] == "nowrap", send_visual
+            assert send_visual["borderRadius"] in {"14px", "0.875rem"}, send_visual
+            assert "linear-gradient" in send_visual["backgroundImage"], send_visual
 
+            # The visible native recorder button must share the same horizontal
+            # centerline and same Streamlit form as Send, with no wrapping.
             send_center_y = send_box["y"] + send_box["height"] / 2
             voice_center_y = voice_box["y"] + voice_box["height"] / 2
-            assert abs(send_center_y - voice_center_y) <= 8, {
+            delta_y = abs(send_center_y - voice_center_y)
+            assert delta_y <= 8, {
                 "send": send_box,
                 "voice": voice_box,
-                "center_delta": abs(send_center_y - voice_center_y),
+                "center_delta": delta_y,
             }
-            assert voice_box["x"] > send_box["x"], {
+            assert voice_box["x"] > send_box["x"] + send_box["width"] - 2, {
                 "send": send_box,
                 "voice": voice_box,
             }
+            assert 44 <= voice_box["width"] <= 56, voice_box
+            assert 44 <= voice_box["height"] <= 56, voice_box
 
-            shell_same_form = voice_shell.evaluate(
-                "element => !!element.closest('[data-testid=\"stForm\"]')"
+            form_state = page.evaluate(
+                """({sendSelector, voiceSelector}) => {
+                    const send = document.querySelector(sendSelector);
+                    const voice = document.querySelector(voiceSelector);
+                    const form = send?.closest('[data-testid="stForm"]');
+                    const rect = form?.getBoundingClientRect();
+                    return {
+                        sendInForm: !!form,
+                        voiceInSameForm: !!form && form.contains(voice),
+                        formWidth: rect?.width || 0,
+                        voiceActionCount: document.querySelectorAll(
+                            '[data-testid="stAudioInputActionButton"]'
+                        ).length,
+                        audioInputCount: document.querySelectorAll(
+                            '[data-testid="stAudioInput"]'
+                        ).length,
+                    };
+                }""",
+                {
+                    "sendSelector": '.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button',
+                    "voiceSelector": '.st-key-council-composer-voice-button [data-testid="stAudioInputActionButton"]',
+                },
             )
-            action_same_form = voice_button.evaluate(
-                "element => !!element.closest('[data-testid=\"stForm\"]')"
-            )
-            assert shell_same_form is True
-            assert action_same_form is True
+            diagnostics["form_state"] = form_state
+            diagnostics["send_box"] = send_box
+            diagnostics["voice_box"] = voice_box
+            diagnostics["send_visual"] = send_visual
+            assert form_state["sendInForm"] is True, form_state
+            assert form_state["voiceInSameForm"] is True, form_state
+            assert form_state["voiceActionCount"] == 1, form_state
+            assert form_state["audioInputCount"] == 1, form_state
 
             visual = voice_button.evaluate(
                 """element => {
@@ -1200,15 +1205,27 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     };
                 }"""
             )
+            diagnostics["voice_visual"] = visual
             assert "linear-gradient" in visual["backgroundImage"], visual
-            assert visual["borderRadius"] in {"16px", "1rem"}, visual
-            assert 44 <= visual["width"] <= 54, visual
-            assert 44 <= visual["height"] <= 54, visual
-            # This offline browser fixture has no provider credentials; the mic
-            # must remain visibly present but disabled until Gemini is explicitly
-            # selected and its existing Free-tier gate allows the transcription.
+            assert visual["backgroundImage"] == send_visual["backgroundImage"], {
+                "send": send_visual,
+                "voice": visual,
+            }
+            assert visual["borderRadius"] == send_visual["borderRadius"], {
+                "send": send_visual,
+                "voice": visual,
+            }
+            assert 44 <= visual["width"] <= 56, visual
+            assert 44 <= visual["height"] <= 56, visual
             assert visual["disabled"] is True, visual
 
+            # Native waveform and timer are intentionally hidden in compact mode;
+            # only the microphone action remains beside Send.
+            timecode = voice_shell.locator(
+                '[data-testid="stAudioInputWaveformTimeCode"]'
+            )
+            if timecode.count():
+                assert not timecode.is_visible(), timecode.count()
             dimensions = page.evaluate(
                 """() => ({
                     viewportWidth: window.innerWidth,
@@ -1216,10 +1233,25 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     bodyWidth: document.body.scrollWidth
                 })"""
             )
+            diagnostics["dimensions"] = dimensions
             assert dimensions["documentWidth"] <= dimensions["viewportWidth"] + 3, dimensions
             assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
         except Exception:
             artifact_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                diagnostics["page_url"] = page.url
+                diagnostics["composer_html"] = page.locator(
+                    ".st-key-council-composer-panel"
+                ).evaluate("element => element.outerHTML.slice(0, 30000)")
+                diagnostics["action_row_html"] = page.locator(
+                    ".st-key-council-composer-actions"
+                ).evaluate("element => element.outerHTML.slice(0, 16000)")
+                (artifact_dir / "voice-composer-dom-diagnostics.json").write_text(
+                    json.dumps(diagnostics, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+            except Exception as diagnostic_error:
+                diagnostics["diagnostic_error_type"] = type(diagnostic_error).__name__
             page.screenshot(
                 path=str(artifact_dir / "voice-composer-layout-failure.png"),
                 full_page=True,
@@ -1228,7 +1260,6 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
         finally:
             context.close()
             browser.close()
-
 
 
 def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_app):
