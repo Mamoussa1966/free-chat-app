@@ -63,8 +63,18 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "_composer_submission_state(" in source
     assert "disabled=(" in source
-    assert 'not composer_state["can_submit"]' in source
-    assert "(not selected_provider_keys and not save_without_ai)" in source
+    form_start = source.index("with st.form(", source.index("def run_app() -> None:"))
+    send_start = source.index("send_clicked = st.form_submit_button(", form_start)
+    send_end = source.index("\n\n    prompt = ", send_start)
+    send_block = source[send_start:send_end]
+    disabled_start = send_block.index("disabled=(")
+    disabled_end = send_block.index("),", disabled_start)
+    disabled_expression = send_block[disabled_start:disabled_end]
+    # Form fields are browser-buffered until submit; button disabled must not
+    # depend on their server-side value from the previous Streamlit run.
+    assert 'composer_state["can_submit"]' not in disabled_expression
+    assert "(not selected_provider_keys and not save_without_ai)" in disabled_expression
+    assert 'if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:' in source
     assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in source
     form_start = source.index("with st.form(")
     send_start = source.index("send_clicked = st.form_submit_button(", form_start)
@@ -76,9 +86,13 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     assert "clear_on_submit=False" in source[form_start:send_start]
     assert "enter_to_submit=False" in source[form_start:send_start]
     assert "disabled=(" in source[send_start:send_end]
-    assert 'not composer_state["can_submit"]' in source[send_start:send_end]
-    assert "(not selected_provider_keys and not save_without_ai)" in source[send_start:send_end]
-    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in source[send_start:send_end]
+    disabled_start = send_block.index("disabled=(")
+    disabled_end = send_block.index("),", disabled_start)
+    disabled_expression = send_block[disabled_start:disabled_end]
+    assert 'composer_state["can_submit"]' not in disabled_expression
+    assert "(not selected_provider_keys and not save_without_ai)" in disabled_expression
+    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in disabled_expression
+    assert 'if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:' in source
     assert '"🧪 اختبار حي فعلي لرئيس المجلس"' in source[send_start:send_end]
     assert "not chairman_test_storage_ready" in source[send_start:send_end]
     assert send_start < live_test_start < send_end
@@ -818,7 +832,7 @@ def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
     assert 'with st.container(key="council-composer-panel")' in run_app
     assert "with st.form(" in run_app
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in run_app
-    assert "not composer_state[\"can_submit\"]" in run_app
+    assert 'if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:' in run_app
     assert "require_two_provider_test and len(selected_provider_keys) < 2" in run_app
 
 
@@ -837,6 +851,11 @@ def test_composer_double_submit_guard_locks_both_actions_until_request_rerender(
     assert "host.queueMicrotask(() => {" in shell
     assert 'const marker = doc.getElementById("ai-council-submission-cycle")' in shell
     assert 'marker.getAttribute("data-pending") === "true"' in shell
+    assert 'const hasText = Boolean(String(textarea?.value || "").trim())' in shell
+    assert 'const hasFiles = [...form.querySelectorAll("input[type=\'file\']")]' in shell
+    assert 'marker?.getAttribute("data-voice-ready") === "true"' in shell
+    assert 'if (!hasText && !hasFiles && !hasPendingVoice && !isChairmanSmoke) return;' in shell
+    assert 'data-voice-ready=' in run_app
     assert 'form.removeAttribute("data-ai-council-submit-locked")' in shell
 
     marker = run_app.index("id='ai-council-submission-cycle'")
