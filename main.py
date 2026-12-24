@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 import streamlit as st
 
 from attachment_utils import normalize_uploaded_files, public_metadata
-from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed
+from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
@@ -3605,6 +3605,20 @@ def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
     return tuple(model for model in approved if model in supported)
 
 
+GEMINI_CHAIRMAN_PREFERRED_MODEL = "gemini-3.6-flash"
+
+
+def _prioritize_gemini_chairman_models(configured_models) -> tuple[str, ...]:
+    """Prefer the latest live-proven READY Gemini Free model without discovering candidates."""
+    configured = tuple(dict.fromkeys(
+        str(model).strip() for model in (configured_models or ()) if str(model).strip()
+    ))
+    preferred = GEMINI_CHAIRMAN_PREFERRED_MODEL
+    if preferred not in configured:
+        return configured
+    return (preferred,) + tuple(model for model in configured if model != preferred)
+
+
 def _gemini_chairman_candidate_pool(eligible_seats):
     """Return Gemini only when its existing credential, Free-policy and model gates pass."""
     return [
@@ -3760,6 +3774,11 @@ def _run_council_chairman(
 ) -> dict:
     """Run one Chairman dispatch; Gemini may cascade through verified Free models only."""
     chairman_timeout_seconds = _chairman_execution_timeout_seconds(chairman_seat_key)
+    attempt_timeout_seconds = (
+        GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS
+        if str(chairman_seat_key or "").strip() == "gemini"
+        else None
+    )
     outcome = {
         "schema": "ai-council-chairman/v3",
         "status": "NOT_RUN",
@@ -3774,6 +3793,7 @@ def _run_council_chairman(
         "classification": "",
         "latency_ms": None,
         "execution_timeout_seconds": chairman_timeout_seconds,
+        "attempt_timeout_seconds": attempt_timeout_seconds,
         "prompt_build_ms": None,
         "schema_build_ms": None,
         "provider_dispatch_wall_ms": None,
@@ -3839,6 +3859,10 @@ def _run_council_chairman(
     selected_models = tuple(dict.fromkeys(
         model for model in configured_models if model and model in approved_models
     ))
+    if chair_key == "gemini":
+        # Only reorder candidates already supplied by the configured Free cascade
+        # and independently approved above; never add or discover a model.
+        selected_models = _prioritize_gemini_chairman_models(selected_models)
     if chair_key not in {"gemini", "groq_cloud"}:
         selected_models = selected_models[:1]
     if not selected_models:
@@ -3954,6 +3978,7 @@ def _run_council_chairman(
                 CHAIRMAN_GEMINI_THINKING_LEVEL if chair_key == "gemini" else None
             ),
             request_timeout_seconds=chairman_timeout_seconds,
+            attempt_timeout_seconds=attempt_timeout_seconds,
         )
         outcome["provider_dispatch_wall_ms"] = max(
             0, int((time.perf_counter() - provider_dispatch_started) * 1000)

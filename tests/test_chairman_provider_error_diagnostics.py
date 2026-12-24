@@ -169,6 +169,96 @@ def test_call_seat_success_telemetry_separates_attempt_latency_from_cascade_wall
     assert projected[1]["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
 
 
+
+def test_gemini_attempt_timeout_is_independent_of_aggregate_chairman_cascade_budget(monkeypatch):
+    import time
+
+    seat = next(seat for seat in providers.BUILTIN_SEATS if seat.key == "gemini")
+    models = ("gemini-3.8-flash", "gemini-3.6-flash")
+    attempted = []
+
+    def controlled_attempt(*args, **kwargs):
+        model = args[2]
+        timeout = args[4]
+        deadline = args[6] if len(args) > 6 else None
+        attempted.append({
+            "model": model,
+            "timeout": timeout,
+            "deadline": deadline,
+        })
+        if model == models[0]:
+            time.sleep(0.02)
+            raise providers.ProviderError(
+                "temporary service unavailable",
+                503,
+                "transient_provider_error",
+            )
+        time.sleep(0.04)
+        return {
+            "text": '{"result":"ready"}',
+            "provider_reported_model": model,
+            "provider_model_version": model,
+            "provider_finish_reason": "stop",
+        }
+
+    monkeypatch.setattr(providers, "call_official", controlled_attempt)
+    response = providers.call_seat(
+        seat,
+        "chairman timing prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        attachments=[],
+        model_candidates=models,
+        deadline=time.monotonic() + 420.0,
+        request_id="gemini-chairman-timeout-split",
+        response_format={
+            "type": "gemini_json_schema",
+            "schema": {"type": "object", "properties": {"result": {"type": "string"}}},
+        },
+        max_output_tokens=128,
+        thinking_level="medium",
+        request_timeout_seconds=420.0,
+        attempt_timeout_seconds=45.0,
+    )
+
+    assert response["status"] == "SUCCESS"
+    assert response["attempted_models"] == list(models)
+    assert len(attempted) == 2
+    assert [row["timeout"] for row in attempted] == [45.0, 45.0]
+    assert all(row["deadline"] is not None for row in attempted)
+    assert attempted[1]["deadline"] == attempted[0]["deadline"]
+    assert response["attempt_telemetry"][0]["timeout_seconds"] == 45.0
+    assert response["attempt_telemetry"][-1]["timeout_seconds"] == 45.0
+    assert response["attempt_telemetry"][0]["status_code"] == 503
+    assert response["attempt_telemetry"][-1]["status_code"] == 200
+    assert response["latency"] > response["successful_attempt_latency"]
+    assert response["latency"] < 0.5
+
+
+def test_gemini_attempt_timeout_rejects_out_of_range_value(monkeypatch):
+    calls = []
+    seat = next(seat for seat in providers.BUILTIN_SEATS if seat.key == "gemini")
+    monkeypatch.setattr(providers, "call_official", lambda *args, **kwargs: calls.append(args))
+    result = providers.call_seat(
+        seat,
+        "chairman prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        model_candidates=("gemini-3.6-flash",),
+        response_format={"type": "gemini_json_schema", "schema": {"type": "object", "properties": {"result": {"type": "string"}}}},
+        max_output_tokens=128,
+        thinking_level="medium",
+        request_timeout_seconds=420.0,
+        attempt_timeout_seconds=120.1,
+    )
+    assert result["status"] == "FAILED"
+    assert calls == []
+
+
 def test_call_seat_carries_only_safe_groq_error_identifiers_into_telemetry(monkeypatch):
     seat = providers.GROQ_CLOUD_SEAT
     monkeypatch.setattr(

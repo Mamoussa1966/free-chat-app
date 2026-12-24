@@ -664,6 +664,107 @@ def test_chairman_execution_uses_one_selected_approved_model_and_same_request_ro
 
 
 
+def test_gemini_chairman_prioritizes_only_the_configured_live_proven_free_model():
+    configured = (
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+    )
+    prioritized = main._prioritize_gemini_chairman_models(configured)
+    assert prioritized == (
+        "gemini-3.6-flash",
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.5-flash-lite",
+    )
+    assert set(prioritized) == set(configured)
+    assert main._prioritize_gemini_chairman_models(
+        ("gemini-3.8-flash", "gemini-3.7-flash")
+    ) == ("gemini-3.8-flash", "gemini-3.7-flash")
+    assert main._prioritize_gemini_chairman_models(()) == ()
+
+
+def test_gemini_chairman_passes_separate_aggregate_and_attempt_timeouts(monkeypatch):
+    gemini = type("Seat", (), {
+        "key": "gemini",
+        "name": "Gemini",
+        "room_slot": 2,
+        "kind": "gemini",
+    })()
+    configured = (
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+    )
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [gemini])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: configured)
+    monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
+
+    def fake_call_seat(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "content": _chairman_json(),
+            "provider_finish_reason": "stop",
+            "provider_output_mode": "GEMINI_JSON_SCHEMA",
+            "model": "gemini-3.6-flash",
+            "executed_model": "gemini-3.6-flash",
+            "provider_reported_model": "gemini-3.6-flash",
+            "attempted_models": ["gemini-3.6-flash"],
+            "latency": 31.177,
+            "attempt_telemetry": [{
+                "attempt": 1,
+                "model": "gemini-3.6-flash",
+                "status_code": 200,
+                "execution_time": 31.177,
+                "timeout_seconds": 45.0,
+                "final_result": "SUCCESS",
+            }],
+        }
+
+    monkeypatch.setattr(main, "call_seat", fake_call_seat)
+    sources = [
+        _source("groq_cloud", "Groq Cloud", "إجابة Groq المصدرية."),
+        _source("cloudflare_workers_ai", "Cloudflare Workers AI", "إجابة Cloudflare المصدرية."),
+    ]
+    for source in sources:
+        source["runtime_execution_events"] = [{"execution_started": True}]
+
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        sources,
+        REQUEST_ID,
+        1,
+        ("groq_cloud", "cloudflare_workers_ai"),
+        "gemini",
+        {"gemini": "test-credential"},
+        {"gemini": configured},
+        None,
+    )
+
+    assert len(calls) == 1
+    _, kwargs = calls[0]
+    assert kwargs["model_candidates"] == (
+        "gemini-3.6-flash",
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.5-flash-lite",
+    )
+    assert kwargs["request_timeout_seconds"] == 420.0
+    assert kwargs["attempt_timeout_seconds"] == 45.0
+    assert result["status"] == "READY"
+    assert result["model"] == "gemini-3.6-flash"
+    assert result["attempted_models"] == ["gemini-3.6-flash"]
+    assert result["execution_timeout_seconds"] == 420.0
+    assert result["attempt_timeout_seconds"] == 45.0
+    assert result["invocation_count"] == 1
+
+
 def test_groq_chairman_allowlist_contains_only_free_strict_schema_models():
     assert set(main._chairman_engine_supported_models(providers.GROQ_CLOUD_SEAT)) == {
         "openai/gpt-oss-20b",
@@ -1869,6 +1970,8 @@ def test_chairman_orchestration_uses_a_fresh_bounded_deadline_after_provider_res
     assert main._chairman_execution_timeout_seconds("groq_cloud") == 60.0
     assert main._chairman_execution_timeout_seconds("gemini") == 420.0
     assert "request_timeout_seconds=chairman_timeout_seconds" in source
+    assert "attempt_timeout_seconds=attempt_timeout_seconds" in source
+    assert main.GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS == 45.0
 
 
 
