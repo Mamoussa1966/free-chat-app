@@ -66,10 +66,8 @@ def test_production_composer_exposes_count_and_keeps_buffered_form_send_enabled(
     form_start = source.index("with st.form(", run_app_start)
     composer_start = source.index('typed_prompt = st.text_area(', form_start)
     send_start = source.index("send_clicked = st.form_submit_button(", composer_start)
-    live_test_start = source.index(
-        "live_chairman_test_clicked = st.form_submit_button(",
-        send_start,
-    )
+    assert "live_chairman_test_clicked" not in source
+    assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
     send_end = source.index("\n\n    prompt = ", send_start)
     send_block = source[send_start:send_end]
     form_block = source[form_start:send_start]
@@ -93,9 +91,9 @@ def test_production_composer_exposes_count_and_keeps_buffered_form_send_enabled(
     assert "st.session_state.input_nonce += 1" in send_block
     assert "st.rerun()" in send_block
     assert "اكتب رسالة أو أرفق ملفًا قبل الإرسال" in send_block
-    assert '"🧪 اختبار حي فعلي لرئيس المجلس"' in send_block
-    assert "not chairman_test_storage_ready" in send_block
-    assert send_start < live_test_start < send_end
+    assert "live_chairman_test_clicked" not in send_block
+    assert "not chairman_test_storage_ready" not in source
+    assert send_start < send_end
     assert "max_chars=MAX_PROMPT_CHARS" in source
     assert "if len(prompt) > MAX_PROMPT_CHARS:" in source
     assert "الرسالة تتجاوز الحد المسموح 20,000 حرف." in source
