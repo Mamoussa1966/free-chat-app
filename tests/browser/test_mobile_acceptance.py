@@ -563,16 +563,30 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     const composer = document.querySelector('textarea[aria-label="💬 رسالة المجلس"]');
                     const send = [...document.querySelectorAll("button")]
                         .find((button) => button.innerText.includes("إرسال إلى المجلس"));
-                    if (!composer || !send) return { missingComposer: !composer, missingSend: !send };
+                    const statusAnchor = document.querySelector('[data-testid="ai-council-send-status-anchor"]');
+                    if (!composer || !send || !statusAnchor) {
+                        return {
+                            missingComposer: !composer,
+                            missingSend: !send,
+                            missingStatusAnchor: !statusAnchor
+                        };
+                    }
                     const composerRect = composer.getBoundingClientRect();
                     const sendRect = send.getBoundingClientRect();
+                    const statusRect = statusAnchor.getBoundingClientRect();
                     return {
                         scrollY: window.scrollY,
                         viewportHeight: window.innerHeight,
                         composerTop: composerRect.top,
                         composerBottom: composerRect.bottom,
                         sendTop: sendRect.top,
-                        sendBottom: sendRect.bottom
+                        sendBottom: sendRect.bottom,
+                        sendLeft: sendRect.left,
+                        sendRight: sendRect.right,
+                        sendCenterY: (sendRect.top + sendRect.bottom) / 2,
+                        statusLeft: statusRect.left,
+                        statusRight: statusRect.right,
+                        statusCenterY: (statusRect.top + statusRect.bottom) / 2
                     };
                 }"""
             )
@@ -580,6 +594,12 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert first_fold["scrollY"] == 0, first_fold
             assert first_fold["composerTop"] < first_fold["viewportHeight"], first_fold
             assert first_fold["sendTop"] < first_fold["viewportHeight"], first_fold
+            assert not first_fold.get("missingStatusAnchor"), first_fold
+            assert abs(first_fold["sendCenterY"] - first_fold["statusCenterY"]) <= 16, first_fold
+            assert (
+                first_fold["statusRight"] <= first_fold["sendLeft"] + 3
+                or first_fold["statusLeft"] >= first_fold["sendRight"] - 3
+            ), first_fold
 
             # Direct attachments remain available but do not occupy the first-use fold.
             attachment_panel = page.locator('[data-testid="stExpander"]').filter(

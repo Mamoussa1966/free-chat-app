@@ -68,7 +68,7 @@ def test_production_composer_exposes_count_and_keeps_buffered_form_send_enabled(
     send_start = source.index("send_clicked = st.form_submit_button(", composer_start)
     assert "live_chairman_test_clicked" not in source
     assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
-    send_end = source.index("\n\n    prompt = ", send_start)
+    send_end = source.index('        active_submission = st.session_state.get("_council_submission_in_progress")', send_start)
     send_block = source[send_start:send_end]
     form_block = source[form_start:send_start]
     assert "clear_on_submit=False" in form_block
@@ -920,8 +920,10 @@ def test_composer_double_submit_guard_locks_both_actions_until_request_rerender(
     marker = run_app.index("id='ai-council-submission-cycle'")
     pending_state = run_app.index('st.session_state["_council_submission_in_progress"] = {')
     clear_state = run_app.index('st.session_state.pop("_council_submission_in_progress", None)', pending_state)
-    spinner = run_app.index('with st.spinner("المجلس ينفذ Free API Cascade…")')
-    assert marker < spinner
+    status_slot = run_app.index("send_status_slot = st.empty()")
+    spinner_slot = run_app.index("with send_status_slot.container()", status_slot)
+    spinner = run_app.index('with st.spinner("جارٍ"):', spinner_slot)
+    assert status_slot < marker < spinner_slot < spinner
     assert pending_state < spinner
     assert clear_state > spinner
     assert "data-pending=" in run_app[marker:marker + 650]
