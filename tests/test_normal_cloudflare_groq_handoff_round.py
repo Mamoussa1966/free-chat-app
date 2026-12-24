@@ -38,6 +38,7 @@ def _run_round(
     peer_review_context_by_seat=None,
     chat_messages=None,
     cloudflare_content=SOURCE_TEXT,
+    on_seat_result=None,
 ):
     seats = _seats()
     calls = []
@@ -143,6 +144,7 @@ def _run_round(
         selected_seat_keys=("cloudflare_workers_ai", "groq_cloud"),
         independent_provider_context=independent_provider_context,
         peer_review_context_by_seat=peer_review_context_by_seat,
+        on_seat_result=on_seat_result,
     )
     return calls, {row["seat"]: row for row in results}, provider_contexts
 
@@ -400,3 +402,155 @@ def test_stage_b_packet_excludes_unrelated_conversation_history(monkeypatch):
     assert "CURRENT_REQUEST_PEER_PACKET_GROQ" in dict(contexts)["groq_cloud"]
     assert stale not in dict(contexts)["cloudflare_workers_ai"]
     assert stale not in dict(contexts)["groq_cloud"]
+
+
+
+def test_round_publishes_each_selected_seat_result_before_dispatching_the_next_seat(monkeypatch):
+    callbacks = []
+    dispatched = []
+
+    def on_result(row):
+        seat_key = str(row.get("seat") or "")
+        callbacks.append((seat_key, tuple(dispatched), str(row.get("status") or "")))
+
+    original_result = on_result
+
+    def recording_call(seat, *args, **kwargs):
+        dispatched.append(seat.key)
+        # The existing helper's provider response path is used without any
+        # network call; call_seat is replaced by a synthetic result.
+        model = (kwargs.get("model_candidates") or args[6] or ("test-model",))[0]
+        request_id = kwargs.get("request_id") or args[-1]
+        round_no = kwargs.get("round_no") or args[3]
+        return {
+            "seat": seat.key,
+            "name": seat.name,
+            "label": seat.label,
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "mode": "official",
+            "model": model,
+            "executed_model": model,
+            "provider_reported_model": model,
+            "content": f"synthetic answer {seat.key}",
+            "error": None,
+            "latency": 0.01,
+            "attempted_models": [model],
+            "attempt_diagnostics": [],
+            "attempt_summaries": [],
+            "attempt_telemetry": [],
+            "runtime_execution_events": [{
+                "provider": seat.key,
+                "attempt": 1,
+                "model": model,
+                "status": "SUCCESS",
+                "execution_started": True,
+                "execution_time": 0.01,
+                "status_code": 200,
+                "request_id": request_id,
+                "round": round_no,
+                "attempt_id": f"{request_id}:r{round_no}:a1",
+            }],
+            "official_authenticated": True,
+            "request_id": request_id,
+            "round": round_no,
+        }
+
+    seats = _seats()
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+    monkeypatch.setattr(main, "_dispatch_gate", lambda *args, **kwargs: (True, "READY_FREE_MODEL"))
+    monkeypatch.setattr(main, "_render_live_cascade_telemetry", lambda result: None)
+    monkeypatch.setattr(main, "call_seat", recording_call)
+
+    results = main._run_round(
+        "progressive result checkpoint test",
+        {"messages": []},
+        1,
+        {"cloudflare_workers_ai": "test-token", "groq_cloud": "test-token"},
+        [],
+        {
+            "cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",),
+            "groq_cloud": ("openai/gpt-oss-20b",),
+        },
+        "progress-message",
+        None,
+        "progress-request",
+        selected_seat_keys=("cloudflare_workers_ai", "groq_cloud"),
+        on_seat_result=original_result,
+    )
+
+    assert dispatched == ["cloudflare_workers_ai", "groq_cloud"]
+    assert callbacks == [
+        ("cloudflare_workers_ai", ("cloudflare_workers_ai",), "SUCCESS"),
+        ("groq_cloud", ("cloudflare_workers_ai", "groq_cloud"), "SUCCESS"),
+    ]
+    assert {row["seat"] for row in results} == {"cloudflare_workers_ai", "groq_cloud"}
+
+
+def test_checkpoint_callback_failure_stops_before_the_next_provider_dispatch(monkeypatch):
+    calls = []
+
+    def fail_checkpoint(row):
+        raise RuntimeError(f"CHECKPOINT_FAILED:{row.get('seat')}")
+
+    def fake_call(seat, *args, **kwargs):
+        calls.append(seat.key)
+        model = (args[6] or ("test-model",))[0]
+        request_id = args[-1]
+        round_no = args[3]
+        return {
+            "seat": seat.key,
+            "name": seat.name,
+            "label": seat.label,
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "mode": "official",
+            "model": model,
+            "executed_model": model,
+            "provider_reported_model": model,
+            "content": f"synthetic answer {seat.key}",
+            "attempted_models": [model],
+            "attempt_diagnostics": [],
+            "attempt_summaries": [],
+            "attempt_telemetry": [],
+            "runtime_execution_events": [{
+                "provider": seat.key,
+                "attempt": 1,
+                "model": model,
+                "status": "SUCCESS",
+                "execution_started": True,
+                "request_id": request_id,
+                "round": round_no,
+                "attempt_id": f"{request_id}:r{round_no}:a1",
+            }],
+            "official_authenticated": True,
+            "request_id": request_id,
+            "round": round_no,
+        }
+
+    seats = _seats()
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+    monkeypatch.setattr(main, "_dispatch_gate", lambda *args, **kwargs: (True, "READY_FREE_MODEL"))
+    monkeypatch.setattr(main, "_render_live_cascade_telemetry", lambda result: None)
+    monkeypatch.setattr(main, "call_seat", fake_call)
+
+    import pytest
+    with pytest.raises(RuntimeError, match="CHECKPOINT_FAILED:cloudflare_workers_ai"):
+        main._run_round(
+            "progressive checkpoint failure test",
+            {"messages": []},
+            1,
+            {"cloudflare_workers_ai": "test-token", "groq_cloud": "test-token"},
+            [],
+            {
+                "cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",),
+                "groq_cloud": ("openai/gpt-oss-20b",),
+            },
+            "progress-fail-message",
+            None,
+            "progress-fail-request",
+            selected_seat_keys=("cloudflare_workers_ai", "groq_cloud"),
+            on_seat_result=fail_checkpoint,
+        )
+
+    assert calls == ["cloudflare_workers_ai"]
