@@ -12540,6 +12540,21 @@ def run_app() -> None:
                 vertical_alignment="center",
                 wrap=False,
             )
+            with voice_button_col:
+                # Create the native audio widget before the form submitter. This
+                # keeps every input registered before the one atomic Send event.
+                # The columns still control visual placement: Send remains first,
+                # microphone second, and the progress anchor third.
+                with st.container(key="council-composer-voice-button"):
+                    composer_voice_audio = st.audio_input(
+                        "تسجيل رسالة صوتية",
+                        sample_rate=16000,
+                        key=voice_input_key,
+                        disabled=not gemini_voice_ready,
+                        help="ابدأ التسجيل ثم أوقفه؛ بعد ظهور التسجيل اضغط زر «إرسال إلى المجلس» المجاور. لا يحدث إرسال أو استدعاء نموذج عند التسجيل وحده.",
+                        label_visibility="collapsed",
+                        width="stretch",
+                    )
             with send_button_col:
                 send_clicked = st.form_submit_button(
                     "📨 إرسال إلى المجلس",
@@ -12555,19 +12570,6 @@ def run_app() -> None:
                         or (require_two_provider_test and len(selected_provider_keys) < 2)
                     ),
                 )
-            with voice_button_col:
-                # Native Streamlit microphone control; it is intentionally in the
-                # same form/action row as Send so recording itself never dispatches.
-                with st.container(key="council-composer-voice-button"):
-                    composer_voice_audio = st.audio_input(
-                        "تسجيل رسالة صوتية",
-                        sample_rate=16000,
-                        key=voice_input_key,
-                        disabled=not gemini_voice_ready,
-                        help="ابدأ التسجيل ثم أوقفه؛ بعد ظهور التسجيل اضغط زر «إرسال إلى المجلس» المجاور. لا يحدث إرسال أو استدعاء نموذج عند التسجيل وحده.",
-                        label_visibility="collapsed",
-                        width="stretch",
-                    )
             with send_status_col:
                 send_status_slot = st.empty()
                 send_status_slot.markdown(
