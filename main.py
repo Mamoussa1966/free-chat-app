@@ -12513,38 +12513,6 @@ def run_app() -> None:
                 st.info(
                     "يوجد تسجيل صوتي محفوظ لهذه المحادثة. سيُرسل مع زر الإرسال بعد التحقق من التفريغ الصوتي."
                 )
-            send_button_col, voice_button_col, send_status_col = st.columns(
-                [5, 1.15, 0.85],
-                gap="small",
-                vertical_alignment="center",
-                wrap=False,
-            )
-            with send_button_col:
-                send_clicked = st.form_submit_button(
-                    "📨 إرسال إلى المجلس",
-                    type="primary",
-                    use_container_width=True,
-                    key=f"send_message_{st.session_state.input_nonce}",
-                    # Streamlit forms buffer field edits in the browser until submit.
-                    # Do not disable this button based on composer_state: the server still
-                    # sees the previous (often empty) value and the user could never submit.
-                    # Validate text/files after the form event is delivered below.
-                    disabled=(
-                        (not selected_provider_keys and not save_without_ai)
-                        or (require_two_provider_test and len(selected_provider_keys) < 2)
-                    ),
-                )
-            with voice_button_col:
-                # The audio_input widget is declared in this form, before its submit
-                # event is processed. It shares this visual action row with Send.
-                pass
-            with send_status_col:
-                send_status_slot = st.empty()
-                send_status_slot.markdown(
-                    '<span data-testid="ai-council-send-status-anchor" aria-hidden="true" '
-                    'style="display:inline-block;width:1.25rem;height:1.25rem"></span>',
-                    unsafe_allow_html=True,
-                )
             if send_clicked and not composer_state["can_submit"]:
                 notice = (
                     "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
