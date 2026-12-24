@@ -5059,3 +5059,37 @@ def test_chairman_prompt_receives_independent_auditor_findings_as_advisory_conte
     assert "you may disagree with it when justified" in prompt
     assert "A rule not triggering does not establish factual correctness" in prompt
     assert "participant answers and legitimate disagreement" in prompt
+
+
+def test_chairman_treats_crossref_records_as_metadata_leads_not_verified_evidence():
+    source_rows = [
+        _source("groq_cloud", "Groq Cloud", "The bath contains hydrated nickel sulfate."),
+        _source("cloudflare_workers_ai", "Cloudflare", "The hydrate mass is distinct from ionic nickel."),
+    ]
+    audit = {
+        "status": "COMPLETED_NO_RULE_TRIGGERED",
+        "findings": [],
+        "external_evidence_discovery": {
+            "status": "DISCOVERY_COMPLETED",
+            "metadata_only": True,
+            "claim_support_status": "NOT_ASSESSED",
+            "factual_verification": "NOT_PROVEN",
+            "results": [{
+                "title": "Nickel electroplating bath chemistry",
+                "doi": "10.1234/example.2026",
+                "doi_url": "https://doi.org/10.1234/example.2026",
+                "evidence_status": "METADATA_CANDIDATE_NOT_CLAIM_VERIFICATION",
+            }],
+        },
+    }
+    bundle = build_council_chairman_prompt(
+        "قارن الادعاءات الكيميائية وحدد ما يحتاج إلى تحقق.",
+        source_rows,
+        request_id=REQUEST_ID,
+        application_independent_audit=audit,
+    )
+    prompt = bundle["prompt"]
+    assert "bibliographic discovery leads" in prompt
+    assert "no full text was fetched" in prompt
+    assert "never cite a metadata candidate as reviewed" in prompt
+    assert "10.1234/example.2026" in prompt

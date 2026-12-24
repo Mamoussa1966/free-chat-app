@@ -42,6 +42,7 @@ from council_evidence_tools import (
     serialize_safe_decision_record,
 )
 from council_source_verification import verify_source_claim
+from council_free_evidence_discovery import discover_crossref_metadata
 from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_THINKING_LEVEL, CHAIRMAN_REASONING_EFFORT)
 from council_deterministic_audit import audit_task_sources
 from council_independent_auditor import (
@@ -5373,6 +5374,51 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
                     "المراجع لا يفرض سقفًا عامًا ولا يستبدل تقدير النموذج."
                 )
 
+        discovery = report.get("external_evidence_discovery")
+        if isinstance(discovery, dict):
+            st.markdown("**اكتشاف المراجع العلمية — Crossref**")
+            discovery_status = str(discovery.get("status") or "UNKNOWN")
+            st.caption(
+                f"الحالة: {discovery_status} · النتائج: {int(discovery.get('result_count') or 0)} · "
+                f"طلبات الشبكة: {int(discovery.get('network_requests') or 0)} · "
+                "بيانات وصفية فقط؛ لم يُجلب النص الكامل ولم يُتحقق من دعم أي ادعاء."
+            )
+            if discovery_status in {"DISCOVERY_COMPLETED", "CACHE_HIT"}:
+                st.write("موضوع البحث: " + str(discovery.get("topic") or ""))
+                for index, candidate in enumerate(discovery.get("results") or [], start=1):
+                    if not isinstance(candidate, dict):
+                        continue
+                    title = str(candidate.get("title") or "عنوان غير متاح")
+                    with st.expander(f"{index}. {title}", expanded=False):
+                        authors = candidate.get("authors") if isinstance(candidate.get("authors"), list) else []
+                        if authors:
+                            st.write("المؤلفون: " + ", ".join(str(name) for name in authors[:8]))
+                        details = [
+                            str(candidate.get("year") or ""),
+                            str(candidate.get("container_title") or ""),
+                            str(candidate.get("publisher") or ""),
+                            str(candidate.get("work_type") or ""),
+                        ]
+                        st.caption(" · ".join(value for value in details if value))
+                        doi = str(candidate.get("doi") or "")
+                        doi_url = str(candidate.get("doi_url") or "")
+                        if doi and doi_url.startswith("https://doi.org/"):
+                            st.markdown(f"[فتح صفحة DOI الأصلية]({doi_url})")
+                        st.caption(
+                            "مرجع مرشح للفحص اليدوي فقط. العنوان أو DOI لا يثبت صحة الادعاء ولا أن محتوى البحث يدعمه."
+                        )
+            elif discovery_status == "NO_RESULTS":
+                st.info("لم يُعثر على سجلات مطابقة في Crossref لهذا الموضوع.")
+            elif discovery_status == "RATE_LIMIT_COOLDOWN":
+                st.info("تم احترام حد الطلبات العامة لدى Crossref؛ لم يُرسل طلب بحث إضافي.")
+            elif discovery_status == "NOT_RUN_INVALID_TOPIC":
+                st.warning("لم يُرسل الموضوع إلى Crossref لأنه يحتوي بيانات شخصية أو رابطًا أو بيانات اعتماد، أو أنه غير صالح.")
+            else:
+                st.warning(
+                    "تعذر التحقق من استجابة Crossref. لم تُجرَ إعادة محاولة تلقائية. "
+                    + str(discovery.get("error_code") or "")
+                )
+
         findings = report.get("findings") if isinstance(report.get("findings"), list) else []
         if findings:
             st.markdown("**نتائج التدقيق**")
@@ -5434,8 +5480,9 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
             + f"الروابط الخارجية={coverage.get('external_source_content', 'NOT_FETCHED_BY_THIS_AUDIT')}."
         )
         st.caption(
-            "المراجع لا يعدّل إجابات المشاركين ولا يحذفها ولا يستدعي نموذجًا أو شبكة إضافية. "
-            "عدم رصد خطأ بقواعد محدودة ليس شهادة بصحة الإجابة."
+            "قواعد التدقيق المحلية لا تعدّل إجابات المشاركين ولا تحذفها ولا تستدعي نموذجًا أو شبكة. "
+            "وقد يظهر بحث Crossref منفصلًا فقط عند تفعيله صراحةً بموضوع مختصر بعد توليد الإجابات. "
+            "عدم رصد خطأ بقواعد محدودة أو العثور على عنوان بحث ليس شهادة بصحة الإجابة."
         )
 
 
@@ -5444,7 +5491,7 @@ def _single_pass_round_count(requested_rounds: int | None = None) -> int:
     return 1
 
 
-def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "") -> list[dict]:
+def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", free_evidence_topic: str = "") -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
     # request is returned from its immutable in-chat result cache.
@@ -5803,6 +5850,14 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     request_id=request_id,
                     round_no=round_no,
                 )
+                # Explicit opt-in, one bounded metadata-only Crossref query.
+                # This happens after participant generation, so it cannot constrain
+                # participant prompts or change their original saved responses.
+                evidence_topic = str(free_evidence_topic or "").strip()
+                if evidence_topic and int(independent_auditor_result.get("participant_count") or 0) > 0:
+                    independent_auditor_result["external_evidence_discovery"] = (
+                        discover_crossref_metadata(evidence_topic)
+                    )
                 record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
 
             if enable_council_chairman and local_round_no == total_rounds:
@@ -12240,6 +12295,8 @@ def run_app() -> None:
     ][:2]
     enable_council_chairman = False
     chairman_seat_key = ""
+    free_evidence_search_enabled = False
+    free_evidence_topic = ""
     participant_controls_started = time.perf_counter()
     with st.container(key="council-participant-panel"):
         with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
@@ -12309,6 +12366,25 @@ def run_app() -> None:
                 key=f"council_require_two_providers_{selection_nonce}",
                 help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
             ))
+            free_evidence_search_enabled = bool(st.checkbox(
+                "اكتشاف مراجع علمية مجانية (Crossref) لهذا الطلب",
+                value=False,
+                key=f"council_free_evidence_enabled_{selection_nonce}",
+                disabled=save_without_ai or not selected_provider_keys,
+                help="بحث اختياري واحد بعد وصول إجابات المشاركين وقبل تحكيم Chairman. لا يرسل نص السؤال أو المحادثة؛ يرسل فقط موضوع البحث المختصر الذي تدخله أدناه.",
+            ))
+            if free_evidence_search_enabled:
+                st.caption(
+                    "أدخل موضوعًا عامًا مختصرًا فقط. لا تدخل بيانات مصنع سرية أو قياسات فعلية أو أسماء عملاء أو كلمات مرور أو نص المحادثة كاملًا. "
+                    "النتائج بيانات مراجع مرشحة وليست إثباتًا لصحة أي ادعاء."
+                )
+                free_evidence_topic = str(st.text_input(
+                    "موضوع البحث الخارجي المختصر",
+                    value="",
+                    max_chars=180,
+                    key=f"council_free_evidence_topic_{selection_nonce}",
+                    placeholder="مثال: nickel electroplating Watts bath composition",
+                ) or "").strip()
             if require_two_provider_test and len(selected_provider_keys) < 2:
                 st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
             # Chairman synthesis is a second provider call inside the same Request.
@@ -12784,6 +12860,9 @@ def run_app() -> None:
                             enforce_zero_cost_model_policy=True,
                             enable_council_chairman=enable_council_chairman,
                             chairman_seat_key=chairman_seat_key,
+                            free_evidence_topic=(
+                                free_evidence_topic if free_evidence_search_enabled else ""
+                            ),
                         )
         except BaseException:
             active_submission = st.session_state.get("_council_submission_in_progress")

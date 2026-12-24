@@ -101,3 +101,29 @@ Strict $0 remains. No paid API/model/fallback, Local Engine, metered browser aut
 Phase 1 Auditor is merged by PR #465; broader evidence discovery, typed claim ledger, contextual source support/conflict verification, bath-specific chemistry validation, improved synthesis and factual-result statuses remain open. Extend the existing secure HTTPS verifier; do not duplicate or weaken its protections.
 
 This section supersedes older rolling-state/runtime pointers above where they conflict. The immutable Acceptance Baseline pins at `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284` and is not re-anchored.
+
+
+## 8. Phase 2 evidence-discovery PR preflight — 2026-12-25
+
+### Current authoritative snapshot
+- Pinned baseline was re-read by immutable commit 0d636f59ba8a79bbe011a4d68d4ba733fda3c646; fetched blob SHA remains 0c2958a4c6886a5a169c68c131cd087067b50284. Do not re-anchor.
+- Latest Issue #79 comment at preflight: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047628547 . Its body records PR #466 merge and exact Production checks/runtime limitation.
+- Production branch was read directly: gitops-v0.4-final = 356e541867248f9665a9aaf8f47cc22cb120b24c.
+- PR #466 is merged and documentation-only. Post-merge AI Council CI #51674597826, HOTFIX164.15 #51674597608, HOTFIX164.16 #51674597588 and HOTFIX164.17 #51674597633 passed on exact 356e541....
+- PR #465 Phase 1 Auditor is merged; its scope and post-merge checks are retained in Issue #79 comments #8047245669 and #8047411444.
+- Current open PRs were listed. The only new mission PR is #467; older open Worker/mobile/UX/telemetry/maintenance PRs were reviewed for overlap. No prior Crossref metadata-discovery PR was found.
+- Review of latest Runtime evidence: owner PID 248 report binds only to historical SHA c0bbd418...; anonymous runtime workflow #51672257834 failed on previous SHA 29689b45... with RUNTIME_PROBE_SCHEMA_TIMEOUT; no current owner attestation for 356e541... was supplied. The docs-only #466 commit did not trigger the app-runtime workflow. Current live Runtime Identity for 356e541... remains NOT_PROVEN.
+- Cloudflare continuity artifact docs/CLOUDFLARE_CURRENT_HEAD_READONLY_EVIDENCE_2026-12-06.md was re-read. It preserves G9 CLOSED with recorded residuals and warns that no fresh current-HEAD account snapshot is claimed. No billing, Worker or account change is part of PR #467.
+- Strict $0, frozen provider policy, encrypted Auth/session/recovery/account switching, RLS, backup/restore, persistence, and Message→Request→Round invariants were reviewed. No production settings or secrets are changed.
+
+### PR #467 scope and status
+- PR #467: https://github.com/Mamoussa1966/free-chat-app/pull/467 , base Production SHA 356e541..., branch feat/free-crossref-evidence-discovery-20261225.
+- Feature is opt-in/default-off. A separate user-entered public topic is the only query payload; full question, conversation, attachments and factory measurements are not sent. Search happens after participant generation and before the one existing Chairman call.
+- Crossref public pool has no authentication, API key or mailto identity. Current list-query ceiling is 1 request/second and concurrency 1. Implementation uses at most one request, a process-local lock/cooldown, six-hour cache and no automatic retries.
+- Results are up to five bibliographic metadata candidates, never claim support or factual verification. No full text retrieval is implemented in this PR. Chairman gets candidates only with explicit metadata-only caveats.
+- Existing secure source fetcher remains deny-query by default; only exact Crossref host is query-enabled. HTTPS, DNS/public-IP validation, IP pinning/TLS, redirects disabled, and original response/time bounds are preserved.
+- A first preflight run #51676458135 failed solely because the PR body lacked required fields; it stopped before app tests/dependency installation/release build. It is not evidence of a code-test failure. No test PASS is claimed from that run.
+- The PR is not ready for merge until exact final head preflight passes, full suite/release package gates pass, all relevant browser/security/persistence checks pass, the complete diff is reviewed, and any review threads are resolved.
+
+### Runtime and deployment boundary
+A successful PR CI or merge is not proof of deployment. After any application-code merge, re-read Production HEAD and obtain a fresh owner-generated live Runtime Identity/source-bundle attestation for that exact SHA or successful runtime workflow. Do not treat the historical PID 248 report or old anonymous probe as proof for a later SHA.

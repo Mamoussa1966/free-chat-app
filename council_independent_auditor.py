@@ -490,7 +490,7 @@ def add_chairman_confidence_review(report: Any, chairman_result: Any) -> dict[st
 
 
 def chairman_audit_context(report: Any) -> dict[str, Any]:
-    """Return a compact application-owned diagnostic summary for the single Chairman call."""
+    """Return compact post-generation audit and metadata-discovery context to the one Chairman call."""
     data = report if isinstance(report, dict) else {}
     findings = []
     for item in (data.get("findings") or [])[:20]:
@@ -506,14 +506,43 @@ def chairman_audit_context(report: Any) -> dict[str, Any]:
             "message": str(item.get("message") or "")[:700],
             "calculation": dict(item.get("calculation") or {}) if isinstance(item.get("calculation"), dict) else {},
         })
+    raw_discovery = data.get("external_evidence_discovery")
+    discovery = raw_discovery if isinstance(raw_discovery, dict) else {}
+    candidates = []
+    for item in (discovery.get("results") or [])[:5]:
+        if not isinstance(item, dict):
+            continue
+        candidates.append({
+            "title": str(item.get("title") or "")[:320],
+            "authors": [str(author)[:140] for author in (item.get("authors") or [])[:8]],
+            "year": str(item.get("year") or "")[:4],
+            "publisher": str(item.get("publisher") or "")[:180],
+            "container_title": str(item.get("container_title") or "")[:180],
+            "doi": str(item.get("doi") or "")[:180],
+            "doi_url": str(item.get("doi_url") or "")[:260],
+            "evidence_status": "METADATA_CANDIDATE_NOT_CLAIM_VERIFICATION",
+        })
+    external_discovery = {
+        "status": str(discovery.get("status") or "NOT_REQUESTED")[:80],
+        "provider": str(discovery.get("provider") or "Crossref REST API public pool")[:100],
+        "topic": str(discovery.get("topic") or "")[:180],
+        "result_count": len(candidates),
+        "metadata_only": True,
+        "claim_support_status": "NOT_ASSESSED",
+        "factual_verification": "NOT_PROVEN",
+        "network_requests": int(discovery.get("network_requests") or 0),
+        "automatic_retries": 0,
+        "results": candidates,
+    }
     return {
         "schema": SCHEMA,
         "status": str(data.get("status") or "NOT_AVAILABLE"),
         "method": str(data.get("method") or "APPLICATION_OWNED_DETERMINISTIC_POST_GENERATION_AUDIT"),
         "summary": str(data.get("summary") or "")[:500],
         "findings": findings,
+        "external_evidence_discovery": external_discovery,
         "limitations": [str(item)[:350] for item in (data.get("limitations") or [])[:8]],
         "source_links_verified": False,
         "additional_model_calls": 0,
-        "network_requests": 0,
+        "network_requests": int(external_discovery.get("network_requests") or 0),
     }
