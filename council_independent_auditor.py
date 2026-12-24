@@ -407,7 +407,8 @@ def build_independent_auditor_report(
     rule_count = len(deterministic_checks)
     material_count = sum(1 for item in findings if item.get("severity") == "MATERIAL")
     review_count = sum(1 for item in findings if item.get("severity") == "REVIEW")
-    source_count = len(participant_assessments)
+    response_record_count = len(participant_assessments)
+    source_count = len(source_manifest)
     report_status = (
         "NOT_ENOUGH_PARTICIPANT_OUTPUTS" if not source_count
         else "COMPLETED_WITH_FINDINGS" if findings
@@ -424,6 +425,7 @@ def build_independent_auditor_report(
         "additional_model_calls": 0,
         "network_requests": 0,
         "participant_count": source_count,
+        "response_record_count": response_record_count,
         "successful_participant_count": successful_count,
         "partial_participant_count": partial_count,
         "truncated_participant_count": truncated_count,
