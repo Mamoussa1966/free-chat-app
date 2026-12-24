@@ -2009,12 +2009,15 @@ def _request_fingerprint_seen(chat: dict, fingerprint: str) -> bool:
         str(value).strip() for value in projected if str(value).strip()
     }:
         return True
-    records = chat.get("request_records")
-    if not isinstance(records, list):
-        return False
+    record_buckets = [chat.get("request_records")]
+    canonical = chat.get("conversation_record")
+    if isinstance(canonical, dict):
+        record_buckets.append(canonical.get("requests"))
     return any(
         isinstance(record, dict)
         and str(record.get("fingerprint") or "").strip() == wanted
+        for records in record_buckets
+        if isinstance(records, list)
         for record in records
     )
 
