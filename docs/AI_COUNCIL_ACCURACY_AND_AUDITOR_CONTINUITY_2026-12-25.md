@@ -1,0 +1,137 @@
+# AI Council — Accuracy, Evidence and Independent Auditor Continuity
+
+**Snapshot date:** 2026-12-25 (Asia/Riyadh)  
+**Repository:** `Mamoussa1966/free-chat-app`  
+**Production branch:** `gitops-v0.4-final`  
+**Production HEAD at snapshot:** `c0bbd418cf7aec7442151f809bd518ba4dae2ea5`  
+**Status:** Owner-authorized objective and engineering continuity record; implementation is NOT YET CLAIMED.  
+**Issue #79 current owner directive:** [#8046574195](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8046574195)
+
+## 1. Objective — one continuous workstream
+
+Carry the work from source review through implementation, validation, merge/deployment and runtime proof as a single connected engineering mission:
+
+1. Review all participant generation paths, Chairman synthesis/adjudication, source/evidence plumbing, deterministic audits, result status/UI, relevant PR history and tests.
+2. Design and implement an independent, visible Auditor seat without reducing participant freedom or changing the single-pass execution contract.
+3. Build a robust, secure, genuinely $0 evidence discovery/retrieval and claim-audit engine, including content-level provenance and protection against irrelevant, stale or misleading evidence.
+4. Improve Chairman adjudication and contextual confidence calibration without forcing narrow answers, suppressing hypotheses or applying arbitrary confidence caps.
+5. Add varied tests including the three original owner-supplied failure classes, new natural-language and open-ended requests, incomplete inputs, unit/species errors, hallucinated/irrelevant responses, misleading provider agreement, truncation, stale/contradictory sources, and legitimate disagreement. Assess quality as well as execution.
+6. Review every PR on its exact final head; merge/deploy only after required CI, security, persistence, mobile, voice, release and runtime-identity gates pass.
+
+## 2. Non-negotiable participant freedom
+
+Participant generation remains open and natural. No new restrictive global prompt, rigid response schema, forced abstention, answer-length restriction, pre-answer filtering, hidden rewriting or deletion of participant output is permitted for this work.
+
+Models may reason, explore, hypothesize, disagree, challenge references, and express provisional positions. The Auditor acts after generation. Unsupported claims remain visible with clear epistemic labels; counter-evidence and unresolved disagreement remain visible. Evaluation rewards accuracy, relevance, usefulness and legitimate diversity rather than matching a canonical phrase.
+
+Preserve one Request, one Round, one call per participant and one Chairman invocation. No hidden re-call, peer-review round or historical Request replay.
+
+## 3. Independent Auditor seat
+
+Create a distinct, visible application-owned Auditor assessment separate from Chairman. It should evaluate:
+- relevance and task coverage;
+- factual and internal consistency;
+- numeric values, units, species, formulae and concentration basis;
+- source quality, exact support and temporal applicability;
+- contradictions, omissions, hallucination and irrelevant material;
+- truncation/completion evidence;
+- uncertainty, scope and what remains unverified.
+
+For each material issue, show the claim, source/provider owner, exact response excerpt, independent evidence or reproducible calculation, finding, reason and confidence basis. The Auditor must not rewrite, suppress or replace participant outputs or alter canonical conversation history. It must not impersonate ChatGPT/OpenAI.
+
+ChatGPT in this conversation can serve as a human-in-the-loop engineering/research reviewer. It cannot automatically become an in-app inference endpoint. ChatGPT Free is not an API entitlement. Do not add OpenAI API requests, keys, paid fallback or browser automation under an assumed free entitlement. Add a genuine ChatGPT/OpenAI in-app seat only after proving an officially authorized, no-cost interface. Otherwise deliver the best honest application-owned deterministic/evidence auditor and document its exact limitations.
+
+## 4. Evidence retrieval and technical validation
+
+Retrieval is context-aware and optional; it can be skipped where supplied data is sufficient or when the user opts out. Never send the full prompt, conversation history, credentials, or proprietary plant/process data to public search.
+
+Use public sources only after verifying free access, rate limits and terms. Search snippets, participant-supplied URLs and provider consensus alone are not proof. Fetch source content only where permitted; retain publisher, title, publication date, URL, retrieval time, exact supporting excerpt, and scope. Distinguish source discovery from actual claim support. Protect against SSRF, unsafe redirects, private-network access, oversized responses, timeouts and untrusted document content.
+
+First specialist domain: electroplating and nickel chemistry. Check distinctions including salt mass vs ionic/elemental concentration; hydrated vs anhydrous formula basis; molecular formula and stoichiometry; g/L vs mg/L and elemental basis; nickel chloride salt vs chloride ion; Watts vs other bath families; pH, temperature and current-density context; source and process applicability. Never infer the actual plant bath composition or convert a generic handbook range into a factory setpoint without measured bath data and the applicable SOP.
+
+Evidence statuses must clearly distinguish independently supported authority evidence, a found but unsupported source, participant agreement, reasoned inference, conflict and not found. Confidence is contextual and evidence-derived. High confidence remains possible when sufficient independent evidence or reproducible user-data derivation supports it; avoid arbitrary global caps.
+
+## 5. Execution and governance invariants
+
+- Strict $0: no paid APIs, paid models, paid search, paid fallback, Local Engine, metered browser automation, paid runner or account upgrade.
+- No provider model/allowlist/permission change without a demonstrated defect and explicit scoped rationale.
+- No secret, credential, permission, billing, hosting, Cloudflare Worker/traffic, Supabase Auth/RLS/schema/data change without a concrete defect and isolated authorized plan.
+- Preserve encrypted session handling, recovery, account switching, RLS, backup/restore and Message→Request→Round integrity.
+- Do not rerun passed tests without source/config change, a material evidence gap or concrete regression.
+- Keep immutable owner-pinned acceptance baseline unchanged unless owner designates a new one.
+
+## 6. Current verified starting point
+
+### Immutable acceptance baseline
+- Commit: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`
+- File blob: `0c2958a4c6886a5a169c68c131cd087067b50284`
+- Path: `docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md`
+- The baseline was fetched from that exact commit; returned blob SHA matched.
+
+### Production identity (GitHub direct branch read)
+- `gitops-v0.4-final` points to `c0bbd418cf7aec7442151f809bd518ba4dae2ea5`.
+- Runtime evidence is separate from Git branch evidence.
+
+### Owner-provided live Runtime Identity (2026-12-24 23:37 AST / 20:37 UTC)
+- Runtime checkout SHA: `c0bbd418cf7aec7442151f809bd518ba4dae2ea5`; branch `gitops-v0.4-final`; PID 248.
+- HOTFIX123 Release Identity PASS; Runtime Match=True; frozen provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- Public runtime probe PASS; complete `hotfix164.30-deployment-source-attestation/v1` source bundle.
+- Module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Public probe source bundle SHA-256: `2b8a729ba607191e11efde58e39bf5c76129eddbedb2d822d898414c8909f371`.
+- Runtime source bundle SHA-256: `c250b108b24c80588837849b86f875ba048be6cb160e514f7dbcaea0b2275495`.
+- Startup module import 0.5853 s; module-ready-to-app 22.993 s. These are runtime/startup measurements, not factual-quality metrics.
+
+### CI after PR #463 merge on production SHA
+- AI Council CI #51665694782: SUCCESS.
+- AI Council CI #51660671247: SUCCESS.
+- Mobile browser #51660671293: SUCCESS.
+- HOTFIX164.15 #51660671424: SUCCESS.
+- HOTFIX164.16 #51660671236: SUCCESS.
+- HOTFIX164.17 #51660671253: SUCCESS.
+- Voice browser #51660671242: SUCCESS.
+- Anonymous Runtime Identity workflow #51660671231: FAILURE in its wait/probe step. This is distinct from owner-provided in-app Runtime Identity PASS; do not conflate either with factual answer quality.
+
+### Three original owner-supplied output reviews
+- Request identifiers and full findings: Issue #79 comment #8045376018.
+- Original source-level quality diagnosis and evidence strategy: comment #8045904370.
+- Full participant freedom and independent auditor requirement: comment #8046282216.
+- Consolidated owner authorization and current scope: comment #8046574195.
+
+### Source-level findings previously reviewed at production SHA
+- `council_chairman.py` validates structured shape, exact Request/source ownership, quote provenance, comparison coverage and certain source-quality conditions. These are structural/provenance checks, not general factual verification.
+- `council_deterministic_audit.py` deliberately covers a narrow set of known deterministic task families; unsupported chemistry/materials/process claims remain unverified.
+- Chairman's qualitative confidence is parsed from its response; enum/format validation alone does not calibrate factual correctness.
+- Participant source links are extracted, but their content is not generally independently fetched and claim-verified by the app.
+- Existing source status and execution completion must not be misrepresented as factual validation.
+
+## 7. Acceptance dimensions
+
+Measure independently:
+- claim precision/recall and unsupported-claim rate;
+- material number/unit/species/basis error detection;
+- citation/source support rate and source-scope applicability;
+- irrelevant-content and hallucinated-context detection;
+- contradiction detection while preserving legitimate disagreement;
+- confidence calibration and uncertainty disclosure;
+- answer usefulness, coverage, natural-language flexibility and participant freedom;
+- truncation detection and completion correctness;
+- extra latency and free-endpoint usage.
+
+Test negative cases explicitly: missing user data, false context assumptions, hydrated/anhydrous conversion mistakes, salt/ion confusion, invalid units, out-of-scope source, provider agreement with a shared error, source that does not support the claim, conflicting authorities, stale reference, malformed or truncated response, SSRF/private-network target and explicit no-search opt-out.
+
+## 8. Current implementation status
+
+This document and Issue #79 record the owner objective and authorization. They do **not** claim that a new Auditor, retrieval engine, electroplating validators, revised adjudication or UI status model have been implemented. No production runtime, provider configuration, secret, Supabase Auth/RLS/data, Worker, hosting, or billing setting was changed by this record.
+
+The next engineering actions must start from a fresh continuity preflight: fetch this immutable baseline, latest Issue #79 comment, production HEAD, open PRs/reviews/threads, exact-head CI and latest available owner Runtime/Cloudflare evidence. Keep open unrelated PRs and completed/closed gates untouched.
+
+
+## 9. Existing source retrieval and evidence tooling discovered during source review
+
+The production code already contains `council_source_verification.py`; this task must extend its existing safe retrieval rather than create a duplicate fetcher. The existing path is explicitly user-initiated and manual: after a response, the owner selects or enters a claim/source pair in the Phase 6 sidebar and presses a source-check button.
+
+The source verifier fetches a single public HTTPS URL, resolves DNS and rejects non-public addresses, pins the HTTPS connection to the validated public IP with TLS hostname verification, rejects redirects and non-standard ports, uses bounded connect/read timeouts, caps response bytes at 384 KiB and extracted text at 120,000 characters, and does not export the raw response body. It computes URL/content hashes and a lexical claim/source term-overlap candidate. It explicitly labels factual verification NOT_PROVEN and semantic assessment NOT_COMPUTED_NO_MODEL. The lexical candidate threshold is not a truth determination.
+
+Existing `council_evidence_tools.py` creates a read-only dossier from an existing Request, exact-normalized-text overlap matrix, source attribution, URL traceability and cross-round text variation. `council_auto_adjudication.py` classifies repeated/unique text and citation URL presence only; it explicitly does not perform semantic or factual verification, and currently reports no manual review queue. This dossier/source check is not an automatic pre-answer discovery stage and is not yet a visible, claim-aware Independent Auditor result integrated beside the live Chairman synthesis.
+
+Therefore the proven gap is **not the total absence of public-source retrieval**. The gap is lack of task-aware automatic discovery, typed material-claim extraction/ledger, contextual source-support assessment, domain-specific chemistry checks, and integration into the live shared-results Auditor view. Preserve and test the existing SSRF/DNS-pinning/TLS/redirect/size/time controls. Extend rather than duplicate them, keep retrieval optional and bounded, verify each source provider's current $0 terms, and do not transmit private plant data or complete prompts.
