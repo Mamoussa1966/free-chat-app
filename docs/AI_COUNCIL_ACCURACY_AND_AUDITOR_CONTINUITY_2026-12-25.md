@@ -135,3 +135,18 @@ The source verifier fetches a single public HTTPS URL, resolves DNS and rejects 
 Existing `council_evidence_tools.py` creates a read-only dossier from an existing Request, exact-normalized-text overlap matrix, source attribution, URL traceability and cross-round text variation. `council_auto_adjudication.py` classifies repeated/unique text and citation URL presence only; it explicitly does not perform semantic or factual verification, and currently reports no manual review queue. This dossier/source check is not an automatic pre-answer discovery stage and is not yet a visible, claim-aware Independent Auditor result integrated beside the live Chairman synthesis.
 
 Therefore the proven gap is **not the total absence of public-source retrieval**. The gap is lack of task-aware automatic discovery, typed material-claim extraction/ledger, contextual source-support assessment, domain-specific chemistry checks, and integration into the live shared-results Auditor view. Preserve and test the existing SSRF/DNS-pinning/TLS/redirect/size/time controls. Extend rather than duplicate them, keep retrieval optional and bounded, verify each source provider's current $0 terms, and do not transmit private plant data or complete prompts.
+
+
+## 10. Phase 1 implementation merged — PR #465 (2026-12-25)
+
+- Exact accepted PR head: `cb23fb2ed8118fa0c779728dfb73145255e38082`.
+- Production merge commit and directly verified branch HEAD: `29689b45cf21300f98d195c9e76779eda8bb8e08`.
+- Exact PR-head CI #51671782207 SUCCESS: `1,692 passed, 3 skipped`; full HOTFIX164.30 release package, candidate ZIP and SHA-256 round trip passed. Candidate SHA-256: `72265b31cba6faf4697063618a3ed4c45c4f8adf098702b1f58b7208e4c2e78c`.
+- Exact PR-head RLS two-account isolation #51671778115 SUCCESS; Mobile/Auth #51671778081 SUCCESS; Voice #51671778096 SUCCESS; public Streamlit shell #51671778156 SUCCESS (the deployed SHA comparison was skipped in PR context).
+- Post-merge on merge SHA: AI Council CI #51672257816 PASS; HOTFIX164.15 #51672257802 PASS; HOTFIX164.16 #51672257787 PASS; HOTFIX164.17 #51672257748 PASS; Mobile #51672257731 PASS; Voice #51672257709 PASS.
+- Post-merge live Runtime Identity workflow #51672257834 remains pending at the wait/verify-live-Git-HEAD/source-bundle step. The earlier user-generated attestation bound to `c0bbd418cf7aec7442151f809bd518ba4dae2ea5` does not prove deployment of `29689b45cf21300f98d195c9e76779eda8bb8e08`.
+- Deliverables: new `council_independent_auditor.py`; integration in `main.py`, `council_chairman.py`, and `build_release.py`; regression tests in `tests/test_council_independent_auditor.py` and `tests/test_council_chairman.py`.
+- The Auditor reads exact Request/Round outputs after generation, with no model/network call, no answer rewriting, and no additional Round or Chairman call. It reuses supported local deterministic checks, detects truncation, and performs narrow stoichiometric basis checks for hydrated nickel sulfate/nickel chloride vs ionic species. It renders findings separately, stores the report with the Request/Synthesis and supplies compact advisory context to the same Chairman call.
+- Participant freedom, all provider prompts and permissions, single-pass lifecycle, encrypted storage/session/auth/RLS, and strict $0 are preserved.
+- Scope limits remain explicit: general semantic relevance and scientific truth NOT_ASSESSED; no Watts bath/process specification validation; source links not verified; automatic source discovery is Phase 2.
+- Phase 1 owner record: [Issue #79 comment #8047245669](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047245669).
