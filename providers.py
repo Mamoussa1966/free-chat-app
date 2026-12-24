@@ -2180,6 +2180,7 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
                 success_attempt_elapsed = round(time.perf_counter() - started, 3)
         success_summary = {
             "attempt": len(attempted), "model": normalized_model, "status_code": 200,
+            "transport_attempt_status": "HTTP_RESPONSE_RECEIVED", "transport_http_status_code": 200,
             "classification": "SUCCESS", "retryable": False, "latency": success_attempt_elapsed,
             "request_id": str(request_id or ""), "round": int(round_no), "final_result": "SUCCESS",
             "timeout_seconds": None,
@@ -2187,6 +2188,7 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
         summaries.append(success_summary)
         telemetry.append({
             "provider": seat.name, "attempt": len(attempted), "model": normalized_model, "status_code": 200,
+            "transport_attempt_status": "HTTP_RESPONSE_RECEIVED", "transport_http_status_code": 200,
             "classification": "SUCCESS", "retryable": False, "execution_time": success_attempt_elapsed,
             "request_id": str(request_id or ""), "attempt_id": f"{request_id}:r{int(round_no)}:a{len(attempted)}" if request_id else f"r{int(round_no)}:a{len(attempted)}",
             "round": int(round_no), "final_result": "SUCCESS", "cascade_action": "SUCCESS", "execution_started": True,
