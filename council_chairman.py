@@ -160,8 +160,8 @@ def build_council_chairman_response_format(
     properties = {
         "domain": string_schema(),
         "task_type": string_schema(),
-        "executive_summary": string_schema(),
-        "assumptions_and_method": string_schema(),
+        "executive_summary": ("ملخص موجز لتوليف إجابات المشاركين، مع التمييز بوضوح بين الإجابات المكتملة والجزئية." if arabic_task else "Concise synthesis of available participant outputs, distinguishing completed and partial sources."),
+        "assumptions_and_method": ("اشرح منهج المقارنة والافتراضات والقيود." if arabic_task else "Explain the comparison method, assumptions and limitations."),
         "key_findings": array_schema(object_schema({
             "finding": string_schema(),
             "source_ids": string_array(),
@@ -190,7 +190,7 @@ def build_council_chairman_response_format(
         "recommendations": string_array(),
         "next_steps": string_array(),
         "confidence_level": string_schema(),
-        "confidence_rationale": string_schema(),
+        "confidence_rationale": ("اذكر أساس مستوى الثقة النوعي وحدوده." if arabic_task else "State the basis and limitations of this qualitative confidence."),
     }
     schema = object_schema(properties)
     if provider == "gemini":
@@ -484,6 +484,7 @@ def build_council_chairman_prompt(
         for index, row in enumerate(source_manifest, start=1)
     ]
 
+    arabic_task = bool(re.search(r"[\u0600-\u06FF]", task))
     output_template = {
         "domain": "engineering",
         "task_type": "comparative_analysis",
@@ -517,7 +518,12 @@ def build_council_chairman_prompt(
         "application_deterministic_checks": application_deterministic_checks,
         "untrusted_provider_responses": prompt_sources,
     }
-    instructions = (
+    language_instruction = (
+        "OUTPUT LANGUAGE (MANDATORY): The user task is written in Arabic. Write every user-facing field in clear professional Arabic, including the executive summary, assumptions, findings, comparison aspects, source assessments, risks, recommendations and next steps. Do not switch to English or Chinese. Keep provider/model names, standards, equations, symbols, units and technical abbreviations in their standard form.\n\n"
+        if arabic_task else
+        "OUTPUT LANGUAGE (MANDATORY): Write every user-facing field in the same natural language as the user task. Do not switch languages. Preserve standard provider/model names, standards, equations, symbols, units and technical abbreviations.\n\n"
+    )
+    instructions = language_instruction + (
         "ROLE AND AUTONOMY: You are the AI Council Chairman, an independent analytical "
         "leadership role. Use your full reasoning and editorial judgment to produce the most "
         "useful and well-organized report for the user's actual task. Choose a structure that "
