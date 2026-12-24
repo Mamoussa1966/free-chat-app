@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 REQUIRED = [
     "app.py", "main.py", "providers.py", "production_core.py", "attachment_utils.py", "gitops_layer.py",
     "council_evidence_tools.py", "council_auto_adjudication.py", "council_independent_auditor.py",
+    "council_free_evidence_discovery.py", "council_source_verification.py",
     "requirements.txt", "VERSION.txt", "README.md", "RELEASE_NOTES.md", "CLAUDE_GOLDEN_BASELINE_MANIFEST.json",
     ".gitignore", ".streamlit/secrets.toml.example"
 ]
@@ -241,7 +242,8 @@ def _run_suite_in_sandbox(sandbox: Path) -> None:
     env["PYTHONPATH"] = str(sandbox)
     py_files = [str(sandbox / p) for p in (
         "app.py", "main.py", "providers.py", "production_core.py", "production_core_harness.py", "production_core_test_runner.py", "attachment_utils.py",
-        "gitops_layer.py", "council_evidence_tools.py", "council_auto_adjudication.py", "council_independent_auditor.py", "build_release.py",
+        "gitops_layer.py", "council_evidence_tools.py", "council_auto_adjudication.py", "council_independent_auditor.py",
+        "council_free_evidence_discovery.py", "council_source_verification.py", "build_release.py",
     )]
     subprocess.run([sys.executable, "-m", "py_compile", *py_files], cwd=sandbox, env=env, check=True)
     subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=sandbox, env=env, check=True)
