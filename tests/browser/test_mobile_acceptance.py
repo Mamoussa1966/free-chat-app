@@ -1079,7 +1079,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
 
 
 def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_council_app):
-    """The recording control is a native, accessible form widget beside Send."""
+    """The recording action uses Streamlit's native accessible audio-input button."""
+    import json
     from playwright.sync_api import sync_playwright
 
     artifact_dir = ROOT / "artifacts" / "mobile-acceptance"
@@ -1092,75 +1093,36 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             has_touch=True,
         )
         page = context.new_page()
+        diagnostics = {}
         try:
             page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
             composer_panel = page.locator(".st-key-council-composer-panel")
             composer_panel.wait_for(state="visible", timeout=45_000)
 
             send_button = composer_panel.get_by_role("button", name="📨 إرسال إلى المجلس")
-            voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
-            voice_shell.wait_for(state="visible", timeout=10_000)
             send_box = send_button.bounding_box()
             assert send_box, "Send control did not render a measurable mobile bounding box."
 
-            # Streamlit may portal part of st.audio_input's native action outside
-            # the keyed wrapper. Identify the visible microphone control by its
-            # same-row geometry and scoped gradient style, not DOM order.
-            visible_actions = page.locator("button:visible, [role='button']:visible")
-            action_diagnostics = visible_actions.evaluate_all(
-                """elements => elements.map(element => {
-                    const style = getComputedStyle(element);
-                    const rect = element.getBoundingClientRect();
-                    return {
-                        tag: element.tagName,
-                        role: element.getAttribute("role"),
-                        ariaLabel: element.getAttribute("aria-label"),
-                        title: element.getAttribute("title"),
-                        disabled: element.disabled === true
-                            || element.getAttribute("aria-disabled") === "true",
-                        backgroundImage: style.backgroundImage,
-                        borderRadius: style.borderRadius,
-                        x: rect.x,
-                        y: rect.y,
-                        width: rect.width,
-                        height: rect.height,
-                        sameForm: !!element.closest('[data-testid="stForm"]'),
-                    };
-                })"""
+            # Streamlit 1.66.x renders the st.audio_input action with the stable
+            # data-testid stAudioInputActionButton and accessible name "Record".
+            # The keyed container is not guaranteed to be a DOM ancestor of the
+            # widget after Streamlit's layout rendering, so scope by the composer
+            # form and the native widget test id rather than guessing DOM order.
+            voice_button = composer_panel.locator(
+                '[data-testid="stForm"] [data-testid="stAudioInputActionButton"]'
             )
-            send_center_y = send_box["y"] + send_box["height"] / 2
-            voice_index = next(
-                (
-                    index for index, item in enumerate(action_diagnostics)
-                    if item["x"] > send_box["x"] + send_box["width"]
-                    and 44 <= item["width"] <= 54
-                    and 44 <= item["height"] <= 54
-                    and abs((item["y"] + item["height"] / 2) - send_center_y) <= 8
-                    and "linear-gradient" in item["backgroundImage"]
-                ),
-                None,
-            )
-            widget_diagnostics = voice_shell.evaluate(
-                """element => ({
-                    className: element.className,
-                    testId: element.getAttribute("data-testid"),
-                    descendantTags: Array.from(element.querySelectorAll("*"))
-                        .slice(0, 40)
-                        .map(child => ({
-                            tag: child.tagName,
-                            testId: child.getAttribute("data-testid"),
-                            role: child.getAttribute("role"),
-                        })),
-                })"""
-            )
-            assert voice_index is not None, {
+            voice_count = voice_button.count()
+            diagnostics["voice_action_count"] = voice_count
+            assert voice_count == 1, {
+                "voice_action_count": voice_count,
                 "send": send_box,
-                "visible_actions": action_diagnostics,
-                "voice_widget": widget_diagnostics,
+                "composer_html": composer_panel.evaluate(
+                    "element => element.outerHTML.slice(0, 12000)"
+                ),
             }
-            voice_button = visible_actions.nth(voice_index)
+            voice_button.wait_for(state="visible", timeout=10_000)
             voice_box = voice_button.bounding_box()
-            assert voice_box, {"send": send_box, "voice": action_diagnostics[voice_index]}
+            assert voice_box, "Native Streamlit audio-input action has no visible bounding box."
 
             send_center_y = send_box["y"] + send_box["height"] / 2
             voice_center_y = voice_box["y"] + voice_box["height"] / 2
@@ -1169,24 +1131,17 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 "voice": voice_box,
                 "center_delta": abs(send_center_y - voice_center_y),
             }
-            assert voice_box["x"] > send_box["x"], {
+            assert voice_box["x"] > send_box["x"] + send_box["width"], {
                 "send": send_box,
                 "voice": voice_box,
             }
-
-            shell_same_form = voice_shell.evaluate(
-                "element => !!element.closest('[data-testid=\"stForm\"]')"
-            )
-            action_same_form = voice_button.evaluate(
-                "element => !!element.closest('[data-testid=\"stForm\"]')"
-            )
-            assert shell_same_form is True
-            assert action_same_form is True
 
             visual = voice_button.evaluate(
                 """element => {
                     const style = getComputedStyle(element);
                     const rect = element.getBoundingClientRect();
+                    const widget = element.closest('[data-testid="stAudioInput"]');
+                    const form = element.closest('[data-testid="stForm"]');
                     return {
                         backgroundImage: style.backgroundImage,
                         borderRadius: style.borderRadius,
@@ -1194,19 +1149,26 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                         height: rect.height,
                         disabled: element.disabled === true
                             || element.getAttribute("aria-disabled") === "true",
-                        ariaLabel: element.getAttribute("aria-label")
-                            || element.getAttribute("title")
-                            || element.innerText.trim(),
+                        ariaLabel: element.getAttribute("aria-label"),
+                        widgetPresent: !!widget,
+                        widgetTestId: widget?.getAttribute("data-testid") || null,
+                        sameForm: !!form,
                     };
                 }"""
             )
+            diagnostics["voice_visual"] = visual
+            diagnostics["send_box"] = send_box
+            diagnostics["voice_box"] = voice_box
+            assert visual["ariaLabel"] == "Record", visual
+            assert visual["widgetPresent"] is True, visual
+            assert visual["sameForm"] is True, visual
             assert "linear-gradient" in visual["backgroundImage"], visual
             assert visual["borderRadius"] in {"16px", "1rem"}, visual
             assert 44 <= visual["width"] <= 54, visual
             assert 44 <= visual["height"] <= 54, visual
             # This offline browser fixture has no provider credentials; the mic
-            # must remain visibly present but disabled until Gemini is explicitly
-            # selected and its existing Free-tier gate allows the transcription.
+            # remains present but disabled until Gemini is explicitly selected
+            # and the existing Free-tier gate authorizes voice transcription.
             assert visual["disabled"] is True, visual
 
             dimensions = page.evaluate(
@@ -1220,6 +1182,35 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
         except Exception:
             artifact_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                diagnostics["page_url"] = page.url
+                diagnostics["voice_widget_dom"] = page.locator(
+                    '[data-testid="stAudioInput"]'
+                ).evaluate_all(
+                    """elements => elements.map(element => ({
+                        testId: element.getAttribute("data-testid"),
+                        html: element.outerHTML.slice(0, 5000),
+                        rect: (() => {
+                            const r = element.getBoundingClientRect();
+                            return {x:r.x,y:r.y,width:r.width,height:r.height};
+                        })(),
+                    }))"""
+                )
+                diagnostics["actions"] = page.locator(
+                    '[data-testid="stAudioInputActionButton"]'
+                ).evaluate_all(
+                    """elements => elements.map(element => ({
+                        ariaLabel: element.getAttribute("aria-label"),
+                        disabled: element.disabled,
+                        html: element.outerHTML,
+                    }))"""
+                )
+            except Exception as diagnostic_error:
+                diagnostics["diagnostic_error_type"] = type(diagnostic_error).__name__
+            (artifact_dir / "voice-composer-dom-diagnostics.json").write_text(
+                json.dumps(diagnostics, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
             page.screenshot(
                 path=str(artifact_dir / "voice-composer-layout-failure.png"),
                 full_page=True,
@@ -1228,7 +1219,6 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
         finally:
             context.close()
             browser.close()
-
 
 
 def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_app):
