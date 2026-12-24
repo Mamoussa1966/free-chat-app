@@ -870,3 +870,104 @@ def audit_task_sources(
             result["coverage"] = coverage
             results.append(result)
     return results
+
+def audit_domain_claims(
+    user_prompt: Any,
+    source_manifest: Any,
+    source_texts: Any,
+) -> list[dict]:
+    """Check narrow nickel/Watt-bath claims against the cited Nickel Institute table.
+
+    This rule deliberately applies only when the task is about nickel plating and
+    the participant itself discusses a conventional Watts bath. It does not infer
+    the user's actual bath composition or validate a plant operating setpoint.
+    """
+    task = unicodedata.normalize("NFKC", str(user_prompt or "")).casefold()
+    if not any(token in task for token in ("nickel", "نيكل", "النيكل")):
+        return []
+    if not any(token in task for token in ("plating", "electroplating", "طلاء", "ترسيب كهربائي")):
+        return []
+    manifest = source_manifest if isinstance(source_manifest, list) else []
+    texts = source_texts if isinstance(source_texts, dict) else {}
+    authority_url = (
+        "https://nickelinstitute.org/media/lxxh1zwr/"
+        "2023-nickelplatinghandbooka5_printablepdf.pdf"
+    )
+    authority_excerpt = (
+        "Nickel Institute, Nickel Plating Handbook (2023), Table 2: "
+        "nickel sulfate hexahydrate (NiSO4·6H2O) 240–300 g/L; "
+        "nickel chloride hexahydrate (NiCl2·6H2O) 30–90 g/L; "
+        "boric acid 30–45 g/L."
+    )
+    findings: list[dict] = []
+    for item in manifest:
+        if not isinstance(item, dict):
+            continue
+        source_id = str(item.get("source_id") or "").strip()
+        text = unicodedata.normalize("NFKC", str(texts.get(source_id) or "")).casefold()
+        if not source_id or not text:
+            continue
+        has_watts_context = any(term in text for term in ("watts bath", "watts", "حمام واتس"))
+        if not has_watts_context:
+            continue
+        normalized = text.replace("–", "-").replace("—", "-").replace("−", "-")
+        errors: list[tuple[str, str]] = []
+
+        for match in re.finditer(
+            r"(?<!\d)240\s*-\s*300\s*(?:g\s*/\s*l|g/l|grams?\s+per\s+lit(?:er|re))",
+            normalized,
+            flags=re.IGNORECASE,
+        ):
+            segment = normalized[max(0, match.start() - 180):match.end() + 180]
+            assigns_to_ions = bool(re.search(
+                r"(?:ni\s*(?:\^?\s*2\s*\+|²\s*\+)|ni\+\+|nickel\s+ions?|ionic\s+nickel|free\s+ni)",
+                segment,
+                flags=re.IGNORECASE,
+            ))
+            identifies_sulfate_salt = bool(re.search(
+                r"(?:ni\s*so\s*4|nickel\s+sulph?ate|sulph?ate\s+hexahydrate)",
+                segment,
+                flags=re.IGNORECASE,
+            ))
+            if assigns_to_ions and not identifies_sulfate_salt:
+                errors.append((
+                    "WATTS_NICKEL_SULFATE_SALT_MISLABELED_AS_NI2",
+                    "The 240–300 g/L Watts-bath range is the mass concentration of "
+                    "NiSO4·6H2O salt, not free Ni2+ ion concentration.",
+                ))
+                break
+
+        chloride_limit = re.compile(
+            r"(?:chloride(?:\s+ions?)?|cl\s*[-−])[^.\n]{0,100}"
+            r"(?:<=|≤|less\s+than|below|under|لا\s+يتجاوز|أقل\s+من)"
+            r"\s*30\s*(?:mg\s*/\s*l|mg/l|ppm)",
+            flags=re.IGNORECASE,
+        )
+        reverse_chloride_limit = re.compile(
+            r"(?:<=|≤|less\s+than|below|under)\s*30\s*(?:mg\s*/\s*l|mg/l|ppm)"
+            r"[^.\n]{0,100}(?:chloride|cl\s*[-−])",
+            flags=re.IGNORECASE,
+        )
+        if chloride_limit.search(normalized) or reverse_chloride_limit.search(normalized):
+            errors.append((
+                "WATTS_CHLORIDE_SALT_UNIT_MISMATCH",
+                "The cited conventional Watts formulation specifies nickel chloride "
+                "hexahydrate at 30–90 g/L; a generic ≤30 mg/L chloride limit is not "
+                "a valid substitute for the bath-specific salt formulation.",
+            ))
+
+        for code, detail in errors:
+            findings.append({
+                "case_number": None,
+                "case_heading": "Nickel electroplating / conventional Watts bath",
+                "source_id": source_id,
+                "validator": "NICKEL_INSTITUTE_2023_WATTS_TABLE2",
+                "accuracy_assessment": "INCORRECT",
+                "code": code,
+                "detail": detail,
+                "authority_source_id": "authority:nickel-institute-2023-handbook",
+                "authority_url": authority_url,
+                "authority_excerpt": authority_excerpt,
+                "applicability": "CONVENTIONAL_WATTS_REFERENCE_ONLY_NOT_USER_BATH_VALIDATION",
+            })
+    return findings
