@@ -3734,9 +3734,10 @@ def _safe_chairman_provider_attempt_diagnostics(
             "classification": classification,
             "failure_code": failure_code,
             "execution_time_seconds": round(elapsed, 3),
-            "timeout_seconds": round(timeout_seconds, 3) if timeout_seconds is not None else None,
             "retryable": bool(row.get("retryable", False)),
         }
+        if timeout_seconds is not None:
+            safe["timeout_seconds"] = round(timeout_seconds, 3)
         # The sanitized response-level error envelope belongs only to the final
         # failed attempt; never project it onto earlier candidates or raw prose.
         if index == len(telemetry) - 1 and str(response.get("status") or "").upper() != "SUCCESS":
