@@ -2161,6 +2161,30 @@ def test_chairman_not_addressed_source_mention_is_downgraded_not_called_absent()
     assert parsed["status"] == "READY"
 
 
+def test_chairman_prompt_classifies_material_self_planning_as_source_quality_issue():
+    bundle = build_council_chairman_prompt(
+        "أجب مباشرة عن الفرق بين زمن الواجهة وزمن تنفيذ المجلس.",
+        [
+            _source("gemini", "Gemini", "الواجهة تقاس من المتصفح."),
+            _source(
+                "cloudflare_workers_ai",
+                "Cloudflare",
+                "Prepare Final Output.\nUser requested: explain the timing.\n"
+                "Plan: I will now prepare the final answer.\n"
+                "The UI is measured in the browser.",
+            ),
+        ],
+        request_id=REQUEST_ID,
+    )
+    prompt = bundle["prompt"]
+    assert "RESPONSE COHERENCE QUALITY ASSESSMENT" in prompt
+    assert "PARTLY_INCOHERENT" in prompt
+    assert "INCOHERENT means the response is predominantly such process text" in prompt
+    assert "Prepare Final Output" in prompt
+    assert "Never call a materially self-planning or instruction-leaking response COHERENT" in prompt
+    assert "cite one exact quote from that same source" in prompt
+
+
 def test_chairman_timing_prompt_never_invents_client_or_server_log_markers():
     bundle = build_council_chairman_prompt(
         "اشرح الفرق بين زمن فتح واجهة التطبيق وزمن تنفيذ رئيس المجلس وكيف نقيس كل زمن من سجلات التطبيق دون افتراض أرقام.",
