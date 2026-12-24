@@ -202,3 +202,25 @@ Phase 1 Auditor exists and is merged by PR #465; automatic evidence discovery, t
 Strict $0 and all Auth/session/RLS/backup/persistence/Message→Request→Round invariants remain. No paid API/fallback, Local Engine, metered browser automation, unverified endpoint quota or unscoped production/provider/security change. Do not claim a free ChatGPT/OpenAI API seat without an officially authorized no-cost route.
 
 Latest owner reaffirmation and runtime reconciliation: [Issue #79 comment #8047507911](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047507911).
+
+
+## Phase 2 — opt-in Crossref metadata discovery PR #467 (2026-12-25)
+
+### Implementation delivered on isolated branch (not yet merged)
+- New council_free_evidence_discovery.py queries Crossref's public /works endpoint for up to five metadata records based only on an explicitly entered research topic. It is off by default; there is no implicit search of the full prompt, conversation, attachments or plant data.
+- Integration is after actual participant generation and before the existing Chairman invocation. Participant prompts and saved outputs are unaffected; there is no extra participant call, Chairman call, Request, Round or replay.
+- Discovery topic rejects URLs, email addresses and credential-shaped content. The API call contains no mailto, API key or user identity. Public query rate limits are observed using a process-local concurrency lock/cooldown; results cache for six hours; no automatic retry on 429 or any failure.
+- The source verifier now allows a query string only via an explicit opt-in flag and exact host allowlist; the Crossref module supplies only api.crossref.org. The generic fetch path still denies query strings. DNS/public-IP validation, pinned-IP TLS verification, redirect denial, bounded response bytes, extracted text, connect/read timeouts and public-host validation remain.
+- Chairman gets up to five candidate metadata records with explicit instructions that a title, DOI or publisher does not prove that a publication supports a claim. The UI presents DOI leads for human review and labels the result as metadata-only, not scientific verification.
+- Crossref's current public list-query policy was checked against the official access page and the 21 July 2026 limit notice: public pool does not require authentication/registration; list queries are limited to 1 request/second and concurrency 1; polite pool requires a contact email and is not used. References: https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication ; https://community.crossref.org/t/refining-rest-api-limits-for-improved-stability-and-reliability/16137 ; https://www.crossref.org/documentation/retrieve-metadata/rest-api/ .
+- Important limitation: Crossref is a scholarly metadata discovery service, not a general internet search engine and not full-text retrieval. This PR's metadata candidates do not count as independent evidence or change a claim's verification status. Further safe source retrieval, source support/contradiction analysis, claim ledger and broader chemistry validation remain later work.
+- Exact production base at PR creation: 356e541867248f9665a9aaf8f47cc22cb120b24c. Live Runtime Identity for that SHA remains NOT_PROVEN. The previous owner report is only for historical c0bbd418...; anonymous runtime probe #51672257834 failed on earlier 29689b45....
+- Initial AI Council CI PR run #51676458135 stopped at continuity preflight because the PR body lacked required fields. It did not install dependencies or run Python tests/package checks; it is not a code-test failure and is not a pass. The required PR-body preflight is being repaired before the final exact-head run.
+
+### Test and merge acceptance still required
+- New unit tests cover invalid/sensitive topics, no-secret/public-pool query construction, max-five results, metadata-only labels, cache, 1-second cooldown, exact host allowlist, safe DOI handling and the post-generation / pre-Chairman execution order.
+- Extended tests cover query-enable host restrictions, Auditor metadata context and Chairman language that bars treating metadata candidates as verified evidence.
+- Final exact PR-head CI must prove all test/compile/release ZIP+SHA round-trip checks. The exact final head must also pass applicable mobile, Auth/RLS, voice, public app-shell and release gates before merge.
+- After merge, confirm exact new Production SHA, all relevant post-merge CI and a fresh Runtime Identity/source-bundle match. No deployment or runtime PASS is claimed yet.
+- No provider, allowlist, model, secret, key, billing, Cloudflare, hosting, Supabase Auth/RLS/data, database schema or conversation lifecycle changes are included.
+
