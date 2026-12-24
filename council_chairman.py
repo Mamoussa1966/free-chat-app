@@ -1476,6 +1476,43 @@ def _clean_source_quality(
         quotes, quotes_valid = _clean_quote_list(item.get("evidence_quotes"), source_id, source_texts)
         if not quotes_valid:
             valid = False
+
+        # Narrow deterministic safeguard for a confirmed live failure mode:
+        # a source containing multiple distinct answer-preparation/control markers
+        # must not be labeled COHERENT merely because it also contains some useful prose.
+        # The quote is copied verbatim from that same source; this is a quality flag,
+        # not a general semantic or factual judgment.
+        source_text = str(source_texts.get(source_id) or "")
+        if assessment == "COHERENT":
+            meta_markers = (
+                "prepare final output",
+                "user requested:",
+                "plan:",
+                "proceeding",
+                "<deliverable_analysis>",
+                "[generate arabic text]",
+                "self-correction:",
+            )
+            matched_markers = [marker for marker in meta_markers if marker in source_text.casefold()]
+            if len(matched_markers) >= 2:
+                exact_meta_quote = ""
+                for line in source_text.splitlines():
+                    candidate = line.strip()[:MAX_EVIDENCE_QUOTE_CHARS]
+                    if candidate and any(marker in line.casefold() for marker in matched_markers):
+                        verified_candidate, candidate_valid = _verified_quote(candidate, source_id, source_texts)
+                        if candidate_valid:
+                            exact_meta_quote = verified_candidate
+                            break
+                if exact_meta_quote:
+                    assessment = "PARTLY_INCOHERENT"
+                    rationale = _clean_string(
+                        rationale
+                        + " كشف فحص محلي محدود عن عدة علامات تخطيط/إعداد ذاتي داخل نص المصدر؛ "
+                        "التصنيف جزئي ولا يحكم على صحة المحتوى الموضوعي."
+                    )
+                    quotes = [exact_meta_quote]
+                    quotes_valid = True
+
         if assessment in {"PARTLY_INCOHERENT", "INCOHERENT"} and not quotes:
             valid = False
         cleaned.append({
