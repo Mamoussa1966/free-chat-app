@@ -12405,7 +12405,12 @@ def run_app() -> None:
     # makes Enter insert a newline; the explicit Send button owns submission.
     input_key = f"council_message_input_{st.session_state.input_nonce}"
     file_key = f"council_message_files_{st.session_state.input_nonce}"
-    voice_input_key = f"council_composer_voice_input_{st.session_state.input_nonce}"
+    voice_chat_scope = hashlib.sha256(
+        str(chat.get("id") or "").encode("utf-8")
+    ).hexdigest()[:12]
+    voice_input_key = (
+        f"council_composer_voice_input_{voice_chat_scope}_{st.session_state.input_nonce}"
+    )
     composer_voice_audio = None
     # Batch text, files, voice capture and the submit event in one request. This avoids
     # mobile races between a textarea update and a separate button click.
@@ -12483,6 +12488,7 @@ def run_app() -> None:
                         sample_rate=16000,
                         key=voice_input_key,
                         disabled=not gemini_voice_ready,
+                        help="ابدأ التسجيل ثم أوقفه؛ بعد ظهور التسجيل اضغط زر «إرسال إلى المجلس» المجاور. لا يحدث إرسال أو استدعاء نموذج عند التسجيل وحده.",
                         label_visibility="collapsed",
                         width="stretch",
                     )
