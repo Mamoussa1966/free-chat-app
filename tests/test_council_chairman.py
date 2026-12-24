@@ -4750,7 +4750,7 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     # A duplicate-submit early return still displays the already-saved report;
     # the duplicate guard itself never re-dispatches providers.
     duplicate_guard = run_app.index(
-        'if fingerprint in chat.get("request_ids", []):'
+        "if _request_fingerprint_seen(chat, fingerprint):"
     )
     duplicate_warning = run_app.index(
         'st.warning("تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة.")',
