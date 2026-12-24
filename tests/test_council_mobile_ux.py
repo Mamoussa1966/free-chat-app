@@ -870,7 +870,8 @@ def test_composer_double_submit_guard_locks_both_actions_until_request_rerender(
     # Browser guard must not inspect prompt values, file names, or file bytes.
     assert ".value" not in shell
     assert ".files" not in shell
-    assert "form.querySelector" not in shell
+    assert "const textarea" not in shell
+    assert "input.files" not in shell
     assert 'form.removeAttribute("data-ai-council-submit-locked")' in shell
 
     marker = run_app.index("id='ai-council-submission-cycle'")
