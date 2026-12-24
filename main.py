@@ -9438,6 +9438,47 @@ def _render_main_room_shell() -> None:
             font-weight: 800 !important;
             box-shadow: 0 5px 14px rgba(13, 148, 136, 0.17);
         }
+        /* Compact, high-contrast microphone action beside Send on desktop and mobile. */
+        .st-key-council-composer-panel .st-key-council-composer-voice-button {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-width: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
+            width: 100% !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] button,
+        .st-key-council-composer-panel .st-key-council-composer-voice-button button {
+            width: 3.15rem !important;
+            min-width: 3.15rem !important;
+            height: 3.15rem !important;
+            min-height: 3.15rem !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 16px !important;
+            color: #ffffff !important;
+            background: linear-gradient(135deg, #f97316 0%, #ec4899 52%, #7c3aed 100%) !important;
+            box-shadow: 0 7px 18px rgba(219, 39, 119, 0.25) !important;
+            font-weight: 800 !important;
+            transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button button:hover:not(:disabled) {
+            filter: brightness(1.08) saturate(1.12);
+            transform: translateY(-1px);
+            box-shadow: 0 9px 22px rgba(219, 39, 119, 0.32) !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button button:focus-visible {
+            outline: 3px solid rgba(124, 58, 237, 0.38) !important;
+            outline-offset: 3px !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button button:disabled {
+            opacity: 0.42 !important;
+            cursor: not-allowed !important;
+            box-shadow: none !important;
+        }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
            The original brand image/container and its sizing rules above remain untouched. */
         [data-testid="stAppViewContainer"] {
@@ -11012,6 +11053,7 @@ def _composer_submission_state(
     direct_files: Any = None,
     folder_files: Any = None,
     voice_submission: Any = None,
+    voice_input: Any = None,
     pending_voice: Any = None,
     active_chat_id: str = "",
 ) -> dict:
@@ -11034,6 +11076,7 @@ def _composer_submission_state(
         or bool(direct_files)
         or bool(folder_files)
         or bool(voice_submission)
+        or bool(voice_input)
         or pending_voice_ready
     )
     return {
@@ -11042,6 +11085,7 @@ def _composer_submission_state(
         "remaining_characters": max(0, MAX_PROMPT_CHARS - char_count),
         "over_limit": over_limit,
         "pending_voice_ready": bool(pending_voice_ready),
+        "voice_input_ready": bool(voice_input),
     }
 
 
@@ -12437,7 +12481,14 @@ def run_app() -> None:
     # makes Enter insert a newline; the explicit Send button owns submission.
     input_key = f"council_message_input_{st.session_state.input_nonce}"
     file_key = f"council_message_files_{st.session_state.input_nonce}"
-    # Batch text, files, and the submit event in one request. This avoids
+    voice_chat_scope = hashlib.sha256(
+        str(chat.get("id") or "").encode("utf-8")
+    ).hexdigest()[:12]
+    voice_input_key = (
+        f"council_composer_voice_input_{voice_chat_scope}_{st.session_state.input_nonce}"
+    )
+    composer_voice_audio = None
+    # Batch text, files, voice capture and the submit event in one request. This avoids
     # mobile races between a textarea update and a separate button click.
     composer_server_started = time.perf_counter()
     with st.container(key="council-composer-panel"):
@@ -12467,23 +12518,43 @@ def run_app() -> None:
                     help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
                 )
                 folder_files = _render_attachment_picker()
-            pending_voice_hint = st.session_state.get("pending_voice_recording")
-            composer_state = _composer_submission_state(
-                typed_prompt,
-                direct_files=direct_files,
-                folder_files=folder_files,
-                voice_submission=voice_submission,
-                pending_voice=pending_voice_hint,
-                active_chat_id=str(chat.get("id") or ""),
+            two_seat_selection_ready = (
+                not require_two_provider_test or len(set(selected_provider_keys)) >= 2
             )
-            if composer_state["over_limit"]:
-                st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
-            if composer_state["pending_voice_ready"]:
-                st.info(
-                    "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
-                    "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
-                )
-            send_button_col, send_status_col = st.columns([5, 1], gap="small", vertical_alignment="center", wrap=False)
+            gemini_voice_ready = (
+                "gemini" in set(selected_provider_keys) and two_seat_selection_ready
+            )
+            if composer_voice_audio is not None:
+                captured_audio_bytes = bytes(composer_voice_audio.getvalue())
+                if captured_audio_bytes:
+                    st.session_state["pending_voice_recording"] = {
+                        "chat_id": str(chat.get("id") or ""),
+                        "audio_bytes": captured_audio_bytes,
+                        "mime": str(getattr(composer_voice_audio, "type", None) or "audio/wav"),
+                        "fingerprint": hashlib.sha256(captured_audio_bytes).hexdigest(),
+                    }
+            pending_voice_hint = st.session_state.get("pending_voice_recording")
+            send_button_col, voice_button_col, send_status_col = st.columns(
+                [5, 1.15, 0.85],
+                gap="small",
+                vertical_alignment="center",
+                wrap=False,
+            )
+            with voice_button_col:
+                # Create the native audio widget before the form submitter. This
+                # keeps every input registered before the one atomic Send event.
+                # The columns still control visual placement: Send remains first,
+                # microphone second, and the progress anchor third.
+                with st.container(key="council-composer-voice-button"):
+                    composer_voice_audio = st.audio_input(
+                        "تسجيل رسالة صوتية",
+                        sample_rate=16000,
+                        key=voice_input_key,
+                        disabled=not gemini_voice_ready,
+                        help="ابدأ التسجيل ثم أوقفه؛ بعد ظهور التسجيل اضغط زر «إرسال إلى المجلس» المجاور. لا يحدث إرسال أو استدعاء نموذج عند التسجيل وحده.",
+                        label_visibility="collapsed",
+                        width="stretch",
+                    )
             with send_button_col:
                 send_clicked = st.form_submit_button(
                     "📨 إرسال إلى المجلس",
@@ -12506,11 +12577,31 @@ def run_app() -> None:
                     'style="display:inline-block;width:1.25rem;height:1.25rem"></span>',
                     unsafe_allow_html=True,
                 )
+            composer_state = _composer_submission_state(
+                typed_prompt,
+                direct_files=direct_files,
+                folder_files=folder_files,
+                voice_submission=voice_submission,
+                voice_input=composer_voice_audio,
+                pending_voice=pending_voice_hint,
+                active_chat_id=str(chat.get("id") or ""),
+            )
+            if not gemini_voice_ready:
+                st.caption(
+                    "لتفعيل زر الرسالة الصوتية، اختر Gemini صراحةً ضمن المشاركين "
+                    "وتأكد من اكتمال اختيار المقاعد المطلوبة."
+                )
+            if composer_state["over_limit"]:
+                st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
+            if composer_state["pending_voice_ready"]:
+                st.info(
+                    "يوجد تسجيل صوتي محفوظ لهذه المحادثة. سيُرسل مع زر الإرسال بعد التحقق من التفريغ الصوتي."
+                )
             if send_clicked and not composer_state["can_submit"]:
                 notice = (
                     "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
                     if composer_state["over_limit"]
-                    else "اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب."
+                    else "اكتب رسالة أو أرفق ملفًا أو سجّل رسالة صوتية قبل الإرسال؛ لم يُنشأ أي طلب."
                 )
                 st.session_state["_council_composer_notice"] = notice
                 # No Message/Request/Round has been allocated. Rotate the form
@@ -12558,6 +12649,70 @@ def run_app() -> None:
         chat, model_candidates, credentials, selected_provider_keys,
         require_two_provider_test,
     )
+    # The inline composer microphone is a form widget. It is consumed only when
+    # the adjacent Send submit button is explicitly pressed; microphone recording
+    # alone cannot create a Message/Request/Round or invoke Gemini.
+    if send_clicked and not voice_submission and composer_voice_audio is not None:
+        audio_bytes = bytes(composer_voice_audio.getvalue())
+        mime = str(getattr(composer_voice_audio, "type", None) or "audio/wav")
+        if not audio_bytes:
+            st.error("لم يصل تسجيل صوتي صالح؛ أعد التسجيل ثم اضغط إرسال.")
+            return
+        fingerprint = hashlib.sha256(audio_bytes).hexdigest()
+        st.session_state["pending_voice_recording"] = {
+            "chat_id": str(chat.get("id") or ""),
+            "audio_bytes": audio_bytes,
+            "mime": mime,
+            "fingerprint": fingerprint,
+        }
+        selection_ok, selection_message = _provider_selection_preflight(
+            selected_provider_keys,
+            require_two_models=require_two_provider_test,
+        )
+        if not selection_ok:
+            st.error(selection_message)
+            return
+        if "gemini" not in set(selected_provider_keys):
+            st.error("لم يُستدع Gemini: اختر مقعد Gemini صراحةً ضمن المشاركين قبل تفريغ الصوت.")
+            return
+        if len(audio_bytes) > MAX_VOICE_BYTES:
+            st.error("الرسالة الصوتية أكبر من الحد المسموح 8 MB؛ لم تُرسل إلى المجلس.")
+            return
+        seen = set(
+            (st.session_state.get("voice_fingerprints") or {}).get(chat.get("id"), set()) or set()
+        )
+        if fingerprint in seen:
+            st.warning("هذه الرسالة الصوتية تم إرسالها بالفعل؛ لم نكرر إرسالها.")
+            return
+        with st.spinner("تحويل التسجيل إلى نص ثم إرساله إلى المجلس…"):
+            transcription_started = time.perf_counter()
+            transcription = transcribe_audio_gemini(
+                audio_bytes,
+                mime,
+                credentials.get("gemini"),
+                model_candidates.get("gemini"),
+            )
+        transcription_seconds = max(0.0, time.perf_counter() - transcription_started)
+        if transcription.get("status") == "SUCCESS" and str(transcription.get("text") or "").strip():
+            transcript_text = str(transcription.get("text") or "").strip()
+            transcription_model = str(transcription.get("model") or "").strip()
+            st.session_state.last_voice_error = ""
+            st.session_state.last_voice_transcription = {
+                "chat_id": str(chat.get("id") or ""),
+                "text": transcript_text,
+                "seconds": float(transcription_seconds),
+                "model": transcription_model,
+            }
+            voice_submission = (transcript_text, audio_bytes, mime, fingerprint)
+        else:
+            st.session_state.last_voice_transcription = {}
+            st.session_state.last_voice_error = str(transcription.get("error", "unknown error"))
+            st.error(
+                "تعذر إرسال التسجيل إلى المجلس لأن تفريغ الصوت فشل: "
+                f"{st.session_state.last_voice_error}. بقي التسجيل في المعاينة؛ أعد المحاولة أو أعد التسجيل."
+            )
+            return
+
     # A Send rerun executes the Request later in this script. Rendering here would
     # show only the previous Request; render the new Chairman result after dispatch.
     if not send_clicked:

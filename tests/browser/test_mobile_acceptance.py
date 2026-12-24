@@ -1078,6 +1078,159 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
 
 
 
+def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_council_app):
+    """The recording control is a native, accessible form widget beside Send."""
+    from playwright.sync_api import sync_playwright
+
+    artifact_dir = ROOT / "artifacts" / "mobile-acceptance"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=1,
+            is_mobile=True,
+            has_touch=True,
+        )
+        page = context.new_page()
+        try:
+            page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
+            composer_panel = page.locator(".st-key-council-composer-panel")
+            composer_panel.wait_for(state="visible", timeout=45_000)
+
+            send_button = composer_panel.get_by_role("button", name="📨 إرسال إلى المجلس")
+            voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
+            voice_shell.wait_for(state="visible", timeout=10_000)
+            send_box = send_button.bounding_box()
+            assert send_box, "Send control did not render a measurable mobile bounding box."
+
+            # Streamlit may portal part of st.audio_input's native action outside
+            # the keyed wrapper. Identify the visible microphone control by its
+            # same-row geometry and scoped gradient style, not DOM order.
+            visible_actions = page.locator("button:visible, [role='button']:visible")
+            action_diagnostics = visible_actions.evaluate_all(
+                """elements => elements.map(element => {
+                    const style = getComputedStyle(element);
+                    const rect = element.getBoundingClientRect();
+                    return {
+                        tag: element.tagName,
+                        role: element.getAttribute("role"),
+                        ariaLabel: element.getAttribute("aria-label"),
+                        title: element.getAttribute("title"),
+                        disabled: element.disabled === true
+                            || element.getAttribute("aria-disabled") === "true",
+                        backgroundImage: style.backgroundImage,
+                        borderRadius: style.borderRadius,
+                        x: rect.x,
+                        y: rect.y,
+                        width: rect.width,
+                        height: rect.height,
+                        sameForm: !!element.closest('[data-testid="stForm"]'),
+                    };
+                })"""
+            )
+            send_center_y = send_box["y"] + send_box["height"] / 2
+            voice_index = next(
+                (
+                    index for index, item in enumerate(action_diagnostics)
+                    if item["x"] > send_box["x"] + send_box["width"]
+                    and 44 <= item["width"] <= 54
+                    and 44 <= item["height"] <= 54
+                    and abs((item["y"] + item["height"] / 2) - send_center_y) <= 8
+                    and "linear-gradient" in item["backgroundImage"]
+                ),
+                None,
+            )
+            widget_diagnostics = voice_shell.evaluate(
+                """element => ({
+                    className: element.className,
+                    testId: element.getAttribute("data-testid"),
+                    descendantTags: Array.from(element.querySelectorAll("*"))
+                        .slice(0, 40)
+                        .map(child => ({
+                            tag: child.tagName,
+                            testId: child.getAttribute("data-testid"),
+                            role: child.getAttribute("role"),
+                        })),
+                })"""
+            )
+            assert voice_index is not None, {
+                "send": send_box,
+                "visible_actions": action_diagnostics,
+                "voice_widget": widget_diagnostics,
+            }
+            voice_button = visible_actions.nth(voice_index)
+            voice_box = voice_button.bounding_box()
+            assert voice_box, {"send": send_box, "voice": action_diagnostics[voice_index]}
+
+            send_center_y = send_box["y"] + send_box["height"] / 2
+            voice_center_y = voice_box["y"] + voice_box["height"] / 2
+            assert abs(send_center_y - voice_center_y) <= 8, {
+                "send": send_box,
+                "voice": voice_box,
+                "center_delta": abs(send_center_y - voice_center_y),
+            }
+            assert voice_box["x"] > send_box["x"], {
+                "send": send_box,
+                "voice": voice_box,
+            }
+
+            shell_same_form = voice_shell.evaluate(
+                "element => !!element.closest('[data-testid=\"stForm\"]')"
+            )
+            action_same_form = voice_button.evaluate(
+                "element => !!element.closest('[data-testid=\"stForm\"]')"
+            )
+            assert shell_same_form is True
+            assert action_same_form is True
+
+            visual = voice_button.evaluate(
+                """element => {
+                    const style = getComputedStyle(element);
+                    const rect = element.getBoundingClientRect();
+                    return {
+                        backgroundImage: style.backgroundImage,
+                        borderRadius: style.borderRadius,
+                        width: rect.width,
+                        height: rect.height,
+                        disabled: element.disabled === true
+                            || element.getAttribute("aria-disabled") === "true",
+                        ariaLabel: element.getAttribute("aria-label")
+                            || element.getAttribute("title")
+                            || element.innerText.trim(),
+                    };
+                }"""
+            )
+            assert "linear-gradient" in visual["backgroundImage"], visual
+            assert visual["borderRadius"] in {"16px", "1rem"}, visual
+            assert 44 <= visual["width"] <= 54, visual
+            assert 44 <= visual["height"] <= 54, visual
+            # This offline browser fixture has no provider credentials; the mic
+            # must remain visibly present but disabled until Gemini is explicitly
+            # selected and its existing Free-tier gate allows the transcription.
+            assert visual["disabled"] is True, visual
+
+            dimensions = page.evaluate(
+                """() => ({
+                    viewportWidth: window.innerWidth,
+                    documentWidth: document.documentElement.scrollWidth,
+                    bodyWidth: document.body.scrollWidth
+                })"""
+            )
+            assert dimensions["documentWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+            assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+        except Exception:
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(
+                path=str(artifact_dir / "voice-composer-layout-failure.png"),
+                full_page=True,
+            )
+            raise
+        finally:
+            context.close()
+            browser.close()
+
+
+
 def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_app):
     """Exercise the actual Streamlit page at a desktop viewport, without credentials."""
     from playwright.sync_api import sync_playwright

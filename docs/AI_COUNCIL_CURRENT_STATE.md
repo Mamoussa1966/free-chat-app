@@ -259,6 +259,19 @@ The owner reaffirmed the six-stage continuous mission and the full model-freedom
 Authoritative latest mission and runtime reconciliation: [Issue #79 comment #8047507911](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047507911). This documentation does not claim that the open work has been implemented or that Runtime Identity for `29689b45...` has passed.
 
 
+## Fresh owner Runtime Identity — Production SHA 356e541 (2026-12-25)
+
+- The owner supplied a fresh in-app Runtime Identity report in the current session for PID 247.
+- Runtime checkout commit and direct Production branch HEAD both equal 356e541867248f9665a9aaf8f47cc22cb120b24c; Runtime Match=True.
+- HOTFIX123 Release Identity Gate PASS; public runtime probe PASS and matches the authenticated runtime attestation.
+- Module SHA-256: a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29.
+- Complete hotfix164.30-deployment-source-attestation/v1 source bundle SHA-256: 9e6e67ec4668d10f1c44bdc5b23dfbdcf8c4bd0974397f9f4206d31a5f374b00.
+- Public runtime probe bundle SHA-256: 74d1d50a08c32c8656215873734c2c67141f0160c70c30e8528a9c8bebad5db2.
+- Process PID 247, Streamlit start 2026-12-25 01:08:04 AST / 2026-12-24 22:08:04 UTC. Module import 0.461 s; module-ready→app-ready 32.534 s. Browser navigation→composer visible 16.073 s. Server composer render 0.0034 s. These are separate scopes; do not call the browser navigation time a Chairman or provider latency.
+- This fresh owner-generated identity supersedes the previous NOT_PROVEN state for SHA 356e541... only; it does not prove a later commit.
+- The owner-requested inline voice composer follow-up is isolated in branch feat/voice-composer-inline-recorder-20261225, based directly on Production SHA 356e541..., and is being proposed as a separate PR. It places the native voice recorder in the same action row as Send, requires explicit Gemini selection, and transcribes only after the form's Send action. Participant generation and the single-pass Request lifecycle are not changed.
+
+
 ## Phase 2 implementation checkpoint — optional Crossref public metadata discovery (PR #467)
 
 - Branch: feat/free-crossref-evidence-discovery-20261225; PR #467 targets gitops-v0.4-final. It remains Draft until final exact-head CI, review and release-package validation succeed.
@@ -273,3 +286,27 @@ Authoritative latest mission and runtime reconciliation: [Issue #79 comment #804
 - No provider/model allowlist, participant prompt, secret, billing, Cloudflare, hosting, Supabase Auth/RLS/data, persistence or Message→Request→Round behavior has been changed by this PR. Participant outputs remain unrestricted and unchanged; one Request / one Round / one call per participant / one Chairman invocation remains intact.
 
 Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047628547 . Update this pointer when a newer progress comment becomes authoritative.
+
+## Owner Runtime Identity — Production `c928b205` (2026-12-25)
+
+- Owner-generated in-app identity report for `gitops-v0.4-final` confirms Runtime checkout SHA `c928b20539779ff41cb03678e348f89bc684af9c`, `git_rev_parse_HEAD`, HOTFIX123 Release Identity PASS, Runtime Match=True, and V26.3 Message→Request→Round preservation.
+- PID 248; Streamlit process start 2026-12-25 01:33:27 AST / 2026-12-24 22:33:27 UTC.
+- Module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Complete HOTFIX164.30 source bundle SHA-256 `8c8622e02f72f360c70a3d7cecfbbd800224870405b276d9ec55033e9accfd24`; public probe bundle SHA-256 `c916fd15bd973e6f194a69f4fd59d56b671c887f6cc12948b3fe2349b57b66a3`; public runtime probe PASS and matches attestation.
+- Module import 0.4455 s. Module-ready→first app script 70.511 s and process-start→first app script 76.03 s are process-to-first-execution measurements, not the browser composer-render duration. Browser navigation→composer visible 11.110 s; FCP 4.468 s; server composer render 0.0043 s.
+- Post-merge CI, mobile viewport, virtual-microphone, and HOTFIX164.15/.16/.17 closure workflows on merge commit `c928b205...` completed SUCCESS. The separate GitHub runtime-identity workflow was still in progress when this note was recorded; the owner-generated PID 248 attestation independently proves the live runtime identity.
+
+## PR #468 — mobile voice action-row rendering fix (2026-12-25)
+
+- Exact Production base remains `c928b20539779ff41cb03678e348f89bc684af9c`; live PID 248 Runtime Identity and complete source bundle are recorded in Issue #79 comment #8048419905.
+- On candidate head `dddcda85332c092fe4b6f3e0a11ca71bf40fd943`, the phone browser test found the voice wrapper but no descendant native audio action button; this was a real mobile acceptance failure, not an approved PASS.
+- Corrected the Streamlit form element order: construct the native `st.audio_input` inside the microphone column before the form's single `st.form_submit_button`. The visual column order is unchanged (Send / microphone / progress anchor). The input remains in the same form; only explicit Send triggers Gemini transcription and the existing single Request path.
+- Source commit `22931086cb980a002e9d9fa3fd86dc837c4baa88`; source-order regression updates `f8ea79db49143d5b0272d3a826a40779593c01ef` and `538d9df482252b0ca236ea27a66b46e16f4b65fc`.
+- Fresh phone viewport and all exact-final-head gates are still required. PR #468 remains Draft/unmerged. See Issue #79 comment #8048604808.
+
+## PR #468 form order follow-up (2026-12-25)
+
+- A phone browser run on candidate `dddcda85332c092fe4b6f3e0a11ca71bf40fd943` showed the microphone wrapper without a descendant native audio button. The fix moves `st.audio_input` construction before the form's only submit button, preserving the same three-column display order (Send / microphone / progress).
+- Source fix: `22931086cb980a002e9d9fa3fd86dc837c4baa88`.
+- The full regression run then exposed one source-order assertion still expecting the previous widget order. It was corrected in `cd8305be1695d71b23774965be73d571c123cd63`; no production code changed in that follow-up.
+- Issue #79 comments #8048604808 and #8048661003 hold the exact failure/fix history. Final phone browser acceptance remains required before PR #468 can be marked accepted. PR #468 stays Draft/unmerged.
