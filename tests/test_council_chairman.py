@@ -5019,3 +5019,43 @@ def test_comparison_aspect_quote_screen_requires_a_shared_substantive_anchor():
         "Timestamp capture", quote, quote
     )
 
+
+
+def test_chairman_prompt_receives_independent_auditor_findings_as_advisory_context():
+    report = {
+        "schema": "ai-council-independent-auditor/v1",
+        "status": "COMPLETED_WITH_FINDINGS",
+        "summary": "1 participant response assessed; 1 material finding.",
+        "findings": [
+            {
+                "finding_code": "NICKEL_SULFATE_SALT_MASS_MISLABELED_AS_NI_ION",
+                "severity": "MATERIAL",
+                "provider": "Groq Cloud",
+                "seat_key": "groq_cloud",
+                "message": "Hydrated salt mass and ionic nickel concentration use different mass bases.",
+                "calculation": {
+                    "salt_formula": "NiSO4·6H2O",
+                    "derived_species_range_g_l": ["53.60", "67.00"],
+                },
+            }
+        ],
+        "limitations": ["This is a narrow stoichiometric check, not a bath-specification validator."],
+        "additional_model_calls": 0,
+        "network_requests": 0,
+    }
+    bundle = build_council_chairman_prompt(
+        "راجع التركيب الكيميائي وميّز تركيز الملح عن تركيز الأيون.",
+        [
+            _source("groq_cloud", "Groq Cloud", "NiSO4·6H2O 240–300 g/L as Ni2+."),
+            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "لم أتحقق من تركيب الحمام الفعلي."),
+        ],
+        request_id=REQUEST_ID,
+        application_independent_audit=report,
+    )
+    prompt = bundle["prompt"]
+    assert '"application_independent_audit"' in prompt
+    assert "NICKEL_SULFATE_SALT_MASS_MISLABELED_AS_NI_ION" in prompt
+    assert "INDEPENDENT AUDITOR CROSS-CHECK (ADVISORY, NOT AN ORACLE)" in prompt
+    assert "you may disagree with it when justified" in prompt
+    assert "A rule not triggering does not establish factual correctness" in prompt
+    assert "participant answers and legitimate disagreement" in prompt
