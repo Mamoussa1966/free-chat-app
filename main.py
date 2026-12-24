@@ -11933,6 +11933,11 @@ def run_app() -> None:
     # mobile races between a textarea update and a separate button click.
     composer_server_started = time.perf_counter()
     with st.container(key="council-composer-panel"):
+        composer_notice = str(
+            st.session_state.pop("_council_composer_notice", "") or ""
+        ).strip()
+        if composer_notice:
+            st.warning(composer_notice)
         with st.form(
             key=f"council_message_form_{st.session_state.input_nonce}",
             clear_on_submit=False,
@@ -12258,12 +12263,22 @@ def run_app() -> None:
         # before _run_council(), so it cannot create a second provider run.
         with _REQUEST_GATE_LOCK:
             if _request_fingerprint_seen(chat, fingerprint):
-                _render_latest_council_chairman(chat)
-                st.warning("تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة.")
+                st.session_state["_council_composer_notice"] = (
+                    "تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة. "
+                    "يمكنك تعديل الرسالة وإرسال صياغة مختلفة."
+                )
+                # A rejected duplicate never enters provider execution. Rotate
+                # the form key and rerun so the browser-side one-shot lock cannot
+                # remain attached to this unaccepted submit event.
+                st.session_state.input_nonce += 1
+                st.rerun()
                 return
             if fingerprint in _ACTIVE_REQUEST_FINGERPRINTS:
-                _render_latest_council_chairman(chat)
-                st.warning("تم تجاهل طلب مكرر قيد التنفيذ بالفعل.")
+                st.session_state["_council_composer_notice"] = (
+                    "هذا الطلب قيد التنفيذ بالفعل؛ لم يتم إنشاء طلب إضافي."
+                )
+                st.session_state.input_nonce += 1
+                st.rerun()
                 return
             _ACTIVE_REQUEST_FINGERPRINTS.add(fingerprint)
         if not chat["messages"]:
