@@ -80,7 +80,12 @@ def _safe_excerpt(value: Any) -> str:
 
 
 def _decimal(value: Any) -> Decimal | None:
-    raw = str(value or "").strip().replace(",", ".")
+    raw = str(value or "").strip()
+    # A single comma followed by exactly three digits is ambiguous between
+    # a thousands separator and a locale decimal separator. Do not guess.
+    if "," in raw and "." not in raw and len(raw.rsplit(",", 1)[-1]) == 3:
+        return None
+    raw = raw.replace(",", ".")
     try:
         parsed = Decimal(raw)
     except (InvalidOperation, ValueError):
