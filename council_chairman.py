@@ -1449,6 +1449,31 @@ def _clean_comparison_matrix(
     return cleaned, valid, downgraded_entries
 
 
+def _detect_self_planning_leakage(text: Any) -> tuple[str, int]:
+    """Return one exact source-local excerpt and count of unmistakable answer-preparation markers."""
+    source = str(text or "")
+    patterns = (
+        re.compile(r"(?im)^\\s*Prepare Final Output\\b[^\\r\\n]{0,240}"),
+        re.compile(r"(?im)^\\s*User requested:\\s*[^\\r\\n]{0,240}"),
+        re.compile(r"(?im)^\\s*Proceeding\\.?\\s*$"),
+        re.compile(r"(?im)^\\s*Plan:\\s*(?:I will|I'll|I am going to|I shall)\\b[^\\r\\n]{0,240}"),
+        re.compile(r"(?im)^\\s*<deliverable_analysis>\\s*$"),
+        re.compile(r"(?i)\\bI will explicitly state:\\s*"),
+        re.compile(r"(?i)\\bPrepare Final Output\\b"),
+    )
+    matches = []
+    for pattern in patterns:
+        matches.extend(pattern.finditer(source))
+    if len(matches) < 2:
+        return "", len(matches)
+    # The quote is always an exact span of the same participant's saved text.
+    match = sorted(matches, key=lambda item: item.start())[0]
+    excerpt = _clean_string(match.group(0), MAX_EVIDENCE_QUOTE_CHARS)
+    if len(_normalized_evidence_text(excerpt)) < MIN_EVIDENCE_QUOTE_CHARS:
+        return "", len(matches)
+    return excerpt, len(matches)
+
+
 def _clean_source_quality(
     value: Any,
     allowed_ids: set[str],
@@ -2306,12 +2331,53 @@ def parse_council_chairman_output(
     source_quality, source_quality_valid = _clean_source_quality(
         data.get("source_quality"), allowed_ids, validation_texts
     )
+    # Do not rely on the model alone to recognize explicit answer-preparation
+    # leakage. If the saved source contains multiple unmistakable self-planning
+    # markers, deterministically downgrade any COHERENT label and attach an
+    # exact source-local excerpt. This is a quality screen, not factual review.
+    source_quality_by_id = {
+        str(item.get("source_id") or ""): item
+        for item in source_quality
+        if isinstance(item, dict)
+    }
+    source_quality_rule_flags = []
+    for source_id in sorted(allowed_ids):
+        leakage_quote, marker_count = _detect_self_planning_leakage(validation_texts.get(source_id, ""))
+        if not leakage_quote or marker_count < 2:
+            continue
+        row = source_quality_by_id.get(source_id)
+        if row is None:
+            row = {
+                "source_id": source_id,
+                "assessment": "PARTLY_INCOHERENT",
+                "rationale": "كشف الفحص المحلي عدة علامات صريحة على تخطيط ذاتي/تعليق إجرائي أثناء توليد الإجابة؛ بقيت أجزاء موضوعية قابلة للاستخدام، لكن المصدر لا يُعد متماسكًا بالكامل.",
+                "evidence_quotes": [leakage_quote],
+            }
+            source_quality.append(row)
+            source_quality_by_id[source_id] = row
+        else:
+            row["assessment"] = "PARTLY_INCOHERENT"
+            row["rationale"] = (
+                "كشف الفحص المحلي عدة علامات صريحة على تخطيط ذاتي/تعليق إجرائي أثناء توليد الإجابة؛ "
+                "بقيت أجزاء موضوعية قابلة للاستخدام، لكن المصدر لا يُعد متماسكًا بالكامل."
+            )
+            row["evidence_quotes"] = [leakage_quote]
+        source_quality_rule_flags.append({
+            "source_id": source_id,
+            "marker_count": marker_count,
+            "assessment": "PARTLY_INCOHERENT",
+        })
     result["source_quality"] = source_quality
+    result["source_quality_local_flags"] = source_quality_rule_flags
     result.setdefault("field_validation", {})["source_quality"] = bool(source_quality_valid)
     values_valid = values_valid and source_quality_valid
     if not source_quality_valid:
         result["limitations"].append(
             "Source-quality assessment: each supplied row must refer to an issued source and quote incoherent text verbatim; omitted assessments are not inferred."
+        )
+    if source_quality_rule_flags:
+        result["limitations"].append(
+            f"{len(source_quality_rule_flags)} source(s) were locally downgraded to PARTLY_INCOHERENT after multiple explicit answer-preparation/control-text markers were found in their saved responses."
         )
 
     confidence = str(data.get("confidence_level") or "").strip().upper()
