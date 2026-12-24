@@ -598,7 +598,7 @@ def build_council_chairman_prompt(
         "some useful prose appears nearby. When recording PARTLY_INCOHERENT or INCOHERENT, cite "
         "one exact quote from that same source showing the issue. Never call a materially "
         "self-planning or instruction-leaking response COHERENT. Do not reproduce private "
-        "reasoning; report only the quality classification and a concise explanation.\\n\\n"
+        "reasoning; report only the quality classification and a concise explanation.\n\n"
         "MULTILINGUAL AND PER-SECTION COMPLIANCE: Assess language compliance separately for each "
         "requested section; a relevant answer in the wrong language remains ADDRESSED but is "
         "NON_COMPLIANT. Never turn unintelligible text into a finding, consensus or recommendation.\n\n"
