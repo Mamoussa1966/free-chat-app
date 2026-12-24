@@ -257,3 +257,16 @@ The owner reaffirmed the six-stage continuous mission and the full model-freedom
 - Strict $0; no paid API/fallback, Local Engine, metered browser automation or unverified free-tier dependency. No unscoped provider, secret, permission, billing, Cloudflare, hosting, Supabase Auth/RLS/data, persistence, encryption or backup changes. Do not claim a free in-app ChatGPT API seat without an official authorized $0 route.
 
 Authoritative latest mission and runtime reconciliation: [Issue #79 comment #8047507911](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047507911). This documentation does not claim that the open work has been implemented or that Runtime Identity for `29689b45...` has passed.
+
+
+## Fresh owner Runtime Identity — Production SHA 356e541 (2026-12-25)
+
+- The owner supplied a fresh in-app Runtime Identity report in the current session for PID 247.
+- Runtime checkout commit and direct Production branch HEAD both equal 356e541867248f9665a9aaf8f47cc22cb120b24c; Runtime Match=True.
+- HOTFIX123 Release Identity Gate PASS; public runtime probe PASS and matches the authenticated runtime attestation.
+- Module SHA-256: a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29.
+- Complete hotfix164.30-deployment-source-attestation/v1 source bundle SHA-256: 9e6e67ec4668d10f1c44bdc5b23dfbdcf8c4bd0974397f9f4206d31a5f374b00.
+- Public runtime probe bundle SHA-256: 74d1d50a08c32c8656215873734c2c67141f0160c70c30e8528a9c8bebad5db2.
+- Process PID 247, Streamlit start 2026-12-25 01:08:04 AST / 2026-12-24 22:08:04 UTC. Module import 0.461 s; module-ready→app-ready 32.534 s. Browser navigation→composer visible 16.073 s. Server composer render 0.0034 s. These are separate scopes; do not call the browser navigation time a Chairman or provider latency.
+- This fresh owner-generated identity supersedes the previous NOT_PROVEN state for SHA 356e541... only; it does not prove a later commit.
+- The owner-requested inline voice composer follow-up is isolated in branch feat/voice-composer-inline-recorder-20261225, based directly on Production SHA 356e541..., and is being proposed as a separate PR. It places the native voice recorder in the same action row as Send, requires explicit Gemini selection, and transcribes only after the form's Send action. Participant generation and the single-pass Request lifecycle are not changed.
