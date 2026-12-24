@@ -149,6 +149,10 @@ DEEPSEEK_THINKING_MODE = str(os.getenv("DEEPSEEK_THINKING_MODE", "disabled")).st
 if DEEPSEEK_THINKING_MODE not in {"enabled", "disabled"}:
     DEEPSEEK_THINKING_MODE = "disabled"
 GEMINI_REQUEST_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
+# Bound each Gemini Chairman model attempt independently from the 420-second
+# aggregate Free-cascade budget. This prevents one slow transient response from
+# consuming the full Chairman window before the next configured Free model runs.
+GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS = 45.0
 # Backward-compatible public test seam. None delegates to the shared
 # finite timeout helper, including valid COUNCIL_PROVIDER_TIMEOUT_SECONDS overrides.
 GEMINI_REQUEST_TIMEOUT = None
@@ -2319,7 +2323,7 @@ def _validate_provider_output_schema(
         raise ProviderError("provider output attempted_models is invalid", error_class="invalid_response")
 
 
-def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, request_timeout_seconds: Optional[float] = None, thinking_level: Optional[str] = None) -> dict:
+def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, request_timeout_seconds: Optional[float] = None, thinking_level: Optional[str] = None, attempt_timeout_seconds: Optional[float] = None) -> dict:
     del local_fallback
     forbidden_bridge_values = tuple(str(v) for v in (forbidden_bridge_values or ()) if str(v))
     # HOTFIX160: Bridge values are never allowed to cross the provider boundary.
@@ -2352,6 +2356,25 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 chairman_timeout_override = candidate_timeout
         except (TypeError, ValueError, OverflowError):
             chairman_timeout_override = None
+    chairman_attempt_timeout_override = None
+    if attempt_timeout_seconds is not None:
+        if not chairman_prompt or seat.key != "gemini":
+            return _result(
+                seat, "FAILED", "", "",
+                "class=configuration; per-attempt timeout is restricted to Gemini Chairman",
+                started, [], request_id=request_id, round_no=round_no,
+            )
+        try:
+            candidate_attempt_timeout = float(attempt_timeout_seconds)
+        except (TypeError, ValueError, OverflowError):
+            candidate_attempt_timeout = 0.0
+        if not 1.0 <= candidate_attempt_timeout <= 120.0:
+            return _result(
+                seat, "FAILED", "", "",
+                "class=configuration; Gemini Chairman attempt timeout is outside the safe 1..120 second bound",
+                started, [], request_id=request_id, round_no=round_no,
+            )
+        chairman_attempt_timeout_override = candidate_attempt_timeout
     seat_budget_seconds = (
         chairman_timeout_override
         if chairman_timeout_override is not None
@@ -2480,7 +2503,9 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         try:
             executed_model = str(model or "").strip()
             attempt_started = time.perf_counter()
-            if seat.key == "gemini" and GEMINI_REQUEST_TIMEOUT is not None:
+            if seat.key == "gemini" and chairman_attempt_timeout_override is not None:
+                configured_timeout = chairman_attempt_timeout_override
+            elif seat.key == "gemini" and GEMINI_REQUEST_TIMEOUT is not None:
                 configured_timeout = GEMINI_REQUEST_TIMEOUT
             elif (
                 seat.key == CLOUDFLARE_WORKERS_AI_KEY
@@ -2639,6 +2664,12 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 provider_usage_metadata=provider_usage_metadata,
                 successful_attempt_latency=attempt_latency,
             )
+            # Preserve the actual per-attempt request timeout on Chairman success diagnostics;
+            # participant telemetry and aggregate cascade latency remain unchanged.
+            if chairman_attempt_timeout_override is not None:
+                for attempt_rows in (result.get("attempt_summaries"), result.get("attempt_telemetry")):
+                    if isinstance(attempt_rows, list) and attempt_rows and isinstance(attempt_rows[-1], dict):
+                        attempt_rows[-1]["timeout_seconds"] = effective_timeout
             # Internal-only audit seam: the exact prompt sent to the official
             # provider is returned transiently so the caller can prove bridge
             # isolation. It is stripped before persistence/UI history.
