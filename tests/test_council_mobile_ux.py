@@ -203,10 +203,10 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         composer_textarea,
     )
     folder_picker = source.index("folder_files = _render_attachment_picker()", attachment_picker)
-    send_button = source.index("send_clicked = st.form_submit_button(", folder_picker)
-    voice_button = source.index('with st.container(key="council-composer-voice-button")', send_button)
+    voice_button = source.index('with st.container(key="council-composer-voice-button")', folder_picker)
     audio_input = source.index("composer_voice_audio = st.audio_input(", voice_button)
-    composer_state = source.index("composer_state = _composer_submission_state(", audio_input)
+    send_button = source.index("send_clicked = st.form_submit_button(", audio_input)
+    composer_state = source.index("composer_state = _composer_submission_state(", send_button)
     assert 'live_chairman_test_clicked' not in source
     assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
     composer_record = source.index(
@@ -214,7 +214,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         send_button,
     )
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_record)
-    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < send_button < voice_button < audio_input < composer_state < composer_record < voice_rooms
+    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < voice_button < audio_input < send_button < composer_state < composer_record < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
