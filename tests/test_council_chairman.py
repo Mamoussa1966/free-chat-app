@@ -5019,3 +5019,141 @@ def test_comparison_aspect_quote_screen_requires_a_shared_substantive_anchor():
         "Timestamp capture", quote, quote
     )
 
+def test_chairman_high_confidence_is_capped_without_independent_authority_evidence():
+    rows = [
+        _source("groq_cloud", "Groq Cloud", "إجابة أولى.", status="SUCCESS"),
+        _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.", status="SUCCESS"),
+    ]
+    for row in rows:
+        row["provider_finish_reason"] = "stop"
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        rows,
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["confidence_level"] = "HIGH"
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["status"] == "READY"
+    assert parsed["model_reported_confidence_level"] == "HIGH"
+    assert parsed["application_confidence_cap"] == "MODERATE"
+    assert parsed["application_confidence_level"] == "MODERATE"
+    assert parsed["confidence_level"] == "MODERATE"
+    assert parsed["synthesis_validation_status"] == "SYNTHESIS_VALIDATED"
+    assert parsed["factual_verification_status"] == "FACTS_UNVERIFIED"
+
+
+def test_chairman_material_incorrect_assessment_forces_low_application_confidence():
+    rows = [
+        _source("groq_cloud", "Groq Cloud", "إجابة أولى.", status="SUCCESS"),
+        _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.", status="SUCCESS"),
+    ]
+    for row in rows:
+        row["provider_finish_reason"] = "stop"
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        rows,
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["confidence_level"] = "HIGH"
+    data["comparison_matrix"][0]["participants"][0]["accuracy_assessment"] = "INCORRECT"
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["model_reported_confidence_level"] == "HIGH"
+    assert parsed["application_confidence_level"] == "LOW"
+    assert parsed["confidence_level"] == "LOW"
+    assert parsed["factual_verification_status"] == "FACTS_UNVERIFIED"
+
+
+def test_chairman_partial_or_incoherent_source_cannot_receive_high_confidence():
+    rows = [
+        _source("groq_cloud", "Groq Cloud", "إجابة أولى.", status="SUCCESS"),
+        _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.", status="SUCCESS"),
+    ]
+    for row in rows:
+        row["provider_finish_reason"] = "stop"
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        rows,
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["confidence_level"] = "HIGH"
+    data["source_quality"][1]["assessment"] = "PARTLY_INCOHERENT"
+    data["source_quality"][1]["evidence_quotes"] = [
+        "عبارة اختبارية ثابتة للتحقق من إسناد الاقتباس."
+    ]
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["application_confidence_level"] == "LOW"
+    assert parsed["model_reported_confidence_level"] == "HIGH"
+
+
+def test_chairman_truncated_participant_forces_low_application_confidence():
+    rows = [
+        _source("groq_cloud", "Groq Cloud", "إجابة أولى.", status="SUCCESS"),
+        _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية.", status="SUCCESS"),
+    ]
+    rows[0]["provider_finish_reason"] = "length"
+    rows[1]["provider_finish_reason"] = "stop"
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        rows,
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["confidence_level"] = "HIGH"
+
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["application_confidence_level"] == "LOW"
+    assert parsed["factual_verification_status"] == "FACTS_UNVERIFIED"
+
+
+def test_application_confidence_high_requires_application_owned_complete_authority_evidence():
+    result = {
+        "status": "READY",
+        "evidence_validation_status": "PASS",
+        "deterministic_accuracy_audit": [],
+        "comparison_matrix": [],
+        "source_quality": [],
+    }
+    manifest = [{"provider_finish_reason": "STOP"}]
+    rejected = _application_confidence_and_fact_status("HIGH", result, manifest)
+    assert rejected["application_confidence_level"] == "MODERATE"
+
+    verified = _application_confidence_and_fact_status(
+        "HIGH",
+        result,
+        manifest,
+        independent_evidence={
+            "schema": "ai-council-independent-evidence/v1",
+            "application_verified": True,
+            "all_material_claims_supported": True,
+            "verified_claim_count": 3,
+            "authority_domains": ["nickelinstitute.org"],
+        },
+    )
+    assert verified["application_confidence_level"] == "HIGH"
+    assert verified["factual_verification_status"] == "FACTS_VERIFIED"
