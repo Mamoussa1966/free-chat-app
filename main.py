@@ -42,6 +42,7 @@ from council_evidence_tools import (
     serialize_safe_decision_record,
 )
 from council_source_verification import verify_source_claim
+from council_free_evidence_discovery import discover_crossref_metadata
 from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_THINKING_LEVEL, CHAIRMAN_REASONING_EFFORT)
 from council_deterministic_audit import audit_task_sources
 from council_independent_auditor import (
@@ -12240,6 +12241,8 @@ def run_app() -> None:
     ][:2]
     enable_council_chairman = False
     chairman_seat_key = ""
+    free_evidence_search_enabled = False
+    free_evidence_topic = ""
     participant_controls_started = time.perf_counter()
     with st.container(key="council-participant-panel"):
         with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
@@ -12309,6 +12312,25 @@ def run_app() -> None:
                 key=f"council_require_two_providers_{selection_nonce}",
                 help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
             ))
+            free_evidence_search_enabled = bool(st.checkbox(
+                "اكتشاف مراجع علمية مجانية (Crossref) لهذا الطلب",
+                value=False,
+                key=f"council_free_evidence_enabled_{selection_nonce}",
+                disabled=save_without_ai or not selected_provider_keys,
+                help="بحث اختياري واحد بعد وصول إجابات المشاركين وقبل تحكيم Chairman. لا يرسل نص السؤال أو المحادثة؛ يرسل فقط موضوع البحث المختصر الذي تدخله أدناه.",
+            ))
+            if free_evidence_search_enabled:
+                st.caption(
+                    "أدخل موضوعًا عامًا مختصرًا فقط. لا تدخل بيانات مصنع سرية أو قياسات فعلية أو أسماء عملاء أو كلمات مرور أو نص المحادثة كاملًا. "
+                    "النتائج بيانات مراجع مرشحة وليست إثباتًا لصحة أي ادعاء."
+                )
+                free_evidence_topic = str(st.text_input(
+                    "موضوع البحث الخارجي المختصر",
+                    value="",
+                    max_chars=180,
+                    key=f"council_free_evidence_topic_{selection_nonce}",
+                    placeholder="مثال: nickel electroplating Watts bath composition",
+                ) or "").strip()
             if require_two_provider_test and len(selected_provider_keys) < 2:
                 st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
             # Chairman synthesis is a second provider call inside the same Request.
@@ -12784,6 +12806,9 @@ def run_app() -> None:
                             enforce_zero_cost_model_policy=True,
                             enable_council_chairman=enable_council_chairman,
                             chairman_seat_key=chairman_seat_key,
+                            free_evidence_topic=(
+                                free_evidence_topic if free_evidence_search_enabled else ""
+                            ),
                         )
         except BaseException:
             active_submission = st.session_state.get("_council_submission_in_progress")
