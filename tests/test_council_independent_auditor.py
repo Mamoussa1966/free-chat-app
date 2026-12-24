@@ -115,7 +115,7 @@ def test_independent_auditor_flags_hydrated_nickel_chloride_mass_mislabeled_as_c
 
 
 def test_independent_auditor_skips_ambiguous_thousands_or_decimal_comma():
-    row = _result("NiSO4·6H2O: 240,000 g/L as Ni2+ concentration.")
+    row = _result("NiSO4·6H2O: 240,000–300,000 g/L as Ni2+ concentration.")
     report = build_independent_auditor_report(
         "Check nickel salt and ion concentration.",
         [row],
