@@ -20,7 +20,10 @@ permissions:
 
 concurrency:
   group: ai-council-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # PR description-only edits carry mandatory governance evidence. Do not cancel an
+  # in-flight PR preflight on an "edited" event; only a new head synchronize may
+  # supersede an older PR validation run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
 
 jobs:
   regression-and-package:

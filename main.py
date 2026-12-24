@@ -4615,7 +4615,13 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         st.markdown(f"> {quote.get('excerpt', '')}")
             comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
             if comparison_rows:
-                st.markdown("**المقارنة المسندة بين المشاركين**")
+                st.markdown("**المقارنة بين المشاركين**")
+                downgraded_cells = chairman.get("comparison_entries_downgraded")
+                if isinstance(downgraded_cells, int) and downgraded_cells > 0:
+                    st.caption(
+                        f"تم تصنيف {downgraded_cells} خانات UNCLEAR/UNVERIFIED لعدم كفاية الاقتباس الملائم؛ "
+                        "لا تُحتسب هذه الخانات اتفاقًا أو اختلافًا."
+                    )
                 st.caption("تقييم اللغة وتقييم Chairman يظلان أحكامًا نموذجية؛ أي دقة موسومة «تحقق برمجي مستقل» مصدرها قواعد محلية محددة فقط.")
                 for row in comparison_rows:
                     if not isinstance(row, dict):

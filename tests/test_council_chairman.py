@@ -2097,6 +2097,205 @@ def test_chairman_valid_output_has_no_field_level_validation_diagnostics():
     assert parsed["validation_diagnostics"] == []
 
 
+def test_chairman_aspect_mismatch_downgrades_only_cells_without_failing_ready_gate():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("gemini", "Gemini", "إجابة أولى."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["comparison_matrix"][0]["aspect"] = "قياس زمن واجهة التطبيق"
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["comparison_entries_downgraded"] == 2
+    assert parsed["comparison_rows_rejected"] == 0
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participant_coverage_complete"] is True
+    assert {item["coverage"] for item in row["participants"]} == {"UNCLEAR"}
+    assert {item["accuracy_assessment"] for item in row["participants"]} == {"UNVERIFIED"}
+    assert all(item["evidence_quotes"] == [] for item in row["participants"])
+    assert all("لا يتوفر اقتباس حرفي ملائم" in item["note"] for item in row["participants"])
+    assert parsed["comparison_rows_locally_verified"] is False
+    assert any(
+        item["field"] == "comparison_matrix"
+        and item["code"] == "QUOTE_NOT_RELEVANT_TO_ASPECT"
+        for item in parsed["validation_diagnostics"]
+    )
+
+
+def test_chairman_not_addressed_source_mention_is_downgraded_not_called_absent():
+    bundle = build_council_chairman_prompt(
+        "قارن الإجابتين.",
+        [
+            _source("gemini", "Gemini", "قياس زمن واجهة التطبيق موضح هنا."),
+            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["comparison_matrix"][0]["aspect"] = "قياس زمن واجهة التطبيق"
+    first = data["comparison_matrix"][0]["participants"][0]
+    first["coverage"] = "NOT_ADDRESSED"
+    first["accuracy_assessment"] = "UNVERIFIED"
+    first["evidence_quotes"] = []
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    first_cell = parsed["comparison_matrix"][0]["participants"][0]
+    assert first_cell["coverage"] == "UNCLEAR"
+    assert first_cell["accuracy_assessment"] == "UNVERIFIED"
+    assert first_cell["evidence_quotes"] == []
+    assert parsed["comparison_matrix"][0]["classification"] == "NOT_COMPARABLE"
+    assert parsed["status"] == "READY"
+
+
+def test_chairman_prompt_classifies_material_self_planning_as_source_quality_issue():
+    bundle = build_council_chairman_prompt(
+        "أجب مباشرة عن الفرق بين زمن الواجهة وزمن تنفيذ المجلس.",
+        [
+            _source("gemini", "Gemini", "الواجهة تقاس من المتصفح."),
+            _source(
+                "cloudflare_workers_ai",
+                "Cloudflare",
+                "Prepare Final Output.\nUser requested: explain the timing.\n"
+                "Plan: I will now prepare the final answer.\n"
+                "The UI is measured in the browser.",
+            ),
+        ],
+        request_id=REQUEST_ID,
+    )
+    prompt = bundle["prompt"]
+    assert "RESPONSE COHERENCE QUALITY ASSESSMENT" in prompt
+    assert "PARTLY_INCOHERENT" in prompt
+    assert "INCOHERENT means the response is predominantly such process text" in prompt
+    assert "Prepare Final Output" in prompt
+    assert "Never call a materially self-planning or instruction-leaking response COHERENT" in prompt
+    assert "cite one exact quote from that same source" in prompt
+
+
+def test_chairman_source_quality_guard_flags_multiple_self_planning_markers():
+    sources = [
+        _source("groq_cloud", "Groq Cloud", "إجابة موضوعية مباشرة عن السؤال."),
+        _source(
+            "cloudflare_workers_ai",
+            "Cloudflare",
+            "Prepare Final Output for the response.\n"
+            "User requested: explain the timing.\n"
+            "Plan: I will now prepare the final answer.\n"
+            "Proceeding with the final output.\n"
+            "زمن الواجهة يرتبط بالمتصفح.",
+        ),
+    ]
+    bundle = build_council_chairman_prompt(
+        "اشرح الفرق بين زمن فتح الواجهة وزمن تنفيذ المجلس.",
+        sources,
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["source_quality"][1] = {
+        "source_id": "source-2",
+        "assessment": "COHERENT",
+        "rationale": "استجابة منظمة ومفهومة.",
+        "evidence_quotes": [],
+    }
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    quality = next(row for row in parsed["source_quality"] if row["source_id"] == "source-2")
+    assert parsed["status"] == "READY"
+    assert quality["assessment"] == "PARTLY_INCOHERENT"
+    assert quality["evidence_quotes"] == ["Prepare Final Output for the response."]
+    assert "عدة علامات صريحة" in quality["rationale"]
+    assert quality["evidence_quotes"][0] in bundle["source_validation_texts"]["source-2"]
+
+
+def test_chairman_local_quality_gate_overrides_false_coherent_for_multiple_self_planning_markers():
+    leaked_source = (
+        "Prepare Final Output.\n"
+        "User requested: explain the timing.\n"
+        "Plan: I will now prepare the final answer.\n"
+        "Proceeding.\n"
+        "The UI is measured in the browser."
+    )
+    bundle = build_council_chairman_prompt(
+        "أجب مباشرة عن الفرق بين زمن الواجهة وزمن تنفيذ المجلس.",
+        [
+            _source("gemini", "Gemini", "الواجهة تقاس من المتصفح."),
+            _source("cloudflare_workers_ai", "Cloudflare", leaked_source),
+        ],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    cloudflare = next(item for item in parsed["source_quality"] if item["source_id"] == "source-2")
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["source_quality"] is True
+    assert cloudflare["assessment"] == "PARTLY_INCOHERENT"
+    assert cloudflare["evidence_quotes"] == ["Prepare Final Output."]
+    assert "فحص محلي" in cloudflare["rationale"] or "كشف الفحص المحلي" in cloudflare["rationale"]
+    assert parsed["source_quality_local_flags"] == [
+        {
+            "source_id": "source-2",
+            "marker_count": 4,
+            "assessment": "PARTLY_INCOHERENT",
+        }
+    ]
+
+
+def test_chairman_local_quality_gate_does_not_flag_a_single_literal_marker():
+    bundle = build_council_chairman_prompt(
+        "حلل النص.",
+        [
+            _source("gemini", "Gemini", "إجابة موضوعية."),
+            _source("cloudflare_workers_ai", "Cloudflare", "Prepare Final Output."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    parsed = parse_council_chairman_output(
+        _chairman_json(),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    cloudflare = next(item for item in parsed["source_quality"] if item["source_id"] == "source-2")
+    assert cloudflare["assessment"] == "COHERENT"
+    assert cloudflare["evidence_quotes"] == []
+    assert parsed["source_quality_local_flags"] == []
+
+
+def test_chairman_timing_prompt_never_invents_client_or_server_log_markers():
+    bundle = build_council_chairman_prompt(
+        "اشرح الفرق بين زمن فتح واجهة التطبيق وزمن تنفيذ رئيس المجلس وكيف نقيس كل زمن من سجلات التطبيق دون افتراض أرقام.",
+        [
+            _source("gemini", "Gemini", "زمن الواجهة يقاس من المتصفح."),
+            _source("cloudflare_workers_ai", "Cloudflare", "زمن التنفيذ يقاس من الخادم."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    prompt = bundle["prompt"]
+    assert "PerformanceNavigationTiming" in prompt
+    assert "PerformancePaintTiming" in prompt
+    assert "Do not invent event names" in prompt
+    assert "Do not assume Chairman execution is always longer than UI load" in prompt
+    assert "TS_UI_Ready" in prompt
+
+
 def test_chairman_partial_renderer_shows_only_allowlisted_field_diagnostic_metadata(monkeypatch):
     class ContainerContext:
         def __enter__(self):
@@ -2441,7 +2640,17 @@ def test_chairman_rejects_verbatim_but_wrong_stage_or_unevaluated_comparison_evi
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["comparison_entries_downgraded"] == 1
+    assert parsed["comparison_rows_rejected"] == 0
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][0]["coverage"] == "ADDRESSED"
+    assert row["participants"][1]["coverage"] == "UNCLEAR"
+    assert row["participants"][1]["accuracy_assessment"] == "UNVERIFIED"
+    assert row["participants"][1]["evidence_quotes"] == []
+    assert parsed["comparison_rows_locally_verified"] is False
     assert any(
         row.get("field") == "comparison_matrix"
         and row.get("code") == "QUOTE_NOT_RELEVANT_TO_ASPECT"
@@ -2451,7 +2660,7 @@ def test_chairman_rejects_verbatim_but_wrong_stage_or_unevaluated_comparison_evi
     )
 
     # Replacing only the mismatched excerpt with the same source's final-mass
-    # evidence restores READY; no validation gate is relaxed.
+    # evidence removes the downgrade; no quote/source gate is relaxed.
     comparison["source_2_evidence_quote"] = handle("source-2", "Final active-material mass:")
     accepted = parse_council_chairman_output(
         json.dumps(data, ensure_ascii=False),
@@ -2503,7 +2712,17 @@ def test_chairman_rejects_heading_only_quote_for_quantitative_comparison():
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["comparison_entries_downgraded"] == 1
+    assert parsed["comparison_rows_rejected"] == 0
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][0]["coverage"] == "ADDRESSED"
+    assert row["participants"][1]["coverage"] == "UNCLEAR"
+    assert row["participants"][1]["accuracy_assessment"] == "UNVERIFIED"
+    assert row["participants"][1]["evidence_quotes"] == []
+    assert parsed["comparison_rows_locally_verified"] is False
     assert any(
         row.get("field") == "comparison_matrix"
         and row.get("code") == "QUOTE_NOT_RELEVANT_TO_ASPECT"
@@ -2667,7 +2886,17 @@ def test_chairman_rejects_irrelevant_quote_in_a_consumer_product_comparison():
         bundle["source_manifest"],
         bundle["source_validation_texts"],
     )
-    assert parsed["status"] == "PARTIAL"
+    assert parsed["status"] == "READY"
+    assert parsed["field_validation"]["comparison_matrix"] is True
+    assert parsed["comparison_entries_downgraded"] == 1
+    assert parsed["comparison_rows_rejected"] == 0
+    row = parsed["comparison_matrix"][0]
+    assert row["classification"] == "NOT_COMPARABLE"
+    assert row["participants"][0]["coverage"] == "UNCLEAR"
+    assert row["participants"][0]["accuracy_assessment"] == "UNVERIFIED"
+    assert row["participants"][0]["evidence_quotes"] == []
+    assert row["participants"][1]["coverage"] == "ADDRESSED"
+    assert parsed["comparison_rows_locally_verified"] is False
     assert any(
         row.get("field") == "comparison_matrix"
         and row.get("code") == "QUOTE_NOT_RELEVANT_TO_ASPECT"

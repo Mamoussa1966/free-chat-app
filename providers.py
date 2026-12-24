@@ -2093,7 +2093,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
     return text
 
 
-def _result(seat: Seat, status: str, model: str, content: str, error: Optional[str], started: float, attempted: list[str], authenticated: bool = False, request_id: str = "", round_no: int = 0, attempt_diagnostics: Optional[list[dict]] = None, provider_reported_model: str = "", provider_model_version: str = "", provider_response_id: str = "", provider_usage_metadata: Optional[dict] = None) -> dict:
+def _result(seat: Seat, status: str, model: str, content: str, error: Optional[str], started: float, attempted: list[str], authenticated: bool = False, request_id: str = "", round_no: int = 0, attempt_diagnostics: Optional[list[dict]] = None, provider_reported_model: str = "", provider_model_version: str = "", provider_response_id: str = "", provider_usage_metadata: Optional[dict] = None, successful_attempt_latency: Optional[float] = None) -> dict:
     normalized_model = str(model or "").strip()
     safe_classification = ""
     if error:
@@ -2165,16 +2165,31 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
         for d in (attempt_diagnostics or [])
     ]
     if status == "SUCCESS":
+        # Result latency is the complete call/cascade wall time. The success
+        # attempt telemetry must instead describe only the final successful
+        # model attempt; otherwise a four-model cascade misleadingly labels
+        # the total dispatch duration as the fourth model's own execution time.
+        if successful_attempt_latency is None:
+            success_attempt_elapsed = round(time.perf_counter() - started, 3)
+        else:
+            try:
+                success_attempt_elapsed = round(
+                    min(900.0, max(0.0, float(successful_attempt_latency))), 3
+                )
+            except (TypeError, ValueError, OverflowError):
+                success_attempt_elapsed = round(time.perf_counter() - started, 3)
         success_summary = {
             "attempt": len(attempted), "model": normalized_model, "status_code": 200,
-            "classification": "SUCCESS", "retryable": False, "latency": round(time.perf_counter() - started, 3),
+            "transport_attempt_status": "HTTP_RESPONSE_RECEIVED", "transport_http_status_code": 200,
+            "classification": "SUCCESS", "retryable": False, "latency": success_attempt_elapsed,
             "request_id": str(request_id or ""), "round": int(round_no), "final_result": "SUCCESS",
             "timeout_seconds": None,
         }
         summaries.append(success_summary)
         telemetry.append({
             "provider": seat.name, "attempt": len(attempted), "model": normalized_model, "status_code": 200,
-            "classification": "SUCCESS", "retryable": False, "execution_time": round(time.perf_counter() - started, 3),
+            "transport_attempt_status": "HTTP_RESPONSE_RECEIVED", "transport_http_status_code": 200,
+            "classification": "SUCCESS", "retryable": False, "execution_time": success_attempt_elapsed,
             "request_id": str(request_id or ""), "attempt_id": f"{request_id}:r{int(round_no)}:a{len(attempted)}" if request_id else f"r{int(round_no)}:a{len(attempted)}",
             "round": int(round_no), "final_result": "SUCCESS", "cascade_action": "SUCCESS", "execution_started": True,
         })
@@ -2622,6 +2637,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 provider_model_version=provider_model_version,
                 provider_response_id=provider_response_id,
                 provider_usage_metadata=provider_usage_metadata,
+                successful_attempt_latency=attempt_latency,
             )
             # Internal-only audit seam: the exact prompt sent to the official
             # provider is returned transiently so the caller can prove bridge

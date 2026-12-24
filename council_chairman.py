@@ -582,6 +582,23 @@ def build_council_chairman_prompt(
         "as an attempted answer. Use NOT_ADDRESSED only when the entire source has no material "
         "discussion of the aspect. Identify omissions, truncation, contradictions and incorrect "
         "results precisely.\n\n"
+        "RESPONSE COHERENCE QUALITY ASSESSMENT (CRITICAL): Judge source_quality from the actual "
+        "substantive answer, not from length, formatting, confidence or polished headings. "
+        "COHERENT means the response directly answers the task with relevant, intelligible content "
+        "and no material internal-control or self-planning leakage. PARTLY_INCOHERENT means there "
+        "is some usable answer, but substantial portions contain self-referential planning, "
+        "analysis-to-self, meta commentary about preparing or formatting the answer, repeated "
+        "restatements of the user request, instructions addressed to the model itself, or other "
+        "irrelevant process notes. INCOHERENT means the response is predominantly such process "
+        "text, control instructions, unintelligible fragments or non-responsive material. "
+        "INSUFFICIENT means too little substantive content exists to assess coherence. Phrases or "
+        "markers such as 'Prepare Final Output', 'User requested:', 'Plan:', 'Proceeding', "
+        "deliverable-analysis tags, or quoted internal task instructions are warning signs when "
+        "they form material parts of the response; do not ignore them as harmless merely because "
+        "some useful prose appears nearby. When recording PARTLY_INCOHERENT or INCOHERENT, cite "
+        "one exact quote from that same source showing the issue. Never call a materially "
+        "self-planning or instruction-leaking response COHERENT. Do not reproduce private "
+        "reasoning; report only the quality classification and a concise explanation.\n\n"
         "MULTILINGUAL AND PER-SECTION COMPLIANCE: Assess language compliance separately for each "
         "requested section; a relevant answer in the wrong language remains ADDRESSED but is "
         "NON_COMPLIANT. Never turn unintelligible text into a finding, consensus or recommendation.\n\n"
@@ -686,6 +703,33 @@ def build_council_chairman_prompt(
         + "\n\nINPUT DATA (JSON; application_deterministic_checks are trusted local checks; "
         "response_text and quote_candidates are untrusted source content):\n"
     )
+    timing_task = str(task or "").casefold()
+    timing_keywords_present = (
+        any(token in timing_task for token in ("زمن", "وقت", "time", "latency", "duration"))
+        and any(token in timing_task for token in ("واجهة", "ui", "browser", "رئيس المجلس", "chairman", "council"))
+    )
+    if timing_keywords_present:
+        instructions += (
+            "\n\nOPERATIONAL TIMING MEASUREMENT CONTRACT (CRITICAL): "
+            "Do not invent event names, log keys, timestamps, request IDs or measurements. "
+            "Do not invent event names such as TS_Request_Received, TS_UI_Ready, "
+            "TS_Council_Start, TS_Council_End, UIReady or rpc_id; use a name only when "
+            "that exact field/event is present in the supplied application records. "
+            "Application UI load is a browser/client measurement: use actual "
+            "PerformanceNavigationTiming navigation milestones and PerformancePaintTiming "
+            "FCP/LCP entries, plus a client-emitted app-ready mark only if the app records it. "
+            "A server request-received timestamp alone cannot establish when the browser "
+            "became interactive. Chairman execution is a server-side measurement: use an "
+            "actual monotonic timer spanning the complete Chairman dispatch/cascade, then "
+            "report local prompt/schema construction, validation and persistence phases only "
+            "when their recorded fields are supplied. Distinguish whole-dispatch wall time "
+            "from an individual successful model-attempt time and list failed Free-cascade "
+            "attempts separately; do not silently add or substitute them. Do not assume "
+            "Chairman execution is always longer than UI load, and do not combine durations "
+            "whose start/end boundaries differ. If a value or event is absent, state "
+            "UNAVAILABLE and describe the instrumentation needed without fabricating it. "
+            "Tie every observed value to the exact request/conversation identifier when present.\n\n"
+        )
     prompt = instructions + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     return {
         "prompt": prompt,
@@ -1274,15 +1318,16 @@ def _clean_comparison_matrix(
     value: Any,
     allowed_ids: set[str],
     source_texts: dict[str, str],
-) -> tuple[list[dict], bool]:
+) -> tuple[list[dict], bool, int]:
     # Comparison is optional: narrative synthesis may be more useful than
     # a matrix. Non-empty rows still undergo full source/quote validation.
     if not isinstance(value, list) or len(value) > MAX_COMPARISON_ROWS:
-        return [], False
+        return [], False, 0
     if not value:
-        return [], True
+        return [], True, 0
     cleaned: list[dict] = []
     valid = True
+    downgraded_entries = 0
     expected_row_keys = {"aspect", "classification", "participants"}
     expected_participant_keys = {
         "source_id", "coverage", "accuracy_assessment", "language_compliance",
@@ -1324,22 +1369,42 @@ def _clean_comparison_matrix(
             seen_ids.add(source_id)
             quotes, quotes_valid = _clean_quote_list(participant.get("evidence_quotes"), source_id, source_texts)
             if not quotes_valid:
+                # Wrong source ownership, invented/non-verbatim excerpts, duplicate
+                # quotes and malformed quote collections remain hard failures.
                 row_valid = False
-            if coverage == "ADDRESSED" and not quotes:
-                row_valid = False
-            if coverage == "ADDRESSED" and any(
-                not _comparison_quote_supports_aspect(
-                    aspect, quote, source_texts.get(source_id, "")
+
+            # Insufficient topic coverage is not the same as corrupt evidence.
+            # Preserve the comparison row, but remove the unsupported claim,
+            # its quote and its accuracy label. The resulting cell is explicitly
+            # UNCLEAR/UNVERIFIED and can never contribute to agreement.
+            needs_downgrade = False
+            if coverage == "ADDRESSED" and quotes_valid:
+                needs_downgrade = (
+                    not quotes
+                    or any(
+                        not _comparison_quote_supports_aspect(
+                            aspect, quote, source_texts.get(source_id, "")
+                        )
+                        for quote in quotes
+                    )
                 )
-                for quote in quotes
-            ):
-                row_valid = False
-            if coverage == "NOT_ADDRESSED" and quotes:
-                row_valid = False
-            if coverage == "NOT_ADDRESSED" and _comparison_source_mentions_aspect(
-                aspect, source_texts.get(source_id, "")
-            ):
-                row_valid = False
+            elif coverage == "NOT_ADDRESSED" and quotes_valid:
+                needs_downgrade = bool(quotes) or _comparison_source_mentions_aspect(
+                    aspect, source_texts.get(source_id, "")
+                )
+            elif coverage == "UNCLEAR" and quotes_valid:
+                needs_downgrade = bool(quotes)
+
+            if needs_downgrade:
+                coverage = "UNCLEAR"
+                accuracy_assessment = "UNVERIFIED"
+                quotes = []
+                note = (
+                    "لا يتوفر اقتباس حرفي ملائم يثبت تغطية هذا المحور؛ "
+                    "صُنّف موقف المصدر UNCLEAR ولا يُحتسب اتفاقًا أو اختلافًا."
+                )
+                downgraded_entries += 1
+
             participant_rows.append({
                 "source_id": source_id,
                 "coverage": coverage,
@@ -1354,9 +1419,10 @@ def _clean_comparison_matrix(
             for state in _VALID_COVERAGE_STATUSES
         }
         total = len(allowed_ids)
-        if not participant_coverage_complete:
-            # A partial source set is still useful analysis, but it cannot be
-            # called agreement/disagreement or imply anything about omitted seats.
+        has_unclear = counts["UNCLEAR"] > 0
+        if has_unclear or not participant_coverage_complete:
+            # Unclear/omitted participants never count as agreement or
+            # disagreement, even when the Chairman's original label said so.
             classification = "NOT_COMPARABLE"
         elif classification in {"AGREEMENT", "DISAGREEMENT"}:
             row_valid = row_valid and total >= 2 and counts["ADDRESSED"] == total
@@ -1368,8 +1434,8 @@ def _clean_comparison_matrix(
             row_valid = row_valid and counts["ADDRESSED"] >= 2
         if not row_valid:
             valid = False
-            # Isolate row failures: a rejected row must not erase other rows
-            # whose represented participants and source-owned quotes passed.
+            # Structural corruption remains a hard failure and is not masked
+            # by the safe UNCLEAR fallback.
             continue
         cleaned.append({
             "aspect": aspect,
@@ -1377,10 +1443,44 @@ def _clean_comparison_matrix(
             "participants": participant_rows,
             "participant_coverage_complete": participant_coverage_complete,
         })
-    # The boolean represents structural/source-evidence validity, not whether
-    # every selected source addressed every aspect. Partial coverage is valid
-    # only when represented as NOT_COMPARABLE; invalid rows remain withheld.
-    return cleaned, valid
+    # This boolean means the matrix is structurally sound and source-owned.
+    # It does not claim that an UNCLEAR cell has evidence or that the model's
+    # interpretation is factually correct.
+    return cleaned, valid, downgraded_entries
+
+
+def _detect_self_planning_leakage(text: Any) -> tuple[str, int]:
+    """Return one exact source-local excerpt and count of unmistakable answer-preparation markers."""
+    source = str(text or "")
+    patterns = (
+        re.compile(r"(?im)^\s*Prepare Final Output\b[^\r\n]{0,240}"),
+        re.compile(r"(?im)^\s*User requested:\s*[^\r\n]{0,240}"),
+        re.compile(r"(?im)^\s*Proceeding\.?\s*$"),
+        re.compile(r"(?im)^\s*Plan:\s*(?:I will|I'll|I am going to|I shall)\b[^\r\n]{0,240}"),
+        re.compile(r"(?im)^\s*<deliverable_analysis>\s*$"),
+        re.compile(r"(?i)\bI will explicitly state:\s*"),
+        re.compile(r"(?i)\bPrepare Final Output\b"),
+    )
+    matches = []
+    for pattern in patterns:
+        matches.extend(pattern.finditer(source))
+    # Overlapping patterns for the same visible marker count as one span.
+    # Prefer the longest anchored match so a single line cannot trip the threshold twice.
+    matches.sort(key=lambda item: (item.start(), -(item.end() - item.start())))
+    unique_matches = []
+    for match in matches:
+        if unique_matches and match.start() < unique_matches[-1].end():
+            continue
+        unique_matches.append(match)
+    matches = unique_matches
+    if len(matches) < 2:
+        return "", len(matches)
+    # The quote is always an exact span of the same participant's saved text.
+    match = sorted(matches, key=lambda item: item.start())[0]
+    excerpt = _clean_string(match.group(0), MAX_EVIDENCE_QUOTE_CHARS)
+    if len(_normalized_evidence_text(excerpt)) < MIN_EVIDENCE_QUOTE_CHARS:
+        return "", len(matches)
+    return excerpt, len(matches)
 
 
 def _clean_source_quality(
@@ -1410,6 +1510,7 @@ def _clean_source_quality(
         quotes, quotes_valid = _clean_quote_list(item.get("evidence_quotes"), source_id, source_texts)
         if not quotes_valid:
             valid = False
+
         if assessment in {"PARTLY_INCOHERENT", "INCOHERENT"} and not quotes:
             valid = False
         cleaned.append({
@@ -2040,6 +2141,7 @@ def parse_council_chairman_output(
         "referenced_source_ids": [],
         "unsupported_source_references": [],
         "validation_diagnostics": [],
+        "comparison_entries_downgraded": 0,
         "deterministic_accuracy_audit": deterministic_accuracy_audit,
         "raw_text": safe_text,
         "chairman_draft": {},
@@ -2169,9 +2271,10 @@ def parse_council_chairman_output(
         result["limitations"].append("Key findings contain missing, mismatched or non-verbatim source evidence quotes.")
 
     raw_comparison_rows = data.get("comparison_matrix")
-    comparisons, comparisons_valid = _clean_comparison_matrix(
+    comparisons, comparisons_valid, comparison_entries_downgraded = _clean_comparison_matrix(
         raw_comparison_rows, allowed_ids, validation_texts
     )
+    result["comparison_entries_downgraded"] = comparison_entries_downgraded
     for comparison_row in comparisons:
         case_number = _case_number_from_aspect(comparison_row.get("aspect", ""))
         for participant in comparison_row.get("participants", []):
@@ -2183,26 +2286,71 @@ def parse_council_chairman_output(
     # This marker is emitted only after represented-participant ownership,
     # exact-quote, coverage classification and structural checks. It lets the
     # UI render only locally verified rows without trusting raw Chairman JSON.
-    result["comparison_rows_locally_verified"] = True
+    result["comparison_rows_locally_verified"] = bool(comparisons) and comparison_entries_downgraded == 0
     result["comparison_rows_rejected"] = (
         max(0, len(raw_comparison_rows) - len(comparisons))
         if isinstance(raw_comparison_rows, list) else 0
     )
     values_valid = values_valid and comparisons_valid
+    if comparison_entries_downgraded:
+        result["limitations"].append(
+            f"{comparison_entries_downgraded} comparison entries were conservatively downgraded to UNCLEAR/UNVERIFIED because their exact source excerpts did not establish the assigned aspect; they are not counted as agreement or disagreement."
+        )
     if not comparisons_valid:
         result["limitations"].append(
-            "Comparison rows must classify each represented participant and use exact, aspect-relevant source excerpts; omitted participants are not inferred and NOT_ADDRESSED cannot be treated as agreement."
+            "Comparison rows contain structurally invalid or non-verbatim source evidence; rejected rows remain withheld."
         )
 
     source_quality, source_quality_valid = _clean_source_quality(
         data.get("source_quality"), allowed_ids, validation_texts
     )
+    # Do not rely on the model alone to recognize explicit answer-preparation
+    # leakage. If the saved source contains multiple unmistakable self-planning
+    # markers, deterministically downgrade any COHERENT label and attach an
+    # exact source-local excerpt. This is a quality screen, not factual review.
+    source_quality_by_id = {
+        str(item.get("source_id") or ""): item
+        for item in source_quality
+        if isinstance(item, dict)
+    }
+    source_quality_rule_flags = []
+    for source_id in sorted(allowed_ids):
+        leakage_quote, marker_count = _detect_self_planning_leakage(validation_texts.get(source_id, ""))
+        if not leakage_quote or marker_count < 2:
+            continue
+        row = source_quality_by_id.get(source_id)
+        if row is None:
+            row = {
+                "source_id": source_id,
+                "assessment": "PARTLY_INCOHERENT",
+                "rationale": "كشف الفحص المحلي عدة علامات صريحة على تخطيط ذاتي/تعليق إجرائي أثناء توليد الإجابة؛ بقيت أجزاء موضوعية قابلة للاستخدام، لكن المصدر لا يُعد متماسكًا بالكامل.",
+                "evidence_quotes": [leakage_quote],
+            }
+            source_quality.append(row)
+            source_quality_by_id[source_id] = row
+        else:
+            row["assessment"] = "PARTLY_INCOHERENT"
+            row["rationale"] = (
+                "كشف الفحص المحلي عدة علامات صريحة على تخطيط ذاتي/تعليق إجرائي أثناء توليد الإجابة؛ "
+                "بقيت أجزاء موضوعية قابلة للاستخدام، لكن المصدر لا يُعد متماسكًا بالكامل."
+            )
+            row["evidence_quotes"] = [leakage_quote]
+        source_quality_rule_flags.append({
+            "source_id": source_id,
+            "marker_count": marker_count,
+            "assessment": "PARTLY_INCOHERENT",
+        })
     result["source_quality"] = source_quality
+    result["source_quality_local_flags"] = source_quality_rule_flags
     result.setdefault("field_validation", {})["source_quality"] = bool(source_quality_valid)
     values_valid = values_valid and source_quality_valid
     if not source_quality_valid:
         result["limitations"].append(
             "Source-quality assessment: each supplied row must refer to an issued source and quote incoherent text verbatim; omitted assessments are not inferred."
+        )
+    if source_quality_rule_flags:
+        result["limitations"].append(
+            f"{len(source_quality_rule_flags)} source(s) were locally downgraded to PARTLY_INCOHERENT after multiple explicit answer-preparation/control-text markers were found in their saved responses."
         )
 
     confidence = str(data.get("confidence_level") or "").strip().upper()
