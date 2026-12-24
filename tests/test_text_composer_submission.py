@@ -72,7 +72,7 @@ def test_production_run_app_has_one_send_action_and_routes_it_to_the_request_pat
     form_start = run_app.index("with st.form(")
     composer_start = run_app.index('typed_prompt = st.text_area(', form_start)
     send_button = run_app.index("send_clicked = st.form_submit_button(", composer_start)
-    send_end = run_app.index("\n\n    prompt = ", send_button)
+    send_end = run_app.index('        active_submission = st.session_state.get("_council_submission_in_progress")', send_button)
     resolver = run_app.index(
         "prompt = _text_prompt_for_submission(typed_prompt, send_clicked)",
         send_end,
@@ -109,6 +109,6 @@ def test_production_run_app_has_one_send_action_and_routes_it_to_the_request_pat
         send_end + run_app_start,
     )
     rotate_input = source.index("st.session_state.input_nonce += 1", message_commit)
-    provider_work = source.index('with st.spinner("المجلس ينفذ Free API Cascade…")', rotate_input)
+    provider_work = source.index("with send_status_slot.container():", rotate_input)
     assert message_commit < rotate_input < provider_work
     assert source.count("st.session_state.input_nonce += 1") >= 3
