@@ -99,7 +99,7 @@ def test_groq_failed_generation_is_reduced_to_safe_length_hash_and_request_id(mo
 def test_call_seat_success_telemetry_separates_attempt_latency_from_cascade_wall_time(monkeypatch):
     import time
 
-    seat = providers.GEMINI_SEAT
+    seat = next(seat for seat in providers.BUILTIN_SEATS if seat.key == "gemini")
     models = ("gemini-3.8-flash", "gemini-3.7-flash")
     monkeypatch.setattr(providers, "get_model_candidates_for_dispatch", lambda current: models)
     calls = []
