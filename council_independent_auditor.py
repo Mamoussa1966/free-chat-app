@@ -112,13 +112,34 @@ def _range_rows(clause: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _nearest_range(rows: list[dict[str, Any]], position: int) -> dict[str, Any] | None:
+def _range_distance(row: dict[str, Any], position: int) -> int:
+    return min(abs(int(row["start"]) - position), abs(int(row["end"]) - position))
+
+
+def _associated_ranges(
+    rows: list[dict[str, Any]],
+    formula_position: int,
+    species_position: int,
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """Pair distinct nearby ranges with the hydrate and species labels where possible."""
     if not rows:
         return None
-    return min(
-        rows,
-        key=lambda row: min(abs(int(row["start"]) - position), abs(int(row["end"]) - position)),
-    )
+    if len(rows) == 1:
+        return rows[0], rows[0]
+    pairs = [
+        (
+            _range_distance(salt_row, formula_position) + _range_distance(ion_row, species_position),
+            salt_row,
+            ion_row,
+        )
+        for salt_row in rows
+        for ion_row in rows
+        if salt_row is not ion_row
+    ]
+    if not pairs:
+        return None
+    _, salt_row, ion_row = min(pairs, key=lambda item: item[0])
+    return salt_row, ion_row
 
 
 def _range_is_close(observed: dict[str, Any], expected_lo: Decimal, expected_hi: Decimal) -> bool:
@@ -179,10 +200,10 @@ def _chemistry_basis_findings(text: str, *, provider: str, seat_key: str, respon
                 negation_context = clause[max(0, basis_match.start() - 70):basis_match.start()]
                 if _NEGATION_RE.search(negation_context):
                     continue
-                salt_range = _nearest_range(rows, formula_match.end())
-                ion_range = _nearest_range(rows, basis_match.start())
-                if salt_range is None or ion_range is None:
+                associated = _associated_ranges(rows, formula_match.end(), basis_match.start())
+                if associated is None:
                     continue
+                salt_range, ion_range = associated
                 expected_lo = salt_range["lo_g_l"] * fraction
                 expected_hi = salt_range["hi_g_l"] * fraction
                 if _range_is_close(ion_range, expected_lo, expected_hi):
