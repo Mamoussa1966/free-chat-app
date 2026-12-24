@@ -183,3 +183,13 @@ def test_crossref_search_is_explicitly_opt_in_and_topic_is_not_injected_into_par
     # The function signature has one optional topic argument, but its value is
     # not read or injected into participant prompt construction or dispatch.
     assert orchestrator[:participant_dispatch].count("free_evidence_topic") == 1
+
+def test_created_metadata_timestamp_is_not_reported_as_publication_year():
+    assert discovery._date_year({
+        "created": {"date-parts": [[2026, 5, 12]]},
+    }) == ""
+    assert discovery._date_year({
+        "published-online": {"date-parts": [[2025, 11, 3]]},
+        "created": {"date-parts": [[2026, 5, 12]]},
+    }) == "2025"
+
