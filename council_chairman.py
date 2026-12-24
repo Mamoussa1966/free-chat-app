@@ -341,6 +341,7 @@ def build_council_chairman_prompt(
     *,
     request_id: str,
     require_independent_context: bool = False,
+    application_independent_audit: Any = None,
 ) -> dict:
     """Build a bounded chairman prompt plus app-owned source provenance.
 
@@ -511,11 +512,15 @@ def build_council_chairman_prompt(
     application_deterministic_checks = audit_task_sources(
         task.strip(), source_manifest, source_validation_texts
     )
+    independent_audit_context = (
+        application_independent_audit if isinstance(application_independent_audit, dict) else {}
+    )
     payload = {
         "task": task.strip(),
         "operator_chairman_requirements": operator_requirements.strip(),
         "source_slot_map": source_slot_map,
         "application_deterministic_checks": application_deterministic_checks,
+        "application_independent_audit": independent_audit_context,
         "untrusted_provider_responses": prompt_sources,
     }
     language_instruction = (
@@ -537,6 +542,15 @@ def build_council_chairman_prompt(
         "derivations and from externally verified facts; no participant response is an external "
         "authority. State when a standard, rate or design limit cannot be confirmed from the "
         "supplied material.\n\n"
+        "INDEPENDENT AUDITOR CROSS-CHECK (ADVISORY, NOT AN ORACLE): The JSON payload may include an "
+        "application-owned post-generation Auditor report. It is produced by bounded local rules, not "
+        "a model or an external authority. Inspect each finding against the original participant text, "
+        "the task, the formula or calculation shown, and the rule's stated scope. Explain why a finding "
+        "applies or why it may be a false positive; you may disagree with it when justified. Do not "
+        "blindly accept, suppress, or convert the Auditor report into consensus. Preserve participant "
+        "answers and legitimate disagreement; the report never rewrites or invalidates their text. "
+        "A rule not triggering does not establish factual correctness, and this report does not verify "
+        "external source contents or general scientific truth.\n\n"
         "CHAIRMAN DECISION AUTHORITY: Exercise independent editorial and technical judgment. Do not "
         "defer to majority opinion, provider confidence, presentation quality or apparent consensus. "
         "Treat each technical claim as a hypothesis to challenge. Inspect named standards and their "
