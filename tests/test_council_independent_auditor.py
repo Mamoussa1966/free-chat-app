@@ -8,6 +8,7 @@ from council_independent_auditor import (
     add_chairman_confidence_review,
     build_independent_auditor_report,
     chairman_audit_context,
+    _safe_excerpt,
 )
 
 
@@ -195,3 +196,15 @@ def test_auditor_is_post_generation_and_does_not_change_single_pass_or_participa
     assert orchestrator.count("_run_council_chairman(") == 1
     assert "total_rounds = _single_pass_round_count(rounds)" in orchestrator
     assert "participant_prompt = _participant_prompt_with_response_language(" in orchestrator
+
+
+def test_auditor_excerpt_redacts_credential_shaped_text_before_persistence_or_display():
+    excerpt = _safe_excerpt(
+        "API_KEY=sk-1234567890abcdef Bearer eyJhbGciOiJIUzI1NiJ9 "
+        "password:plaintext-secret ghp_1234567890abcdefgh"
+    )
+    assert "sk-1234567890abcdef" not in excerpt
+    assert "eyJhbGciOiJIUzI1NiJ9" not in excerpt
+    assert "plaintext-secret" not in excerpt
+    assert "ghp_1234567890abcdefgh" not in excerpt
+    assert "[REDACTED]" in excerpt
