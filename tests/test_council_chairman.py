@@ -4752,14 +4752,15 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     duplicate_guard = run_app.index(
         "if _request_fingerprint_seen(chat, fingerprint):"
     )
-    duplicate_warning = run_app.index(
-        'st.warning("تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة.")',
+    duplicate_notice = run_app.index(
+        'st.session_state["_council_composer_notice"] = (',
         duplicate_guard,
     )
-    duplicate_render = run_app.index(
-        "_render_latest_council_chairman(chat)", duplicate_guard
+    duplicate_nonce_rotation = run_app.index(
+        "st.session_state.input_nonce += 1", duplicate_notice
     )
-    assert duplicate_guard < duplicate_render < duplicate_warning
+    duplicate_rerun = run_app.index("st.rerun()", duplicate_nonce_rotation)
+    assert duplicate_guard < duplicate_notice < duplicate_nonce_rotation < duplicate_rerun
 
     # When the orchestrator explicitly requested Chairman but did not persist
     # an outcome, the UI must show the Request/peer-review state, not silently

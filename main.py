@@ -11268,6 +11268,9 @@ def _render_global_shell_policy() -> None:
                 return;
               }
               const marker = doc.getElementById("ai-council-submission-cycle");
+              // Never inspect or export prompt/file values in browser JavaScript.
+              // Server-side form validation handles an empty submit and rotates
+              // the form key so this one-shot lock is released safely.
               form.setAttribute("data-ai-council-submit-locked", "true");
               form.setAttribute(
                 "data-ai-council-submit-run",
@@ -11922,6 +11925,11 @@ def run_app() -> None:
     # mobile races between a textarea update and a separate button click.
     composer_server_started = time.perf_counter()
     with st.container(key="council-composer-panel"):
+        composer_notice = str(
+            st.session_state.pop("_council_composer_notice", "") or ""
+        ).strip()
+        if composer_notice:
+            st.warning(composer_notice)
         with st.form(
             key=f"council_message_form_{st.session_state.input_nonce}",
             clear_on_submit=False,
@@ -11964,9 +11972,12 @@ def run_app() -> None:
                 type="primary",
                 use_container_width=True,
                 key=f"send_message_{st.session_state.input_nonce}",
+                # Streamlit forms buffer field edits in the browser until submit.
+                # Do not disable this button based on composer_state: the server still
+                # sees the previous (often empty) value and the user could never submit.
+                # Validate text/files after the form event is delivered below.
                 disabled=(
-                    not composer_state["can_submit"]
-                    or (not selected_provider_keys and not save_without_ai)
+                    (not selected_provider_keys and not save_without_ai)
                     or (require_two_provider_test and len(selected_provider_keys) < 2)
                 ),
             )
@@ -11991,8 +12002,19 @@ def run_app() -> None:
                     "ويستدعي المشاركين ثم Chairman مرة واحدة. يستهلك حصص Free فقط؛ لا Paid fallback ولا Local Engine."
                 ),
             )
-            if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
-                st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+            if send_clicked and not composer_state["can_submit"]:
+                notice = (
+                    "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
+                    if composer_state["over_limit"]
+                    else "اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب."
+                )
+                st.session_state["_council_composer_notice"] = notice
+                # No Message/Request/Round has been allocated. Rotate the form
+                # key and rerun so an empty/invalid click cannot strand the
+                # browser-side one-shot guard on a form that never dispatched.
+                st.session_state.input_nonce += 1
+                st.rerun()
+                return
         active_submission = st.session_state.get("_council_submission_in_progress")
         submission_pending_for_chat = (
             isinstance(active_submission, dict)
@@ -12243,12 +12265,22 @@ def run_app() -> None:
         # before _run_council(), so it cannot create a second provider run.
         with _REQUEST_GATE_LOCK:
             if _request_fingerprint_seen(chat, fingerprint):
-                _render_latest_council_chairman(chat)
-                st.warning("تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة.")
+                st.session_state["_council_composer_notice"] = (
+                    "تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة. "
+                    "يمكنك تعديل الرسالة وإرسال صياغة مختلفة."
+                )
+                # A rejected duplicate never enters provider execution. Rotate
+                # the form key and rerun so the browser-side one-shot lock cannot
+                # remain attached to this unaccepted submit event.
+                st.session_state.input_nonce += 1
+                st.rerun()
                 return
             if fingerprint in _ACTIVE_REQUEST_FINGERPRINTS:
-                _render_latest_council_chairman(chat)
-                st.warning("تم تجاهل طلب مكرر قيد التنفيذ بالفعل.")
+                st.session_state["_council_composer_notice"] = (
+                    "هذا الطلب قيد التنفيذ بالفعل؛ لم يتم إنشاء طلب إضافي."
+                )
+                st.session_state.input_nonce += 1
+                st.rerun()
                 return
             _ACTIVE_REQUEST_FINGERPRINTS.add(fingerprint)
         if not chat["messages"]:
