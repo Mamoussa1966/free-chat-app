@@ -6909,7 +6909,7 @@ _SEAT_DISPATCH_REASON_LABELS = {
 }
 
 
-def _latest_seat_execution_result(chat: dict, seat_key: str, request_id: str | None = None) -> dict | None:
+def _latest_seat_execution_result(chat: dict, seat_key: str) -> dict | None:
     """Return a small, non-sensitive projection of the latest persisted seat result.
 
     Results live on canonical request records even when a provider failed and no
@@ -6920,7 +6920,6 @@ def _latest_seat_execution_result(chat: dict, seat_key: str, request_id: str | N
     if not isinstance(request_records, list):
         return None
     target_seat = str(seat_key or "").strip()
-    target_request_id = str(request_id or "").strip()
     if not target_seat:
         return None
     for request_record in reversed(request_records):
@@ -6930,14 +6929,10 @@ def _latest_seat_execution_result(chat: dict, seat_key: str, request_id: str | N
         if not isinstance(results, list):
             continue
         record_request_id = str(request_record.get("request_id") or "").strip()
-        if target_request_id and record_request_id != target_request_id:
-            continue
         for result in reversed(results):
             if not isinstance(result, dict) or str(result.get("seat") or "").strip() != target_seat:
                 continue
             result_request_id = str(result.get("request_id") or record_request_id).strip()
-            if target_request_id and result_request_id != target_request_id:
-                continue
             if record_request_id and result_request_id and record_request_id != result_request_id:
                 continue
             try:
@@ -6996,30 +6991,6 @@ def _latest_seat_execution_result(chat: dict, seat_key: str, request_id: str | N
                 ),
             }
     return None
-
-
-def _latest_request_room_scope(chat: dict) -> tuple[str | None, set[str] | None]:
-    """Return the latest Request ID and its explicit participant selection.
-
-    A recorded empty selection is meaningful (user-only message); None means an
-    older record predates explicit per-Request participant selection.
-    """
-    records = chat.get("request_records") if isinstance(chat, dict) else None
-    if not isinstance(records, list):
-        return None, None
-    for record in reversed(records):
-        if not isinstance(record, dict):
-            continue
-        request_id = str(record.get("request_id") or "").strip()
-        if not request_id:
-            continue
-        selected = record.get("selected_seat_keys")
-        if isinstance(selected, (list, tuple, set)):
-            return request_id, {
-                str(item).strip() for item in selected if str(item).strip()
-            }
-        return request_id, None
-    return None, None
 
 
 def _is_chairman_only_seat_for_request(chat: dict, seat_key: str, request_id: str) -> bool:
@@ -7496,15 +7467,9 @@ def _saved_result_uses_different_current_first_model(result: dict, current_model
     return bool(executed and executed != models[0] and models[0] not in attempted)
 
 
-def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | None = None) -> None:
-    target_request_id = str(request_id or "").strip()
-    messages = [
-        message for message in chat.get("messages", [])
-        if isinstance(message, dict)
-        and message.get("seat") == seat.name
-        and (not target_request_id or str(message.get("request_id") or "").strip() == target_request_id)
-    ]
-    latest_result = _latest_seat_execution_result(chat, seat.key, request_id=target_request_id or None)
+def _render_ai_room(chat: dict, seat, model_candidates: dict) -> None:
+    messages = [m for m in chat.get("messages", []) if m.get("seat") == seat.name]
+    latest_result = _latest_seat_execution_result(chat, seat.key)
     if not messages and latest_result is None:
         return
 
@@ -7710,44 +7675,28 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | 
 
 
 def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = (), require_two_provider_test: bool = False):
-    """Render response rooms for the latest Request's selected participants only."""
+    """Render the user room and provider seats with saved conversation results."""
     selected_provider_keys = tuple(str(key) for key in (selected_provider_keys or ()))
     voice_submission = _render_user_room(
         chat, credentials, model_candidates, selected_provider_keys,
         require_two_provider_test,
     )
 
-    latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)
+    # Participant selection belongs to each Request's dispatch record. It must
+    # never hide earlier successful answers from the shared conversation room.
+    # The room is a conversation-wide result view; latest-request diagnostics
+    # remain available through each result's own Request identity.
     conversation_messages = chat.get("messages")
     if not isinstance(conversation_messages, list):
         conversation_messages = []
     active_seats = []
     for seat in get_seats():
-        if latest_selected_keys is not None:
-            # An explicit empty selection is a user-only Request, not permission
-            # to display every seat with old conversation history.
-            if seat.key not in latest_selected_keys:
-                continue
-            has_saved_messages = any(
-                isinstance(message, dict)
-                and message.get("seat") == seat.name
-                and str(message.get("request_id") or "").strip() == str(latest_request_id or "")
-                for message in conversation_messages
-            )
-            has_latest_result = (
-                _latest_seat_execution_result(chat, seat.key, request_id=latest_request_id) is not None
-            )
-        else:
-            # Compatibility for legacy Request records that predate explicit seat selection.
-            conversation_messages = chat.get("messages")
-            if not isinstance(conversation_messages, list):
-                conversation_messages = []
-            has_saved_messages = any(
-                isinstance(message, dict) and message.get("seat") == seat.name
-                for message in conversation_messages
-            )
-            has_latest_result = _latest_seat_execution_result(chat, seat.key) is not None
-        if has_saved_messages or has_latest_result:
+        has_saved_messages = any(
+            isinstance(message, dict) and message.get("seat") == seat.name
+            for message in conversation_messages
+        )
+        has_saved_result = _latest_seat_execution_result(chat, seat.key) is not None
+        if has_saved_messages or has_saved_result:
             active_seats.append(seat)
 
     if active_seats:
@@ -7755,16 +7704,10 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, s
         for index in range(0, len(active_seats), 2):
             cols = st.columns(2, gap="medium")
             with cols[0]:
-                _render_ai_room(
-                    chat, active_seats[index], model_candidates,
-                    request_id=latest_request_id if latest_selected_keys is not None else None,
-                )
+                _render_ai_room(chat, active_seats[index], model_candidates)
             if index + 1 < len(active_seats):
                 with cols[1]:
-                    _render_ai_room(
-                        chat, active_seats[index + 1], model_candidates,
-                        request_id=latest_request_id if latest_selected_keys is not None else None,
-                    )
+                    _render_ai_room(chat, active_seats[index + 1], model_candidates)
     return voice_submission
 
 def _result_error_classification(result: dict) -> str:
