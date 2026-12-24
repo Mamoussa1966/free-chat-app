@@ -62,7 +62,10 @@ def test_mobile_composer_allows_exact_maximum_character_count():
 def test_production_composer_exposes_count_and_gates_the_send_button():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "_composer_submission_state(" in source
-    assert "disabled=not selected_provider_keys and not save_without_ai" in source
+    assert "disabled=(" in source
+    assert 'not composer_state["can_submit"]' in source
+    assert "(not selected_provider_keys and not save_without_ai)" in source
+    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in source
     form_start = source.index("with st.form(")
     send_start = source.index("send_clicked = st.form_submit_button(", form_start)
     live_test_start = source.index(
@@ -72,7 +75,10 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     send_end = source.index("\n\n    prompt = ", send_start)
     assert "clear_on_submit=False" in source[form_start:send_start]
     assert "enter_to_submit=False" in source[form_start:send_start]
-    assert "disabled=not selected_provider_keys and not save_without_ai" in source[send_start:send_end]
+    assert "disabled=(" in source[send_start:send_end]
+    assert 'not composer_state["can_submit"]' in source[send_start:send_end]
+    assert "(not selected_provider_keys and not save_without_ai)" in source[send_start:send_end]
+    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in source[send_start:send_end]
     assert '"🧪 اختبار حي فعلي لرئيس المجلس"' in source[send_start:send_end]
     assert "not chairman_test_storage_ready" in source[send_start:send_end]
     assert send_start < live_test_start < send_end
@@ -644,6 +650,54 @@ def test_latest_seat_result_can_be_filtered_to_one_request():
     assert latest["content"] == "latest"
 
 
+def test_shared_result_room_keeps_previous_request_answers_visible(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    seats = [
+        SimpleNamespace(key="gemini", name="Gemini"),
+        SimpleNamespace(key="groq_cloud", name="Groq Cloud"),
+        SimpleNamespace(key="cloudflare_workers_ai", name="Cloudflare Workers AI"),
+    ]
+    chat = {
+        "messages": [
+            {"role": "assistant", "seat": "Gemini", "request_id": "request-1", "content": "old Gemini answer"},
+            {"role": "assistant", "seat": "Groq Cloud", "request_id": "request-1", "content": "old Groq answer"},
+        ],
+        "request_records": [
+            {
+                "request_id": "request-1",
+                "state": "COMPLETED",
+                "selected_seat_keys": ["gemini", "groq_cloud"],
+                "results": [
+                    {"request_id": "request-1", "round": 1, "seat": "gemini", "status": "SUCCESS", "content": "old Gemini answer"},
+                    {"request_id": "request-1", "round": 1, "seat": "groq_cloud", "status": "SUCCESS", "content": "old Groq answer"},
+                ],
+            },
+            {
+                "request_id": "request-2",
+                "state": "RUNNING",
+                "selected_seat_keys": ["cloudflare_workers_ai"],
+                "results": [],
+            },
+        ],
+    }
+    rendered = []
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+    monkeypatch.setattr(main, "_render_user_room", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        main, "_render_ai_room",
+        lambda chat, seat, model_candidates, request_id=None: rendered.append((seat.key, request_id)),
+    )
+    monkeypatch.setattr(main.st, "subheader", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "columns", lambda count, gap=None: [nullcontext() for _ in range(count)])
+
+    main._render_agent_rooms(chat, {}, {}, selected_provider_keys=("cloudflare_workers_ai",))
+
+    assert {seat_key for seat_key, _request_id in rendered} == {"gemini", "groq_cloud"}
+    assert all(request_id is None for _seat_key, request_id in rendered)
+
+
 def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
@@ -676,13 +730,14 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     user_end = source.index("def _display_safe_agent_content(", user_start)
     user_room = source[user_start:user_end]
 
-    # Result cards are scoped to the latest Request's explicit participant selection.
-    assert "latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)" in agent
-    assert "if seat.key not in latest_selected_keys:" in agent
-    assert "_latest_seat_execution_result(chat, seat.key, request_id=latest_request_id)" in agent
+    # The room remains shared across successive Requests; latest participant
+    # selection must never hide answers already saved by earlier participants.
+    assert "_latest_request_room_scope(chat)" not in agent
+    assert "_latest_seat_execution_result(chat, seat.key) is not None" in agent
     assert 'st.subheader("إجابات أعضاء المجلس")' in agent
-    assert 'request_id=latest_request_id if latest_selected_keys is not None else None' in agent
-    assert "if has_saved_messages or has_latest_result:" in agent
+    assert "if has_saved_messages or has_saved_result:" in agent
+    assert "_render_ai_room(chat, active_seats[index], model_candidates)" in agent
+    assert "_render_ai_room(chat, active_seats[index + 1], model_candidates)" in agent
     assert agent.index("if active_seats:") < agent.index("st.columns(2, gap=")
 
     # Guard before the card is created, and use content height for result-only states.
@@ -763,4 +818,34 @@ def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
     assert 'with st.container(key="council-composer-panel")' in run_app
     assert "with st.form(" in run_app
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in run_app
-    assert "disabled=not selected_provider_keys and not save_without_ai" in run_app
+    assert "not composer_state[\"can_submit\"]" in run_app
+    assert "require_two_provider_test and len(selected_provider_keys) < 2" in run_app
+
+
+def test_composer_double_submit_guard_locks_both_actions_until_request_rerender():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_global_shell_policy()")
+    shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
+    shell = source[shell_start:shell_end]
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+
+    assert 'host.__aiCouncilComposerSubmitGuardVersion = "one-shot-v1"' in shell
+    assert '".st-key-council-composer-panel [data-testid=\'stFormSubmitButton\'] button"' in shell
+    assert 'form.setAttribute("data-ai-council-submit-locked", "true")' in shell
+    assert "event.stopImmediatePropagation();" in shell
+    assert "host.queueMicrotask(() => {" in shell
+    assert 'const marker = doc.getElementById("ai-council-submission-cycle")' in shell
+    assert 'marker.getAttribute("data-pending") === "true"' in shell
+    assert 'form.removeAttribute("data-ai-council-submit-locked")' in shell
+
+    marker = run_app.index("id='ai-council-submission-cycle'")
+    pending_state = run_app.index('st.session_state["_council_submission_in_progress"] = {')
+    clear_state = run_app.index('st.session_state.pop("_council_submission_in_progress", None)', pending_state)
+    spinner = run_app.index('with st.spinner("المجلس ينفذ Free API Cascade…")')
+    assert marker < spinner
+    assert pending_state < spinner
+    assert clear_state > spinner
+    assert "data-pending=" in run_app[marker:marker + 650]
+
+

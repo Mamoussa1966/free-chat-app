@@ -1994,6 +1994,34 @@ def _continuation_request_record(prompt: str, chat: dict) -> tuple[str, dict | N
     return requested_id, persisted_record, True
 
 
+def _request_fingerprint_seen(chat: dict, fingerprint: str) -> bool:
+    """Check both the compact fingerprint index and canonical Request records.
+
+    The list is a compatibility projection and can lag after a rerun/hydration.
+    Each accepted Request also owns its fingerprint, so the canonical Request
+    ledger is the idempotency fallback when that projection is stale.
+    """
+    wanted = str(fingerprint or "").strip()
+    if not wanted or not isinstance(chat, dict):
+        return False
+    projected = chat.get("request_ids")
+    if isinstance(projected, list) and wanted in {
+        str(value).strip() for value in projected if str(value).strip()
+    }:
+        return True
+    record_buckets = [chat.get("request_records")]
+    canonical = chat.get("conversation_record")
+    if isinstance(canonical, dict):
+        record_buckets.append(canonical.get("requests"))
+    return any(
+        isinstance(record, dict)
+        and str(record.get("fingerprint") or "").strip() == wanted
+        for records in record_buckets
+        if isinstance(records, list)
+        for record in records
+    )
+
+
 def _request_display_number(chat: dict, request_id: str) -> int | None:
     _ensure_chat_identity_state(chat)
     for index, record in enumerate(chat.get("request_records", []), start=1):
@@ -5705,7 +5733,10 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             },
         )
         lifecycle.finish(success=any_success)
-    except Exception:
+    except BaseException:
+        # Streamlit rerun/stop control exceptions inherit BaseException rather
+        # than Exception. Treat an interrupted orchestration as an incomplete
+        # Request, never leave a durable RUNNING ghost or replay its providers.
         if lifecycle.state.value == "RUNNING":
             lifecycle.finish(success=False)
         with _ORCHESTRATOR_REQUEST_LOCK:
@@ -7710,44 +7741,27 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | 
 
 
 def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = (), require_two_provider_test: bool = False):
-    """Render response rooms for the latest Request's selected participants only."""
+    """Render every seat with saved results across the complete conversation."""
     selected_provider_keys = tuple(str(key) for key in (selected_provider_keys or ()))
     voice_submission = _render_user_room(
         chat, credentials, model_candidates, selected_provider_keys,
         require_two_provider_test,
     )
 
-    latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)
     conversation_messages = chat.get("messages")
     if not isinstance(conversation_messages, list):
         conversation_messages = []
     active_seats = []
     for seat in get_seats():
-        if latest_selected_keys is not None:
-            # An explicit empty selection is a user-only Request, not permission
-            # to display every seat with old conversation history.
-            if seat.key not in latest_selected_keys:
-                continue
-            has_saved_messages = any(
-                isinstance(message, dict)
-                and message.get("seat") == seat.name
-                and str(message.get("request_id") or "").strip() == str(latest_request_id or "")
-                for message in conversation_messages
-            )
-            has_latest_result = (
-                _latest_seat_execution_result(chat, seat.key, request_id=latest_request_id) is not None
-            )
-        else:
-            # Compatibility for legacy Request records that predate explicit seat selection.
-            conversation_messages = chat.get("messages")
-            if not isinstance(conversation_messages, list):
-                conversation_messages = []
-            has_saved_messages = any(
-                isinstance(message, dict) and message.get("seat") == seat.name
-                for message in conversation_messages
-            )
-            has_latest_result = _latest_seat_execution_result(chat, seat.key) is not None
-        if has_saved_messages or has_latest_result:
+        # This is a shared conversation room, not a projection of the latest
+        # Request's participant selection. A later message must not hide earlier
+        # participant answers; each seat card renders all of its saved messages.
+        has_saved_messages = any(
+            isinstance(message, dict) and message.get("seat") == seat.name
+            for message in conversation_messages
+        )
+        has_saved_result = _latest_seat_execution_result(chat, seat.key) is not None
+        if has_saved_messages or has_saved_result:
             active_seats.append(seat)
 
     if active_seats:
@@ -7755,16 +7769,10 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, s
         for index in range(0, len(active_seats), 2):
             cols = st.columns(2, gap="medium")
             with cols[0]:
-                _render_ai_room(
-                    chat, active_seats[index], model_candidates,
-                    request_id=latest_request_id if latest_selected_keys is not None else None,
-                )
+                _render_ai_room(chat, active_seats[index], model_candidates)
             if index + 1 < len(active_seats):
                 with cols[1]:
-                    _render_ai_room(
-                        chat, active_seats[index + 1], model_candidates,
-                        request_id=latest_request_id if latest_selected_keys is not None else None,
-                    )
+                    _render_ai_room(chat, active_seats[index + 1], model_candidates)
     return voice_submission
 
 def _result_error_classification(result: dict) -> str:
@@ -11208,6 +11216,91 @@ def _render_global_shell_policy() -> None:
         unsafe_allow_javascript=True,
     )
 
+    # A browser-side one-shot guard closes the mobile double-tap window before a
+    # second form event can interrupt the synchronous provider run. Streamlit
+    # rotates input_nonce only after accepting a Request; the marker releases
+    # the lock only on a later, non-pending script render.
+    st.html(
+        """
+        <script>
+        (() => {
+          try {
+            const host = window;
+            const doc = window.document;
+            if (host.__aiCouncilComposerSubmitGuardVersion === "one-shot-v1") return;
+            host.__aiCouncilComposerSubmitGuardVersion = "one-shot-v1";
+
+            const releaseCompletedSubmission = () => {
+              const marker = doc.getElementById("ai-council-submission-cycle");
+              if (!marker || marker.getAttribute("data-pending") === "true") return;
+              const currentRun = String(marker.getAttribute("data-run-token") || "");
+              for (const form of doc.querySelectorAll(
+                ".st-key-council-composer-panel form[data-ai-council-submit-locked='true']"
+              )) {
+                const lockedRun = String(form.getAttribute("data-ai-council-submit-run") || "");
+                if (!currentRun || !lockedRun || currentRun === lockedRun) continue;
+                for (const button of form.querySelectorAll("[data-testid='stFormSubmitButton'] button")) {
+                  const prior = button.getAttribute("data-ai-council-prior-disabled");
+                  if (prior !== null) {
+                    button.disabled = prior === "true";
+                    button.removeAttribute("data-ai-council-prior-disabled");
+                    button.removeAttribute("aria-disabled");
+                  }
+                }
+                form.removeAttribute("data-ai-council-submit-locked");
+                form.removeAttribute("data-ai-council-submit-run");
+                form.removeAttribute("aria-busy");
+              }
+            };
+
+            doc.addEventListener("click", (event) => {
+              const target = event.target;
+              if (!target || typeof target.closest !== "function") return;
+              const button = target.closest(
+                ".st-key-council-composer-panel [data-testid='stFormSubmitButton'] button"
+              );
+              if (!button) return;
+              const form = button.closest("form");
+              if (!form) return;
+              if (form.getAttribute("data-ai-council-submit-locked") === "true") {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+              }
+              const marker = doc.getElementById("ai-council-submission-cycle");
+              form.setAttribute("data-ai-council-submit-locked", "true");
+              form.setAttribute(
+                "data-ai-council-submit-run",
+                String(marker?.getAttribute("data-run-token") || "")
+              );
+              form.setAttribute("aria-busy", "true");
+              // Let Streamlit receive the first click, then disable both submit actions.
+              host.queueMicrotask(() => {
+                for (const submit of form.querySelectorAll("[data-testid='stFormSubmitButton'] button")) {
+                  if (!submit.hasAttribute("data-ai-council-prior-disabled")) {
+                    submit.setAttribute("data-ai-council-prior-disabled", submit.disabled ? "true" : "false");
+                  }
+                  submit.disabled = true;
+                  submit.setAttribute("aria-disabled", "true");
+                }
+              });
+            }, true);
+
+            const observer = new host.MutationObserver(releaseCompletedSubmission);
+            observer.observe(doc.documentElement, {
+              childList: true,
+              subtree: true,
+              attributes: true,
+              attributeFilter: ["data-pending", "data-run-token"]
+            });
+            host.__aiCouncilComposerSubmitObserver = observer;
+            releaseCompletedSubmission();
+          } catch (_error) {}
+        })();
+        </script>
+        """,
+        unsafe_allow_javascript=True,
+    )
 
 
 _STARTUP_PHASE_METRICS_KEY = "_ai_council_startup_phase_metrics"
@@ -11871,7 +11964,11 @@ def run_app() -> None:
                 type="primary",
                 use_container_width=True,
                 key=f"send_message_{st.session_state.input_nonce}",
-                disabled=not selected_provider_keys and not save_without_ai,
+                disabled=(
+                    not composer_state["can_submit"]
+                    or (not selected_provider_keys and not save_without_ai)
+                    or (require_two_provider_test and len(selected_provider_keys) < 2)
+                ),
             )
             live_chairman_test_clicked = st.form_submit_button(
                 "🧪 اختبار حي فعلي لرئيس المجلس",
@@ -11896,6 +11993,19 @@ def run_app() -> None:
             )
             if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
                 st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+        active_submission = st.session_state.get("_council_submission_in_progress")
+        submission_pending_for_chat = (
+            isinstance(active_submission, dict)
+            and str(active_submission.get("conversation_id") or "") == str(chat.get("conversation_id") or "")
+        )
+        st.markdown(
+            "<span id='ai-council-submission-cycle' "
+            f"data-input-nonce='{int(st.session_state.input_nonce)}' "
+            f"data-pending='{'true' if submission_pending_for_chat or send_clicked or live_chairman_test_clicked else 'false'}' "
+            f"data-run-token='{app_script_execution_started_at_utc}' "
+            "hidden aria-hidden='true'></span>",
+            unsafe_allow_html=True,
+        )
     _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
 
     # Advanced runtime evidence is rendered after the primary room milestones.
@@ -12124,12 +12234,15 @@ def run_app() -> None:
         sanitized_prompt, bridge_controls = _extract_bridge_control_values(prompt)
         prompt = sanitized_prompt
         fingerprint = _request_fingerprint(prompt, attachments)
+        # Canonical RequestRecords carry the same fingerprint. Consult them as
+        # well as the compact list so hydration/reruns cannot admit a second
+        # Request for a double-clicked submission.
         # HOTFIX123: atomic reservation closes the race where two Streamlit
         # reruns submit the same logical request before either can persist it.
         # The second submission is rejected before request_id allocation and
         # before _run_council(), so it cannot create a second provider run.
         with _REQUEST_GATE_LOCK:
-            if fingerprint in chat.get("request_ids", []):
+            if _request_fingerprint_seen(chat, fingerprint):
                 _render_latest_council_chairman(chat)
                 st.warning("تم تجاهل طلب مكرر مطابق تمامًا لطلب أُرسل في هذه المحادثة.")
                 return
@@ -12142,6 +12255,10 @@ def run_app() -> None:
             chat["title"] = _title_from_prompt(prompt)
         user_message_id = uuid.uuid4().hex
         request_id = uuid.uuid4().hex
+        st.session_state["_council_submission_in_progress"] = {
+            "conversation_id": str(chat.get("conversation_id") or ""),
+            "request_id": str(request_id),
+        }
         _ensure_chat_identity_state(chat)
         chat["request_ids"] = chat["request_ids"][-MAX_REQUEST_IDS:]
         chat["request_ids"].append(fingerprint)
@@ -12196,40 +12313,50 @@ def run_app() -> None:
         # synthesis, audit, or persistence step exits exceptionally.
         st.session_state.input_nonce += 1
         st.session_state.last_diagnostics = []
-        with st.spinner("المجلس ينفذ Free API Cascade…"):
-            if harness_abc:
-                # The outer request is only the user submission envelope. The harness
-                # mints three independent runtime Request IDs and executes them
-                # sequentially; cascade attempts remain inside each lifecycle.
-                # Remove the envelope record so only the three authoritative lifecycle
-                # records remain in the A/B/C audit.
-                envelope = next((r for r in chat.get("request_records", []) if r.get("request_id") == request_id), None)
-                if envelope is not None:
-                    chat["request_records"].remove(envelope)
-                harness_reports = _run_hotfix141_abc_harness(
-                    prompt, chat, rounds, credentials, attachments, model_candidates,
-                    user_message_id, selected_provider_keys,
-                )
-                st.session_state.last_hotfix141_harness = copy.deepcopy(harness_reports)
-                if chat.get("messages") and isinstance(chat["messages"][-1], dict):
-                    chat["messages"][-1]["request_id"] = ""
-                    chat["messages"][-1]["harness_request_ids"] = [str(x.get("request_id") or "") for x in harness_reports]
-                    chat["messages"][-1]["request_authority"] = "RUNTIME_REQUEST_IDS_PER_HARNESS_LIFECYCLE"
-                last_results = []
-                for item in harness_reports:
-                    for rec in chat.get("request_records", []):
-                        if rec.get("request_id") == item["request_id"]:
-                            last_results.extend(copy.deepcopy(rec.get("results") or []))
-                results = last_results
-            else:
-                results = _run_council(
-                    prompt, chat, rounds, credentials, attachments, model_candidates,
-                    user_message_id, request_id, bridge_controls,
-                    selected_seat_keys=selected_provider_keys,
-                    enforce_zero_cost_model_policy=True,
-                    enable_council_chairman=enable_council_chairman,
-                    chairman_seat_key=chairman_seat_key,
-                )
+        try:
+            with st.spinner("المجلس ينفذ Free API Cascade…"):
+                if harness_abc:
+                    # The outer request is only the user submission envelope. The harness
+                    # mints three independent runtime Request IDs and executes them
+                    # sequentially; cascade attempts remain inside each lifecycle.
+                    # Remove the envelope record so only the three authoritative lifecycle
+                    # records remain in the A/B/C audit.
+                    envelope = next((r for r in chat.get("request_records", []) if r.get("request_id") == request_id), None)
+                    if envelope is not None:
+                        chat["request_records"].remove(envelope)
+                    harness_reports = _run_hotfix141_abc_harness(
+                        prompt, chat, rounds, credentials, attachments, model_candidates,
+                        user_message_id, selected_provider_keys,
+                    )
+                    st.session_state.last_hotfix141_harness = copy.deepcopy(harness_reports)
+                    if chat.get("messages") and isinstance(chat["messages"][-1], dict):
+                        chat["messages"][-1]["request_id"] = ""
+                        chat["messages"][-1]["harness_request_ids"] = [str(x.get("request_id") or "") for x in harness_reports]
+                        chat["messages"][-1]["request_authority"] = "RUNTIME_REQUEST_IDS_PER_HARNESS_LIFECYCLE"
+                    last_results = []
+                    for item in harness_reports:
+                        for rec in chat.get("request_records", []):
+                            if rec.get("request_id") == item["request_id"]:
+                                last_results.extend(copy.deepcopy(rec.get("results") or []))
+                    results = last_results
+                else:
+                    results = _run_council(
+                        prompt, chat, rounds, credentials, attachments, model_candidates,
+                        user_message_id, request_id, bridge_controls,
+                        selected_seat_keys=selected_provider_keys,
+                        enforce_zero_cost_model_policy=True,
+                        enable_council_chairman=enable_council_chairman,
+                        chairman_seat_key=chairman_seat_key,
+                    )
+        except BaseException:
+            active_submission = st.session_state.get("_council_submission_in_progress")
+            if (
+                isinstance(active_submission, dict)
+                and str(active_submission.get("request_id") or "") == str(request_id)
+            ):
+                st.session_state.pop("_council_submission_in_progress", None)
+            raise
+
         st.session_state.last_results = [_public_result(r) for r in results]
         # _run_council has finalized the RequestRecord and attached the optional
         # Chairman report. Render it after the final owner-scoped save below so the
@@ -12296,6 +12423,12 @@ def run_app() -> None:
         st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
         st.session_state.folder_nonce += 1
         st.session_state.voice_nonce += 1
+        active_submission = st.session_state.get("_council_submission_in_progress")
+        if (
+            isinstance(active_submission, dict)
+            and str(active_submission.get("request_id") or "") == str(request_id)
+        ):
+            st.session_state.pop("_council_submission_in_progress", None)
         st.rerun()
     hydrate_canonical_record(chat, st.session_state)
     rebuild_runtime_indexes_from_canonical(chat, st.session_state)

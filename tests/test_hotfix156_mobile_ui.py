@@ -20,7 +20,10 @@ def test_hotfix156_submission_is_explicitly_button_gated_and_disabled_without_pr
     assert "clear_on_submit=False" in form_block
     assert "enter_to_submit=False" in form_block
     assert '"📨 إرسال إلى المجلس"' in send_block
-    assert "disabled=not selected_provider_keys and not save_without_ai" in send_block
+    assert "disabled=(" in send_block
+    assert 'not composer_state["can_submit"]' in send_block
+    assert "(not selected_provider_keys and not save_without_ai)" in send_block
+    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in send_block
     assert "elif send_clicked:" in TEXT
     assert "_text_prompt_for_submission(typed_prompt, send_clicked)" in TEXT
 

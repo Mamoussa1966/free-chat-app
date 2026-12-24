@@ -83,7 +83,11 @@ def test_production_preview_and_global_send_are_connected_to_request_path():
     assert audio_input < cache < preview < discard < room_send
     assert global_send < send_end < handoff < transcription < voice_submission < request_gate < request_dispatch
     assert '"📨 إرسال إلى المجلس"' in source[global_send:send_end]
-    assert "disabled=not selected_provider_keys and not save_without_ai" in source[global_send:send_end]
+    send_block = source[global_send:send_end]
+    assert "disabled=(" in send_block
+    assert 'not composer_state["can_submit"]' in send_block
+    assert "(not selected_provider_keys and not save_without_ai)" in send_block
+    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in send_block
     assert "enter_to_submit=False" in source[form_start:global_send]
     assert 'st.session_state["pending_voice_recording"] = {}' in source
     assert 'st.session_state["pending_voice_recording"] = {}' in source[source.index('def _cleanup_voice_media_after_chat_delete'):]

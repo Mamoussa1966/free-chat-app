@@ -155,3 +155,21 @@ No open PR for the PR #435 startup component-combination experiment was present.
 ## Mandatory resume rule
 
 At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from the beginning. Re-fetch all moving references. This snapshot is a pointer only and must never be treated as current without those reads.
+
+---
+
+## Incident 2026-12-24 — shared conversation room regression and duplicate send
+
+- Production HEAD was directly read as `45c74b1fade8b2493753e787b603bda34fb9215b` before the fix branch was created.
+- Latest Issue #79 comment at investigation time: [#8017186937](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8017186937). It contains the owner-provided Runtime Identity PASS for the same production SHA; module/source-bundle hashes and run IDs remain in that comment.
+- Owner-observed conversation: `d10d92dc08de4051bc98576e7b8e8016`.
+  - First Request `5064a6ccc5ec4345ba0de7cc45f50dfd`: canonical state `COMPLETED`, Round 1 `COMPLETED`, `result_count=8`, Chairman `READY` / one invocation.
+  - Second Request `952d67f7b30e4afc9fe053551f5ae4da`: canonical state `RUNNING`, Round 2 `STARTED`, no persisted result set or Chairman result/checkpoint.
+  - The first Request's answers remain in canonical persisted history. Their disappearance from the visible room was a projection/rendering regression, not evidence that they were erased from storage.
+- Confirmed source regression: PR #441 scoped the response-room renderer and each provider card to only the latest Request's selected seats. That contradicted the shared-results-room contract and hid the first Request's answers after a later Request selected different seats.
+- Duplicate-send hardening: the compact `request_ids` list is now checked alongside fingerprints stored on canonical RequestRecords; a browser-side one-shot form guard covers both submit actions; in-flight submission state is tracked per conversation/request. The orchestrator's interruption cleanup now handles Streamlit control exceptions and records an incomplete/failed lifecycle rather than leaving a stale `RUNNING` Request.
+- Corrective PR: [#458](https://github.com/Mamoussa1966/free-chat-app/pull/458), branch `fix/shared-results-single-submit-20261224`. The current application change restores conversation-wide cards; it does not rewrite prior Requests or create replacement IDs. Regression tests cover cumulative room rendering, canonical fingerprint idempotency, browser form lock contract and interruption cleanup.
+- Exact original PR application head before this continuity-record commit: `d5cc714f80efe05132f0c39a9856ee9625819f04`. The final PR head must be re-read after every branch update and must be the SHA recorded in the PR body and verified by exact-head CI.
+- Initial PR CI exposed a mandatory continuity-preflight failure because required PR-body fields were not present at first run. The PR body was then populated with the pinned baseline SHAs, latest Issue #79 comment pointer, directly inspected Production HEAD, inspection attestations, exact application head, and the required post-merge verification marker. A new synchronization run must validate that corrected record on the final PR head.
+- Cloudflare G9 remains **CLOSED**; no Worker, route, account, billing, secrets, Auth/RLS, production database, provider configuration, or production deployment was changed. The latest relevant Runtime Identity/Cloudflare evidence pointer is retained in Issue #79 comments; do not reopen the Cloudflare gate.
+- Strict $0 remains in force. No provider APIs were called as part of this code review or tests. The incomplete second Request remains historical evidence and must not be replayed or repaired.
