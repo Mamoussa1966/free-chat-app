@@ -228,3 +228,32 @@ At every new session, apply `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` from th
 - **Next engineering phases:** build optional task-aware evidence discovery by extending council_source_verification.py and preserving DNS/public-IP validation, pinned TLS, redirect rejection, size/time bounds and SSRF safeguards; verify public source terms/quotas and real $0 operation; build a typed claim/evidence ledger and contextual claim-support/contradiction checks; expand sourced nickel/electroplating validators; improve Chairman's evidence-based contextual calibration without arbitrary global confidence caps; make execution, synthesis and factual verification states distinct; test diverse open-ended and adversarial natural-language tasks.
 - The in-chat ChatGPT reviewer is not an API entitlement. Do not claim a free OpenAI/ChatGPT app seat unless an official authorized $0 inference interface is proven. Continue to describe the application-owned Auditor honestly; no paid API, paid fallback, Local Engine or metered browser automation.
 - Keep strict $0 and all Auth/session encryption/recovery/account-switch, RLS, persistence, backup/restore and Message→Request→Round invariants. Do not change provider allowlists, secrets, billing, permissions, Cloudflare, hosting, Supabase Auth/RLS/schema/data or production state without a specific verified defect and scoped authorization. Do not repeat successful tests without a code/config change, material evidence gap or regression.
+
+
+## Owner reaffirmation and runtime correction — 2026-12-25 (Issue #79 comment #8047507911)
+
+The owner reaffirmed the six-stage continuous mission and the full model-freedom / zero-cost / production-safety requirements. This entry supersedes older rolling-state interpretations; the immutable Acceptance Baseline remains pinned at commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
+
+### Six required work packages
+1. Review all participant-generation, provider dispatch, Chairman prompt/dispatch/parser/adjudication, Auditor, retrieval, deterministic audit, result rendering, persistence and relevant PR paths.
+2. Complete an independent Auditor seat without narrowing participant freedom or changing the execution lifecycle.
+3. Build a genuinely $0, safe, source-grounded discovery/retrieval and claim-audit engine, testing misleading snippets, irrelevant links, unsupported sources and hostile URLs.
+4. Improve evidence-aware Chairman synthesis and contextual confidence assessment without rigid prompts/schemas, forced abstention, answer caps, pre-answer filtering, rewriting/suppression, forced consensus or arbitrary global confidence ceilings.
+5. Add varied natural-language/open-ended/adversarial tests. Measure factual support, relevance, fabricated context, numbers/units/species/formula basis, source provenance/support, contradictions, confidence calibration, disagreement preservation and latency.
+6. Review every final exact PR head, run applicable gates, merge/deploy only after acceptance, and independently prove live Runtime Identity for the exact Production SHA.
+
+### Runtime identity correction
+- Current Production branch read: `gitops-v0.4-final = 29689b45cf21300f98d195c9e76779eda8bb8e08` (PR #465 merge).
+- The owner-supplied PID 248 runtime report in this conversation is bound to `c0bbd418cf7aec7442151f809bd518ba4dae2ea5`; it reports HOTFIX123 PASS, Runtime Match=True, public probe PASS and a complete source bundle. It is valid evidence for that prior build, but is historical relative to current Production HEAD.
+- The exact Production merge SHA `29689b45...` has post-merge AI Council CI #51672257816 and #51672610689, HOTFIX164.15 #51672257802, HOTFIX164.16 #51672257787, HOTFIX164.17 #51672257748, Mobile #51672257731 and Voice #51672257709 recorded PASS.
+- Live Runtime Identity for `29689b45...` remains `NOT_PROVEN` pending workflow #51672257834 completing the live SHA/source-bundle check or a fresh owner-generated runtime report for that exact SHA. CI success is not deployment proof.
+
+### Phase 1 and open work
+- Phase 1 Independent Auditor was merged in PR #465. It runs after generation against exact Request/Round outputs, makes no additional model/network calls, preserves original participant answers, persists/renders a separate Auditor report, and sends advisory findings to the existing single Chairman call.
+- Phase 1's chemistry checks are deliberately narrow: hydrated nickel salt vs ionic species stoichiometry and truncation/empty-seat diagnostics. It does not establish general semantic relevance, scientific truth, Watts bath validity, plant recipe validity or process setpoints.
+- Existing `council_source_verification.py` is a bounded manual HTTPS retrieval component with DNS/public-IP validation, IP pinning/TLS, redirect rejection, limits and SSRF defenses. Its lexical overlap is only candidate relevance; it does not prove semantic support or facts. Extend it; do not replace or weaken it.
+- Open work: optional task-aware free discovery, typed claim/evidence ledger, contextual support/conflict verification, broader nickel/electroplating validators tied to authoritative source scope, evidence-aware contextual Chairman adjudication and distinct execution/synthesis/factual status display.
+- Preserve unrestricted natural generation, response content/style/length, hypotheses and disagreements. Auditor is post-generation and additive; it must not rewrite, censor or hide participant answers. Keep one Request / one Round / one call per participant / one Chairman invocation.
+- Strict $0; no paid API/fallback, Local Engine, metered browser automation or unverified free-tier dependency. No unscoped provider, secret, permission, billing, Cloudflare, hosting, Supabase Auth/RLS/data, persistence, encryption or backup changes. Do not claim a free in-app ChatGPT API seat without an official authorized $0 route.
+
+Authoritative latest mission and runtime reconciliation: [Issue #79 comment #8047507911](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047507911). This documentation does not claim that the open work has been implemented or that Runtime Identity for `29689b45...` has passed.
