@@ -12402,21 +12402,47 @@ def run_app() -> None:
             gemini_voice_ready = (
                 "gemini" in set(selected_provider_keys) and two_seat_selection_ready
             )
-            with st.container(key="council-composer-voice-button"):
-                composer_voice_audio = st.audio_input(
-                    "تسجيل رسالة صوتية",
-                    sample_rate=16000,
-                    key=voice_input_key,
-                    disabled=not gemini_voice_ready,
-                    label_visibility="collapsed",
-                    width="stretch",
-                )
-            if not gemini_voice_ready:
-                st.caption(
-                    "لتفعيل زر الرسالة الصوتية، اختر Gemini صراحةً ضمن المشاركين "
-                    "وتأكد من اكتمال اختيار المقاعد المطلوبة."
-                )
             pending_voice_hint = st.session_state.get("pending_voice_recording")
+            send_button_col, voice_button_col, send_status_col = st.columns(
+                [5, 1.15, 0.85],
+                gap="small",
+                vertical_alignment="center",
+                wrap=False,
+            )
+            with send_button_col:
+                send_clicked = st.form_submit_button(
+                    "📨 إرسال إلى المجلس",
+                    type="primary",
+                    use_container_width=True,
+                    key=f"send_message_{st.session_state.input_nonce}",
+                    # Streamlit forms buffer field edits in the browser until submit.
+                    # Do not disable this button based on composer_state: the server still
+                    # sees the previous (often empty) value and the user could never submit.
+                    # Validate text/files after the form event is delivered below.
+                    disabled=(
+                        (not selected_provider_keys and not save_without_ai)
+                        or (require_two_provider_test and len(selected_provider_keys) < 2)
+                    ),
+                )
+            with voice_button_col:
+                # Native Streamlit microphone control; it is intentionally in the
+                # same form/action row as Send so recording itself never dispatches.
+                with st.container(key="council-composer-voice-button"):
+                    composer_voice_audio = st.audio_input(
+                        "تسجيل رسالة صوتية",
+                        sample_rate=16000,
+                        key=voice_input_key,
+                        disabled=not gemini_voice_ready,
+                        label_visibility="collapsed",
+                        width="stretch",
+                    )
+            with send_status_col:
+                send_status_slot = st.empty()
+                send_status_slot.markdown(
+                    '<span data-testid="ai-council-send-status-anchor" aria-hidden="true" '
+                    'style="display:inline-block;width:1.25rem;height:1.25rem"></span>',
+                    unsafe_allow_html=True,
+                )
             composer_state = _composer_submission_state(
                 typed_prompt,
                 direct_files=direct_files,
@@ -12426,6 +12452,11 @@ def run_app() -> None:
                 pending_voice=pending_voice_hint,
                 active_chat_id=str(chat.get("id") or ""),
             )
+            if not gemini_voice_ready:
+                st.caption(
+                    "لتفعيل زر الرسالة الصوتية، اختر Gemini صراحةً ضمن المشاركين "
+                    "وتأكد من اكتمال اختيار المقاعد المطلوبة."
+                )
             if composer_state["over_limit"]:
                 st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
             if composer_state["pending_voice_ready"]:
