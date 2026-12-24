@@ -286,3 +286,13 @@ Authoritative latest mission and runtime reconciliation: [Issue #79 comment #804
 - No provider/model allowlist, participant prompt, secret, billing, Cloudflare, hosting, Supabase Auth/RLS/data, persistence or Message→Request→Round behavior has been changed by this PR. Participant outputs remain unrestricted and unchanged; one Request / one Round / one call per participant / one Chairman invocation remains intact.
 
 Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047628547 . Update this pointer when a newer progress comment becomes authoritative.
+
+## Owner Runtime Identity — Production `c928b205` (2026-12-25)
+
+- Owner-generated in-app identity report for `gitops-v0.4-final` confirms Runtime checkout SHA `c928b20539779ff41cb03678e348f89bc684af9c`, `git_rev_parse_HEAD`, HOTFIX123 Release Identity PASS, Runtime Match=True, and V26.3 Message→Request→Round preservation.
+- PID 248; Streamlit process start 2026-12-25 01:33:27 AST / 2026-12-24 22:33:27 UTC.
+- Module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Complete HOTFIX164.30 source bundle SHA-256 `8c8622e02f72f360c70a3d7cecfbbd800224870405b276d9ec55033e9accfd24`; public probe bundle SHA-256 `c916fd15bd973e6f194a69f4fd59d56b671c887f6cc12948b3fe2349b57b66a3`; public runtime probe PASS and matches attestation.
+- Module import 0.4455 s. Module-ready→first app script 70.511 s and process-start→first app script 76.03 s are process-to-first-execution measurements, not the browser composer-render duration. Browser navigation→composer visible 11.110 s; FCP 4.468 s; server composer render 0.0043 s.
+- Post-merge CI, mobile viewport, virtual-microphone, and HOTFIX164.15/.16/.17 closure workflows on merge commit `c928b205...` completed SUCCESS. The separate GitHub runtime-identity workflow was still in progress when this note was recorded; the owner-generated PID 248 attestation independently proves the live runtime identity.
+

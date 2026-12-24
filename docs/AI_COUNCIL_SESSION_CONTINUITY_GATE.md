@@ -152,3 +152,11 @@ This section supersedes older rolling-state/runtime pointers above where they co
 
 ### Runtime and deployment boundary
 A successful PR CI or merge is not proof of deployment. After any application-code merge, re-read Production HEAD and obtain a fresh owner-generated live Runtime Identity/source-bundle attestation for that exact SHA or successful runtime workflow. Do not treat the historical PID 248 report or old anonymous probe as proof for a later SHA.
+
+## 2026-12-25 — current Production base and isolated voice-composer PR
+
+- Current Production `gitops-v0.4-final` HEAD is `c928b20539779ff41cb03678e348f89bc684af9c`; the owner-generated PID 248 Runtime Identity attestation and source hashes are recorded in Issue #79 comment #8048419905.
+- PR #468's original head `10019bba4b735f66d58307a5352b5cb5b3e38b29` was based on the previous Production SHA `356e541...` and was therefore not mergeable after PR #467. Its six-file change was reapplied onto the exact `c928b205...` tree with clean context matching; Crossref changes from PR #467 were retained. The rebase/merge commit is `a90af8b4f3d161e4da52807ef4f2be50aa32c811`, whose first parent is current Production and second parent is the original PR head.
+- Compare against Production confirms 14 commits ahead, 0 behind, merge-base exactly `c928b205...`, and only the six intended PR #468 files in the PR diff.
+- Keep PR #468 Draft until a fresh exact-head continuity preflight, complete regression/package CI, mobile phone viewport, voice, Auth/session, RLS, and full diff review all pass. Do not treat any cancelled pre-rebase browser job or stale-event preflight as a code-test pass.
+
