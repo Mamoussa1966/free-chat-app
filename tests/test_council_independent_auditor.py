@@ -267,3 +267,38 @@ def test_auditor_excerpt_redacts_credential_shaped_text_before_persistence_or_di
     assert "plaintext-secret" not in excerpt
     assert "ghp_1234567890abcdefgh" not in excerpt
     assert "[REDACTED]" in excerpt
+
+
+def test_chairman_audit_context_exposes_crossref_candidates_as_metadata_only():
+    report = {
+        "status": "COMPLETED_WITH_FINDINGS",
+        "summary": "One local warning.",
+        "external_evidence_discovery": {
+            "status": "DISCOVERY_COMPLETED",
+            "provider": "Crossref REST API public pool",
+            "topic": "nickel electroplating bath",
+            "result_count": 1,
+            "network_requests": 1,
+            "metadata_only": True,
+            "claim_support_status": "NOT_ASSESSED",
+            "factual_verification": "NOT_PROVEN",
+            "results": [{
+                "title": "Nickel electroplating bath chemistry",
+                "authors": ["A. Engineer"],
+                "year": "2026",
+                "publisher": "Example Publisher",
+                "container_title": "Surface Engineering",
+                "doi": "10.1234/example.2026",
+                "doi_url": "https://doi.org/10.1234/example.2026",
+            }],
+        },
+    }
+    context = chairman_audit_context(report)
+    discovery = context["external_evidence_discovery"]
+    assert discovery["status"] == "DISCOVERY_COMPLETED"
+    assert discovery["metadata_only"] is True
+    assert discovery["claim_support_status"] == "NOT_ASSESSED"
+    assert discovery["factual_verification"] == "NOT_PROVEN"
+    assert discovery["network_requests"] == 1
+    assert discovery["results"][0]["doi"] == "10.1234/example.2026"
+    assert context["additional_model_calls"] == 0
