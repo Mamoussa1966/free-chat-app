@@ -2219,7 +2219,7 @@ def test_chairman_source_quality_guard_flags_multiple_self_planning_markers():
     assert parsed["status"] == "READY"
     assert quality["assessment"] == "PARTLY_INCOHERENT"
     assert quality["evidence_quotes"] == ["Prepare Final Output for the response."]
-    assert "فحص محلي محدود" in quality["rationale"]
+    assert "عدة علامات صريحة" in quality["rationale"]
     assert quality["evidence_quotes"][0] in bundle["source_validation_texts"]["source-2"]
 
 
