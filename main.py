@@ -9383,6 +9383,47 @@ def _render_main_room_shell() -> None:
             font-weight: 800 !important;
             box-shadow: 0 5px 14px rgba(13, 148, 136, 0.17);
         }
+        /* Compact, high-contrast microphone action beside Send on desktop and mobile. */
+        .st-key-council-composer-panel .st-key-council-composer-voice-button {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-width: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
+            width: 100% !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] button,
+        .st-key-council-composer-panel .st-key-council-composer-voice-button button {
+            width: 3.15rem !important;
+            min-width: 3.15rem !important;
+            height: 3.15rem !important;
+            min-height: 3.15rem !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 16px !important;
+            color: #ffffff !important;
+            background: linear-gradient(135deg, #f97316 0%, #ec4899 52%, #7c3aed 100%) !important;
+            box-shadow: 0 7px 18px rgba(219, 39, 119, 0.25) !important;
+            font-weight: 800 !important;
+            transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button button:hover:not(:disabled) {
+            filter: brightness(1.08) saturate(1.12);
+            transform: translateY(-1px);
+            box-shadow: 0 9px 22px rgba(219, 39, 119, 0.32) !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button button:focus-visible {
+            outline: 3px solid rgba(124, 58, 237, 0.38) !important;
+            outline-offset: 3px !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button button:disabled {
+            opacity: 0.42 !important;
+            cursor: not-allowed !important;
+            box-shadow: none !important;
+        }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
            The original brand image/container and its sizing rules above remain untouched. */
         [data-testid="stAppViewContainer"] {
