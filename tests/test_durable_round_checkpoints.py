@@ -197,7 +197,7 @@ def test_round_completion_checkpoint_failure_stops_before_a_following_round(monk
 def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     from types import SimpleNamespace
 
-    main, _, snapshots = _install_durable_storage_stub(monkeypatch, save_result=True)
+    main, session_state, snapshots = _install_durable_storage_stub(monkeypatch, save_result=True)
     chat = _chat()
     seats = (
         SimpleNamespace(
@@ -236,6 +236,14 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
 
     def fake_chairman(user_prompt, all_results, *args, **kwargs):
         chairman_inputs.extend(copy.deepcopy(all_results))
+        # Participant results must be durably saved while the same Round remains
+        # STARTED, before the synchronous Chairman provider call begins.
+        assert len(snapshots) == 2
+        participant_checkpoint = snapshots[1]
+        assert participant_checkpoint["requests"][0]["state"] == "RUNNING"
+        assert len(participant_checkpoint["requests"][0]["results"]) == 2
+        assert participant_checkpoint["rounds"][0]["status"] == "STARTED"
+        assert session_state["_supabase_last_durable_checkpoint"]["phase"] == "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"
         return {
             "status": "READY",
             "seat_key": "gemini",
@@ -279,11 +287,16 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     assert request_record["council_collaboration_mode"] == "SHARED_RESULT_ROOM_WITH_CHAIRMAN"
     assert request_record["council_peer_review_requested"] is False
     assert request_record["council_peer_review_status"] == "NOT_REQUESTED_SINGLE_PASS"
-    assert len(snapshots) == 2  # One durable STARTED and one COMPLETED checkpoint.
-    started, completed = snapshots
+    assert len(snapshots) == 3  # STARTED, participants-saved-before-Chairman, and terminal completion.
+    started, participants_saved, completed = snapshots
     assert len(started["rounds"]) == 1
     assert started["rounds"][0]["round_id"].endswith(":r1")
     assert started["rounds"][0]["status"] == "STARTED"
+    assert len(participants_saved["rounds"]) == 1
+    assert participants_saved["rounds"][0]["round_id"] == started["rounds"][0]["round_id"]
+    assert participants_saved["rounds"][0]["status"] == "STARTED"
+    assert len(participants_saved["requests"][0]["results"]) == 2
+    assert participants_saved["requests"][0]["state"] == "RUNNING"
     assert len(completed["rounds"]) == 1
     assert completed["rounds"][0]["round_id"] == started["rounds"][0]["round_id"]
     assert completed["rounds"][0]["status"] == "COMPLETED"
