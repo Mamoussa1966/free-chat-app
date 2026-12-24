@@ -2191,10 +2191,10 @@ def test_chairman_source_quality_guard_flags_multiple_self_planning_markers():
         _source(
             "cloudflare_workers_ai",
             "Cloudflare",
-            "Prepare Final Output for the response.\\n"
-            "User requested: explain the timing.\\n"
-            "Plan: I will now prepare the final answer.\\n"
-            "Proceeding with the final output.\\n"
+            "Prepare Final Output for the response.\n"
+            "User requested: explain the timing.\n"
+            "Plan: I will now prepare the final answer.\n"
+            "Proceeding with the final output.\n"
             "زمن الواجهة يرتبط بالمتصفح.",
         ),
     ]
@@ -2225,10 +2225,10 @@ def test_chairman_source_quality_guard_flags_multiple_self_planning_markers():
 
 def test_chairman_local_quality_gate_overrides_false_coherent_for_multiple_self_planning_markers():
     leaked_source = (
-        "Prepare Final Output.\\n"
-        "User requested: explain the timing.\\n"
-        "Plan: I will now prepare the final answer.\\n"
-        "Proceeding.\\n"
+        "Prepare Final Output.\n"
+        "User requested: explain the timing.\n"
+        "Plan: I will now prepare the final answer.\n"
+        "Proceeding.\n"
         "The UI is measured in the browser."
     )
     bundle = build_council_chairman_prompt(
