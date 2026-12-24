@@ -1464,6 +1464,11 @@ def _detect_self_planning_leakage(text: Any) -> tuple[str, int]:
     matches = []
     for pattern in patterns:
         matches.extend(pattern.finditer(source))
+    unique_matches = {
+        (match.start(), match.end()): match
+        for match in matches
+    }
+    matches = list(unique_matches.values())
     if len(matches) < 2:
         return "", len(matches)
     # The quote is always an exact span of the same participant's saved text.
