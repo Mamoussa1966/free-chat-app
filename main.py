@@ -10957,6 +10957,7 @@ def _composer_submission_state(
     direct_files: Any = None,
     folder_files: Any = None,
     voice_submission: Any = None,
+    voice_input: Any = None,
     pending_voice: Any = None,
     active_chat_id: str = "",
 ) -> dict:
@@ -10979,6 +10980,7 @@ def _composer_submission_state(
         or bool(direct_files)
         or bool(folder_files)
         or bool(voice_submission)
+        or bool(voice_input)
         or pending_voice_ready
     )
     return {
@@ -10987,6 +10989,7 @@ def _composer_submission_state(
         "remaining_characters": max(0, MAX_PROMPT_CHARS - char_count),
         "over_limit": over_limit,
         "pending_voice_ready": bool(pending_voice_ready),
+        "voice_input_ready": bool(voice_input),
     }
 
 
@@ -12361,7 +12364,9 @@ def run_app() -> None:
     # makes Enter insert a newline; the explicit Send button owns submission.
     input_key = f"council_message_input_{st.session_state.input_nonce}"
     file_key = f"council_message_files_{st.session_state.input_nonce}"
-    # Batch text, files, and the submit event in one request. This avoids
+    voice_input_key = f"council_composer_voice_input_{st.session_state.input_nonce}"
+    composer_voice_audio = None
+    # Batch text, files, voice capture and the submit event in one request. This avoids
     # mobile races between a textarea update and a separate button click.
     composer_server_started = time.perf_counter()
     with st.container(key="council-composer-panel"):
@@ -12391,12 +12396,33 @@ def run_app() -> None:
                     help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
                 )
                 folder_files = _render_attachment_picker()
+            two_seat_selection_ready = (
+                not require_two_provider_test or len(set(selected_provider_keys)) >= 2
+            )
+            gemini_voice_ready = (
+                "gemini" in set(selected_provider_keys) and two_seat_selection_ready
+            )
+            with st.container(key="council-composer-voice-button"):
+                composer_voice_audio = st.audio_input(
+                    "تسجيل رسالة صوتية",
+                    sample_rate=16000,
+                    key=voice_input_key,
+                    disabled=not gemini_voice_ready,
+                    label_visibility="collapsed",
+                    width="stretch",
+                )
+            if not gemini_voice_ready:
+                st.caption(
+                    "لتفعيل زر الرسالة الصوتية، اختر Gemini صراحةً ضمن المشاركين "
+                    "وتأكد من اكتمال اختيار المقاعد المطلوبة."
+                )
             pending_voice_hint = st.session_state.get("pending_voice_recording")
             composer_state = _composer_submission_state(
                 typed_prompt,
                 direct_files=direct_files,
                 folder_files=folder_files,
                 voice_submission=voice_submission,
+                voice_input=composer_voice_audio,
                 pending_voice=pending_voice_hint,
                 active_chat_id=str(chat.get("id") or ""),
             )
@@ -12404,10 +12430,14 @@ def run_app() -> None:
                 st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
             if composer_state["pending_voice_ready"]:
                 st.info(
-                    "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
-                    "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
+                    "يوجد تسجيل صوتي محفوظ لهذه المحادثة. سيُرسل مع زر الإرسال بعد التحقق من التفريغ الصوتي."
                 )
-            send_button_col, send_status_col = st.columns([5, 1], gap="small", vertical_alignment="center", wrap=False)
+            send_button_col, voice_button_col, send_status_col = st.columns(
+                [5, 1.15, 0.85],
+                gap="small",
+                vertical_alignment="center",
+                wrap=False,
+            )
             with send_button_col:
                 send_clicked = st.form_submit_button(
                     "📨 إرسال إلى المجلس",
@@ -12423,6 +12453,10 @@ def run_app() -> None:
                         or (require_two_provider_test and len(selected_provider_keys) < 2)
                     ),
                 )
+            with voice_button_col:
+                # The audio_input widget is declared in this form, before its submit
+                # event is processed. It shares this visual action row with Send.
+                pass
             with send_status_col:
                 send_status_slot = st.empty()
                 send_status_slot.markdown(
@@ -12434,7 +12468,7 @@ def run_app() -> None:
                 notice = (
                     "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
                     if composer_state["over_limit"]
-                    else "اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب."
+                    else "اكتب رسالة أو أرفق ملفًا أو سجّل رسالة صوتية قبل الإرسال؛ لم يُنشأ أي طلب."
                 )
                 st.session_state["_council_composer_notice"] = notice
                 # No Message/Request/Round has been allocated. Rotate the form
