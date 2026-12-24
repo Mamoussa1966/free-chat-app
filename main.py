@@ -11839,6 +11839,45 @@ def run_app() -> None:
             )
             if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
                 st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+    # A second physical tap while synchronous provider execution is in progress can
+    # trigger a Streamlit rerun and interrupt the first run after its durable
+    # Request/Round STARTED checkpoint. Disable this exact Send button immediately
+    # after its first click; Streamlit replaces it after the run completes.
+    st.html(
+        """
+        <script>
+        (() => {
+          const selector = ".st-key-council-composer-panel [data-testid='stFormSubmitButton']";
+          const attach = () => {
+            document.querySelectorAll(selector).forEach((node) => {
+              const button = node.matches("button") ? node : node.querySelector("button");
+              if (!button || button.dataset.aiCouncilSingleClickGuard === "1") return;
+              button.dataset.aiCouncilSingleClickGuard = "1";
+              button.addEventListener("click", () => {
+                window.setTimeout(() => {
+                  if (button.isConnected) {
+                    button.disabled = true;
+                    button.setAttribute("aria-disabled", "true");
+                  }
+                }, 0);
+              }, { capture: true, once: true });
+            });
+          };
+          attach();
+          const observerKey = "__aiCouncilSendButtonGuardObserver";
+          if (!window[observerKey]) {
+            window[observerKey] = new MutationObserver(attach);
+            window[observerKey].observe(document.documentElement, {
+              childList: true,
+              subtree: true
+            });
+          }
+        })();
+        </script>
+        """,
+        unsafe_allow_javascript=True,
+    )
+
     _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
 
     # Advanced runtime evidence is rendered after the primary room milestones.
