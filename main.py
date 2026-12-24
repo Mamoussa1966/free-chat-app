@@ -5054,7 +5054,7 @@ def _participant_prompt_with_response_language(task_prompt: str, original_prompt
     """Require the participant to answer in the user's language without altering the task."""
     task = str(task_prompt or "").strip()
     original = str(original_prompt or "")
-    if re.search(r"[\\u0600-\\u06FF]", original):
+    if re.search(r"[\u0600-\u06FF]", original):
         directive = (
             "RESPONSE LANGUAGE (MANDATORY): The user's task is written in Arabic. "
             "Write the complete substantive answer in clear professional Arabic, including headings, "
@@ -5068,7 +5068,7 @@ def _participant_prompt_with_response_language(task_prompt: str, original_prompt
         )
     if directive in task:
         return task
-    return f"{task}\\n\\n{directive}".strip()
+    return f"{task}\n\n{directive}".strip()
 
 
 PEER_REVIEW_SOURCE_MAX_CHARS = 12_000
