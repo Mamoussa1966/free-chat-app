@@ -1,0 +1,479 @@
+from __future__ import annotations
+
+"""Application-owned post-generation checks for a single AI Council Request.
+
+This module never calls a provider, performs network I/O, edits participant text,
+or makes a general claim that an answer is scientifically true. It reports only
+explicit deterministic rules and preserves visible uncertainty.
+"""
+
+from decimal import Decimal, InvalidOperation
+import hashlib
+import re
+import unicodedata
+from typing import Any
+
+from council_deterministic_audit import audit_task_sources
+
+
+SCHEMA = "ai-council-independent-auditor/v1"
+MAX_SOURCES = 24
+MAX_FINDINGS = 80
+MAX_EXCERPT_CHARS = 260
+
+# Standard atomic weights rounded sufficiently for the engineering cross-check.
+# The rule is a stoichiometric basis check, not a bath-specification validator.
+_ATOMIC_NI = Decimal("58.6934")
+_ATOMIC_S = Decimal("32.06")
+_ATOMIC_O = Decimal("15.999")
+_ATOMIC_H = Decimal("1.008")
+_ATOMIC_CL = Decimal("35.45")
+_WATER_MOLAR_MASS = Decimal("2") * _ATOMIC_H + _ATOMIC_O
+_NISO4_6H2O_MOLAR_MASS = _ATOMIC_NI + _ATOMIC_S + Decimal("4") * _ATOMIC_O + Decimal("6") * _WATER_MOLAR_MASS
+_NICL2_6H2O_MOLAR_MASS = _ATOMIC_NI + Decimal("2") * _ATOMIC_CL + Decimal("6") * _WATER_MOLAR_MASS
+_NI_FRACTION_IN_NISO4_6H2O = _ATOMIC_NI / _NISO4_6H2O_MOLAR_MASS
+_CL_FRACTION_IN_NICL2_6H2O = (Decimal("2") * _ATOMIC_CL) / _NICL2_6H2O_MOLAR_MASS
+
+_NUMBER = r"(?:\\d{1,6}(?:[.,]\\d{1,4})?)"
+_RANGE_RE = re.compile(
+    rf"(?P<lo>{_NUMBER})\\s*(?:–|—|−|-|\\bto\\b|إلى)\\s*"
+    rf"(?P<hi>{_NUMBER})\\s*(?P<unit>mg\\s*/\\s*l|g\\s*/\\s*l|mg/l|g/l)\\b",
+    flags=re.IGNORECASE,
+)
+_NI_SALT_RE = re.compile(r"ni\\s*so\\s*4\\s*(?:[·⋅.•*]\\s*)?6\\s*h\\s*2\\s*o", flags=re.IGNORECASE)
+_NICL_SALT_RE = re.compile(r"ni\\s*cl\\s*2\\s*(?:[·⋅.•*]\\s*)?6\\s*h\\s*2\\s*o", flags=re.IGNORECASE)
+_NI_ION_RE = re.compile(
+    r"(?:ni\\s*2\\s*\\+|ni\\s+ions?|nickel\\s+ions?|free\\s+nickel|ionic\\s+nickel|"
+    r"elemental\\s+nickel|أيونات\\s+النيكل|النيكل\\s+الأيوني|النيكل\\s+الحر|نيكل\\s+حر)",
+    flags=re.IGNORECASE,
+)
+_CHLORIDE_ION_RE = re.compile(
+    r"(?:chloride\\s+ions?|cl\\s*[-−]|free\\s+chloride|ionic\\s+chloride|"
+    r"أيونات\\s+الكلوريد|الكلوريد\\s+الأيوني)",
+    flags=re.IGNORECASE,
+)
+_NEGATION_RE = re.compile(
+    r"(?:\\bnot\\b|\\bnever\\b|\\brather than\\b|\\bnot equal\\b|"
+    r"\\bshould not\\b|\\bis not\\b|\\bincorrectly\\b|ليس|ليست|"
+    r"لا\\s+يمثل|لا\\s+يعني|لا\\s+تساوي)",
+    flags=re.IGNORECASE,
+)
+_URL_RE = re.compile(r"https?://[^\\s<>\\]\"']+", flags=re.IGNORECASE)
+
+
+def _normalise_text(value: Any) -> str:
+    text = unicodedata.normalize("NFKC", str(value or ""))
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+    return text.replace("−", "-").replace("٫", ".").replace("٬", ",")
+
+
+def _decimal(value: Any) -> Decimal | None:
+    raw = str(value or "").strip().replace(",", ".")
+    try:
+        parsed = Decimal(raw)
+    except (InvalidOperation, ValueError):
+        return None
+    return parsed if parsed.is_finite() else None
+
+
+def _as_g_l(value: Decimal, unit: str) -> Decimal:
+    return value / Decimal("1000") if str(unit).lower().replace(" ", "") == "mg/l" else value
+
+
+def _range_rows(clause: str) -> list[dict[str, Any]]:
+    rows = []
+    for match in _RANGE_RE.finditer(clause):
+        lo = _decimal(match.group("lo"))
+        hi = _decimal(match.group("hi"))
+        if lo is None or hi is None or lo < 0 or hi < lo:
+            continue
+        unit = match.group("unit").lower().replace(" ", "")
+        rows.append({
+            "start": match.start(),
+            "end": match.end(),
+            "lo_g_l": _as_g_l(lo, unit),
+            "hi_g_l": _as_g_l(hi, unit),
+            "original_lo": str(lo),
+            "original_hi": str(hi),
+            "original_unit": unit,
+        })
+    return rows
+
+
+def _nearest_range(rows: list[dict[str, Any]], position: int) -> dict[str, Any] | None:
+    if not rows:
+        return None
+    return min(
+        rows,
+        key=lambda row: min(abs(int(row["start"]) - position), abs(int(row["end"]) - position)),
+    )
+
+
+def _range_is_close(observed: dict[str, Any], expected_lo: Decimal, expected_hi: Decimal) -> bool:
+    tolerance = max(Decimal("0.20"), expected_hi * Decimal("0.025"))
+    return (
+        abs(observed["lo_g_l"] - expected_lo) <= tolerance
+        and abs(observed["hi_g_l"] - expected_hi) <= tolerance
+    )
+
+
+def _format_decimal(value: Decimal) -> str:
+    return str(value.quantize(Decimal("0.01")))
+
+
+def _chemistry_basis_findings(text: str, *, provider: str, seat_key: str, response_sha256: str) -> list[dict[str, Any]]:
+    """Detect explicitly co-located hydrated-salt/ionic-concentration basis mismatches."""
+    findings: list[dict[str, Any]] = []
+    normalised = _normalise_text(text)
+    # A sentence/line is the unit of evidence. Decimal points are not sentence breaks.
+    clauses = re.split(
+        r"[\\r\\n;|]+|(?<=[.!?؟])\\s+(?=[A-Za-z0-9\\u0600-\\u06FF])",
+        normalised,
+    )
+    checks = (
+        (
+            "NICKEL_SULFATE_SALT_MASS_MISLABELED_AS_NI_ION",
+            _NI_SALT_RE,
+            _NI_ION_RE,
+            _NI_FRACTION_IN_NISO4_6H2O,
+            _NISO4_6H2O_MOLAR_MASS,
+            "NiSO4·6H2O",
+            "Ni2+",
+            "nickel",
+        ),
+        (
+            "NICKEL_CHLORIDE_SALT_MASS_MISLABELED_AS_CHLORIDE_ION",
+            _NICL_SALT_RE,
+            _CHLORIDE_ION_RE,
+            _CL_FRACTION_IN_NICL2_6H2O,
+            _NICL2_6H2O_MOLAR_MASS,
+            "NiCl2·6H2O",
+            "Cl-",
+            "chloride",
+        ),
+    )
+    for clause in clauses:
+        if not clause.strip():
+            continue
+        rows = _range_rows(clause)
+        if not rows:
+            continue
+        for code, formula_re, basis_re, fraction, molar_mass, formula, basis, element in checks:
+            formula_match = formula_re.search(clause)
+            if formula_match is None:
+                continue
+            basis_matches = list(basis_re.finditer(clause))
+            for basis_match in basis_matches:
+                negation_context = clause[max(0, basis_match.start() - 70):basis_match.start()]
+                if _NEGATION_RE.search(negation_context):
+                    continue
+                salt_range = _nearest_range(rows, formula_match.end())
+                ion_range = _nearest_range(rows, basis_match.start())
+                if salt_range is None or ion_range is None:
+                    continue
+                expected_lo = salt_range["lo_g_l"] * fraction
+                expected_hi = salt_range["hi_g_l"] * fraction
+                if _range_is_close(ion_range, expected_lo, expected_hi):
+                    continue
+                # If the same range is closest to the salt formula and ion label,
+                # the text is assigning salt mass directly to the ionic species.
+                findings.append({
+                    "finding_code": code,
+                    "severity": "MATERIAL",
+                    "provider": provider,
+                    "seat_key": seat_key,
+                    "response_sha256": response_sha256,
+                    "claim_excerpt": clause[:MAX_EXCERPT_CHARS],
+                    "message": (
+                        f"The same local statement associates hydrated {formula} salt mass with "
+                        f"{basis} concentration, but the stated range is not consistent with "
+                        "the stoichiometric mass fraction of the named hydrate. "
+                        "This is a salt-mass versus ionic-species basis warning; it does not "
+                        "validate a particular plating-bath recipe or plant setpoint."
+                    ),
+                    "calculation": {
+                        "salt_formula": formula,
+                        "salt_molar_mass_g_mol": _format_decimal(molar_mass),
+                        "target_species": basis,
+                        "target_species_mass_fraction": _format_decimal(fraction),
+                        "salt_range_g_l": [
+                            _format_decimal(salt_range["lo_g_l"]),
+                            _format_decimal(salt_range["hi_g_l"]),
+                        ],
+                        "derived_species_range_g_l": [
+                            _format_decimal(expected_lo),
+                            _format_decimal(expected_hi),
+                        ],
+                        "reported_species_range_g_l": [
+                            _format_decimal(ion_range["lo_g_l"]),
+                            _format_decimal(ion_range["hi_g_l"]),
+                        ],
+                        "relative_atomic_weights": {
+                            "Ni": str(_ATOMIC_NI),
+                            "S": str(_ATOMIC_S),
+                            "O": str(_ATOMIC_O),
+                            "H": str(_ATOMIC_H),
+                            "Cl": str(_ATOMIC_CL),
+                        },
+                        "calculation_scope": "FORMULA_STOICHIOMETRY_ONLY",
+                    },
+                    "rule_scope": "Hydrated salt-to-element/ion mass conversion only; not a standard-range or bath-compatibility check.",
+                })
+                break
+    return findings
+
+
+def _termination_is_truncated(row: dict[str, Any]) -> bool:
+    finish = str(row.get("provider_finish_reason") or "").strip().lower()
+    termination = str(row.get("generation_termination_status") or "").strip().upper()
+    status = str(row.get("status") or "").strip().upper()
+    return (
+        finish in {"length", "max_tokens", "max_output_tokens", "max_completion_tokens"}
+        or termination == "TRUNCATED"
+        or (status == "PARTIAL" and bool(str(row.get("content") or "").strip()))
+    )
+
+
+def build_independent_auditor_report(
+    user_prompt: Any,
+    results: Any,
+    *,
+    request_id: str,
+    round_no: int | None = None,
+) -> dict[str, Any]:
+    """Build an app-owned report for the exact Request/Round without model or network calls."""
+    rid = str(request_id or "").strip()
+    if not rid:
+        raise ValueError("AUDITOR_REQUEST_ID_REQUIRED")
+    source_rows = results if isinstance(results, list) else []
+    scoped_rows = []
+    for row in source_rows:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("request_id") or "").strip() != rid:
+            continue
+        try:
+            source_round = int(row.get("round") or 0)
+        except (TypeError, ValueError):
+            continue
+        if round_no is not None and source_round != int(round_no):
+            continue
+        scoped_rows.append(row)
+
+    participant_assessments: list[dict[str, Any]] = []
+    source_manifest: list[dict[str, Any]] = []
+    source_texts: dict[str, str] = {}
+    findings: list[dict[str, Any]] = []
+    unverified_url_count = 0
+    successful_count = 0
+    partial_count = 0
+    truncated_count = 0
+
+    for row in scoped_rows[:MAX_SOURCES]:
+        seat_key = str(row.get("seat") or row.get("seat_key") or "").strip()[:80]
+        provider = str(row.get("name") or row.get("provider") or seat_key or "Unknown")[:100]
+        model = str(row.get("executed_model") or row.get("model") or "")[:160]
+        status = str(row.get("status") or "UNKNOWN").strip().upper()
+        content = str(row.get("content") or "")
+        digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        finish_reason = str(row.get("provider_finish_reason") or "").strip().upper()
+        termination = str(row.get("generation_termination_status") or "UNCONFIRMED").strip().upper()
+        links = _URL_RE.findall(content)
+        unverified_url_count += len(links)
+
+        participant_assessments.append({
+            "provider": provider,
+            "seat_key": seat_key,
+            "model": model,
+            "status": status,
+            "response_sha256": digest,
+            "response_chars": len(content),
+            "provider_finish_reason": finish_reason,
+            "generation_termination_status": termination,
+            "source_link_count": len(links),
+            "source_links_verified": False,
+        })
+
+        if status in {"SUCCESS", "PARTIAL"} and content.strip() and seat_key:
+            source_id = f"source-{len(source_manifest) + 1}"
+            source_manifest.append({
+                "source_id": source_id,
+                "provider": provider,
+                "seat_key": seat_key,
+                "model": model,
+                "round": int(row.get("round") or 0),
+                "participant_context_mode": str(row.get("participant_context_mode") or "UNCONFIRMED"),
+                "participant_stage": str(row.get("participant_stage") or "STANDARD_RESPONSE"),
+                "source_status": status,
+                "provider_finish_reason": finish_reason,
+                "response_sha256": digest,
+                "content_chars": len(content),
+            })
+            source_texts[source_id] = content
+            if status == "SUCCESS":
+                successful_count += 1
+            if status == "PARTIAL":
+                partial_count += 1
+
+            if _termination_is_truncated(row):
+                truncated_count += 1
+                findings.append({
+                    "finding_code": "PARTICIPANT_OUTPUT_TRUNCATED_OR_PARTIAL",
+                    "severity": "REVIEW",
+                    "provider": provider,
+                    "seat_key": seat_key,
+                    "response_sha256": digest,
+                    "claim_excerpt": content[-MAX_EXCERPT_CHARS:],
+                    "message": (
+                        "The application/provider completion metadata marks this response as partial "
+                        "or stopped at an output limit. Use the visible text only; do not assume "
+                        "the answer includes its complete conclusion or requested deliverables."
+                    ),
+                })
+
+            findings.extend(
+                _chemistry_basis_findings(
+                    content,
+                    provider=provider,
+                    seat_key=seat_key,
+                    response_sha256=digest,
+                )
+            )
+
+    deterministic_checks = audit_task_sources(
+        str(user_prompt or ""),
+        source_manifest,
+        source_texts,
+    )
+    for check in deterministic_checks:
+        assessment = str(check.get("accuracy_assessment") or "UNVERIFIED").upper()
+        if assessment not in {"INCORRECT", "PARTIALLY_CORRECT"}:
+            continue
+        source = next(
+            (item for item in source_manifest if item.get("source_id") == check.get("source_id")),
+            {},
+        )
+        findings.append({
+            "finding_code": "SUPPORTED_DETERMINISTIC_TASK_RULE_" + assessment,
+            "severity": "MATERIAL" if assessment == "INCORRECT" else "REVIEW",
+            "provider": str(source.get("provider") or ""),
+            "seat_key": str(source.get("seat_key") or ""),
+            "response_sha256": str(source.get("response_sha256") or ""),
+            "case_number": check.get("case_number"),
+            "validator": check.get("validator"),
+            "message": str(check.get("detail") or "A supported deterministic check reported a discrepancy.")[:700],
+            "rule_scope": "Only the exact deterministic task family named by the validator.",
+        })
+
+    findings = findings[:MAX_FINDINGS]
+    rule_count = len(deterministic_checks)
+    material_count = sum(1 for item in findings if item.get("severity") == "MATERIAL")
+    review_count = sum(1 for item in findings if item.get("severity") == "REVIEW")
+    source_count = len(participant_assessments)
+    report_status = (
+        "NOT_ENOUGH_PARTICIPANT_OUTPUTS" if not source_count
+        else "COMPLETED_WITH_FINDINGS" if findings
+        else "COMPLETED_NO_RULE_TRIGGERED"
+    )
+    report = {
+        "schema": SCHEMA,
+        "status": report_status,
+        "request_id": rid,
+        "round": int(round_no) if round_no is not None else None,
+        "method": "APPLICATION_OWNED_DETERMINISTIC_POST_GENERATION_AUDIT",
+        "application_owned": True,
+        "participant_outputs_modified": False,
+        "additional_model_calls": 0,
+        "network_requests": 0,
+        "participant_count": source_count,
+        "successful_participant_count": successful_count,
+        "partial_participant_count": partial_count,
+        "truncated_participant_count": truncated_count,
+        "material_finding_count": material_count,
+        "review_finding_count": review_count,
+        "unverified_source_link_count": unverified_url_count,
+        "source_links_verified": False,
+        "participant_assessments": participant_assessments,
+        "deterministic_rule_assessments": deterministic_checks,
+        "findings": findings,
+        "coverage": {
+            "deterministic_task_checks": rule_count,
+            "nickel_hydrate_basis_checks": "APPLIED_TO_EXPLICIT_MATCHING_STATEMENTS",
+            "general_semantic_relevance": "NOT_ASSESSED",
+            "general_scientific_truth": "NOT_ASSESSED",
+            "external_source_content": "NOT_FETCHED_BY_THIS_AUDIT",
+        },
+        "limitations": [
+            "No rule triggered is not proof that the participant answer is factually correct.",
+            "Only explicitly supported local rules are reported as deterministic findings.",
+            "Participant-provided source links are counted but are not authenticated or content-verified here.",
+            "The nickel checks cover hydrated salt-to-ion mass-basis consistency only; they do not validate bath family, process setpoints, plant data or standards compliance.",
+            "The report does not rewrite, suppress, rank or replace participant outputs.",
+        ],
+        "summary": (
+            f"{source_count} participant response(s) assessed; {material_count} material finding(s), "
+            f"{review_count} review finding(s); {rule_count} recognized deterministic task check(s)."
+        ),
+    }
+    return report
+
+
+def add_chairman_confidence_review(report: Any, chairman_result: Any) -> dict[str, Any]:
+    """Preserve the model's stated confidence and expose auditor/model disagreement separately."""
+    output = dict(report) if isinstance(report, dict) else {}
+    chairman = chairman_result if isinstance(chairman_result, dict) else {}
+    confidence = str(chairman.get("confidence_level") or "").strip().upper()
+    material_codes = [
+        str(item.get("finding_code") or "")
+        for item in (output.get("findings") or [])
+        if isinstance(item, dict) and str(item.get("severity") or "").upper() == "MATERIAL"
+    ]
+    if not confidence:
+        status = "CHAIRMAN_CONFIDENCE_NOT_AVAILABLE"
+    elif confidence == "HIGH" and material_codes:
+        status = "HIGH_MODEL_CONFIDENCE_CONFLICTS_WITH_AUDITOR_FINDINGS"
+    elif confidence == "HIGH":
+        status = "HIGH_MODEL_CONFIDENCE_NOT_INDEPENDENTLY_CERTIFIED"
+    else:
+        status = "MODEL_CONFIDENCE_RETAINED_NOT_INDEPENDENTLY_CALIBRATED"
+    output["chairman_confidence_review"] = {
+        "model_reported_confidence": confidence or "UNASSESSED",
+        "assessment_status": status,
+        "material_finding_codes": material_codes,
+        "model_confidence_changed": False,
+        "explanation": (
+            "The auditor preserves the Chairman's own confidence label. This application-owned "
+            "assessment is displayed separately and does not impose a global confidence cap."
+        ),
+    }
+    return output
+
+
+def chairman_audit_context(report: Any) -> dict[str, Any]:
+    """Return a compact application-owned diagnostic summary for the single Chairman call."""
+    data = report if isinstance(report, dict) else {}
+    findings = []
+    for item in (data.get("findings") or [])[:20]:
+        if not isinstance(item, dict):
+            continue
+        findings.append({
+            "finding_code": str(item.get("finding_code") or "")[:100],
+            "severity": str(item.get("severity") or "INFO")[:24],
+            "provider": str(item.get("provider") or "")[:100],
+            "seat_key": str(item.get("seat_key") or "")[:80],
+            "validator": str(item.get("validator") or "")[:100],
+            "case_number": item.get("case_number"),
+            "message": str(item.get("message") or "")[:700],
+            "calculation": dict(item.get("calculation") or {}) if isinstance(item.get("calculation"), dict) else {},
+        })
+    return {
+        "schema": SCHEMA,
+        "status": str(data.get("status") or "NOT_AVAILABLE"),
+        "method": str(data.get("method") or "APPLICATION_OWNED_DETERMINISTIC_POST_GENERATION_AUDIT"),
+        "summary": str(data.get("summary") or "")[:500],
+        "findings": findings,
+        "limitations": [str(item)[:350] for item in (data.get("limitations") or [])[:8]],
+        "source_links_verified": False,
+        "additional_model_calls": 0,
+        "network_requests": 0,
+    }
