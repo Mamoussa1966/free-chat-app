@@ -2151,6 +2151,7 @@ def _result(seat: Seat, status: str, model: str, content: str, error: Optional[s
             "classification": _canonical_error_classification(str(d.get("classification") or "UNKNOWN")),
             "retryable": bool(d.get("retryable", False)),
             "execution_time": round(float(d.get("execution_time", d.get("latency", 0.0)) or 0.0), 3),
+            "timeout_seconds": d.get("timeout_seconds"),
             "request_id": str(d.get("request_id") or request_id or ""),
             "attempt_id": str(d.get("attempt_id") or ""),
             "round": int(d.get("round", round_no) or round_no),
