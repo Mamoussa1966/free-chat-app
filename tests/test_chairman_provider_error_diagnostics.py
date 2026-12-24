@@ -167,6 +167,8 @@ def test_call_seat_success_telemetry_separates_attempt_latency_from_cascade_wall
     assert projected[1]["execution_time_seconds"] < response["latency"]
     assert projected[1]["http_status_code"] == 200
     assert projected[1]["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
+    assert projected[0]["timeout_seconds"] == 45.0
+    assert projected[1]["timeout_seconds"] == 45.0
 
 
 
