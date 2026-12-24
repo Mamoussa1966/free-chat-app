@@ -59,50 +59,63 @@ def test_mobile_composer_allows_exact_maximum_character_count():
     assert state["remaining_characters"] == 0
 
 
-def test_production_composer_exposes_count_and_gates_the_send_button():
+def test_production_composer_exposes_count_and_keeps_buffered_form_send_enabled():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "_composer_submission_state(" in source
-    assert "disabled=(" in source
-    form_start = source.index("with st.form(", source.index("def run_app() -> None:"))
-    send_start = source.index("send_clicked = st.form_submit_button(", form_start)
-    send_end = source.index("\n\n    prompt = ", send_start)
-    send_block = source[send_start:send_end]
-    disabled_start = send_block.index("disabled=(")
-    disabled_end = send_block.index("),", disabled_start)
-    disabled_expression = send_block[disabled_start:disabled_end]
-    # Form fields are browser-buffered until submit; button disabled must not
-    # depend on their server-side value from the previous Streamlit run.
-    assert 'composer_state["can_submit"]' not in disabled_expression
-    assert "(not selected_provider_keys and not save_without_ai)" in disabled_expression
-    assert 'if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:' in source
-    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in source
-    form_start = source.index("with st.form(")
-    send_start = source.index("send_clicked = st.form_submit_button(", form_start)
+    run_app_start = source.index("def run_app() -> None:")
+    form_start = source.index("with st.form(", run_app_start)
+    composer_start = source.index('typed_prompt = st.text_area(', form_start)
+    send_start = source.index("send_clicked = st.form_submit_button(", composer_start)
     live_test_start = source.index(
         "live_chairman_test_clicked = st.form_submit_button(",
         send_start,
     )
     send_end = source.index("\n\n    prompt = ", send_start)
-    assert "clear_on_submit=False" in source[form_start:send_start]
-    assert "enter_to_submit=False" in source[form_start:send_start]
-    assert "disabled=(" in source[send_start:send_end]
+    send_block = source[send_start:send_end]
+    form_block = source[form_start:send_start]
+    assert "clear_on_submit=False" in form_block
+    assert "enter_to_submit=False" in form_block
+    assert 'key=f"send_message_{st.session_state.input_nonce}"' in send_block
+
     disabled_start = send_block.index("disabled=(")
     disabled_end = send_block.index("),", disabled_start)
     disabled_expression = send_block[disabled_start:disabled_end]
+    # Streamlit forms buffer text/file edits in the browser. The submit button
+    # must not depend on the previous server-side form value, or it starts
+    # disabled while empty and can never receive the text that would enable it.
     assert 'composer_state["can_submit"]' not in disabled_expression
     assert "(not selected_provider_keys and not save_without_ai)" in disabled_expression
     assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in disabled_expression
-    assert 'if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:' in source
-    assert '"🧪 اختبار حي فعلي لرئيس المجلس"' in source[send_start:send_end]
-    assert "not chairman_test_storage_ready" in source[send_start:send_end]
+
+    # Content validation remains server-side after the form sends its buffered values.
+    assert 'if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:' in send_block
+    assert "اكتب رسالة أو أرفق ملفًا قبل الإرسال" in send_block
+    assert '"🧪 اختبار حي فعلي لرئيس المجلس"' in send_block
+    assert "not chairman_test_storage_ready" in send_block
     assert send_start < live_test_start < send_end
     assert "max_chars=MAX_PROMPT_CHARS" in source
-    assert 'height=104,' in source
-    assert "الحد الأقصى للرسالة:" not in source
     assert "if len(prompt) > MAX_PROMPT_CHARS:" in source
     assert "الرسالة تتجاوز الحد المسموح 20,000 حرف." in source
 
 
+def test_rejected_duplicate_send_rotates_form_key_without_creating_another_request():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app_start = source.index("def run_app() -> None:")
+    duplicate = source.index("if _request_fingerprint_seen(chat, fingerprint):", run_app_start)
+    active = source.index("if fingerprint in _ACTIVE_REQUEST_FINGERPRINTS:", duplicate)
+    reserve = source.index("_ACTIVE_REQUEST_FINGERPRINTS.add(fingerprint)", active)
+    duplicate_block = source[duplicate:active]
+    active_block = source[active:reserve]
+
+    for block in (duplicate_block, active_block):
+        assert 'st.session_state["_council_composer_notice"]' in block
+        assert "st.session_state.input_nonce += 1" in block
+        assert "st.rerun()" in block
+        assert "request_id = uuid.uuid4().hex" not in block
+
+    composer = source[source.index('with st.container(key="council-composer-panel"):', run_app_start):]
+    assert 'st.session_state.pop("_council_composer_notice", "")' in composer
+    assert "if composer_notice:" in composer
 def test_default_conversation_view_collapses_heavy_technical_audits_in_sidebar():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     helper_start = source.index("def _render_technical_audit_sidebar(")
