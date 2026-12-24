@@ -207,16 +207,14 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     folder_picker = source.index("folder_files = _render_attachment_picker()", attachment_picker)
     composer_state = source.index("composer_state = _composer_submission_state(", folder_picker)
     send_button = source.index("send_clicked = st.form_submit_button(", composer_state)
-    live_test_button = source.index(
-        "live_chairman_test_clicked = st.form_submit_button(",
-        send_button,
-    )
+    assert 'live_chairman_test_clicked' not in source
+    assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
     composer_record = source.index(
         '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
         send_button,
     )
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_record)
-    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < composer_state < send_button < live_test_button < composer_record < voice_rooms
+    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < composer_state < send_button < composer_record < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
@@ -680,19 +678,22 @@ def test_latest_seat_result_can_be_filtered_to_one_request():
     assert latest["content"] == "latest"
 
 
-def test_shared_result_room_keeps_previous_request_answers_visible(monkeypatch):
+def test_request_scoped_room_keeps_history_but_never_shows_unselected_or_stale_answers(monkeypatch):
     from contextlib import nullcontext
     from types import SimpleNamespace
 
     seats = [
-        SimpleNamespace(key="gemini", name="Gemini"),
-        SimpleNamespace(key="groq_cloud", name="Groq Cloud"),
-        SimpleNamespace(key="cloudflare_workers_ai", name="Cloudflare Workers AI"),
+        SimpleNamespace(key="chatgpt", name="ChatGPT", label="ChatGPT"),
+        SimpleNamespace(key="gemini", name="Gemini", label="Gemini"),
+        SimpleNamespace(key="groq_cloud", name="Groq Cloud", label="Groq Cloud"),
+        SimpleNamespace(key="cloudflare_workers_ai", name="Cloudflare Workers AI", label="Cloudflare"),
     ]
     chat = {
         "messages": [
+            {"role": "user", "request_id": "request-1", "content": "Old question"},
             {"role": "assistant", "seat": "Gemini", "request_id": "request-1", "content": "old Gemini answer"},
             {"role": "assistant", "seat": "Groq Cloud", "request_id": "request-1", "content": "old Groq answer"},
+            {"role": "user", "request_id": "request-2", "content": "Current question"},
         ],
         "request_records": [
             {
@@ -713,6 +714,7 @@ def test_shared_result_room_keeps_previous_request_answers_visible(monkeypatch):
         ],
     }
     rendered = []
+    messages = []
     monkeypatch.setattr(main, "get_seats", lambda: seats)
     monkeypatch.setattr(main, "_render_user_room", lambda *args, **kwargs: None)
     monkeypatch.setattr(
@@ -720,12 +722,48 @@ def test_shared_result_room_keeps_previous_request_answers_visible(monkeypatch):
         lambda chat, seat, model_candidates, request_id=None: rendered.append((seat.key, request_id)),
     )
     monkeypatch.setattr(main.st, "subheader", lambda *args, **kwargs: None)
-    monkeypatch.setattr(main.st, "columns", lambda count, gap=None: [nullcontext() for _ in range(count)])
+    monkeypatch.setattr(main.st, "caption", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "markdown", lambda *args, **kwargs: None)
+    monkeypatch.setattr(main.st, "info", lambda value, **kwargs: messages.append(value))
+    monkeypatch.setattr(main.st, "warning", lambda value, **kwargs: messages.append(value))
+    monkeypatch.setattr(main.st, "expander", lambda *args, **kwargs: nullcontext())
+    monkeypatch.setattr(main.st, "container", lambda *args, **kwargs: nullcontext())
 
     main._render_agent_rooms(chat, {}, {}, selected_provider_keys=("cloudflare_workers_ai",))
 
-    assert {seat_key for seat_key, _request_id in rendered} == {"gemini", "groq_cloud"}
-    assert all(request_id is None for _seat_key, request_id in rendered)
+    assert rendered == [("gemini", "request-1"), ("groq_cloud", "request-1")]
+    assert not any(seat_key == "cloudflare_workers_ai" for seat_key, _ in rendered)
+    assert not any(seat_key == "chatgpt" for seat_key, _ in rendered)
+    assert any("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب" in value for value in messages)
+    assert any("لن تُعرض إجابات طلب سابق" in value for value in messages)
+
+
+def test_request_room_participant_inference_never_uses_another_request_or_current_selection():
+    from types import SimpleNamespace
+
+    seats = [
+        SimpleNamespace(key="gemini", name="Gemini"),
+        SimpleNamespace(key="groq_cloud", name="Groq Cloud"),
+        SimpleNamespace(key="cloudflare_workers_ai", name="Cloudflare Workers AI"),
+    ]
+    chat = {
+        "messages": [
+            {"role": "assistant", "seat": "Gemini", "request_id": "legacy-1"},
+            {"role": "assistant", "seat": "Cloudflare Workers AI", "request_id": "legacy-2"},
+        ]
+    }
+    assert main._request_room_participant_keys(
+        chat, {"request_id": "legacy-1"}, seats
+    ) == ("gemini",)
+    assert main._request_room_participant_keys(
+        chat, {"request_id": "legacy-2"}, seats
+    ) == ("cloudflare_workers_ai",)
+    assert main._request_room_participant_keys(
+        chat, {"request_id": "user-only", "selected_seat_keys": []}, seats
+    ) == ()
+    assert main._request_room_participant_keys(
+        chat, {"request_id": "explicit", "selected_seat_keys": ["groq_cloud"]}, seats
+    ) == ("groq_cloud",)
 
 
 def test_desktop_brand_is_centered_and_capped_without_changing_mobile_full_width():
@@ -760,15 +798,14 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     user_end = source.index("def _display_safe_agent_content(", user_start)
     user_room = source[user_start:user_end]
 
-    # The room remains shared across successive Requests; latest participant
-    # selection must never hide answers already saved by earlier participants.
-    assert "_latest_request_room_scope(chat)" not in agent
-    assert "_latest_seat_execution_result(chat, seat.key) is not None" in agent
-    assert 'st.subheader("إجابات أعضاء المجلس")' in agent
-    assert "if has_saved_messages or has_saved_result:" in agent
-    assert "_render_ai_room(chat, active_seats[index], model_candidates)" in agent
-    assert "_render_ai_room(chat, active_seats[index + 1], model_candidates)" in agent
-    assert agent.index("if active_seats:") < agent.index("st.columns(2, gap=")
+    # Every request has its own participant projection; old answers stay in their own group.
+    assert "_request_room_participant_keys(chat, record" in agent
+    assert "_latest_seat_execution_result(chat, seat.key, request_id=request_id)" in agent
+    assert "_render_ai_room(chat, seat, model_candidates, request_id=request_id)" in agent
+    assert "expanded=(group_index == len(request_groups) - 1)" in agent
+    assert "لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب" in agent
+    assert "لن تُعرض إجابات طلب سابق" in agent
+    assert "_latest_seat_execution_result(chat, seat.key) is not None" not in agent
 
     # Guard before the card is created, and use content height for result-only states.
     assert "if not messages and latest_result is None:" in ai_room
@@ -782,8 +819,15 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     assert "height=None" not in user_room
     assert "height=500, border=True" not in user_room
 
+    # All screen headings wrap instead of clipping; brand image source remains unchanged.
+    shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
+    assert "[data-testid=\"stAppViewContainer\"] h2" in shell
+    assert "overflow-wrap: anywhere !important;" in shell
+    assert "white-space: normal !important;" in shell
+    assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in shell
+
     # The normal text composer is the first-use primary action. Voice capture
-    # and result rooms must be rendered after the form, not before the textarea.
+    # and request-scoped result rooms render after the only submit action.
     run_start = source.index("def run_app()")
     run_app = source[run_start:]
     participant_panel = run_app.index('with st.container(key="council-participant-panel"):')
