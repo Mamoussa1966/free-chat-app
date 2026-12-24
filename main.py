@@ -4458,10 +4458,22 @@ def _render_latest_council_chairman(chat: dict) -> None:
         if latest.get("council_chairman_requested") is True:
             with st.container(border=True, key="chairman-report"):
                 st.subheader("🧠 الخلاصة النهائية لرئيس المجلس")
-                st.warning(
-                    "تم طلب تحكيم رئيس المجلس، لكن لم يُسجَّل ناتج Chairman لهذا الطلب. "
-                    "هذه ليست نتيجة ناجحة ولا دليلًا كافيًا على أن المزوّد رفض الطلب."
-                )
+                chairman_phase = str(latest.get("council_chairman_status") or "").strip().upper()
+                if chairman_phase in {"DISPATCH_CLAIMED", "IN_PROGRESS"}:
+                    st.info(
+                        "تم حفظ ردود المشاركين لهذا الطلب. استدعاء رئيس المجلس قيد التنفيذ أو تم حجزه "
+                        "للتنفيذ؛ لا تعِد إرسال السؤال ولا يُعاد الاستدعاء تلقائيًا."
+                    )
+                elif chairman_phase == "INTERRUPTED_UNCONFIRMED":
+                    st.warning(
+                        "ردود المشاركين محفوظة، لكن مسار Chairman انقطع دون نتيجة مؤكدة. "
+                        "لا يمكن الجزم إن كان المزوّد قد استلم الاستدعاء؛ لم نعد إرساله لتجنب استدعاء مكرر."
+                    )
+                else:
+                    st.warning(
+                        "تم طلب تحكيم رئيس المجلس، لكن لم يُسجَّل ناتج Chairman لهذا الطلب. "
+                        "هذه ليست نتيجة ناجحة ولا دليلًا كافيًا على أن المزوّد رفض الطلب."
+                    )
                 st.caption(
                     f"Request: {str(latest.get('request_id') or '')} · "
                     f"حالة الطلب: {str(latest.get('state') or 'UNKNOWN')} · "
@@ -5038,6 +5050,27 @@ def _participant_prompt_with_source_grounding(task_prompt: str, original_prompt:
     return f"{task}\n\n{PARTICIPANT_SOURCE_GROUNDING_GUARD}".strip()
 
 
+def _participant_prompt_with_response_language(task_prompt: str, original_prompt: str) -> str:
+    """Require the participant to answer in the user's language without altering the task."""
+    task = str(task_prompt or "").strip()
+    original = str(original_prompt or "")
+    if re.search(r"[\u0600-\u06FF]", original):
+        directive = (
+            "RESPONSE LANGUAGE (MANDATORY): The user's task is written in Arabic. "
+            "Write the complete substantive answer in clear professional Arabic, including headings, "
+            "comparisons, explanations and recommendations. Keep model names, standards, equations, "
+            "symbols, units and code in their standard form. Do not switch to English, Chinese or another language."
+        )
+    else:
+        directive = (
+            "RESPONSE LANGUAGE (MANDATORY): Answer in the same natural language used by the user's task. "
+            "Do not switch languages. Preserve technical names, standards, equations, symbols, units and code."
+        )
+    if directive in task:
+        return task
+    return f"{task}\n\n{directive}".strip()
+
+
 PEER_REVIEW_SOURCE_MAX_CHARS = 12_000
 PEER_REVIEW_PACKET_MAX_CHARS = 60_000
 GROQ_FREE_SHARED_CONTEXT_MAX_CHARS = 9_000
@@ -5299,6 +5332,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     chairman_directive_present = chairman_prompt != participant_prompt
     source_grounding_required = _prompt_requests_source_grounding(user_prompt)
     participant_prompt = _participant_prompt_with_source_grounding(
+        participant_prompt, user_prompt
+    )
+    participant_prompt = _participant_prompt_with_response_language(
         participant_prompt, user_prompt
     )
     if chairman_directive_present and not enable_council_chairman:
@@ -5632,6 +5668,27 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         "request_id": request_id, "result_key": result_key, "created_at": _now(),
                     })
             if enable_council_chairman and local_round_no == total_rounds:
+                # Preserve and expose participant answers before the potentially slow Chairman call.
+                # The single Request/Round is still open; this checkpoint is an intermediate
+                # application-owned snapshot, not a terminal Request or a second Round.
+                record["council_chairman_status"] = "DISPATCH_CLAIMED"
+                record["council_chairman_dispatch_claimed"] = True
+                record["council_chairman_started_at"] = _now()
+                if not _durable_round_checkpoint(
+                    chat,
+                    request_id,
+                    phase="PARTICIPANTS_SAVED_BEFORE_CHAIRMAN",
+                    results=all_results,
+                    rounds_executed=local_round_no,
+                ):
+                    record["council_chairman_status"] = "NOT_STARTED_CHECKPOINT_FAILED"
+                    record["council_chairman_dispatch_claimed"] = False
+                    raise RuntimeError("SUPABASE_PARTICIPANT_RESULTS_CHECKPOINT_NOT_CONFIRMED")
+                _render_live_request_participant_checkpoint(
+                    chat, request_id, model_candidates
+                )
+                # Persist the one-shot claim before entering the external Chairman call.
+                # An interrupted/uncertain claim is never replayed automatically.
                 # The Chairman is part of the final Round's execution window:
                 # run it before finish_round() and the durable terminal checkpoint.
                 lifecycle.record("COUNCIL_CHAIRMAN_START", round_id=round_no, status="STARTED")
@@ -5652,6 +5709,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     chairman_deadline,
                     bridge_controls,
                 )
+                record["council_chairman_status"] = str(chairman_result.get("status") or "UNKNOWN")
+                record["council_chairman_invocation_count"] = int(chairman_result.get("invocation_count") or 0)
+                record["council_chairman_finished_at"] = _now()
                 lifecycle.record(
                     "COUNCIL_CHAIRMAN_RESULT",
                     round_id=round_no,
@@ -5739,6 +5799,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             failed_record = next((r for r in chat.get("request_records", []) if isinstance(r, dict) and str(r.get("request_id") or "") == request_id), None)
             if failed_record is not None:
                 failed_record["state"] = "FAILED"
+                if str(failed_record.get("council_chairman_status") or "") == "DISPATCH_CLAIMED":
+                    failed_record["council_chairman_status"] = "INTERRUPTED_UNCONFIRMED"
             _ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)
         if failed_record is not None:
             # Best-effort terminal checkpoint: retain a FAILED Request and any
@@ -7737,6 +7799,37 @@ def _render_ai_room(chat: dict, seat, model_candidates: dict, request_id: str | 
             st.markdown(_display_safe_agent_content(message_content))
             _voice_player(message_content)
             st.divider()
+
+
+def _render_live_request_participant_checkpoint(chat: dict, request_id: str, model_candidates: dict) -> None:
+    """Render exact-Request participant answers before a synchronous Chairman synthesis."""
+    target = str(request_id or "").strip()
+    record = _request_record(chat, target)
+    if not target or not isinstance(record, dict):
+        return
+    selected_keys = record.get("selected_seat_keys")
+    if not isinstance(selected_keys, (list, tuple, set)):
+        return
+    selected = tuple(dict.fromkeys(str(key).strip() for key in selected_keys if str(key).strip()))
+    if not selected:
+        return
+    seats_by_key = {
+        str(getattr(seat, "key", "") or "").strip(): seat
+        for seat in get_seats()
+        if str(getattr(seat, "key", "") or "").strip()
+    }
+    participants = [seats_by_key[key] for key in selected if key in seats_by_key]
+    if not participants:
+        return
+    with st.container(key=f"participant-checkpoint-{target[:16]}"):
+        st.subheader("إجابات المشاركين — محفوظة قبل توليف رئيس المجلس")
+        st.caption(f"Request: {target} · Round: {int(record.get('canonical_round_base') or 1)}")
+        for seat in participants:
+            _render_ai_room(chat, seat, model_candidates, request_id=target)
+        st.info(
+            "تم حفظ ردود المشاركين لهذا الطلب. يجري تحكيم رئيس المجلس بعدها في الاستدعاء نفسه؛ "
+            "لا حاجة لإعادة إرسال السؤال."
+        )
 
 
 def _request_room_participant_keys(chat: dict, request_record: dict, seats=None) -> tuple[str, ...]:
