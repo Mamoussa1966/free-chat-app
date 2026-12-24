@@ -70,12 +70,12 @@ def _normalise_text(value: Any) -> str:
 def _safe_excerpt(value: Any) -> str:
     text = str(value or "")
     text = re.sub(
-        r"(?i)\\b(api[_ -]?key|access[_ -]?token|refresh[_ -]?token|password|secret|authorization)\\b\\s*[:=]\\s*[^\\s,;]+",
-        r"\\1=[REDACTED]",
+        r"(?i)\b(api[_ -]?key|access[_ -]?token|refresh[_ -]?token|password|secret|authorization)\b\s*[:=]\s*[^\s,;]+",
+        r"\1=[REDACTED]",
         text,
     )
-    text = re.sub(r"(?i)\\bBearer\\s+[^\\s,;]+", "Bearer [REDACTED]", text)
-    text = re.sub(r"(?i)\\b(?:sk-[A-Za-z0-9-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,})\\b", "[REDACTED]", text)
+    text = re.sub(r"(?i)\bBearer\s+[^\s,;]+", "Bearer [REDACTED]", text)
+    text = re.sub(r"(?i)\b(?:sk-[A-Za-z0-9-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,})\b", "[REDACTED]", text)
     return text[:MAX_EXCERPT_CHARS]
 
 
