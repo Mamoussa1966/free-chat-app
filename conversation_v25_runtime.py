@@ -116,11 +116,18 @@ def sync_v26_message_record(chat: dict, message_id: str, request_id: str, role: 
         "session_id": _s(chat.get("session_id")), "role": _s(role).lower() or "user",
         "created_at": created_at or _s(record.get("created_at")),
     })
-    canonical_upsert_request(chat, {
+    request_payload = {
         "request_id": rid, "message_id": mid, "conversation_id": _s(chat.get("conversation_id")),
-        "session_id": _s(chat.get("session_id")), "state": _s(record.get("state")) or "COMPLETED",
+        "session_id": _s(chat.get("session_id")),
         "created_at": record.get("created_at") or now(),
-    })
+    }
+    # Identity synchronization runs before provider dispatch for new Requests.
+    # An absent lifecycle state is unknown, not evidence of completion. Only
+    # propagate a state that the Request lifecycle has explicitly recorded.
+    record_state = _s(record.get("state"))
+    if record_state:
+        request_payload["state"] = record_state
+    canonical_upsert_request(chat, request_payload)
     touch(chat)
     return payload
 
@@ -224,13 +231,18 @@ def reconcile_request(chat: dict, request_id: str, message_id: str, results: lis
                 "session_id": _s(chat.get("session_id")), "role": "user", "request_id": rid,
                 "created_at": record.get("created_at") or now(),
             }, session_state)
-            canonical_upsert_request(chat, {
+            request_payload = {
                 "request_id": rid, "message_id": mid_record,
                 "conversation_id": _s(chat.get("conversation_id")),
                 "session_id": _s(chat.get("session_id")),
-                "state": _s(record.get("state")) or "COMPLETED",
                 "created_at": record.get("created_at") or now(),
-            }, session_state)
+            }
+            # Reconciliation may run while a Request is still in progress.
+            # Never manufacture a terminal lifecycle state from missing data.
+            record_state = _s(record.get("state"))
+            if record_state:
+                request_payload["state"] = record_state
+            canonical_upsert_request(chat, request_payload, session_state)
     actual_rounds = _actual_round_rows(chat, rid, mid)
     round_nos = sorted({int(r.get("round") or 1) for r in actual_rounds})
     if not round_nos:
@@ -269,7 +281,7 @@ def reconcile_request(chat: dict, request_id: str, message_id: str, results: lis
         "message_id": mid,
         "round_ids": [_s(r.get("round_id")) for r in actual_rounds if _s(r.get("round_id"))],
         "round_numbers": round_nos,
-        "status": _s(record.get("state")) or "COMPLETED",
+        "status": _s(record.get("state")) or "NOT_PROVEN",
         "provider_execution_events": int(execution_events or 0),
         "cascade_attempts": int(cascade_attempts or 0),
         "result_count": len([r for r in results if isinstance(r, dict)]),
