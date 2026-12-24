@@ -229,6 +229,133 @@ _VALID_COVERAGE_STATUSES = {"ADDRESSED", "NOT_ADDRESSED", "UNCLEAR"}
 _VALID_ACCURACY_ASSESSMENTS = {"CORRECT", "PARTIALLY_CORRECT", "INCORRECT", "UNVERIFIED"}
 _VALID_LANGUAGE_COMPLIANCE = {"COMPLIANT", "NON_COMPLIANT", "NOT_SPECIFIED", "UNCLEAR"}
 _VALID_SOURCE_QUALITY = {"COHERENT", "PARTLY_INCOHERENT", "INCOHERENT", "INSUFFICIENT"}
+
+
+_CONFIDENCE_RANK = {"LOW": 0, "MODERATE": 1, "HIGH": 2}
+
+
+def _application_confidence_and_fact_status(
+    model_confidence: str,
+    parsed_result: dict,
+    source_manifest: list[dict],
+    independent_evidence: Any = None,
+) -> dict:
+    """Derive confidence from application-owned evidence, never from the model label alone.
+
+    External evidence is trusted only when an application-owned retrieval/verification
+    layer supplies the exact schema and marks every material claim as supported by an
+    allowlisted authority. Provider agreement, source URLs, and verbatim participant
+    quotes are provenance, not independent truth verification.
+    """
+    reported = str(model_confidence or "UNASSESSED").strip().upper()
+    if reported not in _CONFIDENCE_RANK:
+        reported = "UNASSESSED"
+
+    audits = parsed_result.get("deterministic_accuracy_audit")
+    audits = audits if isinstance(audits, list) else []
+    audit_states = {
+        str(row.get("accuracy_assessment") or "UNVERIFIED").upper()
+        for row in audits if isinstance(row, dict)
+    }
+    comparison_rows = parsed_result.get("comparison_matrix")
+    comparison_rows = comparison_rows if isinstance(comparison_rows, list) else []
+    comparison_states = {
+        str(participant.get("accuracy_assessment") or "UNVERIFIED").upper()
+        for row in comparison_rows if isinstance(row, dict)
+        for participant in (row.get("participants") or [])
+        if isinstance(participant, dict)
+    }
+    quality_rows = parsed_result.get("source_quality")
+    quality_rows = quality_rows if isinstance(quality_rows, list) else []
+    quality_states = {
+        str(row.get("assessment") or "INSUFFICIENT").upper()
+        for row in quality_rows if isinstance(row, dict)
+    }
+    finish_reasons = {
+        str(row.get("provider_finish_reason") or "NOT_REPORTED").upper()
+        for row in source_manifest if isinstance(row, dict)
+    }
+
+    evidence = independent_evidence if isinstance(independent_evidence, dict) else {}
+    evidence_is_application_owned = (
+        evidence.get("schema") == "ai-council-independent-evidence/v1"
+        and evidence.get("application_verified") is True
+        and evidence.get("all_material_claims_supported") is True
+        and isinstance(evidence.get("verified_claim_count"), int)
+        and evidence.get("verified_claim_count", 0) > 0
+        and isinstance(evidence.get("authority_domains"), list)
+        and bool(evidence.get("authority_domains"))
+    )
+    has_material_contradiction = (
+        "INCORRECT" in audit_states or "INCORRECT" in comparison_states
+    )
+    has_severe_source_failure = "INCOHERENT" in quality_states
+    has_partial_source_failure = "PARTLY_INCOHERENT" in quality_states
+    truncated_input = bool(finish_reasons & {
+        "LENGTH", "MAX_TOKENS", "MAX_OUTPUT_TOKENS", "MAX_COMPLETION_TOKENS"
+    })
+    unconfirmed_input = bool(finish_reasons & {"OTHER", "NOT_REPORTED"})
+    structural_partial = (
+        parsed_result.get("evidence_validation_status") != "PASS"
+        or parsed_result.get("status") != "READY"
+    )
+
+    cap = "HIGH" if evidence_is_application_owned else "MODERATE"
+    reasons = []
+    if not evidence_is_application_owned:
+        reasons.append(
+            "لم تُقدَّم أدلة مرجعية مستقلة موثقة تغطي جميع الادعاءات الجوهرية؛ "
+            "اتفاق المشاركين والاقتباسات لا يثبتان الحقيقة."
+        )
+    if has_material_contradiction:
+        cap = "LOW"
+        reasons.append("كشف التحقق المحلي أو المقارنة تناقضًا جوهريًا مصنفًا INCORRECT.")
+    if has_severe_source_failure:
+        cap = "LOW"
+        reasons.append("توجد إجابة مشاركة مصنفة INCOHERENT بدليل مقتبس من نصها.")
+    if truncated_input:
+        cap = "LOW"
+        reasons.append("إجابة مشاركة واحدة على الأقل مبتورة عند حد الإخراج.")
+    if has_partial_source_failure:
+        cap = "LOW" if cap == "LOW" else "MODERATE"
+        reasons.append("توجد إجابة مشاركة غير متماسكة جزئيًا؛ لا يجوز رفع الثقة إلى HIGH.")
+    if unconfirmed_input or structural_partial:
+        cap = "LOW" if cap == "LOW" else "MODERATE"
+        reasons.append("بعض مدخلات التنفيذ أو فحوص البنية/الإسناد غير مؤكدة بالكامل.")
+
+    if reported == "UNASSESSED":
+        calibrated = "LOW" if cap == "LOW" else "MODERATE"
+    else:
+        calibrated = (
+            reported if _CONFIDENCE_RANK[reported] <= _CONFIDENCE_RANK[cap]
+            else cap
+        )
+    if not reasons:
+        reasons.append("الأدلة المرجعية المستقلة وفحوص التطبيق تسمح بهذا الحد من الثقة.")
+    deterministic_passes = sum(1 for state in audit_states if state == "CORRECT")
+    deterministic_partial = sum(1 for state in audit_states if state == "PARTIALLY_CORRECT")
+    if has_material_contradiction or truncated_input or has_severe_source_failure:
+        factual_status = "FACTS_UNVERIFIED"
+    elif evidence_is_application_owned:
+        factual_status = "FACTS_VERIFIED"
+    elif deterministic_passes or deterministic_partial:
+        factual_status = "FACTS_PARTIALLY_VERIFIED"
+    else:
+        factual_status = "FACTS_UNVERIFIED"
+
+    synthesis_status = (
+        "SYNTHESIS_VALIDATED" if parsed_result.get("status") == "READY"
+        else "SYNTHESIS_PARTIAL" if parsed_result.get("status") == "PARTIAL"
+        else "SYNTHESIS_UNSTRUCTURED"
+    )
+    return {
+        "model_reported_confidence_level": reported,
+        "application_confidence_cap": cap,
+        "application_confidence_level": calibrated,
+        "application_confidence_basis": reasons,
+        "factual_verification_status": factual_status,
+        "synthesis_validation_status": synthesis_status,
+    }
 MIN_EVIDENCE_QUOTE_CHARS = 12
 MAX_EVIDENCE_QUOTE_CHARS = 500
 MAX_COMPARISON_ROWS = 8
@@ -2089,6 +2216,7 @@ def parse_council_chairman_output(
     source_validation_texts: Any = None,
     *,
     user_prompt: Any = "",
+    independent_evidence: Any = None,
 ) -> dict:
     """Validate v3 structure, application-issued IDs and verbatim source excerpts."""
     manifest = source_manifest if isinstance(source_manifest, list) else []
@@ -2403,5 +2531,18 @@ def parse_council_chairman_output(
         else "PARTIAL"
     )
     result["status"] = "READY" if values_valid and not unsupported and not engineering_diagnostics else "PARTIAL"
+    model_confidence = result.get("confidence_level", "UNASSESSED")
+    calibration = _application_confidence_and_fact_status(
+        model_confidence,
+        result,
+        safe_manifest,
+        independent_evidence=independent_evidence,
+    )
+    model_rationale = str(result.get("confidence_rationale") or "").strip()
+    result.update(calibration)
+    result["confidence_level"] = calibration["application_confidence_level"]
+    result["confidence_rationale"] = " ".join(
+        part for part in (model_rationale, *calibration["application_confidence_basis"]) if part
+    )[:MAX_ITEM_CHARS]
     return result
 
