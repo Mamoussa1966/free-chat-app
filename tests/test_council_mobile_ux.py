@@ -62,7 +62,10 @@ def test_mobile_composer_allows_exact_maximum_character_count():
 def test_production_composer_exposes_count_and_gates_the_send_button():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "_composer_submission_state(" in source
-    assert "disabled=not selected_provider_keys and not save_without_ai" in source
+    assert "disabled=(" in source
+    assert 'not composer_state["can_submit"]' in source
+    assert "(not selected_provider_keys and not save_without_ai)" in source
+    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in source
     form_start = source.index("with st.form(")
     send_start = source.index("send_clicked = st.form_submit_button(", form_start)
     live_test_start = source.index(
@@ -72,7 +75,10 @@ def test_production_composer_exposes_count_and_gates_the_send_button():
     send_end = source.index("\n\n    prompt = ", send_start)
     assert "clear_on_submit=False" in source[form_start:send_start]
     assert "enter_to_submit=False" in source[form_start:send_start]
-    assert "disabled=not selected_provider_keys and not save_without_ai" in source[send_start:send_end]
+    assert "disabled=(" in source[send_start:send_end]
+    assert 'not composer_state["can_submit"]' in source[send_start:send_end]
+    assert "(not selected_provider_keys and not save_without_ai)" in source[send_start:send_end]
+    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in source[send_start:send_end]
     assert '"🧪 اختبار حي فعلي لرئيس المجلس"' in source[send_start:send_end]
     assert "not chairman_test_storage_ready" in source[send_start:send_end]
     assert send_start < live_test_start < send_end
