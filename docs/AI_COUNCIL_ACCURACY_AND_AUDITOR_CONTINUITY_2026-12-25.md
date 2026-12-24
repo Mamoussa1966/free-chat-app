@@ -187,3 +187,18 @@ The reviewer in the ChatGPT conversation can independently inspect code, sources
 - Evidence-aware Chairman synthesis and contextual confidence calibration.
 - Distinct factual status presentation and robust varied acceptance corpus.
 - Exact-head PR reviews and live Runtime Identity after each production merge.
+
+
+## Owner reaffirmation — 2026-12-25 (Issue #79 comment #8047507911)
+
+The owner reaffirmed that the six work packages recorded above are a single continuous implementation mission: comprehensive source review; independent Auditor; genuinely free and secure evidence discovery/retrieval; evidence-aware Chairman adjudication and contextual confidence; diverse quality tests; exact-head PR review, merge/deployment and live Runtime Identity proof.
+
+**Participant freedom is not negotiable.** Participants keep unrestricted reasoning, exploration, hypotheses, response style/length and disagreement. No restrictive global prompts, forced output schemas, abstention rules, answer-length caps, pre-answer filters, hidden rewriting, suppression or forced consensus. The Auditor evaluates after generation and adds visible findings without changing the original answer. Keep one Request / one Round / one call per participant / one Chairman invocation.
+
+**Runtime truth:** GitHub Production HEAD is `29689b45cf21300f98d195c9e76779eda8bb8e08`. The owner-provided PID 248 report supplied again in this conversation is tied to prior SHA `c0bbd418cf7aec7442151f809bd518ba4dae2ea5`; it cannot attest to the later merge. Post-merge code/security/UI checks recorded for 29689b45 passed, but live Runtime Identity for that SHA is still `NOT_PROVEN` pending #51672257834 or fresh owner-provided evidence. Do not conflate code CI with deployment or runtime identity.
+
+Phase 1 Auditor exists and is merged by PR #465; automatic evidence discovery, typed claim ledger, broader source support/contradiction validation, expanded chemistry checks, contextual Chairman calibration and distinct factual status presentation remain open. The existing secure manual HTTPS verifier must be extended, not duplicated or weakened. Its lexical overlap is not factual proof.
+
+Strict $0 and all Auth/session/RLS/backup/persistence/Message→Request→Round invariants remain. No paid API/fallback, Local Engine, metered browser automation, unverified endpoint quota or unscoped production/provider/security change. Do not claim a free ChatGPT/OpenAI API seat without an officially authorized no-cost route.
+
+Latest owner reaffirmation and runtime reconciliation: [Issue #79 comment #8047507911](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047507911).
