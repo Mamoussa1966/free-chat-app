@@ -4722,7 +4722,7 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     # is about to synchronously execute a new Request later in this script.
     pre_send_render = run_app.index("_render_latest_council_chairman(chat)")
     pre_send_guard = run_app.rfind(
-        "if not send_clicked and not live_chairman_test_clicked:",
+        "if not send_clicked:",
         0,
         pre_send_render,
     )
@@ -4901,15 +4901,13 @@ def test_live_chairman_submission_preflight_accepts_only_distinct_current_eligib
         assert reason
 
 
-def test_live_chairman_submission_preflight_runs_before_any_message_request_or_round_allocation():
+def test_live_chairman_test_action_is_absent_from_the_production_submit_flow():
     source = Path(main.__file__).read_text(encoding="utf-8")
     run_app = source[source.index("def run_app()"):]
-    guard = run_app.index("_live_chairman_submission_preflight(")
-    history_restore = run_app.index("prepare_historical_runtime(chat, st.session_state)")
-    message_id_allocation = run_app.index("user_message_id = uuid.uuid4().hex", guard)
-    request_id_allocation = run_app.index("request_id = uuid.uuid4().hex", message_id_allocation)
-    assert guard < history_restore < message_id_allocation < request_id_allocation
-    assert "if live_chairman_test_clicked:" in run_app[:guard]
+    assert "live_chairman_test_clicked" not in source
+    assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
+    assert "_live_chairman_submission_preflight(" not in run_app
+    assert 'send_clicked = st.form_submit_button(' in run_app
 
 
 def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_durable_checkpoint():
