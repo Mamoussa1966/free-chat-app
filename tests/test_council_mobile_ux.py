@@ -816,3 +816,32 @@ def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
     assert "with st.form(" in run_app
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in run_app
     assert "disabled=not selected_provider_keys and not save_without_ai" in run_app
+
+
+def test_composer_double_submit_guard_locks_both_actions_until_request_rerender():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_global_shell_policy()")
+    shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
+    shell = source[shell_start:shell_end]
+    run_start = source.index("def run_app() -> None:")
+    run_app = source[run_start:]
+
+    assert 'host.__aiCouncilComposerSubmitGuardVersion = "one-shot-v1"' in shell
+    assert '".st-key-council-composer-panel [data-testid=\'stFormSubmitButton\'] button"' in shell
+    assert 'form.setAttribute("data-ai-council-submit-locked", "true")' in shell
+    assert "event.stopImmediatePropagation();" in shell
+    assert "host.queueMicrotask(() => {" in shell
+    assert 'const marker = doc.getElementById("ai-council-submission-cycle")' in shell
+    assert 'marker.getAttribute("data-pending") === "true"' in shell
+    assert 'form.removeAttribute("data-ai-council-submit-locked")' in shell
+
+    marker = run_app.index("id='ai-council-submission-cycle'")
+    pending_state = run_app.index('st.session_state["_council_submission_in_progress"] = {')
+    clear_state = run_app.index('st.session_state.pop("_council_submission_in_progress", None)', pending_state)
+    spinner = run_app.index('with st.spinner("المجلس ينفذ Free API Cascade…")')
+    assert marker < spinner
+    assert pending_state < spinner
+    assert clear_state > spinner
+    assert "data-pending=" in run_app[marker:marker + 650]
+
+
