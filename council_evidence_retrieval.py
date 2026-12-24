@@ -21,7 +21,6 @@ import requests
 
 
 SCHEMA = "ai-council-public-evidence/v1"
-INDEPENDENT_EVIDENCE_SCHEMA = "ai-council-independent-evidence/v1"
 CROSSREF_API = "https://api.crossref.org/works"
 EUROPE_PMC_API = "https://www.ebi.ac.uk/europepmc/webservices/rest"
 MAX_QUERY_CHARS = 220
@@ -299,7 +298,7 @@ def _europe_pmc_sources(query: str) -> list[dict]:
     search_query = "OPEN_ACCESS:Y AND (" + " OR ".join(f'"{token}"' for token in query_tokens[:8]) + ")"
     response = _get_fixed_endpoint(
         EUROPE_PMC_API + "/search",
-        params={"query": search_query, "format": "json", "resultType": "core", "pageSize": 5},
+        params={"query": search_query, "format": "json", "resultType": "core", "pageSize": 2},
     )
     if response is None:
         return []
