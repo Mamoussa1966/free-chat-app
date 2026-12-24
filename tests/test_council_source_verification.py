@@ -63,3 +63,23 @@ def test_phase6_seal_is_deterministic():
     report = _seal(payload)
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     assert report["integrity_sha256"] == hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def test_query_enabled_resolver_keeps_dns_pinning_and_exact_crossref_host(monkeypatch):
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda *args, **kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))
+        ],
+    )
+    host, ip, target, safe_url = _validate_and_resolve(
+        "https://api.crossref.org/works?rows=5&query.bibliographic=nickel+bath",
+        allow_query=True,
+        allowed_hosts={"api.crossref.org"},
+    )
+    assert host == "api.crossref.org"
+    assert ip == "93.184.216.34"
+    assert target.startswith("/works?")
+    assert "query.bibliographic=" in target
+    assert "rows=5" in safe_url
