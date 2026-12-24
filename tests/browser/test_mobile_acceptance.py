@@ -1166,3 +1166,93 @@ def test_real_council_desktop_layout_is_centered_and_composer_led(local_council_
         finally:
             context.close()
             browser.close()
+
+
+
+def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_council_app):
+    """The recording control is a native, accessible form widget beside Send."""
+    from playwright.sync_api import sync_playwright
+
+    artifact_dir = ROOT / "artifacts" / "mobile-acceptance"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=1,
+            is_mobile=True,
+            has_touch=True,
+        )
+        page = context.new_page()
+        try:
+            page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
+            composer_panel = page.locator(".st-key-council-composer-panel")
+            composer_panel.wait_for(state="visible", timeout=45_000)
+
+            send_button = composer_panel.get_by_role("button", name="📨 إرسال إلى المجلس")
+            voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
+            voice_shell.wait_for(state="visible", timeout=10_000)
+            voice_button = voice_shell.locator("button").first
+            assert voice_button.count() == 1
+
+            send_box = send_button.bounding_box()
+            voice_box = voice_button.bounding_box()
+            assert send_box and voice_box, {"send": send_box, "voice": voice_box}
+            send_center_y = send_box["y"] + send_box["height"] / 2
+            voice_center_y = voice_box["y"] + voice_box["height"] / 2
+            assert abs(send_center_y - voice_center_y) <= 8, {
+                "send": send_box,
+                "voice": voice_box,
+                "center_delta": abs(send_center_y - voice_center_y),
+            }
+            assert voice_box["x"] > send_box["x"], {
+                "send": send_box,
+                "voice": voice_box,
+            }
+
+            same_form = voice_shell.evaluate(
+                "element => !!element.closest('[data-testid=\"stForm\"]')"
+            )
+            assert same_form is True
+
+            visual = voice_button.evaluate(
+                """element => {
+                    const style = getComputedStyle(element);
+                    const rect = element.getBoundingClientRect();
+                    return {
+                        backgroundImage: style.backgroundImage,
+                        borderRadius: style.borderRadius,
+                        width: rect.width,
+                        height: rect.height,
+                        disabled: element.disabled,
+                        ariaLabel: element.getAttribute("aria-label"),
+                    };
+                }"""
+            )
+            assert "linear-gradient" in visual["backgroundImage"], visual
+            assert visual["borderRadius"] in {"16px", "1rem"}, visual
+            assert 44 <= visual["width"] <= 54, visual
+            assert 44 <= visual["height"] <= 54, visual
+            # This offline browser fixture has no provider credentials; the mic
+            # must remain visibly present but disabled until Gemini is explicitly
+            # selected and its existing Free-tier gate allows the transcription.
+            assert visual["disabled"] is True, visual
+
+            dimensions = page.evaluate(
+                """() => ({
+                    viewportWidth: window.innerWidth,
+                    documentWidth: document.documentElement.scrollWidth,
+                    bodyWidth: document.body.scrollWidth
+                })"""
+            )
+            assert dimensions["documentWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+            assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+        except Exception:
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(
+                path=str(artifact_dir / "voice-composer-layout-failure.png"),
+                full_page=True,
+            )
+            raise
+        finally:
+            context.close()
+            browser.close()
