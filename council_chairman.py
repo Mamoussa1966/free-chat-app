@@ -693,7 +693,7 @@ def build_council_chairman_prompt(
     )
     if timing_keywords_present:
         instructions += (
-            "\\n\\nOPERATIONAL TIMING MEASUREMENT CONTRACT (CRITICAL): "
+            "\n\nOPERATIONAL TIMING MEASUREMENT CONTRACT (CRITICAL): "
             "Do not invent event names, log keys, timestamps, request IDs or measurements. "
             "Do not invent event names such as TS_Request_Received, TS_UI_Ready, "
             "TS_Council_Start, TS_Council_End, UIReady or rpc_id; use a name only when "
@@ -711,7 +711,7 @@ def build_council_chairman_prompt(
             "Chairman execution is always longer than UI load, and do not combine durations "
             "whose start/end boundaries differ. If a value or event is absent, state "
             "UNAVAILABLE and describe the instrumentation needed without fabricating it. "
-            "Tie every observed value to the exact request/conversation identifier when present.\\n\\n"
+            "Tie every observed value to the exact request/conversation identifier when present.\n\n"
         )
     prompt = instructions + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     return {
