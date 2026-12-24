@@ -147,7 +147,7 @@ def test_crossref_discovery_runs_after_participants_and_before_the_single_chairm
 
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     start = source.index("def _run_council(")
-    end = source.index("\\ndef _run_hotfix141_abc_harness(", start)
+    end = source.index("\ndef _run_hotfix141_abc_harness(", start)
     orchestrator = source[start:end]
 
     participant_dispatch = orchestrator.index("_run_round(")
@@ -174,7 +174,7 @@ def test_crossref_search_is_explicitly_opt_in_and_topic_is_not_injected_into_par
     assert "لا تدخل بيانات مصنع سرية" in option
 
     start = source.index("def _run_council(")
-    end = source.index("\\ndef _run_hotfix141_abc_harness(", start)
+    end = source.index("\ndef _run_hotfix141_abc_harness(", start)
     orchestrator = source[start:end]
     participant_prompt_build = orchestrator.index("_participant_prompt_with_source_grounding(")
     participant_dispatch = orchestrator.index("_run_round(")
