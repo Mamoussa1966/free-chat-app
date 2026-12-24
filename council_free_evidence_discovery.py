@@ -62,7 +62,7 @@ def _topic(value) -> tuple[str, str]:
 
 
 def _date_year(item: dict) -> str:
-    for field in ("published", "published-print", "published-online", "issued", "created"):
+    for field in ("published", "published-print", "published-online", "issued"):
         date = item.get(field)
         parts = date.get("date-parts") if isinstance(date, dict) else None
         if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0]:
