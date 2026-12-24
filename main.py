@@ -11964,7 +11964,11 @@ def run_app() -> None:
                 type="primary",
                 use_container_width=True,
                 key=f"send_message_{st.session_state.input_nonce}",
-                disabled=not selected_provider_keys and not save_without_ai,
+                disabled=(
+                    not composer_state["can_submit"]
+                    or (not selected_provider_keys and not save_without_ai)
+                    or (require_two_provider_test and len(selected_provider_keys) < 2)
+                ),
             )
             live_chairman_test_clicked = st.form_submit_button(
                 "🧪 اختبار حي فعلي لرئيس المجلس",
