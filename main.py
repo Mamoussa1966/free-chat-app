@@ -11268,6 +11268,17 @@ def _render_global_shell_policy() -> None:
                 return;
               }
               const marker = doc.getElementById("ai-council-submission-cycle");
+              const textarea = form.querySelector("textarea");
+              const hasText = Boolean(String(textarea?.value || "").trim());
+              const hasFiles = [...form.querySelectorAll("input[type='file']")].some(
+                (input) => Boolean(input.files && input.files.length)
+              );
+              const hasPendingVoice = marker?.getAttribute("data-voice-ready") === "true";
+              const isChairmanSmoke = String(button.innerText || "").includes("اختبار حي فعلي لرئيس المجلس");
+              // An empty form click is only a validation attempt. Do not lock it:
+              // Streamlit may return without dispatch/rerun, leaving no completion
+              // marker to release a client-side lock.
+              if (!hasText && !hasFiles && !hasPendingVoice && !isChairmanSmoke) return;
               form.setAttribute("data-ai-council-submit-locked", "true");
               form.setAttribute(
                 "data-ai-council-submit-run",
@@ -11964,9 +11975,12 @@ def run_app() -> None:
                 type="primary",
                 use_container_width=True,
                 key=f"send_message_{st.session_state.input_nonce}",
+                # Streamlit forms buffer field edits in the browser until submit.
+                # Do not disable this button based on composer_state: the server still
+                # sees the previous (often empty) value and the user could never submit.
+                # Validate text/files after the form event is delivered below.
                 disabled=(
-                    not composer_state["can_submit"]
-                    or (not selected_provider_keys and not save_without_ai)
+                    (not selected_provider_keys and not save_without_ai)
                     or (require_two_provider_test and len(selected_provider_keys) < 2)
                 ),
             )
@@ -12002,6 +12016,7 @@ def run_app() -> None:
             "<span id='ai-council-submission-cycle' "
             f"data-input-nonce='{int(st.session_state.input_nonce)}' "
             f"data-pending='{'true' if submission_pending_for_chat or send_clicked or live_chairman_test_clicked else 'false'}' "
+            f"data-voice-ready='{'true' if composer_state['pending_voice_ready'] else 'false'}' "
             f"data-run-token='{app_script_execution_started_at_utc}' "
             "hidden aria-hidden='true'></span>",
             unsafe_allow_html=True,
