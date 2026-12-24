@@ -145,6 +145,9 @@ def test_call_seat_success_telemetry_separates_attempt_latency_from_cascade_wall
     failed_attempt, successful_attempt = response["attempt_telemetry"]
     assert failed_attempt["final_result"] == "FAILED"
     assert successful_attempt["final_result"] == "SUCCESS"
+    assert successful_attempt["status_code"] == 200
+    assert successful_attempt["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
+    assert successful_attempt["transport_http_status_code"] == 200
     assert 0.015 <= failed_attempt["execution_time"] < 0.2
     assert 0.035 <= response["successful_attempt_latency"] < 0.2
     assert abs(
@@ -162,6 +165,8 @@ def test_call_seat_success_telemetry_separates_attempt_latency_from_cascade_wall
         projected[1]["execution_time_seconds"] - response["successful_attempt_latency"]
     ) < 0.01
     assert projected[1]["execution_time_seconds"] < response["latency"]
+    assert projected[1]["http_status_code"] == 200
+    assert projected[1]["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
 
 
 def test_call_seat_carries_only_safe_groq_error_identifiers_into_telemetry(monkeypatch):
