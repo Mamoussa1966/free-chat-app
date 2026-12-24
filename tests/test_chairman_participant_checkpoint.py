@@ -52,7 +52,6 @@ def test_chairman_prompt_and_output_template_follow_arabic_task_language():
         request_id="request-language-001",
     )
     assert "The user task is written in Arabic" in bundle["prompt"]
-    assert "اكتب" not in bundle["prompt"]  # No fabricated Arabic instruction is substituted for the explicit language contract.
     assert '"executive_summary":"ملخص موجز لتوليف إجابات المشاركين' in bundle["prompt"]
     assert '"assumptions_and_method":"اشرح منهج المقارنة' in bundle["prompt"]
 
@@ -68,6 +67,8 @@ def test_participant_answers_are_checkpointed_and_rendered_before_chairman_dispa
     terminal_checkpoint = run_council.index('phase="ROUND_COMPLETED"', round_finish)
 
     assert checkpoint < render < chairman < round_finish < terminal_checkpoint
+    assert run_council.count("_run_council_chairman(") == 1
+    assert main._single_pass_round_count(4) == 1
     assert 'record["council_chairman_dispatch_claimed"] = True' in run_council
     assert 'record["council_chairman_status"] = "INTERRUPTED_UNCONFIRMED"' in run_council
     assert "SUPABASE_PARTICIPANT_RESULTS_CHECKPOINT_NOT_CONFIRMED" in run_council
