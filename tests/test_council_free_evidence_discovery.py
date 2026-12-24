@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+import time
+
+import pytest
+from urllib.parse import parse_qs, urlsplit
+
+import council_free_evidence_discovery as discovery
+from council_source_verification import _validate_and_resolve
+
+
+def _crossref_response():
+    return {
+        "url": "https://api.crossref.org/works?rows=5",
+        "content_sha256": "a" * 64,
+        "structured_data": {
+            "message": {
+                "total-results": 1,
+                "items": [
+                    {
+                        "DOI": "10.1234/example.2026",
+                        "title": ["Nickel electroplating bath chemistry"],
+                        "author": [{"given": "A.", "family": "Engineer"}],
+                        "published-print": {"date-parts": [[2026, 5, 12]]},
+                        "publisher": "Example Publisher",
+                        "container-title": ["Journal of Surface Engineering"],
+                        "type": "journal-article",
+                        "URL": "https://publisher.example/article",
+                    }
+                ],
+            }
+        },
+    }
+
+
+def test_invalid_or_sensitive_topic_never_makes_a_network_request(monkeypatch):
+    called = []
+    monkeypatch.setattr(discovery, "_fetch_public_https", lambda *a, **k: called.append((a, k)))
+    assert discovery.discover_crossref_metadata("short")["network_requests"] == 0
+    assert discovery.discover_crossref_metadata("Confidential bath https://internal.example/path")["network_requests"] == 0
+    assert discovery.discover_crossref_metadata("contact engineer@example.com")["network_requests"] == 0
+    assert called == []
+
+
+def test_discovery_uses_only_public_crossref_metadata_and_never_claims_verification(monkeypatch):
+    discovery._CACHE.clear()
+    discovery._LAST_REQUEST_MONOTONIC = 0.0
+    calls = []
+
+    def fake_fetch(url, **kwargs):
+        calls.append((url, kwargs))
+        return _crossref_response()
+
+    monkeypatch.setattr(discovery, "_fetch_public_https", fake_fetch)
+    report = discovery.discover_crossref_metadata("nickel electroplating bath chemistry")
+
+    assert len(calls) == 1
+    url, kwargs = calls[0]
+    parsed = urlsplit(url)
+    params = parse_qs(parsed.query)
+    assert parsed.scheme == "https"
+    assert parsed.netloc == "api.crossref.org"
+    assert params["rows"] == ["5"]
+    assert params["query.bibliographic"] == ["nickel electroplating bath chemistry"]
+    assert "mailto" not in params
+    assert "api_key" not in params
+    assert kwargs["allow_query"] is True
+    assert kwargs["allowed_hosts"] == discovery.CROSSREF_HOSTS
+    assert kwargs["parse_json"] is True
+
+    assert report["status"] == "DISCOVERY_COMPLETED"
+    assert report["result_count"] == 1
+    candidate = report["results"][0]
+    assert candidate["doi"] == "10.1234/example.2026"
+    assert candidate["year"] == "2026"
+    assert candidate["title"] == "Nickel electroplating bath chemistry"
+    assert candidate["evidence_status"] == "METADATA_CANDIDATE_NOT_CLAIM_VERIFICATION"
+    assert report["metadata_only"] is True
+    assert report["claim_support_status"] == "NOT_ASSESSED"
+    assert report["factual_verification"] == "NOT_PROVEN"
+    assert report["provider_api_calls"] == 0
+    assert report["automatic_retries"] == 0
+    assert report["network_requests"] == 1
+
+
+def test_successful_search_is_cached_without_another_network_request(monkeypatch):
+    discovery._CACHE.clear()
+    discovery._LAST_REQUEST_MONOTONIC = 0.0
+    calls = []
+    monkeypatch.setattr(
+        discovery,
+        "_fetch_public_https",
+        lambda *a, **k: (calls.append((a, k)) or _crossref_response()),
+    )
+
+    first = discovery.discover_crossref_metadata("electroplating adhesion science")
+    second = discovery.discover_crossref_metadata("electroplating adhesion science")
+
+    assert first["status"] == "DISCOVERY_COMPLETED"
+    assert second["status"] == "CACHE_HIT"
+    assert second["cache_hit"] is True
+    assert second["network_requests"] == 0
+    assert len(calls) == 1
+
+
+def test_public_query_cooldown_prevents_concurrent_or_rapid_second_request(monkeypatch):
+    discovery._CACHE.clear()
+    discovery._LAST_REQUEST_MONOTONIC = time.monotonic()
+    called = []
+    monkeypatch.setattr(discovery, "_fetch_public_https", lambda *a, **k: called.append((a, k)))
+
+    report = discovery.discover_crossref_metadata("nickel strike bath engineering")
+
+    assert report["status"] == "RATE_LIMIT_COOLDOWN"
+    assert report["network_requests"] == 0
+    assert called == []
+
+
+def test_crossref_host_allowlist_is_required_for_query_enabled_fetch(monkeypatch):
+    with pytest.raises(ValueError, match="QUERY_REQUIRES_HOST_ALLOWLIST"):
+        _validate_and_resolve(
+            "https://api.crossref.org/works?rows=5",
+            allow_query=True,
+        )
+    with pytest.raises(ValueError, match="HOST_NOT_ALLOWLISTED"):
+        _validate_and_resolve(
+            "https://attacker.example/works?rows=5",
+            allow_query=True,
+            allowed_hosts=discovery.CROSSREF_HOSTS,
+        )
+
+
+def test_crossref_public_metadata_candidate_drops_invalid_doi_and_keeps_claim_unverified():
+    record = discovery._candidate({
+        "DOI": "javascript:alert(1)",
+        "title": ["A metadata record"],
+        "URL": "javascript:alert(1)",
+    })
+    assert record is not None
+    assert record["doi"] == ""
+    assert record["doi_url"] == ""
+    assert record["evidence_status"] == "METADATA_CANDIDATE_NOT_CLAIM_VERIFICATION"
