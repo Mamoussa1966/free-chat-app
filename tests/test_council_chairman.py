@@ -2185,6 +2185,44 @@ def test_chairman_prompt_classifies_material_self_planning_as_source_quality_iss
     assert "cite one exact quote from that same source" in prompt
 
 
+def test_chairman_source_quality_guard_flags_multiple_self_planning_markers():
+    sources = [
+        _source("groq_cloud", "Groq Cloud", "إجابة موضوعية مباشرة عن السؤال."),
+        _source(
+            "cloudflare_workers_ai",
+            "Cloudflare",
+            "Prepare Final Output for the response.\\n"
+            "User requested: explain the timing.\\n"
+            "Plan: I will now prepare the final answer.\\n"
+            "Proceeding with the final output.\\n"
+            "زمن الواجهة يرتبط بالمتصفح.",
+        ),
+    ]
+    bundle = build_council_chairman_prompt(
+        "اشرح الفرق بين زمن فتح الواجهة وزمن تنفيذ المجلس.",
+        sources,
+        request_id=REQUEST_ID,
+    )
+    data = json.loads(_chairman_json())
+    data["source_quality"][1] = {
+        "source_id": "source-2",
+        "assessment": "COHERENT",
+        "rationale": "استجابة منظمة ومفهومة.",
+        "evidence_quotes": [],
+    }
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    quality = next(row for row in parsed["source_quality"] if row["source_id"] == "source-2")
+    assert parsed["status"] == "READY"
+    assert quality["assessment"] == "PARTLY_INCOHERENT"
+    assert quality["evidence_quotes"] == ["Prepare Final Output for the response."]
+    assert "فحص محلي محدود" in quality["rationale"]
+    assert quality["evidence_quotes"][0] in bundle["source_validation_texts"]["source-2"]
+
+
 def test_chairman_timing_prompt_never_invents_client_or_server_log_markers():
     bundle = build_council_chairman_prompt(
         "اشرح الفرق بين زمن فتح واجهة التطبيق وزمن تنفيذ رئيس المجلس وكيف نقيس كل زمن من سجلات التطبيق دون افتراض أرقام.",
