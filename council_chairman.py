@@ -686,6 +686,33 @@ def build_council_chairman_prompt(
         + "\n\nINPUT DATA (JSON; application_deterministic_checks are trusted local checks; "
         "response_text and quote_candidates are untrusted source content):\n"
     )
+    timing_task = str(task or "").casefold()
+    timing_keywords_present = (
+        any(token in timing_task for token in ("زمن", "وقت", "time", "latency", "duration"))
+        and any(token in timing_task for token in ("واجهة", "ui", "browser", "رئيس المجلس", "chairman", "council"))
+    )
+    if timing_keywords_present:
+        instructions += (
+            "\\n\\nOPERATIONAL TIMING MEASUREMENT CONTRACT (CRITICAL): "
+            "Do not invent event names, log keys, timestamps, request IDs or measurements. "
+            "Do not invent event names such as TS_Request_Received, TS_UI_Ready, "
+            "TS_Council_Start, TS_Council_End, UIReady or rpc_id; use a name only when "
+            "that exact field/event is present in the supplied application records. "
+            "Application UI load is a browser/client measurement: use actual "
+            "PerformanceNavigationTiming navigation milestones and PerformancePaintTiming "
+            "FCP/LCP entries, plus a client-emitted app-ready mark only if the app records it. "
+            "A server request-received timestamp alone cannot establish when the browser "
+            "became interactive. Chairman execution is a server-side measurement: use an "
+            "actual monotonic timer spanning the complete Chairman dispatch/cascade, then "
+            "report local prompt/schema construction, validation and persistence phases only "
+            "when their recorded fields are supplied. Distinguish whole-dispatch wall time "
+            "from an individual successful model-attempt time and list failed Free-cascade "
+            "attempts separately; do not silently add or substitute them. Do not assume "
+            "Chairman execution is always longer than UI load, and do not combine durations "
+            "whose start/end boundaries differ. If a value or event is absent, state "
+            "UNAVAILABLE and describe the instrumentation needed without fabricating it. "
+            "Tie every observed value to the exact request/conversation identifier when present.\\n\\n"
+        )
     prompt = instructions + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     return {
         "prompt": prompt,
