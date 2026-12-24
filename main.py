@@ -7745,7 +7745,6 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, s
         require_two_provider_test,
     )
 
-    latest_request_id, latest_selected_keys = _latest_request_room_scope(chat)
     conversation_messages = chat.get("messages")
     if not isinstance(conversation_messages, list):
         conversation_messages = []
