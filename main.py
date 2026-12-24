@@ -12257,20 +12257,29 @@ def run_app() -> None:
                     "يوجد تسجيل صوتي جاهز لهذه المحادثة. اضغط «🎤 إرسال الصوت للمجلس» أو «📨 إرسال إلى المجلس» "
                     "لإرساله مع النص المستخرج وإرفاق ملف الصوت بسجل الرسالة."
                 )
-            send_clicked = st.form_submit_button(
-                "📨 إرسال إلى المجلس",
-                type="primary",
-                use_container_width=True,
-                key=f"send_message_{st.session_state.input_nonce}",
-                # Streamlit forms buffer field edits in the browser until submit.
-                # Do not disable this button based on composer_state: the server still
-                # sees the previous (often empty) value and the user could never submit.
-                # Validate text/files after the form event is delivered below.
-                disabled=(
-                    (not selected_provider_keys and not save_without_ai)
-                    or (require_two_provider_test and len(selected_provider_keys) < 2)
-                ),
-            )
+            send_button_col, send_status_col = st.columns([5, 1], gap="small", vertical_alignment="center")
+            with send_button_col:
+                send_clicked = st.form_submit_button(
+                    "📨 إرسال إلى المجلس",
+                    type="primary",
+                    use_container_width=True,
+                    key=f"send_message_{st.session_state.input_nonce}",
+                    # Streamlit forms buffer field edits in the browser until submit.
+                    # Do not disable this button based on composer_state: the server still
+                    # sees the previous (often empty) value and the user could never submit.
+                    # Validate text/files after the form event is delivered below.
+                    disabled=(
+                        (not selected_provider_keys and not save_without_ai)
+                        or (require_two_provider_test and len(selected_provider_keys) < 2)
+                    ),
+                )
+            with send_status_col:
+                send_status_slot = st.empty()
+                send_status_slot.markdown(
+                    '<span data-testid="ai-council-send-status-anchor" aria-hidden="true" '
+                    'style="display:inline-block;width:1.25rem;height:1.25rem"></span>',
+                    unsafe_allow_html=True,
+                )
             if send_clicked and not composer_state["can_submit"]:
                 notice = (
                     "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
@@ -12590,40 +12599,41 @@ def run_app() -> None:
         st.session_state.input_nonce += 1
         st.session_state.last_diagnostics = []
         try:
-            with st.spinner("المجلس ينفذ Free API Cascade…"):
-                if harness_abc:
-                    # The outer request is only the user submission envelope. The harness
-                    # mints three independent runtime Request IDs and executes them
-                    # sequentially; cascade attempts remain inside each lifecycle.
-                    # Remove the envelope record so only the three authoritative lifecycle
-                    # records remain in the A/B/C audit.
-                    envelope = next((r for r in chat.get("request_records", []) if r.get("request_id") == request_id), None)
-                    if envelope is not None:
-                        chat["request_records"].remove(envelope)
-                    harness_reports = _run_hotfix141_abc_harness(
-                        prompt, chat, rounds, credentials, attachments, model_candidates,
-                        user_message_id, selected_provider_keys,
-                    )
-                    st.session_state.last_hotfix141_harness = copy.deepcopy(harness_reports)
-                    if chat.get("messages") and isinstance(chat["messages"][-1], dict):
-                        chat["messages"][-1]["request_id"] = ""
-                        chat["messages"][-1]["harness_request_ids"] = [str(x.get("request_id") or "") for x in harness_reports]
-                        chat["messages"][-1]["request_authority"] = "RUNTIME_REQUEST_IDS_PER_HARNESS_LIFECYCLE"
-                    last_results = []
-                    for item in harness_reports:
-                        for rec in chat.get("request_records", []):
-                            if rec.get("request_id") == item["request_id"]:
-                                last_results.extend(copy.deepcopy(rec.get("results") or []))
-                    results = last_results
-                else:
-                    results = _run_council(
-                        prompt, chat, rounds, credentials, attachments, model_candidates,
-                        user_message_id, request_id, bridge_controls,
-                        selected_seat_keys=selected_provider_keys,
-                        enforce_zero_cost_model_policy=True,
-                        enable_council_chairman=enable_council_chairman,
-                        chairman_seat_key=chairman_seat_key,
-                    )
+            with send_status_slot.container():
+                with st.spinner("جارٍ"):
+                    if harness_abc:
+                        # The outer request is only the user submission envelope. The harness
+                        # mints three independent runtime Request IDs and executes them
+                        # sequentially; cascade attempts remain inside each lifecycle.
+                        # Remove the envelope record so only the three authoritative lifecycle
+                        # records remain in the A/B/C audit.
+                        envelope = next((r for r in chat.get("request_records", []) if r.get("request_id") == request_id), None)
+                        if envelope is not None:
+                            chat["request_records"].remove(envelope)
+                        harness_reports = _run_hotfix141_abc_harness(
+                            prompt, chat, rounds, credentials, attachments, model_candidates,
+                            user_message_id, selected_provider_keys,
+                        )
+                        st.session_state.last_hotfix141_harness = copy.deepcopy(harness_reports)
+                        if chat.get("messages") and isinstance(chat["messages"][-1], dict):
+                            chat["messages"][-1]["request_id"] = ""
+                            chat["messages"][-1]["harness_request_ids"] = [str(x.get("request_id") or "") for x in harness_reports]
+                            chat["messages"][-1]["request_authority"] = "RUNTIME_REQUEST_IDS_PER_HARNESS_LIFECYCLE"
+                        last_results = []
+                        for item in harness_reports:
+                            for rec in chat.get("request_records", []):
+                                if rec.get("request_id") == item["request_id"]:
+                                    last_results.extend(copy.deepcopy(rec.get("results") or []))
+                        results = last_results
+                    else:
+                        results = _run_council(
+                            prompt, chat, rounds, credentials, attachments, model_candidates,
+                            user_message_id, request_id, bridge_controls,
+                            selected_seat_keys=selected_provider_keys,
+                            enforce_zero_cost_model_policy=True,
+                            enable_council_chairman=enable_council_chairman,
+                            chairman_seat_key=chairman_seat_key,
+                        )
         except BaseException:
             active_submission = st.session_state.get("_council_submission_in_progress")
             if (
