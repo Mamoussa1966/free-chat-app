@@ -11964,9 +11964,8 @@ def run_app() -> None:
                 type="primary",
                 use_container_width=True,
                 key=f"send_message_{st.session_state.input_nonce}",
-                disabled=(
+                disabled=not selected_provider_keys and not save_without_ai or (
                     not composer_state["can_submit"]
-                    or (not selected_provider_keys and not save_without_ai)
                     or (require_two_provider_test and len(selected_provider_keys) < 2)
                 ),
             )
