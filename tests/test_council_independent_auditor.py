@@ -174,6 +174,19 @@ def test_independent_auditor_detects_truncation_without_rewriting_the_response()
     assert report["findings"][0]["finding_code"] == "PARTICIPANT_OUTPUT_TRUNCATED_OR_PARTIAL"
 
 
+def test_independent_auditor_does_not_count_empty_failed_seats_as_outputs():
+    row = _result("", status="ERROR", finish_reason="", termination="FAILED")
+    report = build_independent_auditor_report(
+        "Review outputs only when a participant actually returned content.",
+        [row],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    assert report["participant_count"] == 0
+    assert report["response_record_count"] == 1
+    assert report["status"] == "NOT_ENOUGH_PARTICIPANT_OUTPUTS"
+
+
 def test_independent_auditor_scopes_inputs_to_exact_request_and_round():
     rows = [
         _result("NiSO4·6H2O 240–300 g/L as Ni2+.", request_id="historical-request", round_no=1),
