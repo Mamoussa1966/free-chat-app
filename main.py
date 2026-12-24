@@ -5445,7 +5445,7 @@ def _single_pass_round_count(requested_rounds: int | None = None) -> int:
     return 1
 
 
-def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "") -> list[dict]:
+def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", free_evidence_topic: str = "") -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
     # request is returned from its immutable in-chat result cache.
@@ -5804,6 +5804,14 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     request_id=request_id,
                     round_no=round_no,
                 )
+                # Explicit opt-in, one bounded metadata-only Crossref query.
+                # This happens after participant generation, so it cannot constrain
+                # participant prompts or change their original saved responses.
+                evidence_topic = str(free_evidence_topic or "").strip()
+                if evidence_topic and int(independent_auditor_result.get("participant_count") or 0) > 0:
+                    independent_auditor_result["external_evidence_discovery"] = (
+                        discover_crossref_metadata(evidence_topic)
+                    )
                 record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
 
             if enable_council_chairman and local_round_no == total_rounds:
