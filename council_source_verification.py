@@ -151,6 +151,8 @@ def _fetch_public_https(url, *, allow_query=False, allowed_hosts=None, parse_jso
                 raise ValueError(f"HTTP_STATUS_{status}")
             if content_type not in {"text/html", "application/xhtml+xml", "text/plain", "application/json"}:
                 raise ValueError("UNSUPPORTED_SOURCE_CONTENT_TYPE")
+            if parse_json and content_type != "application/json":
+                raise ValueError("EXPECTED_JSON_SOURCE")
             chunks, total = [], 0
             while True:
                 chunk = response.read(min(16384, MAX_SOURCE_BYTES + 1 - total))
