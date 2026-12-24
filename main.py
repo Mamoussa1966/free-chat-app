@@ -7046,52 +7046,52 @@ def _render_user_room(chat: dict, credentials: dict, model_candidates: dict, sel
                 st.warning(f"آخر خطأ في تحويل الصوت: {voice_error}")
             if user_messages:
                 st.divider()
-        for message in user_messages:
-            with st.chat_message("user"):
-                st.write(message.get("content", ""))
-                if message.get("voice"):
-                    st.caption("🎙️ رسالة صوتية — تم تحويلها إلى نص.")
-                    voice_audio_key = str(message.get("voice_audio_key") or message.get("id") or "").strip()
-                    voice_message_id = str(message.get("id") or voice_audio_key).strip()
-                    voice_mime = str(message.get("voice_mime") or "audio/wav")
-                    blob = st.session_state.get("voice_audio_store", {}).get(voice_audio_key)
-                    if blob:
-                        st.audio(blob, format=voice_mime)
-                        normalized_mime = voice_mime.split(";", 1)[0].strip().lower()
-                        voice_extension = {
-                            "audio/wav": "wav",
-                            "audio/x-wav": "wav",
-                            "audio/webm": "webm",
-                            "audio/ogg": "ogg",
-                            "audio/mpeg": "mp3",
-                            "audio/mp4": "m4a",
-                            "audio/aac": "aac",
-                        }.get(normalized_mime, "wav")
-                        download_col, delete_col = st.columns(2)
-                        with download_col:
-                            st.download_button(
-                                "⬇️ تنزيل الصوت",
-                                data=blob,
-                                file_name=f"voice-message-{voice_message_id[:12]}.{voice_extension}",
-                                mime=normalized_mime or "audio/wav",
-                                key=f"voice_message_download_{voice_message_id}",
-                                use_container_width=True,
-                            )
-                        with delete_col:
-                            if st.button(
-                                "🗑️ حذف التسجيل",
-                                key=f"voice_message_delete_{voice_message_id}",
-                                use_container_width=True,
-                                help="يحذف ملف الصوت من الجلسة فقط، مع إبقاء النص المستخرج وسجل ردود المجلس.",
-                            ):
-                                voice_store = st.session_state.get("voice_audio_store")
-                                if isinstance(voice_store, dict):
-                                    voice_store.pop(voice_audio_key, None)
-                                st.rerun()
-                    else:
-                        st.caption("التسجيل الصوتي غير متاح أو حُذف؛ النص المستخرج وسجل ردود المجلس محفوظان.")
-                for attachment in message.get("attachments", []):
-                    st.caption(f"📎 {attachment.get('name', 'attachment')} · {attachment.get('mime', 'file')} · {attachment.get('size', 0)} bytes")
+            for message in user_messages:
+                with st.chat_message("user"):
+                    st.write(message.get("content", ""))
+                    if message.get("voice"):
+                        st.caption("🎙️ رسالة صوتية — تم تحويلها إلى نص.")
+                        voice_audio_key = str(message.get("voice_audio_key") or message.get("id") or "").strip()
+                        voice_message_id = str(message.get("id") or voice_audio_key).strip()
+                        voice_mime = str(message.get("voice_mime") or "audio/wav")
+                        blob = st.session_state.get("voice_audio_store", {}).get(voice_audio_key)
+                        if blob:
+                            st.audio(blob, format=voice_mime)
+                            normalized_mime = voice_mime.split(";", 1)[0].strip().lower()
+                            voice_extension = {
+                                "audio/wav": "wav",
+                                "audio/x-wav": "wav",
+                                "audio/webm": "webm",
+                                "audio/ogg": "ogg",
+                                "audio/mpeg": "mp3",
+                                "audio/mp4": "m4a",
+                                "audio/aac": "aac",
+                            }.get(normalized_mime, "wav")
+                            download_col, delete_col = st.columns(2)
+                            with download_col:
+                                st.download_button(
+                                    "⬇️ تنزيل الصوت",
+                                    data=blob,
+                                    file_name=f"voice-message-{voice_message_id[:12]}.{voice_extension}",
+                                    mime=normalized_mime or "audio/wav",
+                                    key=f"voice_message_download_{voice_message_id}",
+                                    use_container_width=True,
+                                )
+                            with delete_col:
+                                if st.button(
+                                    "🗑️ حذف التسجيل",
+                                    key=f"voice_message_delete_{voice_message_id}",
+                                    use_container_width=True,
+                                    help="يحذف ملف الصوت من الجلسة فقط، مع إبقاء النص المستخرج وسجل ردود المجلس.",
+                                ):
+                                    voice_store = st.session_state.get("voice_audio_store")
+                                    if isinstance(voice_store, dict):
+                                        voice_store.pop(voice_audio_key, None)
+                                    st.rerun()
+                        else:
+                            st.caption("التسجيل الصوتي غير متاح أو حُذف؛ النص المستخرج وسجل ردود المجلس محفوظان.")
+                    for attachment in message.get("attachments", []):
+                        st.caption(f"📎 {attachment.get('name', 'attachment')} · {attachment.get('mime', 'file')} · {attachment.get('size', 0)} bytes")
     return voice_submission
 
 
@@ -9361,66 +9361,136 @@ def _render_main_room_shell() -> None:
             border-color: rgba(100, 116, 139, 0.36) !important;
             line-height: 1.65 !important;
         }
+        /* One fixed horizontal action row: readable Send + compact native microphone. */
         .st-key-council-composer-actions {
             width: 100% !important;
-            max-width: 26rem !important;
+            max-width: 100% !important;
             margin: 0.15rem 0 0.3rem !important;
         }
+        .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 0.65rem !important;
+            width: 100% !important;
+        }
+        .st-key-council-composer-actions [data-testid="column"]:first-child {
+            flex: 1 1 0 !important;
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: none !important;
+        }
+        .st-key-council-composer-actions [data-testid="column"]:last-child {
+            flex: 0 0 3.5rem !important;
+            width: 3.5rem !important;
+            min-width: 3.5rem !important;
+            max-width: 3.5rem !important;
+        }
+        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] {
+            width: 100% !important;
+            min-width: 0 !important;
+        }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {
-            min-width: 11.5rem !important;
-            min-height: 3.15rem;
-            padding-inline: 0.85rem !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            min-height: 3.15rem !important;
+            padding: 0.55rem 0.65rem !important;
             border-radius: 14px !important;
+            font-size: clamp(0.84rem, 3.55vw, 1rem) !important;
             font-weight: 800 !important;
             white-space: nowrap !important;
-            box-shadow: 0 5px 14px rgba(13, 148, 136, 0.17);
+            overflow: visible !important;
+            text-overflow: clip !important;
+            line-height: 1.35 !important;
+            box-shadow: 0 6px 16px rgba(13, 148, 136, 0.22) !important;
         }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button [data-testid="stMarkdownContainer"],
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button [data-testid="stMarkdownContainer"] p {
+            width: max-content !important;
             max-width: none !important;
             white-space: nowrap !important;
             overflow: visible !important;
             text-overflow: clip !important;
         }
-        /* The recorder is a compact companion control, using Send's palette and radius. */
+        /* The recorder presents one icon action only; hide unused waveform/time text. */
         .st-key-council-composer-panel .st-key-council-composer-voice-button {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            min-width: 0 !important;
-        }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
-            width: max-content !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
+            width: 3.5rem !important;
+            min-width: 3.5rem !important;
+            max-width: 3.5rem !important;
             margin: 0 !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] button,
-        .st-key-council-composer-panel .st-key-council-composer-voice-button button {
-            width: 2.9rem !important;
-            min-width: 2.9rem !important;
-            height: 2.9rem !important;
-            min-height: 2.9rem !important;
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
+            width: 3.5rem !important;
+            min-width: 3.5rem !important;
+            max-width: 3.5rem !important;
+            margin: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > div:has([data-testid="stAudioInputActionButton"]) {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 3.5rem !important;
+            min-width: 3.5rem !important;
+            max-width: 3.5rem !important;
+            height: 3.15rem !important;
+            min-height: 3.15rem !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: 0 !important;
+            border-radius: 14px !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            overflow: visible !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] div:has(> [data-testid="stAudioInputActionButton"]) {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex: 0 0 3.15rem !important;
+            width: 3.15rem !important;
+            min-width: 3.15rem !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            gap: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveSurfer"],
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveformTimeCode"] {
+            display: none !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"] ~ [data-testid="stAudioInputActionButton"] {
+            display: none !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"] {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 3.15rem !important;
+            min-width: 3.15rem !important;
+            height: 3.15rem !important;
+            min-height: 3.15rem !important;
             padding: 0 !important;
             border: 0 !important;
             border-radius: 14px !important;
             color: #ffffff !important;
             background: linear-gradient(118deg, #0f766e, #2563eb) !important;
             box-shadow: 0 6px 16px rgba(13, 148, 136, 0.22) !important;
-            font-weight: 800 !important;
             transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button button:hover:not(:disabled) {
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"]:hover:not(:disabled) {
             filter: brightness(1.06) saturate(1.08);
             transform: translateY(-1px);
             box-shadow: 0 8px 20px rgba(13, 148, 136, 0.28) !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button button:focus-visible {
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"]:focus-visible {
             outline: 3px solid rgba(37, 99, 235, 0.38) !important;
             outline-offset: 3px !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button button:disabled {
-            opacity: 0.42 !important;
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"]:disabled {
+            opacity: 0.55 !important;
             cursor: not-allowed !important;
             box-shadow: none !important;
         }
