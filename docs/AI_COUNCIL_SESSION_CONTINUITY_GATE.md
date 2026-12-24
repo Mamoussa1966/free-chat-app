@@ -78,3 +78,26 @@ The owner-provided in-app Runtime Identity report is stored in Issue #79 comment
 The owner report is an authenticated in-app source-identity observation for PID 244 and Production SHA `20ec6c5c213952c250dfb400030356db481eec72`. Its Runtime Match, HOTFIX123 PASS, public probe PASS and complete source bundle are distinct evidence from GitHub Actions Runtime Identity run `51408052885`, whose two anonymous-browser attempts failed to observe the public schema after an HTTP 200 health response. Report both without conflating them.
 
 The reported `642.059s` module-ready→first-session-script interval is not browser/UI startup. Process-global module timestamps and session-scoped Streamlit phase history have different scopes. Use the owner report's sub-second room-shell/composer server phases only as server-side timings; browser navigation→visible composer must be measured independently. Chairman test `8571a32c49ce` remains NOT_PROVEN with zero invocations due provider overlap; do not claim Chairman latency.
+
+
+## 7. Latest owner mission and runtime correction — 2026-12-25
+
+The latest owner reaffirmation and runtime reconciliation is Issue #79 comment [#8047507911](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047507911). Read its full body on each continuation; do not ask the owner to repeat the objective or the runtime report already available in chat/GitHub.
+
+### Current production/runtime evidence
+- Direct Production branch HEAD after PR #465: `29689b45cf21300f98d195c9e76779eda8bb8e08`.
+- The owner-supplied PID 248 Runtime Identity report for `c0bbd418cf7aec7442151f809bd518ba4dae2ea5` is historical relative to current HEAD. It remains valid for the earlier SHA only; it does not prove `29689b45...` is deployed.
+- Post-merge checks recorded for `29689b45...`: AI Council CI #51672257816 and #51672610689 PASS; HOTFIX164.15 #51672257802 PASS; HOTFIX164.16 #51672257787 PASS; HOTFIX164.17 #51672257748 PASS; Mobile #51672257731 PASS; Voice #51672257709 PASS.
+- Live Runtime Identity for `29689b45...` remains `NOT_PROVEN` until workflow #51672257834 succeeds at live Git HEAD/source-bundle verification or a fresh owner-generated in-app attestation binds the live runtime to that exact SHA and complete source bundle.
+- Keep code CI, deployment completion and live Runtime Identity as three separate facts.
+
+### Current mission
+Complete the six owner-authorized packages in one connected implementation effort: review all generation/adjudication/evidence paths; complete an independent post-generation Auditor; extend safe $0 evidence retrieval; improve contextual Chairman evidence use/calibration; build diverse quality tests; review exact final PR heads and prove merge/deployment/runtime identity.
+
+Preserve unrestricted participant reasoning, hypotheses, response styles/lengths, disagreement and answer visibility. No restrictive prompts/schemas, forced abstention, output caps, pre-answer filters, hidden rewriting, censorship or forced consensus. The Auditor is additive after generation. Preserve one Request / one Round / one call per participant / one Chairman invocation.
+
+Strict $0 remains. No paid API/model/fallback, Local Engine, metered browser automation or unverified free-tier dependency. Preserve provider policy unless a specific defect is proven; protect Auth/session encryption/recovery/account switching, RLS, backups, persistence and Message→Request→Round. No unscoped secrets, permissions, billing, Cloudflare, hosting, Supabase or production changes. A true in-app ChatGPT seat must not be claimed without an officially authorized no-cost inference path.
+
+Phase 1 Auditor is merged by PR #465; broader evidence discovery, typed claim ledger, contextual source support/conflict verification, bath-specific chemistry validation, improved synthesis and factual-result statuses remain open. Extend the existing secure HTTPS verifier; do not duplicate or weaken its protections.
+
+This section supersedes older rolling-state/runtime pointers above where they conflict. The immutable Acceptance Baseline pins at `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284` and is not re-anchored.

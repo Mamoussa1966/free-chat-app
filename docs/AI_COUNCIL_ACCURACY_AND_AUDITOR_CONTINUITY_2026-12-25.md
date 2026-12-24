@@ -3,9 +3,9 @@
 **Snapshot date:** 2026-12-25 (Asia/Riyadh)  
 **Repository:** `Mamoussa1966/free-chat-app`  
 **Production branch:** `gitops-v0.4-final`  
-**Production HEAD at snapshot:** `c0bbd418cf7aec7442151f809bd518ba4dae2ea5`  
-**Status:** Owner-authorized objective and engineering continuity record; implementation is NOT YET CLAIMED.  
-**Issue #79 current owner directive:** [#8046574195](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8046574195)
+**Production HEAD at latest correction:** `29689b45cf21300f98d195c9e76779eda8bb8e08`  
+**Status:** Phase 1 Independent Auditor implemented and merged by PR #465; later evidence-discovery, claim verification, domain validators and adjudication improvements remain in progress.  
+**Issue #79 current owner directive:** [#8047411444](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047411444)
 
 ## 1. Objective — one continuous workstream
 
@@ -121,7 +121,7 @@ Test negative cases explicitly: missing user data, false context assumptions, hy
 
 ## 8. Current implementation status
 
-This document and Issue #79 record the owner objective and authorization. They do **not** claim that a new Auditor, retrieval engine, electroplating validators, revised adjudication or UI status model have been implemented. No production runtime, provider configuration, secret, Supabase Auth/RLS/data, Worker, hosting, or billing setting was changed by this record.
+At the original pre-implementation snapshot, the Auditor and supporting upgrades were not yet claimed. Phase 1 was subsequently implemented and merged by PR #465, as recorded in Section 10 below. Evidence discovery, contextual source verification, broader electroplating validation and further adjudication improvements remain open.
 
 The next engineering actions must start from a fresh continuity preflight: fetch this immutable baseline, latest Issue #79 comment, production HEAD, open PRs/reviews/threads, exact-head CI and latest available owner Runtime/Cloudflare evidence. Keep open unrelated PRs and completed/closed gates untouched.
 
@@ -135,3 +135,70 @@ The source verifier fetches a single public HTTPS URL, resolves DNS and rejects 
 Existing `council_evidence_tools.py` creates a read-only dossier from an existing Request, exact-normalized-text overlap matrix, source attribution, URL traceability and cross-round text variation. `council_auto_adjudication.py` classifies repeated/unique text and citation URL presence only; it explicitly does not perform semantic or factual verification, and currently reports no manual review queue. This dossier/source check is not an automatic pre-answer discovery stage and is not yet a visible, claim-aware Independent Auditor result integrated beside the live Chairman synthesis.
 
 Therefore the proven gap is **not the total absence of public-source retrieval**. The gap is lack of task-aware automatic discovery, typed material-claim extraction/ledger, contextual source-support assessment, domain-specific chemistry checks, and integration into the live shared-results Auditor view. Preserve and test the existing SSRF/DNS-pinning/TLS/redirect/size/time controls. Extend rather than duplicate them, keep retrieval optional and bounded, verify each source provider's current $0 terms, and do not transmit private plant data or complete prompts.
+
+
+## 10. Phase 1 implementation merged — PR #465 (2026-12-25)
+
+- Exact accepted PR head: `cb23fb2ed8118fa0c779728dfb73145255e38082`.
+- Production merge commit and directly verified branch HEAD: `29689b45cf21300f98d195c9e76779eda8bb8e08`.
+- Exact PR-head CI #51671782207 SUCCESS: `1,692 passed, 3 skipped`; full HOTFIX164.30 release package, candidate ZIP and SHA-256 round trip passed. Candidate SHA-256: `72265b31cba6faf4697063618a3ed4c45c4f8adf098702b1f58b7208e4c2e78c`.
+- Exact PR-head RLS two-account isolation #51671778115 SUCCESS; Mobile/Auth #51671778081 SUCCESS; Voice #51671778096 SUCCESS; public Streamlit shell #51671778156 SUCCESS (the deployed SHA comparison was skipped in PR context).
+- Post-merge on merge SHA: AI Council CI #51672257816 PASS; HOTFIX164.15 #51672257802 PASS; HOTFIX164.16 #51672257787 PASS; HOTFIX164.17 #51672257748 PASS; Mobile #51672257731 PASS; Voice #51672257709 PASS.
+- Post-merge live Runtime Identity workflow #51672257834 remains pending at the wait/verify-live-Git-HEAD/source-bundle step. The earlier user-generated attestation bound to `c0bbd418cf7aec7442151f809bd518ba4dae2ea5` does not prove deployment of `29689b45cf21300f98d195c9e76779eda8bb8e08`.
+- Deliverables: new `council_independent_auditor.py`; integration in `main.py`, `council_chairman.py`, and `build_release.py`; regression tests in `tests/test_council_independent_auditor.py` and `tests/test_council_chairman.py`.
+- The Auditor reads exact Request/Round outputs after generation, with no model/network call, no answer rewriting, and no additional Round or Chairman call. It reuses supported local deterministic checks, detects truncation, and performs narrow stoichiometric basis checks for hydrated nickel sulfate/nickel chloride vs ionic species. It renders findings separately, stores the report with the Request/Synthesis and supplies compact advisory context to the same Chairman call.
+- Participant freedom, all provider prompts and permissions, single-pass lifecycle, encrypted storage/session/auth/RLS, and strict $0 are preserved.
+- Scope limits remain explicit: general semantic relevance and scientific truth NOT_ASSESSED; no Watts bath/process specification validation; source links not verified; automatic source discovery is Phase 2.
+- Phase 1 owner record: [Issue #79 comment #8047245669](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047245669).
+
+
+## 11. Latest owner directive and authoritative state correction — 2026-12-25
+
+### Owner directive
+Issue #79 comment [#8047411444](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047411444) is the latest mission directive at the time of this update. It authorizes one continuous workstream from full code review through implementation, varied validation, reviewed PRs, merge/deployment and exact live runtime proof.
+
+### Production and Phase 1 status
+- Direct Production branch read: gitops-v0.4-final = 29689b45cf21300f98d195c9e76779eda8bb8e08 (PR #465 merge). The previous owner Runtime Identity at c0bbd418cf7aec7442151f809bd518ba4dae2ea5 is historical and is not proof for this latest HEAD.
+- Phase 1 Auditor is already delivered: exact Request/Round post-generation assessment, preserved participant answers, separate persisted/rendered report, no extra model/network calls, narrow nickel salt/ion stoichiometry checks and advisory findings into the single existing Chairman invocation. No participant prompt/permission/provider settings were changed.
+- Exact PR #465 head CI #51671782207 passed (1,692 passed / 3 skipped); RLS #51671778115, Mobile/Auth #51671778081, Voice #51671778096 and public app shell #51671778156 passed. Post-merge checks on Production HEAD passed: AI Council CI #51672257816 and #51672610689; HOTFIX164.15 #51672257802; HOTFIX164.16 #51672257787; HOTFIX164.17 #51672257748; Mobile #51672257731; Voice #51672257709.
+- Live Runtime Identity workflow #51672257834 was still waiting for the exact deployed Git HEAD/source bundle at last inspection. Do not call PR #465 live until a new app-generated attestation matches 29689b45.
+- PR #466 documentation update is open at head 4e1068dc24cd2d9d17efa20a97576027e1b70f85, base 29689b45; exact-head CI #51672704132 passed continuity preflight and full release tests. It must be updated to latest owner directive #8047411444 and revalidated before merge.
+
+### Non-negotiable execution design
+1. Preserve completely unrestricted participant generation: no new restrictive prompt rules, schemas, answer-length restrictions, forced abstention, pre-answer filtering, hidden rewriting or suppression. Keep hypotheses and legitimate disagreement visible.
+2. Auditor is a post-generation, independent evaluation seat. It cannot alter participant outputs or canonical history. Unsupported claims and conflicts receive explanation/evidence labels, not deletion.
+3. Keep one Request / one Round / one call per participant / one Chairman call. Any additional model call or round requires explicit separate owner approval and measured benefit.
+4. Extend the existing secure manual HTTPS retrieval component; do not duplicate it or weaken its DNS/IP pinning, TLS, redirect, public-network, timeout or size safeguards. Automatic retrieval must be optional, task-aware, query-minimized and source-policy validated for genuine $0 use.
+5. Add a typed material-claim/evidence ledger and contextual source support/contradiction assessment. A URL, search snippet, lexical overlap or participant consensus alone is not proof.
+6. Prioritize nickel/electroplating: hydrate and salt/ion basis, formula stoichiometry, concentration/unit conversions, bath family and source applicability. Do not infer a user's plant formula or setpoints from generic literature values.
+7. Improve Chairman's use of evidence and confidence rationale contextually. Do not impose a global confidence cap or a narrow canonical response. Chairman may disagree with Auditor but must show its reasoning and evidence boundaries.
+8. Separate execution-completed, synthesis/provenance-validated and factual-verification states.
+9. Evaluate varied natural-language tasks for accuracy, relevance, hallucination, numerical/species/unit correctness, source support, contradictions, calibrated uncertainty, usefulness, freedom and latency. Do not overfit to the three original test prompts.
+10. Strict $0; no paid API/fallback, Local Engine, metered browser automation or unverified free-tier dependency. No changes to provider permissions/allowlists, secrets, billing, Cloudflare, hosting, Supabase Auth/RLS/data, encryption, backup/restore or conversation lifecycle without a demonstrated defect and scoped authorization.
+
+### Independent ChatGPT seat boundary
+The reviewer in the ChatGPT conversation can independently inspect code, sources and outputs here. ChatGPT Free access is not an application API entitlement. Do not present the application Auditor as ChatGPT or invent a free OpenAI API integration. A true in-app ChatGPT seat can be implemented only if an officially permitted no-cost inference interface is proven; otherwise the application-owned Auditor remains the active deterministic/evidence reviewer.
+
+### Open remaining work
+- Automatic optional evidence discovery and safe retrieval integration.
+- Typed claim extraction and provenance/verification ledger.
+- Contextual source support/contradiction checks beyond lexical overlap.
+- Wider chemistry and electroplating verification with authoritative, bath-specific references.
+- Evidence-aware Chairman synthesis and contextual confidence calibration.
+- Distinct factual status presentation and robust varied acceptance corpus.
+- Exact-head PR reviews and live Runtime Identity after each production merge.
+
+
+## Owner reaffirmation — 2026-12-25 (Issue #79 comment #8047507911)
+
+The owner reaffirmed that the six work packages recorded above are a single continuous implementation mission: comprehensive source review; independent Auditor; genuinely free and secure evidence discovery/retrieval; evidence-aware Chairman adjudication and contextual confidence; diverse quality tests; exact-head PR review, merge/deployment and live Runtime Identity proof.
+
+**Participant freedom is not negotiable.** Participants keep unrestricted reasoning, exploration, hypotheses, response style/length and disagreement. No restrictive global prompts, forced output schemas, abstention rules, answer-length caps, pre-answer filters, hidden rewriting, suppression or forced consensus. The Auditor evaluates after generation and adds visible findings without changing the original answer. Keep one Request / one Round / one call per participant / one Chairman invocation.
+
+**Runtime truth:** GitHub Production HEAD is `29689b45cf21300f98d195c9e76779eda8bb8e08`. The owner-provided PID 248 report supplied again in this conversation is tied to prior SHA `c0bbd418cf7aec7442151f809bd518ba4dae2ea5`; it cannot attest to the later merge. Post-merge code/security/UI checks recorded for 29689b45 passed, but live Runtime Identity for that SHA is still `NOT_PROVEN` pending #51672257834 or fresh owner-provided evidence. Do not conflate code CI with deployment or runtime identity.
+
+Phase 1 Auditor exists and is merged by PR #465; automatic evidence discovery, typed claim ledger, broader source support/contradiction validation, expanded chemistry checks, contextual Chairman calibration and distinct factual status presentation remain open. The existing secure manual HTTPS verifier must be extended, not duplicated or weakened. Its lexical overlap is not factual proof.
+
+Strict $0 and all Auth/session/RLS/backup/persistence/Message→Request→Round invariants remain. No paid API/fallback, Local Engine, metered browser automation, unverified endpoint quota or unscoped production/provider/security change. Do not claim a free ChatGPT/OpenAI API seat without an officially authorized no-cost route.
+
+Latest owner reaffirmation and runtime reconciliation: [Issue #79 comment #8047507911](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8047507911).
