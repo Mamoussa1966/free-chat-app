@@ -156,6 +156,12 @@ def test_call_seat_success_telemetry_separates_attempt_latency_from_cascade_wall
         failed_attempt["execution_time"] + successful_attempt["execution_time"] - 0.01
     )
     assert response["latency"] > successful_attempt["execution_time"]
+    projected = main._safe_chairman_provider_attempt_diagnostics(response, models)
+    assert [row["attempt"] for row in projected] == [1, 2]
+    assert abs(
+        projected[1]["execution_time_seconds"] - response["successful_attempt_latency"]
+    ) < 0.01
+    assert projected[1]["execution_time_seconds"] < response["latency"]
 
 
 def test_call_seat_carries_only_safe_groq_error_identifiers_into_telemetry(monkeypatch):
