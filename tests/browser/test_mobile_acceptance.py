@@ -1111,6 +1111,11 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             voice_button = composer_panel.locator(
                 '[data-testid="stForm"] [data-testid="stAudioInputActionButton"]'
             )
+            # Streamlit can finish mounting the native widget after the
+            # composer container becomes visible. Wait for the real action before
+            # measuring it; a one-shot count immediately after navigation races
+            # the frontend delta/render cycle.
+            voice_button.wait_for(state="visible", timeout=12_000)
             voice_count = voice_button.count()
             diagnostics["voice_action_count"] = voice_count
             assert voice_count == 1, {
@@ -1120,7 +1125,6 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     "element => element.outerHTML.slice(0, 12000)"
                 ),
             }
-            voice_button.wait_for(state="visible", timeout=10_000)
             voice_box = voice_button.bounding_box()
             assert voice_box, "Native Streamlit audio-input action has no visible bounding box."
 
@@ -1184,6 +1188,16 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             artifact_dir.mkdir(parents=True, exist_ok=True)
             try:
                 diagnostics["page_url"] = page.url
+                composer = page.locator(".st-key-council-composer-panel")
+                diagnostics["composer_html"] = (
+                    composer.evaluate("element => element.outerHTML.slice(0, 30000)")
+                    if composer.count() else None
+                )
+                voice_shell = page.locator(".st-key-council-composer-voice-button")
+                diagnostics["voice_shell_html"] = (
+                    voice_shell.evaluate("element => element.outerHTML.slice(0, 12000)")
+                    if voice_shell.count() else None
+                )
                 diagnostics["voice_widget_dom"] = page.locator(
                     '[data-testid="stAudioInput"]'
                 ).evaluate_all(
@@ -1205,6 +1219,43 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                         html: element.outerHTML,
                     }))"""
                 )
+                diagnostics["nearby_composer_elements"] = page.evaluate(
+                    """() => {
+                        const root = document.querySelector(".st-key-council-composer-panel");
+                        if (!root) return [];
+                        const rootRect = root.getBoundingClientRect();
+                        return Array.from(root.querySelectorAll("*")).map(element => {
+                            const rect = element.getBoundingClientRect();
+                            const style = getComputedStyle(element);
+                            return {
+                                tag: element.tagName,
+                                testId: element.getAttribute("data-testid"),
+                                role: element.getAttribute("role"),
+                                ariaLabel: element.getAttribute("aria-label"),
+                                className: typeof element.className === "string"
+                                    ? element.className.slice(0, 180) : "",
+                                text: (element.innerText || "").trim().slice(0, 100),
+                                x: rect.x, y: rect.y,
+                                width: rect.width, height: rect.height,
+                                backgroundImage: style.backgroundImage,
+                                backgroundColor: style.backgroundColor,
+                                visible: style.display !== "none"
+                                    && style.visibility !== "hidden"
+                                    && rect.width > 0 && rect.height > 0,
+                                html: element.outerHTML.slice(0, 500),
+                            };
+                        }).filter(item =>
+                            item.x >= rootRect.x - 8
+                            && item.x <= rootRect.right + 8
+                            && item.y >= rootRect.y - 8
+                            && item.y <= rootRect.bottom + 8
+                            && item.width >= 30 && item.width <= 70
+                            && item.height >= 30 && item.height <= 70
+                            && item.visible
+                        ).slice(0, 40);
+                    }"""
+                )
+                diagnostics["frame_urls"] = [frame.url for frame in page.frames]
             except Exception as diagnostic_error:
                 diagnostics["diagnostic_error_type"] = type(diagnostic_error).__name__
             (artifact_dir / "voice-composer-dom-diagnostics.json").write_text(
