@@ -657,11 +657,11 @@ def test_shared_result_room_keeps_previous_request_answers_visible(monkeypatch):
         "messages": [
             {"role": "assistant", "seat": "Gemini", "request_id": "request-1", "content": "old Gemini answer"},
             {"role": "assistant", "seat": "Groq Cloud", "request_id": "request-1", "content": "old Groq answer"},
-            {"role": "assistant", "seat": "Cloudflare Workers AI", "request_id": "request-2", "content": "new Cloudflare answer"},
         ],
         "request_records": [
             {
                 "request_id": "request-1",
+                "state": "COMPLETED",
                 "selected_seat_keys": ["gemini", "groq_cloud"],
                 "results": [
                     {"request_id": "request-1", "round": 1, "seat": "gemini", "status": "SUCCESS", "content": "old Gemini answer"},
@@ -670,10 +670,9 @@ def test_shared_result_room_keeps_previous_request_answers_visible(monkeypatch):
             },
             {
                 "request_id": "request-2",
+                "state": "RUNNING",
                 "selected_seat_keys": ["cloudflare_workers_ai"],
-                "results": [
-                    {"request_id": "request-2", "round": 2, "seat": "cloudflare_workers_ai", "status": "SUCCESS", "content": "new Cloudflare answer"},
-                ],
+                "results": [],
             },
         ],
     }
@@ -689,9 +688,7 @@ def test_shared_result_room_keeps_previous_request_answers_visible(monkeypatch):
 
     main._render_agent_rooms(chat, {}, {}, selected_provider_keys=("cloudflare_workers_ai",))
 
-    assert {seat_key for seat_key, _request_id in rendered} == {
-        "gemini", "groq_cloud", "cloudflare_workers_ai"
-    }
+    assert {seat_key for seat_key, _request_id in rendered} == {"gemini", "groq_cloud"}
     assert all(request_id is None for _seat_key, request_id in rendered)
 
 
@@ -815,7 +812,8 @@ def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
     assert 'with st.container(key="council-composer-panel")' in run_app
     assert "with st.form(" in run_app
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in run_app
-    assert "disabled=not selected_provider_keys and not save_without_ai" in run_app
+    assert "not composer_state[\"can_submit\"]" in run_app
+    assert "require_two_provider_test and len(selected_provider_keys) < 2" in run_app
 
 
 def test_composer_double_submit_guard_locks_both_actions_until_request_rerender():
