@@ -88,7 +88,10 @@ def test_production_composer_exposes_count_and_keeps_buffered_form_send_enabled(
     assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in disabled_expression
 
     # Content validation remains server-side after the form sends its buffered values.
-    assert 'if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:' in send_block
+    assert 'if send_clicked and not composer_state["can_submit"]:' in send_block
+    assert 'st.session_state["_council_composer_notice"] = notice' in send_block
+    assert "st.session_state.input_nonce += 1" in send_block
+    assert "st.rerun()" in send_block
     assert "اكتب رسالة أو أرفق ملفًا قبل الإرسال" in send_block
     assert '"🧪 اختبار حي فعلي لرئيس المجلس"' in send_block
     assert "not chairman_test_storage_ready" in send_block
@@ -845,7 +848,7 @@ def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
     assert 'with st.container(key="council-composer-panel")' in run_app
     assert "with st.form(" in run_app
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in run_app
-    assert 'if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:' in run_app
+    assert 'if send_clicked and not composer_state["can_submit"]:' in run_app
     assert "require_two_provider_test and len(selected_provider_keys) < 2" in run_app
 
 
@@ -864,11 +867,10 @@ def test_composer_double_submit_guard_locks_both_actions_until_request_rerender(
     assert "host.queueMicrotask(() => {" in shell
     assert 'const marker = doc.getElementById("ai-council-submission-cycle")' in shell
     assert 'marker.getAttribute("data-pending") === "true"' in shell
-    assert 'const hasText = Boolean(String(textarea?.value || "").trim())' in shell
-    assert 'const hasFiles = [...form.querySelectorAll("input[type=\'file\']")]' in shell
-    assert 'marker?.getAttribute("data-voice-ready") === "true"' in shell
-    assert 'if (!hasText && !hasFiles && !hasPendingVoice && !isChairmanSmoke) return;' in shell
-    assert 'data-voice-ready=' in run_app
+    # Browser guard must not inspect prompt values, file names, or file bytes.
+    assert ".value" not in shell
+    assert ".files" not in shell
+    assert "form.querySelector" not in shell
     assert 'form.removeAttribute("data-ai-council-submit-locked")' in shell
 
     marker = run_app.index("id='ai-council-submission-cycle'")
