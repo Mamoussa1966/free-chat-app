@@ -12443,6 +12443,15 @@ def run_app() -> None:
             gemini_voice_ready = (
                 "gemini" in set(selected_provider_keys) and two_seat_selection_ready
             )
+            if composer_voice_audio is not None:
+                captured_audio_bytes = bytes(composer_voice_audio.getvalue())
+                if captured_audio_bytes:
+                    st.session_state["pending_voice_recording"] = {
+                        "chat_id": str(chat.get("id") or ""),
+                        "audio_bytes": captured_audio_bytes,
+                        "mime": str(getattr(composer_voice_audio, "type", None) or "audio/wav"),
+                        "fingerprint": hashlib.sha256(captured_audio_bytes).hexdigest(),
+                    }
             pending_voice_hint = st.session_state.get("pending_voice_recording")
             send_button_col, voice_button_col, send_status_col = st.columns(
                 [5, 1.15, 0.85],
