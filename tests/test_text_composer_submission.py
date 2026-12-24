@@ -36,6 +36,35 @@ def test_textarea_value_reaches_request_payload_only_after_send_click():
     assert app.text_area[0].value == ""
 
 
+def test_send_progress_indicator_is_anchored_beside_the_send_button_for_each_request():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    run_app_start = source.index("def run_app() -> None:")
+    run_app = source[run_app_start:]
+
+    form_start = run_app.index("with st.form(")
+    send_row = run_app.index(
+        'send_button_col, send_status_col = st.columns([5, 1], gap="small", vertical_alignment="center")',
+        form_start,
+    )
+    send_button = run_app.index("send_clicked = st.form_submit_button(", send_row)
+    status_column = run_app.index("with send_status_col:", send_button)
+    status_slot = run_app.index("send_status_slot = st.empty()", status_column)
+    status_anchor = run_app.index('data-testid="ai-council-send-status-anchor"', status_slot)
+
+    accepted_message = run_app.index('record_message(chat, user_message_id, "user", prompt,')
+    spinner_slot = run_app.index("with send_status_slot.container():", accepted_message)
+    spinner = run_app.index('with st.spinner("جارٍ"):', spinner_slot)
+    request_dispatch = run_app.index("results = _run_council(", spinner)
+
+    assert send_row < send_button < status_column < status_slot < status_anchor
+    assert accepted_message < spinner_slot < spinner < request_dispatch
+    assert 'with st.spinner("المجلس ينفذ Free API Cascade…")' not in source
+    assert 'data-testid="ai-council-send-status-anchor"' in source
+    # The one-shot browser submit lock remains the duplicate-send protection.
+    assert 'data-ai-council-submit-locked' in source
+    assert "data-pending=" in source
+
+
 def test_production_run_app_has_one_send_action_and_routes_it_to_the_request_path():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     run_app_start = source.index("def run_app() -> None:")
