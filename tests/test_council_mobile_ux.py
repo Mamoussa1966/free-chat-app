@@ -659,7 +659,7 @@ def test_shared_result_room_keeps_prior_request_answers_visible_while_latest_req
 
 
 def test_duplicate_send_fingerprint_is_rejected_before_new_identity_allocation():
-    source = (Path(main.__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     send_path = source[source.index("prepare_historical_runtime(chat, st.session_state)"):]
     duplicate_check = send_path.index("if fingerprint in chat.get(\"request_ids\", []):")
     active_check = send_path.index("if fingerprint in _ACTIVE_REQUEST_FINGERPRINTS:")
