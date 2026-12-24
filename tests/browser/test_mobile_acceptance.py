@@ -1100,8 +1100,34 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             send_button = composer_panel.get_by_role("button", name="📨 إرسال إلى المجلس")
             voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
             voice_shell.wait_for(state="visible", timeout=10_000)
-            voice_button = voice_shell.locator("button").first
-            assert voice_button.count() == 1
+            # Streamlit's audio widget can retain an internal hidden button
+            # alongside the visible recorder control. Select the visible accessible
+            # action, not the first hidden descendant in DOM order.
+            action_candidates = voice_shell.locator("button, [role='button']")
+            visible_actions = voice_shell.locator("button:visible, [role='button']:visible")
+            action_diagnostics = action_candidates.evaluate_all(
+                """elements => elements.map(element => {
+                    const style = getComputedStyle(element);
+                    const rect = element.getBoundingClientRect();
+                    return {
+                        tag: element.tagName,
+                        role: element.getAttribute("role"),
+                        ariaLabel: element.getAttribute("aria-label"),
+                        title: element.getAttribute("title"),
+                        disabled: element.disabled === true
+                            || element.getAttribute("aria-disabled") === "true",
+                        display: style.display,
+                        visibility: style.visibility,
+                        width: rect.width,
+                        height: rect.height,
+                    };
+                })"""
+            )
+            assert visible_actions.count() >= 1, {
+                "visible_actions": visible_actions.count(),
+                "all_actions": action_diagnostics,
+            }
+            voice_button = visible_actions.first
 
             send_box = send_button.bounding_box()
             voice_box = voice_button.bounding_box()
@@ -1132,8 +1158,11 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                         borderRadius: style.borderRadius,
                         width: rect.width,
                         height: rect.height,
-                        disabled: element.disabled,
-                        ariaLabel: element.getAttribute("aria-label"),
+                        disabled: element.disabled === true
+                            || element.getAttribute("aria-disabled") === "true",
+                        ariaLabel: element.getAttribute("aria-label")
+                            || element.getAttribute("title")
+                            || element.innerText.trim(),
                     };
                 }"""
             )
