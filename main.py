@@ -11268,17 +11268,9 @@ def _render_global_shell_policy() -> None:
                 return;
               }
               const marker = doc.getElementById("ai-council-submission-cycle");
-              const textarea = form.querySelector("textarea");
-              const hasText = Boolean(String(textarea?.value || "").trim());
-              const hasFiles = [...form.querySelectorAll("input[type='file']")].some(
-                (input) => Boolean(input.files && input.files.length)
-              );
-              const hasPendingVoice = marker?.getAttribute("data-voice-ready") === "true";
-              const isChairmanSmoke = String(button.innerText || "").includes("اختبار حي فعلي لرئيس المجلس");
-              // An empty form click is only a validation attempt. Do not lock it:
-              // Streamlit may return without dispatch/rerun, leaving no completion
-              // marker to release a client-side lock.
-              if (!hasText && !hasFiles && !hasPendingVoice && !isChairmanSmoke) return;
+              // Never inspect or export prompt/file values in browser JavaScript.
+              // Server-side form validation handles an empty submit and rotates
+              // the form key so this one-shot lock is released safely.
               form.setAttribute("data-ai-council-submit-locked", "true");
               form.setAttribute(
                 "data-ai-council-submit-run",
@@ -12010,8 +12002,19 @@ def run_app() -> None:
                     "ويستدعي المشاركين ثم Chairman مرة واحدة. يستهلك حصص Free فقط؛ لا Paid fallback ولا Local Engine."
                 ),
             )
-            if send_clicked and not composer_state["can_submit"] and not composer_state["over_limit"]:
-                st.warning("اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب.")
+            if send_clicked and not composer_state["can_submit"]:
+                notice = (
+                    "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
+                    if composer_state["over_limit"]
+                    else "اكتب رسالة أو أرفق ملفًا قبل الإرسال؛ لم يُنشأ أي طلب."
+                )
+                st.session_state["_council_composer_notice"] = notice
+                # No Message/Request/Round has been allocated. Rotate the form
+                # key and rerun so an empty/invalid click cannot strand the
+                # browser-side one-shot guard on a form that never dispatched.
+                st.session_state.input_nonce += 1
+                st.rerun()
+                return
         active_submission = st.session_state.get("_council_submission_in_progress")
         submission_pending_for_chat = (
             isinstance(active_submission, dict)
@@ -12021,7 +12024,6 @@ def run_app() -> None:
             "<span id='ai-council-submission-cycle' "
             f"data-input-nonce='{int(st.session_state.input_nonce)}' "
             f"data-pending='{'true' if submission_pending_for_chat or send_clicked or live_chairman_test_clicked else 'false'}' "
-            f"data-voice-ready='{'true' if composer_state['pending_voice_ready'] else 'false'}' "
             f"data-run-token='{app_script_execution_started_at_utc}' "
             "hidden aria-hidden='true'></span>",
             unsafe_allow_html=True,
