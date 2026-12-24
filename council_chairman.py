@@ -1453,13 +1453,13 @@ def _detect_self_planning_leakage(text: Any) -> tuple[str, int]:
     """Return one exact source-local excerpt and count of unmistakable answer-preparation markers."""
     source = str(text or "")
     patterns = (
-        re.compile(r"(?im)^\\s*Prepare Final Output\\b[^\\r\\n]{0,240}"),
-        re.compile(r"(?im)^\\s*User requested:\\s*[^\\r\\n]{0,240}"),
-        re.compile(r"(?im)^\\s*Proceeding\\.?\\s*$"),
-        re.compile(r"(?im)^\\s*Plan:\\s*(?:I will|I'll|I am going to|I shall)\\b[^\\r\\n]{0,240}"),
-        re.compile(r"(?im)^\\s*<deliverable_analysis>\\s*$"),
-        re.compile(r"(?i)\\bI will explicitly state:\\s*"),
-        re.compile(r"(?i)\\bPrepare Final Output\\b"),
+        re.compile(r"(?im)^\s*Prepare Final Output\b[^\r\n]{0,240}"),
+        re.compile(r"(?im)^\s*User requested:\s*[^\r\n]{0,240}"),
+        re.compile(r"(?im)^\s*Proceeding\.?\s*$"),
+        re.compile(r"(?im)^\s*Plan:\s*(?:I will|I'll|I am going to|I shall)\b[^\r\n]{0,240}"),
+        re.compile(r"(?im)^\s*<deliverable_analysis>\s*$"),
+        re.compile(r"(?i)\bI will explicitly state:\s*"),
+        re.compile(r"(?i)\bPrepare Final Output\b"),
     )
     matches = []
     for pattern in patterns:
