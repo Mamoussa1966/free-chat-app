@@ -61,6 +61,8 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "white-space: nowrap !important" in voice_style
     assert "color: #3730a3 !important" in voice_style
     assert "grid-template-columns: minmax(0, 1fr) 8rem !important" in source
+    assert "width: 8rem !important" in source
+    assert "min-width: 8rem !important" in source
     assert '[data-testid="stWidgetLabel"]' in source
     assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
     composer_end = source.index(
