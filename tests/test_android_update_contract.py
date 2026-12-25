@@ -68,6 +68,10 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert 'adb shell ping -c 1 -W 3 "$native_app_host"' in emulator_script
     assert 'ANDROID_NETWORK_VALIDATED=PASS' in emulator_script
     assert 'STREAMLIT_HOST_DNS_RESOLUTION=PASS' in emulator_script
+    assert 'grep -F "androidx.work.impl.background.systemjob.SystemJobService" artifacts/android-emulator/installed-package-state.txt' in emulator_script
+    assert 'adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt' in emulator_script
+    assert 'grep -F "androidx.work.impl.background.systemjob.SystemJobService" artifacts/android-emulator/background-work-schedule.txt' not in emulator_script
+    assert "WORKMANAGER_SYSTEM_JOB_SERVICE=REGISTERED" in emulator_script
     assert emulator_script.index('ANDROID_NETWORK_VALIDATED=PASS') < emulator_script.index('adb shell am start -n com.mamoussa.aicouncil/.MainActivity')
     syntax_check = subprocess.run(
         ["bash", "-n"],
