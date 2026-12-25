@@ -133,6 +133,12 @@ jobs:
 
           "$aapt" dump badging dist/app-debug.apk | tee dist/apk-badging.txt
           grep -F "package: name='com.mamoussa.aicouncil' versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'" dist/apk-badging.txt
+
+          # Verify the final merged APK, not only the source manifest, carries
+          # both Android permissions required for WebView microphone routing.
+          "$aapt" dump permissions dist/app-debug.apk | tee dist/apk-permissions.txt
+          grep -F "uses-permission: name='android.permission.RECORD_AUDIO'" dist/apk-permissions.txt
+          grep -F "uses-permission: name='android.permission.MODIFY_AUDIO_SETTINGS'" dist/apk-permissions.txt
           grep -F "application-label:'AI Council'" dist/apk-badging.txt
           apk_resources="$(mktemp)"
           "$aapt" dump resources dist/app-debug.apk > "$apk_resources"
@@ -181,6 +187,7 @@ jobs:
             dist/app-debug.apk.sha256
             dist/ai_council_icon_512.png
             dist/apk-badging.txt
+            dist/apk-permissions.txt
             dist/apk-signature.txt
             dist/zipalign.txt
             dist/apk-build-attestation.txt

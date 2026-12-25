@@ -50,6 +50,7 @@ def test_android_native_audio_recorder_retains_scoped_microphone_permission_flow
     manifest = root.joinpath("android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 
     assert 'uses-permission android:name="android.permission.RECORD_AUDIO"' in manifest
+    assert 'uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"' in manifest
     assert "public void onPermissionRequest(final PermissionRequest request)" in activity
     assert "handleWebPermissionRequest(request)" in activity
     assert "PermissionRequest.RESOURCE_AUDIO_CAPTURE" in activity
