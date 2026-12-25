@@ -1116,3 +1116,22 @@ def test_native_ui_refresh_acceptance_helper_and_release_emulator_invocation():
     assert match is not None
     assert tuple(int(value) for value in match.groups()) == (12, 34, 56, 78)
 
+
+
+def test_android_release_emulator_checks_enabled_workmanager_component_not_active_job():
+    script = (ROOT / "android/tools/verify_emulator.sh").read_text(encoding="utf-8")
+    package_state = 'adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/installed-package-state.txt'
+    scheduler_diagnostics = 'adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt'
+    enabled_component_check = (
+        'grep -A 8 -F "enabledComponents:" artifacts/android-emulator/installed-package-state.txt '
+        '| grep -F "androidx.work.impl.background.systemjob.SystemJobService"'
+    )
+
+    assert package_state in script
+    assert scheduler_diagnostics in script
+    assert enabled_component_check in script
+    assert script.index(package_state) < script.index(enabled_component_check)
+    assert script.index(enabled_component_check) < script.index(scheduler_diagnostics)
+    assert 'echo "WORKMANAGER_SYSTEM_JOB_SERVICE=ENABLED" >> artifacts/android-emulator/emulator-result.txt' in script
+    assert 'grep -F "androidx.work.impl.background.systemjob.SystemJobService" artifacts/android-emulator/background-work-schedule.txt' not in script
+    assert "BACKGROUND_PERIODIC_UPDATE_WORK=REGISTERED" not in script
