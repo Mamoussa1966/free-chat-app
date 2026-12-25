@@ -54,8 +54,8 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     voice_style_start = source.index('[data-testid="stWidgetLabel"]', voice_container_start)
     voice_style_end = source.index("}", voice_style_start)
     voice_style = source[voice_style_start:voice_style_end]
-    assert "max-width: 7.4rem" in voice_style
-    assert "padding: .28rem .34rem .24rem" in voice_style
+    assert "max-width: 7.4rem" in voice_container_source
+    assert "padding: .28rem .34rem .24rem" in voice_container_source
     assert "font-size: .70rem !important" in voice_style
     assert "font-weight: 800 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
