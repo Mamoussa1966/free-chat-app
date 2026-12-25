@@ -608,6 +608,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # Attachments are grouped in the unified plus popover beside the composer.
             attachment_button = page.get_by_role("button", name="➕").first
             assert attachment_button.is_visible()
+            composer_panel.scroll_into_view_if_needed()
+            attachment_button.evaluate(
+                "element => element.scrollIntoView({block: 'center', inline: 'nearest'})"
+            )
             attachment_button.click()
             page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(
                 state="visible", timeout=10_000
