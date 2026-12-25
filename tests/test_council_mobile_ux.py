@@ -992,23 +992,24 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     voice_column = composer.index("with voice_button_col:", send_button)
     voice_container = composer.index('with st.container(key="council-composer-voice-button"):', voice_column)
     audio_input = composer.index("composer_voice_audio = st.audio_input(", voice_container)
-    cache_assignment = composer.index("if composer_voice_audio is not None:", audio_input)
-    cache_snapshot = composer.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', cache_assignment)
+    capture = composer.index("if composer_voice_audio is not None:", audio_input)
+    transcribe = composer.index("_transcribe_voice_recording_with_gemini(", capture)
+    transcript_stage = composer.index('_council_voice_transcript_to_insert', transcribe)
+    cache_snapshot = composer.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', capture)
     readiness = composer.index('composer_state = _composer_submission_state(', cache_snapshot)
-    assert action_row < action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < cache_assignment < cache_snapshot < readiness
 
-    # The recorder is outside st.form so Stop triggers a server rerun and
-    # finalized bytes are persisted before the separate explicit Send form.
-    form_end = composer.index("with voice_button_col:", form_start)
-    assert audio_input > form_end
+    assert action_row < action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage < cache_snapshot < readiness
+    # The native recorder is outside the Send form and is always available for local capture.
+    assert composer.index("with voice_button_col:", form_start) < audio_input
     assert 'disabled=False' in composer
-    assert '"gemini" in set(selected_provider_keys)' in composer
+    assert '"gemini" in set(selected_provider_keys)' not in composer
     assert 'key=voice_input_key' in composer
     assert 'sample_rate=16000' in composer
     assert 'label_visibility="collapsed"' not in composer
-    native_audio_call = composer[composer.index("composer_voice_audio = st.audio_input("):composer.index("if composer_voice_audio is not None:")]
+    native_audio_call = composer[composer.index("composer_voice_audio = st.audio_input("):capture]
     assert "width=" not in native_audio_call
-    assert 'st.session_state["pending_voice_recording"] = {' in composer[cache_assignment:cache_snapshot]
+    assert "linear-gradient(135deg, rgba(124, 58, 237" in composer
+    assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
 
     user_start = source.index("def _render_user_room(")
     user_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", user_start)
@@ -1016,20 +1017,16 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert "st.audio_input(" not in user_room
     assert source.count("st.audio_input(") == 1
     assert 'تسجيل رسالة صوتية (اختياري)' not in source
+    assert "gemini_voice_ready" not in source
+    assert "if send_clicked and not voice_submission and composer_voice_audio is not None:" not in run_app
 
-    transcription_start = run_app.index(
-        "if send_clicked and not voice_submission and composer_voice_audio is not None:"
-    )
-    transcription_end = run_app.index(
-        "    # A Send rerun executes the Request later in this script.", transcription_start
-    )
-    transcription_gate = run_app[transcription_start:transcription_end]
-    assert '"gemini" not in set(selected_provider_keys)' in transcription_gate
-    assert "MAX_VOICE_BYTES" in transcription_gate
-    assert "voice_fingerprints" in transcription_gate
-    assert "transcribe_audio_gemini(" in transcription_gate
-    assert "voice_submission = (transcript_text, audio_bytes, mime, fingerprint)" in transcription_gate
-
+    send_gate = run_app.index("if send_clicked and not voice_submission:", composer_end)
+    send_block = run_app[send_gate:run_app.index("if voice_submission:", send_gate)]
+    assert "_pending_voice_recording_for_send(" in send_block
+    assert "transcribe_audio_gemini(" not in send_block
+    assert "MAX_VOICE_BYTES" not in send_block
+    assert "voice_fingerprints" in send_block
+    assert "if prompt or attachments:" in run_app[send_gate:]
 
 
 def test_inline_voice_button_matches_send_and_action_row_never_wraps():
