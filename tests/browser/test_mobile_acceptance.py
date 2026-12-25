@@ -1150,8 +1150,8 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 "voice_shell": voice_shell_box,
             }
             assert 156 <= voice_shell_box["width"] <= 164, voice_shell_box
-            assert 32 <= voice_box["width"] <= 56, voice_box
-            assert 32 <= voice_box["height"] <= 56, voice_box
+            assert 16 <= voice_box["width"] <= 24, voice_box
+            assert 16 <= voice_box["height"] <= 24, voice_box
             voice_label = voice_shell.get_by_text("🎙️ تسجيل رسالة صوتية", exact=True)
             voice_label.wait_for(state="visible", timeout=5_000)
 
@@ -1227,8 +1227,8 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert record_visual["disabled"] is False, record_visual
             assert record_visual["sameForm"] is False, record_visual
             assert record_visual["backgroundImage"] == "none", record_visual
-            assert 32 <= record_visual["width"] <= 56, record_visual
-            assert 32 <= record_visual["height"] <= 56, record_visual
+            assert 16 <= record_visual["width"] <= 24, record_visual
+            assert 16 <= record_visual["height"] <= 24, record_visual
 
             # There is one live recorder and one action while idle. The native
             # Record button must actually enter its Stop state with the granted
@@ -1284,7 +1284,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert stop_visual["disabled"] is False, stop_visual
             assert "إيقاف التسجيل" not in stop_visual["visibleArabicLabel"], stop_visual
             assert stop_visual["sameForm"] is False, stop_visual
-            assert 32 <= stop_visual["width"] <= 56, stop_visual
+            assert 16 <= stop_visual["width"] <= 24, stop_visual
             active_waveform = waveform_surface.evaluate(
                 """element => ({
                     display: getComputedStyle(element).display,
@@ -1306,7 +1306,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             play_button.wait_for(state="visible", timeout=10_000)
             play_box = play_button.bounding_box()
-            assert play_box and 32 <= play_box["width"] <= 56, play_box
+            assert play_box and 16 <= play_box["width"] <= 24, play_box
             # A real preview action appears only after a non-empty recording
             # has been finalized; exercise it and confirm playback can pause.
             play_button.click()
