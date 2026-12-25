@@ -9382,10 +9382,10 @@ def _render_main_room_shell() -> None:
             max-width: none !important;
         }
         .st-key-council-composer-actions [data-testid="column"]:last-child {
-            flex: 0 0 7rem !important;
-            width: 7rem !important;
-            min-width: 7rem !important;
-            max-width: 7rem !important;
+            flex: 0 0 6rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
         }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] {
             width: 100% !important;
@@ -9397,7 +9397,7 @@ def _render_main_room_shell() -> None:
             min-height: 3.15rem !important;
             padding: 0.55rem 0.65rem !important;
             border-radius: 14px !important;
-            font-size: clamp(0.84rem, 3.55vw, 1rem) !important;
+            font-size: clamp(0.90rem, 3.7vw, 1rem) !important;
             font-weight: 800 !important;
             white-space: nowrap !important;
             overflow: visible !important;
@@ -9418,24 +9418,24 @@ def _render_main_room_shell() -> None:
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 7rem !important;
-            min-width: 7rem !important;
-            max-width: 7rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
             margin: 0 !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
-            width: 7rem !important;
-            min-width: 7rem !important;
-            max-width: 7rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
             margin: 0 !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > div:has([data-testid="stAudioInputActionButton"]) {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 7rem !important;
-            min-width: 7rem !important;
-            max-width: 7rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
             height: 3.15rem !important;
             min-height: 3.15rem !important;
             padding: 0 !important;
@@ -12580,7 +12580,7 @@ def run_app() -> None:
                             # Streamlit 1.66.1 accepts a positive pixel width or
                             # "stretch"; "content" raises StreamlitInvalidWidthError
                             # and aborts the rest of the composer render.
-                            width=112,
+                            width=96,
                         )
                 with send_button_col:
                     send_clicked = st.form_submit_button(
