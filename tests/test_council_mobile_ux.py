@@ -1003,7 +1003,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert 'key=voice_input_key' in composer
     assert 'sample_rate=16000' in composer
     assert 'label_visibility="collapsed"' in composer
-    assert "width=96" in composer
+    assert "width=112" in composer
     assert 'st.session_state["pending_voice_recording"] = {' in composer[cache_assignment:cache_snapshot]
 
     user_start = source.index("def _render_user_room(")
@@ -1052,7 +1052,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert "width=112," in source
     assert 'aria-label="Play"]' in source
     assert 'aria-label="Pause"]' in source
-    assert "flex: 0 0 1.5rem !important;" in source
+    assert "flex: 0 0 1.4rem !important;" in source
     assert "Keep the native preview Play/Pause control visible after capture." in source
     assert "Keep Streamlit/WaveSurfer mounted and measurable." in source
     assert "flex: 0 0 5.25rem !important;" in source
