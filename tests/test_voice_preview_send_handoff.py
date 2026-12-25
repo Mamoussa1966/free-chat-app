@@ -111,3 +111,24 @@ def test_production_transcription_happens_after_stop_and_before_explicit_send():
     assert source.count("st.audio_input(") == 1
     composer_source = source[composer_start:composer_done]
     assert composer_source.count("st.form_submit_button(") == 1
+
+
+def test_discard_removes_three_voice_transcripts_and_preserves_manual_text():
+    text = "typed by user"
+    for transcript in ("first voice message", "second voice message", "third voice message"):
+        text = main._merge_voice_transcript_into_prompt(text, transcript)
+    assert main._remove_voice_transcripts_from_prompt(
+        text,
+        ["first voice message", "second voice message", "third voice message"],
+    ) == "typed by user"
+
+
+def test_discard_preserves_manual_text_added_after_transcript():
+    text = "typed\\n\\nfirst voice message\\n\\nmanual addition"
+    assert main._remove_voice_transcripts_from_prompt(text, ["first voice message"]) == (
+        "typed\\n\\nmanual addition"
+    )
+
+
+def test_discard_preserves_manual_duplicate_phrase():
+    assert main._remove_voice_transcripts_from_prompt("hello\\n\\nhello", ["hello"]) == "hello"
