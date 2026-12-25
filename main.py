@@ -9564,9 +9564,9 @@ def _render_main_room_shell() -> None:
             display: flex !important;
             align-items: center !important;
             gap: 0 !important;
-            height: 1.875rem !important;
-            min-height: 1.875rem !important;
-            max-height: 1.875rem !important;
+            height: 1.75rem !important;
+            min-height: 1.75rem !important;
+            max-height: 1.75rem !important;
             margin: 0 !important;
             padding: 0 !important;
         }
