@@ -605,26 +605,20 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert first_fold["statusInsideForm"] is False, first_fold
             assert first_fold["statusInsideActionRow"] is False, first_fold
 
-            # Direct attachments remain available but do not occupy the first-use fold.
-            attachment_panel = page.locator('[data-testid="stExpander"]').filter(
-                has_text="📎 إرفاق ملفات أو صور (اختياري)"
-            ).first
-            attachment_details = attachment_panel.locator("details")
-            assert attachment_details.count() == 1
-            assert attachment_details.evaluate("(element) => element.open") is False
-            attachment_details.locator("summary").click()
+            # Attachments are grouped in the unified plus popover beside the composer.
+            attachment_button = page.get_by_role("button", name="➕").first
+            assert attachment_button.is_visible()
+            attachment_button.click()
+            page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(
+                state="visible", timeout=10_000
+            )
             page.get_by_text("اختر ملفًا أو أكثر", exact=True).wait_for(
                 state="visible", timeout=10_000
             )
-            attachment_details.locator("summary").click()
-            page.wait_for_function(
-                """() => {
-                    const node = [...document.querySelectorAll('[data-testid="stExpander"]')]
-                        .find((element) => element.innerText.includes("📎 إرفاق ملفات أو صور (اختياري)"));
-                    return !!node && node.querySelector("details")?.open === false;
-                }""",
-                timeout=10_000,
+            page.get_by_text("📷 التصوير باستخدام كاميرا الهاتف", exact=True).wait_for(
+                state="visible", timeout=10_000
             )
+            attachment_button.click()
 
             # The artwork is pinned below the Streamlit toolbar; its reserved
             # flow spacer keeps the main heading from being covered.
