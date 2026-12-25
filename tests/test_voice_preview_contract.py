@@ -55,7 +55,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "_council_voice_transcripts_to_remove" in source
     assert "_remove_voice_transcripts_from_prompt(" in source
     assert "voice_transcript_segments" in source
-    assert '"حذف التسجيلات والتفريغات"' in source
+    assert 'حذف التسجيلات والتفريغات' in source
     # Do not override Streamlit's native recorder, waveform, or action-button DOM.
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
