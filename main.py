@@ -9368,21 +9368,30 @@ def _render_main_room_shell() -> None:
             margin: 0.15rem 0 0.3rem !important;
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
-            display: flex !important;
-            flex-direction: row !important;
-            flex-wrap: nowrap !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 6rem !important;
+            grid-auto-flow: column !important;
             align-items: center !important;
-            gap: 0.65rem !important;
+            column-gap: 0.65rem !important;
             width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            overflow: clip !important;
+            box-sizing: border-box !important;
+        }
+        .st-key-council-composer-actions [data-testid="stColumn"] {
+            display: block !important;
+            flex: none !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:first-child {
-            flex: 1 1 0 !important;
-            width: auto !important;
-            min-width: 0 !important;
-            max-width: none !important;
+            grid-column: 1 !important;
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
-            flex: 0 0 6rem !important;
+            grid-column: 2 !important;
             width: 6rem !important;
             min-width: 6rem !important;
             max-width: 6rem !important;
@@ -12593,15 +12602,6 @@ def run_app() -> None:
             gemini_voice_ready = (
                 "gemini" in set(selected_provider_keys) and two_seat_selection_ready
             )
-            if composer_voice_audio is not None:
-                captured_audio_bytes = bytes(composer_voice_audio.getvalue())
-                if captured_audio_bytes:
-                    st.session_state["pending_voice_recording"] = {
-                        "chat_id": str(chat.get("id") or ""),
-                        "audio_bytes": captured_audio_bytes,
-                        "mime": str(getattr(composer_voice_audio, "type", None) or "audio/wav"),
-                        "fingerprint": hashlib.sha256(captured_audio_bytes).hexdigest(),
-                    }
             pending_voice_hint = st.session_state.get("pending_voice_recording")
             with st.container(key="council-composer-actions"):
                 send_button_col, voice_button_col = st.columns(
@@ -12628,6 +12628,19 @@ def run_app() -> None:
                             # and aborts the rest of the composer render.
                             width=96,
                         )
+                        # Cache the finalized browser recording immediately after the widget
+                        # returns it. This must be after st.audio_input assignment; caching
+                        # before widget construction silently discarded every captured blob.
+                        if composer_voice_audio is not None:
+                            captured_audio_bytes = bytes(composer_voice_audio.getvalue())
+                            if captured_audio_bytes:
+                                st.session_state["pending_voice_recording"] = {
+                                    "chat_id": str(chat.get("id") or ""),
+                                    "audio_bytes": captured_audio_bytes,
+                                    "mime": str(getattr(composer_voice_audio, "type", None) or "audio/wav"),
+                                    "fingerprint": hashlib.sha256(captured_audio_bytes).hexdigest(),
+                                }
+                        pending_voice_hint = st.session_state.get("pending_voice_recording")
                 with send_button_col:
                     send_clicked = st.form_submit_button(
                         "📨 إرسال إلى المجلس",
