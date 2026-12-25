@@ -1037,8 +1037,8 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert "overflow: visible !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
-    assert 'min-width: 6rem !important;' in source
-    assert 'width: 6rem !important;' in source
+    assert 'min-width: 7rem !important;' in source
+    assert 'width: 7rem !important;' in source
     assert "clamp(0.90rem, 3.7vw, 1rem)" in source
     assert ".st-key-council-composer-voice-button" in source
     assert "linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%)" in source
