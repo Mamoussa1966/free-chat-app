@@ -1343,7 +1343,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             pending_notice.wait_for(state="visible", timeout=12_000)
             assert composer_panel.locator('[data-testid="stAudioInput"]').count() == 1
-            discard = composer_panel.get_by_role("button", name="🗑️ حذف التسجيل قبل الإرسال")
+            discard = composer_panel.get_by_role("button", name="🗑️ حذف التسجيلات والتفريغات")
             discard.wait_for(state="visible", timeout=10_000)
             # Restore the original discard capability without adding a second Send.
             discard.click()
