@@ -41,8 +41,9 @@ class AttachmentTests(unittest.TestCase):
 if __name__ == "__main__": unittest.main()
 
 
+
 def test_camera_photo_uses_same_validated_image_attachment_pipeline():
-    camera_photo = FakeUpload("camera_input.jpeg", b"\\xff\\xd8\\xffcamera-image", "image/jpeg")
+    camera_photo = FakeUpload("camera_input.jpeg", b"\xff\xd8\xffcamera-image", "image/jpeg")
     attachments = main._submission_files([camera_photo], [])
     assert len(attachments) == 1
     assert attachments[0]["name"] == "camera_input.jpeg"
