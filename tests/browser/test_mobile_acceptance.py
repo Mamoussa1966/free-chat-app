@@ -964,6 +964,24 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # separate fail-closed guard, covered by the composer unit tests.
             composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
+            delete_control = composer_panel.locator(
+                ".st-key-council-composer-delete-voice-control button"
+            )
+            delete_control.wait_for(state="visible", timeout=10_000)
+            assert delete_control.is_disabled()
+            delete_style = delete_control.evaluate(
+                "element => ({background: getComputedStyle(element).backgroundColor, height: element.getBoundingClientRect().height})"
+            )
+            assert delete_style["background"] == "rgb(128, 0, 32)", delete_style
+            assert delete_style["height"] <= 28, delete_style
+            textarea_shell = composer_panel.locator(".st-key-council-composer-textarea-shell")
+            counter = textarea_shell.locator('[data-testid="InputInstructions"]')
+            counter.wait_for(state="visible", timeout=10_000)
+            counter_box = counter.bounding_box()
+            delete_box = delete_control.bounding_box()
+            assert counter_box and delete_box, {"counter": counter_box, "delete": delete_box}
+            assert abs((counter_box["y"] + counter_box["height"] / 2) - (delete_box["y"] + delete_box["height"] / 2)) <= 12
+            assert delete_box["x"] + delete_box["width"] < counter_box["x"] or counter_box["x"] + counter_box["width"] < delete_box["x"]
             # There is one compact native microphone action inside the same
             # composer form. The former optional lower-page voice expander is gone.
             voice_action = page.locator(
@@ -1154,6 +1172,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 "voice_shell": voice_shell_box,
             }
             assert 124 <= voice_shell_box["width"] <= 132, voice_shell_box
+            assert voice_shell_box["height"] <= 58, voice_shell_box
             assert 16 <= voice_box["width"] <= 24, voice_box
             assert 16 <= voice_box["height"] <= 24, voice_box
             voice_label = voice_shell.get_by_text("🎙️ تسجيل صوتي", exact=True)
