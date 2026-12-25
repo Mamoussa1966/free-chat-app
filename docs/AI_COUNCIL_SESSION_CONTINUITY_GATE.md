@@ -174,3 +174,19 @@ A successful PR CI or merge is not proof of deployment. After any application-co
 - Production fix commit: `22931086cb980a002e9d9fa3fd86dc837c4baa88`.
 - A full regression pass then identified one source inspection test that still encoded the old submit-before-audio order; it was corrected in `cd8305be1695d71b23774965be73d571c123cd63`.
 - No previous browser failure is reclassified as PASS. Fresh exact-final-head mobile phone, Auth, voice, RLS and full CI/release tests remain mandatory. PR #468 remains Draft/unmerged. Issue #79 comments #8048604808 and #8048661003 contain evidence and correction details.
+
+
+## 10. Owner-directed voice composer follow-up — 2026-12-25
+
+The older Section 9 voice note required explicit Gemini participant selection and deferred transcription until Send. The owner has explicitly superseded that interaction requirement after confirming successful recording in Android APK 1.0.38.
+
+- Production HEAD before this candidate: \`6ffb17c39b9f9854d758ed0d638dbb9fc470b554\`; newest Issue #79 status comment: [#8055270816](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8055270816).
+- Related PRs #470/#472/#474/#475/#476 were reviewed. Preserve original native \`st.audio_input\`/WaveSurfer; never hide or replace native internal elements. Android 1.0.38 corrected WebView audio routing using \`MODIFY_AUDIO_SETTINGS\` while preserving the app-origin-only audio-capture permission grant.
+- Stop triggers automatic transcription through existing \`transcribe_audio_gemini\`; Gemini is mandatory as sole transcriber and is not required in participant selection. Insert transcript into editable composer text, preserving already typed text. User explicitly presses ordinary Send.
+- Gemini uses the existing key/project-bound Free Tier attestation and explicit Gemini Free model allowlist. No paid fallback, provider substitution, Local Engine, model discovery or automatic Gemini participant selection. Failure retains the recording and offers retry/discard; never dispatch.
+- Recording/transcription must create no Message/Request/Round and invoke no Council participants. Explicit Send alone persists editable prompt and optional audio attachment using the existing single Message→Request→Round pipeline. Participant choices remain independent (e.g. Groq/Cloudflare only).
+- Style outer recorder wrapper only. Do not target \`stAudioInputWaveSurfer\`, \`stAudioInputActionButton\`, native record/stop lifecycle, timer or playback internals.
+- Preserve 8 MB cap, SHA-256 deduplication, active-chat scoping, discard, audio attachment playback/deletion, text cap, Auth/session/recovery, RLS, backups/persistence and strict $0.
+- Owner Runtime Identity available in Issue #79 is for prior SHA \`2e231633913550af929c4fd8eda5b48faa7aa707\`, not Android-only Production SHA \`6ffb17c39b9f9854d758ed0d638dbb9fc470b554\`; mark current identity NOT_VERIFIED until a fresh in-app report.
+- AI Council CI #51794981502 and Production Status Report #51795099813 were SUCCESS on base \`6ffb17c...\`. Open PR #440 is unrelated telemetry with no recorder-file overlap and no reviews/unresolved threads. Cloudflare G9 remains CLOSED.
+- No secrets, billing, hosting, Worker, Android permissions, Supabase Auth/RLS/schema/data or production configuration changes are part of this Streamlit-only update.
