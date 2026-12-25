@@ -9382,10 +9382,10 @@ def _render_main_room_shell() -> None:
             max-width: none !important;
         }
         .st-key-council-composer-actions [data-testid="column"]:last-child {
-            flex: 0 0 3.5rem !important;
-            width: 3.5rem !important;
-            min-width: 3.5rem !important;
-            max-width: 3.5rem !important;
+            flex: 0 0 6rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
         }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] {
             width: 100% !important;
@@ -9418,24 +9418,24 @@ def _render_main_room_shell() -> None:
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 3.5rem !important;
-            min-width: 3.5rem !important;
-            max-width: 3.5rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
             margin: 0 !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
-            width: 3.5rem !important;
-            min-width: 3.5rem !important;
-            max-width: 3.5rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
             margin: 0 !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > div:has([data-testid="stAudioInputActionButton"]) {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 3.5rem !important;
-            min-width: 3.5rem !important;
-            max-width: 3.5rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
             height: 3.15rem !important;
             min-height: 3.15rem !important;
             padding: 0 !important;
@@ -9457,9 +9457,19 @@ def _render_main_room_shell() -> None:
             margin: 0 !important;
             gap: 0 !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveSurfer"],
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveformTimeCode"] {
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveSurfer"] {
             display: none !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveformTimeCode"] {
+            display: inline-block !important;
+            width: 2.2rem !important;
+            margin: 0 0.15rem 0 0.35rem !important;
+            padding: 0 !important;
+            color: var(--text-color) !important;
+            background: transparent !important;
+            font-size: 0.76rem !important;
+            font-variant-numeric: tabular-nums !important;
+            white-space: nowrap !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"] ~ [data-testid="stAudioInputActionButton"] {
             display: none !important;
