@@ -36,6 +36,7 @@ permissions = {
 assert permissions == {
     "android.permission.INTERNET",
     "android.permission.RECORD_AUDIO",
+    "android.permission.MODIFY_AUDIO_SETTINGS",
     "android.permission.REQUEST_INSTALL_PACKAGES",
     "android.permission.POST_NOTIFICATIONS",
 }, f"Unexpected Android permissions: {permissions}"
