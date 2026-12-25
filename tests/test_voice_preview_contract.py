@@ -39,6 +39,10 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
+    composer_end = source.index(
+        '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
+        readiness,
+    )
     send_time_transcriber = source[source.index("if send_clicked and not voice_submission:", composer_end):source.index("if voice_submission:", composer_end)]
     assert "_pending_voice_recording_for_send(" in send_time_transcriber
     assert "transcribe_audio_gemini(" not in send_time_transcriber
