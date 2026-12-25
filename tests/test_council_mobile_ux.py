@@ -216,20 +216,38 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_record)
     assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < voice_button < audio_input < send_button < composer_state < composer_record < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
-    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
+    # Exactly one native recorder remains in the composer form; the former
+    # lower-page expander and its separate Send-voice action are deliberately gone.
+    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
+    assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
+    assert source.count("st.audio_input(") == 1
+    assert "disabled=not gemini_voice_ready" in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
+    assert "st.audio_input(" not in user_room
     assert "المقعد 6" not in user_room
 
 
 def test_voice_transcription_requires_explicit_gemini_selection():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'gemini_voice_selected = (' in source
+    assert 'gemini_voice_ready = (' in source
     assert '"gemini" in set(selected_provider_keys) and two_seat_selection_ready' in source
-    assert 'disabled=not gemini_voice_selected' in source
-    assert 'if "gemini" not in set(selected_provider_keys):' in source
+    assert 'disabled=not gemini_voice_ready' in source
     assert 'two_seat_selection_ready = (' in source
-    assert 'require_two_provider_test,' in source
-    assert 'selection_ok, selection_message = _provider_selection_preflight(' in source
+    assert 'require_two_provider_test or len(set(selected_provider_keys)) >= 2' in source
+
+    send_transcription_start = source.index(
+        "if send_clicked and not voice_submission and composer_voice_audio is not None:"
+    )
+    next_stage = source.index(
+        "    # A Send rerun executes the Request later in this script.",
+        send_transcription_start,
+    )
+    transcription_gate = source[send_transcription_start:next_stage]
+    assert 'if "gemini" not in set(selected_provider_keys):' in transcription_gate
+    assert 'selection_ok, selection_message = _provider_selection_preflight(' in transcription_gate
+    assert "MAX_VOICE_BYTES" in transcription_gate
+    assert "voice_fingerprints" in transcription_gate
+    assert "transcribe_audio_gemini(" in transcription_gate
 
 
 def test_sidebar_technical_sections_are_collapsed_without_changing_diagnostic_actions():
@@ -1011,6 +1029,6 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert ".st-key-council-composer-voice-button" in source
     assert "linear-gradient(118deg, #0f766e, #2563eb)" in source
     assert "[data-testid=\"stAudioInputWaveformTimeCode\"]" in source
-    assert "button:focus-visible" in source
+    assert '[data-testid="stAudioInputActionButton"]:focus-visible' in source
     assert "outline-offset: 3px" in source
-    assert "button:disabled" in source
+    assert '[data-testid="stAudioInputActionButton"]:disabled' in source
