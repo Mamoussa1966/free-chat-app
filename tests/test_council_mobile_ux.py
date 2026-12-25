@@ -994,7 +994,7 @@ def test_inline_voice_recorder_is_the_only_recorder_in_the_same_two_action_form_
     assert 'key=voice_input_key' in form
     assert 'sample_rate=16000' in form
     assert 'label_visibility="collapsed"' in form
-    assert "width=112" in form
+    assert "width=96" in form
     assert "composer_voice_audio" in form
 
     # There is exactly one native recorder in the app; the former lower-page
@@ -1025,7 +1025,9 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "flex-wrap: nowrap !important;" in source
     assert '.st-key-council-composer-actions [data-testid="column"]:last-child' in source
-    assert 'min-width: 7rem !important;' in source
+    assert 'min-width: 6rem !important;' in source
+    assert 'width: 6rem !important;' in source
+    assert "clamp(0.90rem, 3.7vw, 1rem)" in source
     assert ".st-key-council-composer-voice-button" in source
     assert "linear-gradient(118deg, #0f766e, #2563eb)" in source
     assert "[data-testid=\"stAudioInputWaveformTimeCode\"]" in source
