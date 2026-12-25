@@ -9544,6 +9544,32 @@ def _render_main_room_shell() -> None:
             text-align: center !important;
             white-space: nowrap !important;
         }
+        /* Keep the native audio widget intact while tightening only its outer
+           label/control spacing. The 40px control lane still fits the native
+           20px record/stop action, waveform and time readout. */
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > [data-testid="stWidgetLabel"] {
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 1 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > div:not([data-testid="stWidgetLabel"]) {
+            display: flex !important;
+            align-items: center !important;
+            gap: 0 !important;
+            height: 2.5rem !important;
+            min-height: 2.5rem !important;
+            max-height: 2.5rem !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
         @media (prefers-color-scheme: dark) {
             .st-key-council-composer-panel .st-key-council-composer-voice-button {
                 border-color: rgba(165, 180, 252, .42) !important;
