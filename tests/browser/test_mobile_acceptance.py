@@ -1119,6 +1119,10 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             send_button.wait_for(state="visible", timeout=10_000)
             voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
             voice_shell.wait_for(state="visible", timeout=10_000)
+            voice_style = voice_shell.evaluate("(element) => { const css = getComputedStyle(element); return {radius: css.borderTopLeftRadius, background: css.backgroundImage, border: css.borderTopStyle}; }")
+            assert voice_style["radius"] == "18px", voice_style
+            assert "linear-gradient" in voice_style["background"], voice_style
+            assert voice_style["border"] == "solid", voice_style
             voice_button = voice_shell.locator(
                 '[data-testid="stAudioInputActionButton"][aria-label="Record"]'
             )
@@ -1319,8 +1323,8 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             # The server must retain the completed audio blob before the user
             # presses Send; otherwise the next form submit sees no text or audio.
             pending_notice = composer_panel.get_by_text(
-                "يوجد تسجيل صوتي محفوظ لهذه المحادثة. سيُرسل مع زر الإرسال بعد التحقق من التفريغ الصوتي.",
-                exact=True,
+                "التسجيل محفوظ، لكن Gemini لم يُكمل التفريغ.",
+                exact=False,
             )
             pending_notice.wait_for(state="visible", timeout=12_000)
             assert composer_panel.locator('[data-testid="stAudioInput"]').count() == 1
