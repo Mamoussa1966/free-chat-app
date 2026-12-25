@@ -1086,7 +1086,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
 
 
 def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_council_app):
-    """The Arabic recorder is enabled, starts/stops a real capture and stays beside Send."""
+    """The original native Streamlit recorder works beside Send without internal CSS overrides."""
     import json
     from playwright.sync_api import sync_playwright
 
@@ -1136,12 +1136,9 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     };
                 }"""
             )
-            # Streamlit's recorder engine must remain mounted and measurable even
-            # while its waveform is hidden visually in the compact mobile slot.
-            assert waveform_metrics["display"] != "none", waveform_metrics
-            assert waveform_metrics["visibility"] == "hidden", waveform_metrics
-            assert waveform_metrics["width"] > 0, waveform_metrics
-            assert waveform_metrics["height"] > 0, waveform_metrics
+            # Preserve Streamlit's native state: WaveSurfer stays hidden while idle,
+            # then becomes measurable and visible only after recording starts.
+            assert waveform_metrics["display"] == "none", waveform_metrics
             assert "An error has occurred, please try again." not in composer_panel.inner_text()
 
             send_box = send_button.bounding_box()
@@ -1152,9 +1149,11 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 "voice": voice_box,
                 "voice_shell": voice_shell_box,
             }
-            assert 108 <= voice_shell_box["width"] <= 116, voice_shell_box
-            assert 80 <= voice_box["width"] <= 88, voice_box
-            assert 44 <= voice_box["height"] <= 56, voice_box
+            assert 156 <= voice_shell_box["width"] <= 164, voice_shell_box
+            assert 32 <= voice_box["width"] <= 56, voice_box
+            assert 32 <= voice_box["height"] <= 56, voice_box
+            voice_label = voice_shell.get_by_text("🎙️ تسجيل رسالة صوتية", exact=True)
+            voice_label.wait_for(state="visible", timeout=5_000)
 
             # Send retains the tested wide Arabic label; the microphone occupies
             # its reserved 96px slot and now carries its own Arabic action label.
@@ -1190,7 +1189,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 }"""
             )
             assert "إرسال إلى المجلس" in send_text, send_visual
-            assert send_box["width"] >= 210, {"send": send_box, "visual": send_visual}
+            assert send_box["width"] >= 180, {"send": send_box, "visual": send_visual}
             horizontal_overlap = min(send_box["x"] + send_box["width"], voice_box["x"] + voice_box["width"]) - max(send_box["x"], voice_box["x"])
             vertical_overlap = min(send_box["y"] + send_box["height"], voice_box["y"] + voice_box["height"]) - max(send_box["y"], voice_box["y"])
             assert horizontal_overlap <= 1 or vertical_overlap <= 1, {
@@ -1224,11 +1223,12 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             diagnostics["record_visual"] = record_visual
             assert record_visual["ariaLabel"] == "Record", record_visual
-            assert "تسجيل صوتي" in record_visual["visibleArabicLabel"], record_visual
+            assert "تسجيل صوتي" not in record_visual["visibleArabicLabel"], record_visual
             assert record_visual["disabled"] is False, record_visual
             assert record_visual["sameForm"] is False, record_visual
-            assert "linear-gradient" in record_visual["backgroundImage"], record_visual
-            assert record_visual["borderRadius"] in {"15px", "0.9375rem"}, record_visual
+            assert record_visual["backgroundImage"] == "none", record_visual
+            assert 32 <= record_visual["width"] <= 56, record_visual
+            assert 32 <= record_visual["height"] <= 56, record_visual
 
             # There is one live recorder and one action while idle. The native
             # Record button must actually enter its Stop state with the granted
@@ -1282,8 +1282,9 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             diagnostics["stop_visual"] = stop_visual
             assert stop_visual["disabled"] is False, stop_visual
-            assert "إيقاف التسجيل" in stop_visual["visibleArabicLabel"], stop_visual
+            assert "إيقاف التسجيل" not in stop_visual["visibleArabicLabel"], stop_visual
             assert stop_visual["sameForm"] is False, stop_visual
+            assert 32 <= stop_visual["width"] <= 56, stop_visual
             active_waveform = waveform_surface.evaluate(
                 """element => ({
                     display: getComputedStyle(element).display,
@@ -1291,7 +1292,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     height: element.getBoundingClientRect().height
                 })"""
             )
-            assert active_waveform["display"] != "none", active_waveform
+            assert active_waveform["display"] == "block", active_waveform
             assert active_waveform["width"] > 0 and active_waveform["height"] > 0, active_waveform
 
             page.wait_for_timeout(900)
@@ -1305,7 +1306,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             play_button.wait_for(state="visible", timeout=10_000)
             play_box = play_button.bounding_box()
-            assert play_box and 18 <= play_box["width"] <= 32, play_box
+            assert play_box and 32 <= play_box["width"] <= 56, play_box
             # A real preview action appears only after a non-empty recording
             # has been finalized; exercise it and confirm playback can pause.
             play_button.click()
