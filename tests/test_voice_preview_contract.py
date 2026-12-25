@@ -38,6 +38,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "visibility: hidden !important;" in waveform_rule
     assert "display: none" not in waveform_rule
     assert '"🎙️ تسجيل رسالة صوتية"' in source
+    assert "width=112," in source
 
 
 
