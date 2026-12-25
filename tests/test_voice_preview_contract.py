@@ -71,7 +71,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "padding: .10rem .28rem .08rem !important" in voice_style
     assert "gap: 0 !important" in voice_style
     assert "font-size: .68rem !important" in voice_style
-    assert "height: 1.875rem !important" in voice_style
+    assert "height: 1.75rem !important" in voice_style
     assert '<style>' not in voice_container_source
     assert "font-weight: 800 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
