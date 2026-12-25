@@ -1142,6 +1142,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert waveform_metrics["visibility"] == "hidden", waveform_metrics
             assert waveform_metrics["width"] > 0, waveform_metrics
             assert waveform_metrics["height"] > 0, waveform_metrics
+            assert "An error has occurred, please try again." not in composer_panel.inner_text()
 
             send_box = send_button.bounding_box()
             voice_box = voice_button.bounding_box()
