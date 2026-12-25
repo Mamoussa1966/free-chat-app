@@ -9413,7 +9413,7 @@ def _render_main_room_shell() -> None:
             overflow: visible !important;
             text-overflow: clip !important;
         }
-        /* The recorder presents one icon action only; hide unused waveform/time text. */
+        /* One readable, always-available Arabic voice action; sending remains separately gated. */
         .st-key-council-composer-panel .st-key-council-composer-voice-button {
             display: flex !important;
             align-items: center !important;
@@ -9441,62 +9441,71 @@ def _render_main_room_shell() -> None:
             padding: 0 !important;
             margin: 0 !important;
             border: 0 !important;
-            border-radius: 14px !important;
+            border-radius: 15px !important;
             background: transparent !important;
             box-shadow: none !important;
             overflow: visible !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] div:has(> [data-testid="stAudioInputActionButton"]) {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            flex: 0 0 3.15rem !important;
-            width: 3.15rem !important;
-            min-width: 3.15rem !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            gap: 0 !important;
-        }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveSurfer"] {
-            display: none !important;
-        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveSurfer"],
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveformTimeCode"] {
-            display: inline-block !important;
-            width: 2.2rem !important;
-            margin: 0 0.15rem 0 0.35rem !important;
-            padding: 0 !important;
-            color: var(--text-color) !important;
-            background: transparent !important;
-            font-size: 0.76rem !important;
-            font-variant-numeric: tabular-nums !important;
-            white-space: nowrap !important;
+            display: none !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"] ~ [data-testid="stAudioInputActionButton"] {
             display: none !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"] {
             display: inline-flex !important;
+            flex-direction: row !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 3.15rem !important;
-            min-width: 3.15rem !important;
+            direction: rtl !important;
+            gap: 0.24rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
             height: 3.15rem !important;
             min-height: 3.15rem !important;
-            padding: 0 !important;
+            padding: 0 0.25rem !important;
             border: 0 !important;
-            border-radius: 14px !important;
+            border-radius: 15px !important;
             color: #ffffff !important;
-            background: linear-gradient(118deg, #0f766e, #2563eb) !important;
-            box-shadow: 0 6px 16px rgba(13, 148, 136, 0.22) !important;
+            background: linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%) !important;
+            box-shadow: 0 7px 18px rgba(79, 70, 229, 0.28) !important;
+            font-size: 0.68rem !important;
+            font-weight: 900 !important;
+            line-height: 1.15 !important;
+            white-space: nowrap !important;
             transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
         }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"] svg {
+            width: 1.25rem !important;
+            min-width: 1.25rem !important;
+            height: 1.25rem !important;
+            flex: 0 0 1.25rem !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"][aria-label="Record"]::after {
+            content: "تسجيل صوتي";
+            display: inline-block;
+            color: #ffffff;
+            font-size: 0.68rem;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"][aria-label="Stop recording"]::after {
+            content: "إيقاف التسجيل";
+            display: inline-block;
+            color: #ffffff;
+            font-size: 0.66rem;
+            font-weight: 900;
+            white-space: nowrap;
+        }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"]:hover:not(:disabled) {
-            filter: brightness(1.06) saturate(1.08);
+            filter: brightness(1.09) saturate(1.12);
             transform: translateY(-1px);
-            box-shadow: 0 8px 20px rgba(13, 148, 136, 0.28) !important;
+            box-shadow: 0 9px 22px rgba(79, 70, 229, 0.36) !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"]:focus-visible {
-            outline: 3px solid rgba(37, 99, 235, 0.38) !important;
+            outline: 3px solid rgba(124, 58, 237, 0.42) !important;
             outline-offset: 3px !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"]:disabled {
@@ -12574,8 +12583,10 @@ def run_app() -> None:
                             "تسجيل رسالة صوتية",
                             sample_rate=16000,
                             key=voice_input_key,
-                            disabled=not gemini_voice_ready,
-                            help="ابدأ التسجيل ثم أوقفه؛ ثم اضغط «إرسال إلى المجلس» المجاور. لا يحدث إرسال أو استدعاء نموذج عند التسجيل وحده.",
+                            # Recording stays local and available regardless of participant selection.
+                            # Gemini/free-tier and seat eligibility are checked only after explicit Send.
+                            disabled=False,
+                            help="اضغط «تسجيل صوتي» لبدء الالتقاط ثم «إيقاف التسجيل». بعد المعاينة اختر Gemini واضغط «إرسال إلى المجلس» للتفريغ والإرسال. التسجيل وحده لا يستدعي أي نموذج.",
                             label_visibility="collapsed",
                             # Streamlit 1.66.1 accepts a positive pixel width or
                             # "stretch"; "content" raises StreamlitInvalidWidthError
@@ -12608,8 +12619,8 @@ def run_app() -> None:
             )
             if not gemini_voice_ready:
                 st.caption(
-                    "لتفعيل زر الرسالة الصوتية، اختر Gemini صراحةً ضمن المشاركين "
-                    "وتأكد من اكتمال اختيار المقاعد المطلوبة."
+                    "التسجيل الصوتي متاح الآن. لتفريغ التسجيل وإرساله إلى المجلس، "
+                    "اختر Gemini صراحةً ضمن المشاركين وأكمل اختيار المقاعد المطلوبة."
                 )
             if composer_state["over_limit"]:
                 st.error(f"تجاوزت الرسالة الحد المسموح ({MAX_PROMPT_CHARS:,} حرف). اختصر النص قبل الإرسال.")
