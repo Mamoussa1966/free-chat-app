@@ -112,16 +112,14 @@ def test_production_voice_preview_controls_are_ordered():
     assert 'sample_rate=16000' in recorder
     assert 'if composer_voice_audio is not None:' in recorder
     assert 'pending_voice_recording' in recorder
-    assert 'content: "تسجيل صوتي";' in source
-    assert 'content: "إيقاف التسجيل";' in source
+    assert 'content: "تسجيل صوتي";' not in source
+    assert 'content: "إيقاف التسجيل";' not in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
-    assert "width=112," in source
-    waveform_start = source.index('[data-testid="stAudioInputWaveSurfer"] {')
-    waveform_end = source.index('[data-testid="stAudioInputWaveformTimeCode"]', waveform_start)
-    waveform_rule = source[waveform_start:waveform_end]
-    assert "display: block !important;" in waveform_rule
-    assert "visibility: hidden !important;" in waveform_rule
-    assert "display: none" not in waveform_rule
+    assert "width=160," in source
+    # Keep the native Streamlit WaveSurfer/action layout under Streamlit's control.
+    assert '[data-testid="stAudioInputWaveSurfer"]' not in source
+    assert '[data-testid="stAudioInputActionButton"]' not in source
+    assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert "Gemini" in source[composer_start:composer_end]
 
     # The dedicated browser test below continues exercising the native widget
@@ -269,12 +267,10 @@ def test_android_safe_refresh_reads_native_audio_aria_labels():
 
 def test_production_recorder_keeps_the_native_waveform_engine_and_restore_controls():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
-    waveform_start = source.index('[data-testid="stAudioInputWaveSurfer"] {')
-    waveform_end = source.index('[data-testid="stAudioInputWaveformTimeCode"]', waveform_start)
-    waveform_rule = source[waveform_start:waveform_end]
-    assert "display: block !important;" in waveform_rule
-    assert "visibility: hidden !important;" in waveform_rule
-    assert "display: none" not in waveform_rule
+    # Keep the native Streamlit WaveSurfer/action layout under Streamlit's control.
+    assert '[data-testid="stAudioInputWaveSurfer"]' not in source
+    assert '[data-testid="stAudioInputActionButton"]' not in source
+    assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
     assert '"🗑️ حذف التسجيل قبل الإرسال"' in source
     assert 'voice_input_key = (' in source
