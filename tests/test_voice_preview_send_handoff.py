@@ -61,7 +61,7 @@ class _FakeCameraPhoto:
 
     @staticmethod
     def getvalue():
-        return b"\\xff\\xd8\\xffcamera-photo"
+        return b"\xff\xd8\xffcamera-photo"
 
 
 def test_phone_camera_photo_uses_existing_validated_attachment_pipeline():
