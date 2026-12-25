@@ -573,7 +573,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     }
                     const composerRect = composer.getBoundingClientRect();
                     const sendRect = send.getBoundingClientRect();
-                    const statusRect = statusAnchor.getBoundingClientRect();
+                    const statusDisplay = window.getComputedStyle(statusAnchor).display;
+                    const actionRow = document.querySelector(
+                        ".st-key-council-composer-actions [data-testid='stHorizontalBlock']"
+                    );
                     return {
                         scrollY: window.scrollY,
                         viewportHeight: window.innerHeight,
@@ -584,9 +587,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         sendLeft: sendRect.left,
                         sendRight: sendRect.right,
                         sendCenterY: (sendRect.top + sendRect.bottom) / 2,
-                        statusLeft: statusRect.left,
-                        statusRight: statusRect.right,
-                        statusCenterY: (statusRect.top + statusRect.bottom) / 2
+                        statusIsHidden: statusDisplay === "none",
+                        statusInsideForm: !!statusAnchor.closest('[data-testid="stForm"]'),
+                        statusInsideActionRow: !!actionRow && actionRow.contains(statusAnchor)
                     };
                 }"""
             )
@@ -595,11 +598,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert first_fold["composerTop"] < first_fold["viewportHeight"], first_fold
             assert first_fold["sendTop"] < first_fold["viewportHeight"], first_fold
             assert not first_fold.get("missingStatusAnchor"), first_fold
-            assert abs(first_fold["sendCenterY"] - first_fold["statusCenterY"]) <= 16, first_fold
-            assert (
-                first_fold["statusRight"] <= first_fold["sendLeft"] + 3
-                or first_fold["statusLeft"] >= first_fold["sendRight"] - 3
-            ), first_fold
+            # The progress placeholder is hidden and outside the two-button
+            # action row until a Request starts; it must not reserve a third column.
+            assert first_fold["statusIsHidden"] is True, first_fold
+            assert first_fold["statusInsideForm"] is False, first_fold
+            assert first_fold["statusInsideActionRow"] is False, first_fold
 
             # Direct attachments remain available but do not occupy the first-use fold.
             attachment_panel = page.locator('[data-testid="stExpander"]').filter(
@@ -1111,7 +1114,30 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
 
             send_box = send_button.bounding_box()
             voice_box = voice_button.bounding_box()
-            assert send_box and voice_box, {"send": send_box, "voice": voice_box}
+            voice_shell_box = voice_shell.bounding_box()
+            timecode = voice_shell.locator(
+                '[data-testid="stAudioInputWaveformTimeCode"]'
+            )
+            timecode_box = timecode.bounding_box()
+            assert send_box and voice_box and voice_shell_box and timecode_box, {
+                "send": send_box,
+                "voice": voice_box,
+                "voice_shell": voice_shell_box,
+                "timecode": timecode_box,
+            }
+            assert 92 <= voice_shell_box["width"] <= 100, voice_shell_box
+            assert timecode_box["x"] >= voice_box["x"] + voice_box["width"] - 1, {
+                "voice": voice_box,
+                "timecode": timecode_box,
+            }
+            assert (
+                timecode_box["x"] + timecode_box["width"]
+                <= voice_shell_box["x"] + voice_shell_box["width"] + 2
+            ), {
+                "voice_shell": voice_shell_box,
+                "voice": voice_box,
+                "timecode": timecode_box,
+            }
 
             # The button label must remain fully readable; the previous 3-column
             # layout collapsed Send to ~128px and clipped its Arabic caption.
@@ -1132,6 +1158,17 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                         height: rect.height,
                         labelWhiteSpace: labelStyle?.whiteSpace || "",
                         labelOverflow: labelStyle?.overflow || "",
+                        labelFontSize: labelStyle?.fontSize || "",
+                        labelTextWidth: (() => {
+                            if (!label) return 0;
+                            const textNode = label.querySelector("p") || label;
+                            const range = document.createRange();
+                            range.selectNodeContents(textNode);
+                            return range.getBoundingClientRect().width;
+                        })(),
+                        buttonContentWidth: rect.width
+                            - parseFloat(style.paddingLeft)
+                            - parseFloat(style.paddingRight),
                     };
                 }"""
             )
@@ -1139,6 +1176,8 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert send_box["width"] >= 210, {"send": send_box, "visual": send_visual}
             assert send_visual["whiteSpace"] == "nowrap", send_visual
             assert send_visual["labelWhiteSpace"] == "nowrap", send_visual
+            assert float(send_visual["labelFontSize"].replace("px", "")) >= 14, send_visual
+            assert send_visual["labelTextWidth"] <= send_visual["buttonContentWidth"] + 2, send_visual
             assert send_visual["borderRadius"] in {"14px", "0.875rem"}, send_visual
             assert "linear-gradient" in send_visual["backgroundImage"], send_visual
 
@@ -1227,9 +1266,6 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             waveform = voice_shell.locator('[data-testid="stAudioInputWaveSurfer"]')
             if waveform.count():
                 assert not waveform.is_visible(), waveform.count()
-            timecode = voice_shell.locator(
-                '[data-testid="stAudioInputWaveformTimeCode"]'
-            )
             assert timecode.count() == 1
             assert timecode.is_visible()
             dimensions = page.evaluate(
