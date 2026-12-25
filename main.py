@@ -11051,15 +11051,15 @@ def _pending_voice_recording_for_send(
     active_chat_id: Any,
     send_clicked: bool,
 ) -> dict | None:
-    """Resolve a cached recording only on an explicit send event for its chat.
-
-    The recording is cached at preview time because Streamlit reruns for every
-    widget interaction. This resolver prevents an idle rerun or a different chat
-    from submitting it accidentally.
-    """
+    """Resolve a successfully Gemini-transcribed recording only on explicit Send."""
     if not send_clicked or not isinstance(pending_voice, dict):
         return None
     if str(pending_voice.get("chat_id") or "").strip() != str(active_chat_id or "").strip():
+        return None
+    if str(pending_voice.get("transcription_status") or "").upper() != "SUCCESS":
+        return None
+    transcript_text = str(pending_voice.get("transcript_text") or "").strip()
+    if not transcript_text:
         return None
     raw_audio = pending_voice.get("audio_bytes")
     if not isinstance(raw_audio, (bytes, bytearray, memoryview)):
@@ -11071,13 +11071,86 @@ def _pending_voice_recording_for_send(
     fingerprint = str(pending_voice.get("fingerprint") or "").strip()
     if not fingerprint:
         fingerprint = hashlib.sha256(audio_bytes).hexdigest()
+    try:
+        seconds = max(0.0, float(pending_voice.get("transcription_seconds") or 0.0))
+    except (TypeError, ValueError):
+        seconds = 0.0
     return {
         "chat_id": str(active_chat_id or ""),
         "audio_bytes": audio_bytes,
         "mime": mime,
         "fingerprint": fingerprint,
+        "transcript_text": transcript_text,
+        "transcription_model": str(pending_voice.get("transcription_model") or "").strip(),
+        "transcription_seconds": seconds,
     }
 
+
+def _merge_voice_transcript_into_prompt(existing_text: Any, transcript_text: Any) -> str:
+    """Append transcript to editable composer text while preserving typed content."""
+    existing = str(existing_text or "")
+    transcript = str(transcript_text or "").strip()
+    if not transcript:
+        return existing
+    if not existing.strip():
+        return transcript
+    return f"{existing.rstrip()}\n\n{transcript}"
+
+
+def _transcribe_voice_recording_with_gemini(
+    audio_bytes: Any,
+    mime: Any,
+    credentials: dict,
+    model_candidates: dict,
+) -> dict:
+    """Use only the existing Gemini Free-gated transcriber; never substitute a provider."""
+    started = time.perf_counter()
+    if not isinstance(audio_bytes, (bytes, bytearray, memoryview)):
+        return {"status": "FAILED", "text": "", "error": "class=invalid_audio; Audio payload is invalid.", "seconds": 0.0, "model": ""}
+    payload = bytes(audio_bytes)
+    if not payload:
+        return {"status": "FAILED", "text": "", "error": "class=empty_audio; No audio data was captured.", "seconds": 0.0, "model": ""}
+    if len(payload) > MAX_VOICE_BYTES:
+        return {"status": "FAILED", "text": "", "error": "class=audio_too_large; Audio exceeds the 8 MB safety cap.", "seconds": 0.0, "model": ""}
+    try:
+        result = transcribe_audio_gemini(
+            payload,
+            str(mime or "audio/wav"),
+            (credentials or {}).get("gemini"),
+            (model_candidates or {}).get("gemini"),
+        )
+    except Exception:
+        result = {
+            "status": "FAILED",
+            "text": "",
+            "error": "class=transcription_exception; Gemini transcription failed safely.",
+            "model": "",
+        }
+    elapsed = max(0.0, time.perf_counter() - started)
+    if (
+        isinstance(result, dict)
+        and str(result.get("status") or "").upper() == "SUCCESS"
+        and str(result.get("text") or "").strip()
+    ):
+        return {
+            "status": "SUCCESS",
+            "text": str(result.get("text") or "").strip(),
+            "error": "",
+            "seconds": elapsed,
+            "model": str(result.get("model") or "").strip(),
+        }
+    error = (
+        str(result.get("error") or "class=transcription_failed; Gemini returned no transcript.")
+        if isinstance(result, dict)
+        else "class=transcription_failed; Gemini returned no transcript."
+    )
+    return {
+        "status": "FAILED",
+        "text": "",
+        "error": error,
+        "seconds": elapsed,
+        "model": str(result.get("model") or "").strip() if isinstance(result, dict) else "",
+    }
 
 
 def _render_technical_audit_sidebar(
