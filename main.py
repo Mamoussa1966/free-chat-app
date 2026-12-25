@@ -9402,9 +9402,9 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
             grid-column: 2 !important;
-            width: 10rem !important;
-            min-width: 10rem !important;
-            max-width: 10rem !important;
+            width: 8rem !important;
+            min-width: 8rem !important;
+            max-width: 8rem !important;
         }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] {
             width: 100% !important;
