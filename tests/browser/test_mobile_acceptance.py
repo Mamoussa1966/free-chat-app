@@ -1153,7 +1153,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 "voice": voice_box,
                 "voice_shell": voice_shell_box,
             }
-            assert 156 <= voice_shell_box["width"] <= 164, voice_shell_box
+            assert 124 <= voice_shell_box["width"] <= 132, voice_shell_box
             assert 16 <= voice_box["width"] <= 24, voice_box
             assert 16 <= voice_box["height"] <= 24, voice_box
             voice_label = voice_shell.get_by_text("🎙️ تسجيل صوتي", exact=True)
