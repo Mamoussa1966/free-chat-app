@@ -972,7 +972,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             delete_style = delete_control.evaluate(
                 "element => ({background: getComputedStyle(element).backgroundColor, height: element.getBoundingClientRect().height, width: element.getBoundingClientRect().width})"
             )
-            assert delete_style["background"] == "rgb(128, 0, 32)", delete_style
+            assert delete_style["background"] == "rgb(91, 43, 64)", delete_style
             assert delete_style["height"] <= 28, delete_style
             assert delete_style["width"] <= 40, delete_style
             # There is one compact native microphone action inside the same
@@ -983,6 +983,21 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             voice_action.wait_for(state="visible", timeout=15_000)
             assert voice_action.count() == 1
             assert page.locator('[data-testid="stAudioInput"]').count() == 1
+            voice_label = page.get_by_text("🎙️ تسجيل صوتي", exact=True)
+            assert voice_label.is_visible()
+            voice_box = page.locator(".st-key-council-composer-voice-button").bounding_box()
+            send_box = page.locator(
+                '.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button'
+            ).bounding_box()
+            assert voice_box and send_box, {"voice": voice_box, "send": send_box}
+            assert abs(voice_box["height"] - send_box["height"]) <= 3, {
+                "voice_height": voice_box["height"], "send_height": send_box["height"]
+            }
+            plus_button = page.get_by_role("button", name="➕")
+            plus_button.click()
+            page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(state="visible")
+            assert page.get_by_text("📷 التصوير باستخدام كاميرا الهاتف", exact=True).is_visible()
+            plus_button.click()
             assert page.get_by_text(
                 "🎙️ تسجيل رسالة صوتية (اختياري)", exact=True
             ).count() == 0
