@@ -38,7 +38,15 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
-    assert '"🎙️ تسجيل رسالة صوتية"' in source
+    assert '"🎙️ تسجيل صوتي"' in source
+    voice_style_start = source.index(".st-key-council-composer-voice-button label {")
+    voice_style_end = source.index("}", voice_style_start)
+    voice_style = source[voice_style_start:voice_style_end]
+    assert "font-size: .78rem !important" in voice_style
+    assert "font-weight: 800 !important" in voice_style
+    assert "white-space: nowrap !important" in voice_style
+    assert "color: #3730a3 !important" in voice_style
+    assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
     composer_end = source.index(
         '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
         readiness,
