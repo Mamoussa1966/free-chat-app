@@ -57,37 +57,51 @@ def test_pending_voice_resolver_rejects_invalid_audio_and_generates_missing_fing
     assert result["fingerprint"]
 
 
-def test_production_preview_and_global_send_are_connected_to_request_path():
+def test_production_inline_recorder_and_explicit_send_reach_one_request_path():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
-    preview_start = source.index("def _render_user_room(")
-    audio_input = source.index('st.audio_input("🎙️ تسجيل رسالة صوتية"', preview_start)
-    cache = source.index('st.session_state["pending_voice_recording"] = {', audio_input)
-    preview = source.index("st.audio(audio_bytes, format=mime)", cache)
-    discard = source.index('"🗑️ حذف التسجيل قبل الإرسال"', preview)
-    room_send = source.index('st.button("🎤 إرسال الصوت للمجلس"', discard)
+    run_start = source.index("def run_app()")
+    composer_start = source.index('with st.container(key="council-composer-panel"):', run_start)
+    form_start = source.index("with st.form(", composer_start)
+    audio_input = source.index("composer_voice_audio = st.audio_input(", form_start)
+    send_button = source.index("send_clicked = st.form_submit_button(", audio_input)
+    form_end = source.index("        send_status_slot = st.empty()", send_button)
 
-    resolver_start = source.index("def _pending_voice_recording_for_send(")
-    form_start = source.index("with st.form(", resolver_start)
-    composer_start = source.index('typed_prompt = st.text_area(', form_start)
-    global_send = source.index("send_clicked = st.form_submit_button(", form_start)
-    send_end = source.index("\n\n    prompt = ", global_send)
-    handoff = source.index("pending_voice = _pending_voice_recording_for_send(", send_end)
-    transcription = source.index("transcription = transcribe_audio_gemini(", handoff)
-    voice_submission = source.index("voice_submission = (transcript_text, audio_bytes, mime, fingerprint)", transcription)
+    transcription_start = source.index(
+        "if send_clicked and not voice_submission and composer_voice_audio is not None:",
+        form_end,
+    )
+    transcription_end = source.index(
+        "    # A Send rerun executes the Request later in this script.",
+        transcription_start,
+    )
+    transcription_gate = source[transcription_start:transcription_end]
+    voice_submission = source.index("if voice_submission:", transcription_end)
     request_gate = source.index("if prompt or attachments:", voice_submission)
     request_dispatch = source.index(
         "selected_seat_keys=selected_provider_keys",
         request_gate,
     )
 
-    assert audio_input < cache < preview < discard < room_send
-    assert global_send < send_end < handoff < transcription < voice_submission < request_gate < request_dispatch
-    assert '"📨 إرسال إلى المجلس"' in source[global_send:send_end]
-    send_block = source[global_send:send_end]
-    assert "disabled=(" in send_block
-    assert 'not composer_state["can_submit"]' in send_block
-    assert "(not selected_provider_keys and not save_without_ai)" in send_block
-    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in send_block
-    assert "enter_to_submit=False" in source[form_start:global_send]
-    assert 'st.session_state["pending_voice_recording"] = {}' in source
-    assert 'st.session_state["pending_voice_recording"] = {}' in source[source.index('def _cleanup_voice_media_after_chat_delete'):]
+    assert form_start < audio_input < send_button < form_end
+    assert transcription_start < transcription_end < voice_submission < request_gate < request_dispatch
+    assert 'disabled=not gemini_voice_ready' in source[form_start:send_button]
+    assert '"gemini" not in set(selected_provider_keys)' in transcription_gate
+    assert "_provider_selection_preflight(" in transcription_gate
+    assert "MAX_VOICE_BYTES" in transcription_gate
+    assert "voice_fingerprints" in transcription_gate
+    assert "transcribe_audio_gemini(" in transcription_gate
+    assert "voice_submission = (transcript_text, audio_bytes, mime, fingerprint)" in transcription_gate
+    assert '"📨 إرسال إلى المجلس"' in source[send_button:form_end]
+
+    # The voice transcript joins the same message and Request envelope. The
+    # original user message, audio attachment, and canonical identity are
+    # committed by the existing one-pass Request path.
+    message_prompt = source.index("if voice_submission:", voice_submission)
+    assert "transcript" in source[message_prompt:request_gate]
+    assert "voice_audio" in source[message_prompt:request_gate]
+    assert "record_message(chat, user_message_id, \"user\", prompt," in source
+    assert "attach_request_identity(record0, chat, user_message_id, request_id)" in source
+    assert "sync_v26_message_record(chat, user_message_id, request_id, \"user\"," in source
+    assert "results = _run_council(" in source[request_gate:]
+
+

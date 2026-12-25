@@ -1,23 +1,37 @@
-"""Fast source-level contract for voice-preview controls; no browser required."""
+"""Fast source-level contract for the single inline voice recorder; no browser required."""
 from pathlib import Path
 
 
-def test_production_voice_preview_controls_are_ordered():
+def test_inline_audio_input_is_registered_before_the_only_send_action():
     root = Path(__file__).resolve().parents[1]
     source = (root / "main.py").read_text(encoding="utf-8")
-    room_start = source.index("def _render_user_room(")
-    audio_input = source.index(
-        'st.audio_input("🎙️ تسجيل رسالة صوتية"', room_start
-    )
-    preview_player = source.index("st.audio(audio_bytes, format=mime)", audio_input)
-    discard_button = source.index('"🗑️ حذف التسجيل قبل الإرسال"', preview_player)
-    send_button = source.index(
-        'st.button("🎤 إرسال الصوت للمجلس"', discard_button
-    )
+    composer_start = source.index('with st.container(key="council-composer-panel"):')
+    form_start = source.index("with st.form(", composer_start)
+    form_end = source.index("        send_status_slot = st.empty()", form_start)
+    form = source[form_start:form_end]
 
-    assert audio_input < preview_player < discard_button < send_button
-    voice_section = source[audio_input:send_button]
-    assert "st.session_state.voice_nonce = int(" in voice_section
-    assert "st.session_state.last_voice_transcription = {}" in voice_section
-    assert 'st.session_state.last_voice_error = ""' in voice_section
-    assert "st.rerun()" in voice_section
+    attachment = form.index(
+        'with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):'
+    )
+    voice = form.index("composer_voice_audio = st.audio_input(", attachment)
+    send = form.index("send_clicked = st.form_submit_button(", voice)
+    readiness = form.index('composer_state = _composer_submission_state(', send)
+    assert attachment < voice < send < readiness
+
+    # The former lower-page recorder and its independent send/discard buttons
+    # are intentionally removed. History and successful transcript diagnostics
+    # remain, but there is only one live audio input in the application.
+    room_start = source.index("def _render_user_room(")
+    room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)
+    user_room = source[room_start:room_end]
+    assert "st.audio_input(" not in user_room
+    assert source.count("st.audio_input(") == 1
+    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
+    assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
+    assert '"🗑️ حذف التسجيل قبل الإرسال"' not in source
+
+    assert "voice_input_key" in form
+    assert "voice_chat_scope" in source
+    assert "disabled=not gemini_voice_ready" in form
+    assert "pending_voice_recording" in form
+    assert "fingerprint" in form

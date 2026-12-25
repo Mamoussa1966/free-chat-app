@@ -216,20 +216,38 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_record)
     assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < voice_button < audio_input < send_button < composer_state < composer_record < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
-    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' in source
+    # Exactly one native recorder remains in the composer form; the former
+    # lower-page expander and its separate Send-voice action are deliberately gone.
+    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
+    assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
+    assert source.count("st.audio_input(") == 1
+    assert "disabled=not gemini_voice_ready" in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
+    assert "st.audio_input(" not in user_room
     assert "المقعد 6" not in user_room
 
 
 def test_voice_transcription_requires_explicit_gemini_selection():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'gemini_voice_selected = (' in source
+    assert 'gemini_voice_ready = (' in source
     assert '"gemini" in set(selected_provider_keys) and two_seat_selection_ready' in source
-    assert 'disabled=not gemini_voice_selected' in source
-    assert 'if "gemini" not in set(selected_provider_keys):' in source
+    assert 'disabled=not gemini_voice_ready' in source
     assert 'two_seat_selection_ready = (' in source
-    assert 'require_two_provider_test,' in source
-    assert 'selection_ok, selection_message = _provider_selection_preflight(' in source
+    assert 'require_two_provider_test or len(set(selected_provider_keys)) >= 2' in source
+
+    send_transcription_start = source.index(
+        "if send_clicked and not voice_submission and composer_voice_audio is not None:"
+    )
+    next_stage = source.index(
+        "    # A Send rerun executes the Request later in this script.",
+        send_transcription_start,
+    )
+    transcription_gate = source[send_transcription_start:next_stage]
+    assert 'if "gemini" not in set(selected_provider_keys):' in transcription_gate
+    assert 'selection_ok, selection_message = _provider_selection_preflight(' in transcription_gate
+    assert "MAX_VOICE_BYTES" in transcription_gate
+    assert "voice_fingerprints" in transcription_gate
+    assert "transcribe_audio_gemini(" in transcription_gate
 
 
 def test_sidebar_technical_sections_are_collapsed_without_changing_diagnostic_actions():
@@ -949,7 +967,7 @@ def test_mobile_composer_still_rejects_empty_message_without_voice_or_attachment
     assert state["voice_input_ready"] is False
 
 
-def test_inline_voice_recorder_is_in_the_same_form_action_row_as_send_and_gemini_gated():
+def test_inline_voice_recorder_is_the_only_recorder_in_the_same_two_action_form_row():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app()"):]
     composer_start = run_app.index('with st.container(key="council-composer-panel"):')
@@ -959,20 +977,34 @@ def test_inline_voice_recorder_is_in_the_same_form_action_row_as_send_and_gemini
     )
     composer = run_app[composer_start:composer_end]
     form_start = composer.index("with st.form(")
-    form = composer[form_start:]
+    form_end = composer.index("        send_status_slot = st.empty()", form_start)
+    form = composer[form_start:form_end]
 
-    send_columns = form.index("send_button_col, voice_button_col, send_status_col = st.columns(")
-    send_button = form.index("send_clicked = st.form_submit_button(")
-    voice_container = form.index('with st.container(key="council-composer-voice-button"):')
-    audio_input = form.index("composer_voice_audio = st.audio_input(")
-    status_slot = form.index("send_status_slot = st.empty()")
-    assert send_columns < voice_container < audio_input < send_button < status_slot
+    action_row = form.index('with st.container(key="council-composer-actions"):')
+    action_columns = form.index("send_button_col, voice_button_col = st.columns(", action_row)
+    voice_column = form.index("with voice_button_col:", action_columns)
+    voice_container = form.index('with st.container(key="council-composer-voice-button"):', voice_column)
+    audio_input = form.index("composer_voice_audio = st.audio_input(", voice_container)
+    send_column = form.index("with send_button_col:", audio_input)
+    send_button = form.index("send_clicked = st.form_submit_button(", send_column)
+    assert action_row < action_columns < voice_column < voice_container < audio_input < send_column < send_button
+
     assert 'disabled=not gemini_voice_ready' in form
     assert '"gemini" in set(selected_provider_keys)' in form
     assert 'key=voice_input_key' in form
     assert 'sample_rate=16000' in form
     assert 'label_visibility="collapsed"' in form
+    assert "width=96" in form
     assert "composer_voice_audio" in form
+
+    # There is exactly one native recorder in the app; the former lower-page
+    # voice expander was removed instead of leaving a duplicate control.
+    user_start = source.index("def _render_user_room(")
+    user_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", user_start)
+    user_room = source[user_start:user_end]
+    assert "st.audio_input(" not in user_room
+    assert source.count("st.audio_input(") == 1
+    assert 'تسجيل رسالة صوتية (اختياري)' not in source
 
     # A recording is transcribed only after the same form's explicit Send event.
     assert "if send_clicked and not voice_submission and composer_voice_audio is not None:" in run_app
@@ -988,10 +1020,18 @@ def test_inline_voice_recorder_is_in_the_same_form_action_row_as_send_and_gemini
     assert "voice_submission = (transcript_text, audio_bytes, mime, fingerprint)" in transcription_gate
 
 
-def test_inline_voice_button_has_responsive_gradient_and_focus_treatment():
+def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
+    assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
+    assert "flex-wrap: nowrap !important;" in source
+    assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
+    assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
+    assert 'min-width: 6rem !important;' in source
+    assert 'width: 6rem !important;' in source
+    assert "clamp(0.90rem, 3.7vw, 1rem)" in source
     assert ".st-key-council-composer-voice-button" in source
-    assert "linear-gradient(135deg, #f97316 0%, #ec4899 52%, #7c3aed 100%)" in source
-    assert "button:focus-visible" in source
+    assert "linear-gradient(118deg, #0f766e, #2563eb)" in source
+    assert "[data-testid=\"stAudioInputWaveformTimeCode\"]" in source
+    assert '[data-testid="stAudioInputActionButton"]:focus-visible' in source
     assert "outline-offset: 3px" in source
-    assert "button:disabled" in source
+    assert '[data-testid="stAudioInputActionButton"]:disabled' in source
