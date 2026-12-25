@@ -9369,6 +9369,45 @@ def _render_main_room_shell() -> None:
             border-color: rgba(100, 116, 139, 0.36) !important;
             line-height: 1.65 !important;
         }
+        .st-key-council-composer-panel [data-testid="stTextAreaCount"] {
+            display: none !important;
+        }
+        .st-key-council-composer-text-tools {
+            width: 100% !important;
+            margin: -.12rem 0 .55rem !important;
+        }
+        .st-key-council-composer-text-tools [data-testid="stHorizontalBlock"] {
+            align-items: center !important;
+            direction: rtl !important;
+            gap: .4rem !important;
+        }
+        .council-composer-char-count {
+            color: var(--text-color, #475569);
+            font-size: .70rem;
+            font-weight: 700;
+            line-height: 1.5;
+            text-align: right;
+            opacity: .78;
+            white-space: nowrap;
+        }
+        .st-key-council-composer-discard-button button {
+            min-height: 1.95rem !important;
+            height: 1.95rem !important;
+            padding: 0 .55rem !important;
+            border: 1px solid #7f1d3c !important;
+            border-radius: 999px !important;
+            color: #ffffff !important;
+            background: linear-gradient(135deg, #7f1d3c 0%, #9f1239 58%, #be123c 100%) !important;
+            box-shadow: 0 3px 9px rgba(127, 29, 60, .22) !important;
+            font-size: .68rem !important;
+            font-weight: 800 !important;
+            line-height: 1 !important;
+            white-space: nowrap !important;
+        }
+        .st-key-council-composer-discard-button button:disabled {
+            opacity: .42 !important;
+            box-shadow: none !important;
+        }
         /* One fixed horizontal action row: readable Send + compact native microphone. */
         .st-key-council-composer-actions {
             width: 100% !important;
@@ -9377,7 +9416,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: minmax(0, 1fr) 8rem !important;
+            grid-template-columns: minmax(0, 1fr) 8rem 3.5rem !important;
             grid-auto-flow: column !important;
             direction: ltr !important;
             align-items: center !important;
@@ -9400,11 +9439,17 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-actions [data-testid="stColumn"]:first-child {
             grid-column: 1 !important;
         }
-        .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
+        .st-key-council-composer-actions [data-testid="stColumn"]:nth-child(2) {
             grid-column: 2 !important;
             width: 8rem !important;
             min-width: 8rem !important;
             max-width: 8rem !important;
+        }
+        .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
+            grid-column: 3 !important;
+            width: 3.5rem !important;
+            min-width: 3.5rem !important;
+            max-width: 3.5rem !important;
         }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] {
             width: 100% !important;
@@ -9442,6 +9487,12 @@ def _render_main_room_shell() -> None:
             width: 8rem !important;
             min-width: 8rem !important;
             max-width: 8rem !important;
+            margin: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-camera-button {
+            width: 3.5rem !important;
+            min-width: 3.5rem !important;
+            max-width: 3.5rem !important;
             margin: 0 !important;
         }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
@@ -11106,7 +11157,7 @@ def _merge_voice_transcript_into_prompt(existing_text: Any, transcript_text: Any
 
 
 def _remove_voice_transcripts_from_prompt(existing_text: Any, transcript_texts: Any) -> str:
-    """Remove tracked voice-added blocks without deleting manually typed text."""
+    """Remove only complete transcript blocks inserted by the recorder."""
     result = str(existing_text or "")
     candidates = [transcript_texts] if isinstance(transcript_texts, (str, bytes)) else list(transcript_texts or [])
     for candidate in reversed(candidates):
@@ -11114,24 +11165,72 @@ def _remove_voice_transcripts_from_prompt(existing_text: Any, transcript_texts: 
         transcript = str(raw_text or "").strip()
         if not transcript:
             continue
-        if result.strip() == transcript:
+        if result == transcript:
             result = ""
             continue
-        marker = f"\n\n{transcript}"
-        marker_index = result.rfind(marker)
-        if marker_index >= 0:
-            result = result[:marker_index] + result[marker_index + len(marker):]
+        trailing_block = f"\n\n{transcript}"
+        if result.endswith(trailing_block):
+            result = result[:-len(trailing_block)]
             continue
-        index = result.rfind(transcript)
-        if index < 0:
+        leading_block = f"{transcript}\n\n"
+        if result.startswith(leading_block):
+            result = result[len(leading_block):]
             continue
-        start, end = index, index + len(transcript)
-        if start >= 2 and result[start - 2:start] == "\n\n":
-            start -= 2
-        elif result[end:end + 2] == "\n\n":
-            end += 2
-        result = result[:start] + result[end:]
+        middle_block = f"\n\n{transcript}\n\n"
+        middle_index = result.rfind(middle_block)
+        if middle_index >= 0:
+            result = result[:middle_index] + "\n\n" + result[middle_index + len(middle_block):]
     return result.strip("\r\n")
+
+
+def _discard_unsent_voice_transcripts(session_state: Any, chat_id: Any, input_key: str) -> int:
+    """Clear pending voice media and transcript blocks for one conversation only."""
+    active_chat_id = str(chat_id or "").strip()
+    if not active_chat_id:
+        return 0
+    segments_by_chat = session_state.get("voice_transcript_segments")
+    chat_segments = (
+        segments_by_chat.get(active_chat_id, [])
+        if isinstance(segments_by_chat, dict) else []
+    )
+    transcript_texts = [
+        str(segment.get("text") or "").strip()
+        for segment in chat_segments
+        if isinstance(segment, dict) and str(segment.get("text") or "").strip()
+    ]
+    pending = session_state.get("pending_voice_recording")
+    if isinstance(pending, dict) and str(pending.get("chat_id") or "") == active_chat_id:
+        pending_text = str(pending.get("transcript_text") or "").strip()
+        if pending_text and pending_text not in transcript_texts:
+            transcript_texts.append(pending_text)
+        session_state["pending_voice_recording"] = {}
+    staged = session_state.get("_council_voice_transcript_to_insert")
+    if isinstance(staged, dict) and str(staged.get("chat_id") or "") == active_chat_id:
+        staged_text = str(staged.get("text") or "").strip()
+        if staged_text and staged_text not in transcript_texts:
+            transcript_texts.append(staged_text)
+        session_state.pop("_council_voice_transcript_to_insert", None)
+    session_state[input_key] = _remove_voice_transcripts_from_prompt(
+        session_state.get(input_key, ""), transcript_texts
+    )
+    if isinstance(segments_by_chat, dict):
+        segments_by_chat.pop(active_chat_id, None)
+        session_state["voice_transcript_segments"] = segments_by_chat
+    diagnostic = session_state.get("last_voice_transcription")
+    if isinstance(diagnostic, dict) and str(diagnostic.get("chat_id") or "") == active_chat_id:
+        session_state["last_voice_transcription"] = {}
+    session_state["last_voice_error"] = ""
+    session_state["_council_voice_inserted_fingerprint"] = ""
+    session_state["voice_nonce"] = int(session_state.get("voice_nonce") or 0) + 1
+    session_state["_voice_discard_notice"] = (
+        "تم مسح التسجيلات الصوتية غير المرسلة وتفريغها. احتفظنا بالنص الذي كتبته يدويًا."
+    )
+    return len(transcript_texts)
+
+
+def _discard_unsent_voice_transcripts_callback(chat_id: str, input_key: str) -> None:
+    """Streamlit callback runs before the next widget render."""
+    _discard_unsent_voice_transcripts(st.session_state, chat_id, input_key)
 
 
 def _transcribe_voice_recording_with_gemini(
@@ -12555,21 +12654,6 @@ def run_app() -> None:
         f"council_composer_voice_input_{voice_chat_scope}_"
         f"{int(st.session_state.get('voice_nonce') or 0)}_{st.session_state.input_nonce}"
     )
-    staged_voice_removal = st.session_state.pop("_council_voice_transcripts_to_remove", None)
-    if (
-        isinstance(staged_voice_removal, dict)
-        and str(staged_voice_removal.get("chat_id") or "") == str(chat.get("id") or "")
-    ):
-        st.session_state[input_key] = _remove_voice_transcripts_from_prompt(
-            st.session_state.get(input_key, ""),
-            staged_voice_removal.get("texts") or [],
-        )
-        segments_by_chat = st.session_state.get("voice_transcript_segments")
-        if isinstance(segments_by_chat, dict):
-            segments_by_chat.pop(str(chat.get("id") or ""), None)
-            st.session_state["voice_transcript_segments"] = segments_by_chat
-        st.session_state["_council_voice_inserted_fingerprint"] = ""
-
     staged_voice_transcript = st.session_state.pop("_council_voice_transcript_to_insert", None)
     if (
         isinstance(staged_voice_transcript, dict)
@@ -12614,9 +12698,52 @@ def run_app() -> None:
             placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
             height=104,
             max_chars=MAX_PROMPT_CHARS,
-            help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
+            help="الحد الأقصى 20,000 حرف. يظهر عداد الأحرف وزر مسح التفريغ أسفل مربع الكتابة.",
             key=input_key,
         )
+        active_voice_chat_id = str(chat.get("id") or "")
+        active_voice_segments_by_chat = st.session_state.get("voice_transcript_segments")
+        active_voice_segments = (
+            active_voice_segments_by_chat.get(active_voice_chat_id, [])
+            if isinstance(active_voice_segments_by_chat, dict) else []
+        )
+        active_pending_voice = st.session_state.get("pending_voice_recording")
+        active_pending_voice_ready = (
+            isinstance(active_pending_voice, dict)
+            and str(active_pending_voice.get("chat_id") or "") == active_voice_chat_id
+            and bool(active_pending_voice.get("audio_bytes"))
+        )
+        has_unsent_voice_transcripts = bool(
+            any(
+                isinstance(segment, dict) and str(segment.get("text") or "").strip()
+                for segment in active_voice_segments
+            ) or active_pending_voice_ready
+        )
+        with st.container(key="council-composer-text-tools"):
+            counter_col, discard_col = st.columns(
+                [1.0, 0.58], gap="small",
+                vertical_alignment="center", wrap=False,
+            )
+            with counter_col:
+                st.markdown(
+                    f'<div class="council-composer-char-count">{len(str(typed_prompt or "")):,} / {MAX_PROMPT_CHARS:,} حرف</div>',
+                    unsafe_allow_html=True,
+                )
+            with discard_col:
+                with st.container(key="council-composer-discard-button"):
+                    st.button(
+                        "🗑️ مسح التفريغ",
+                        key=f"discard_voice_transcripts_{voice_chat_scope}_{int(st.session_state.get('voice_nonce') or 0)}",
+                        type="secondary",
+                        use_container_width=True,
+                        disabled=not has_unsent_voice_transcripts,
+                        on_click=_discard_unsent_voice_transcripts_callback,
+                        args=(active_voice_chat_id, input_key),
+                        help="يمسح كل نصوص التسجيلات غير المرسلة وملفاتها الصوتية المؤقتة، مع الاحتفاظ بالنص اليدوي.",
+                    )
+        discard_notice = str(st.session_state.pop("_voice_discard_notice", "") or "").strip()
+        if discard_notice:
+            st.caption(discard_notice)
         with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):
             direct_files = list(st.file_uploader(
                 "اختر ملفًا أو أكثر",
@@ -12624,17 +12751,10 @@ def run_app() -> None:
                 key=file_key,
                 help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
             ) or [])
-            camera_photo = st.camera_input(
-                "📷 التصوير باستخدام كاميرا الهاتف",
-                key=f"council_message_camera_{st.session_state.input_nonce}",
-                help="التقط صورة بالكاميرا وأرفقها بالرسالة. لن تُرسل الصورة إلا عند الضغط على زر الإرسال.",
-            )
-            if camera_photo is not None:
-                direct_files.append(camera_photo)
             folder_files = _render_attachment_picker()
         with st.container(key="council-composer-actions"):
-            send_button_col, voice_button_col = st.columns(
-                [1.2, 0.8],
+            send_button_col, voice_button_col, camera_button_col = st.columns(
+                [1.2, 0.9, 0.38],
                 gap="small",
                 vertical_alignment="center",
                 wrap=False,
@@ -12665,26 +12785,40 @@ def run_app() -> None:
                            Streamlit's native capture/waveform/playback DOM remains untouched. */
                         .st-key-council-composer-voice-button {
                             width: 100%;
-                            max-width: 7.4rem;
+                            max-width: 8rem;
                             margin-left: auto;
-                            padding: .28rem .34rem .24rem;
-                            border: 1px solid rgba(99, 102, 241, .42);
-                            border-radius: 18px;
-                            background: linear-gradient(135deg,
-                                rgba(124, 58, 237, .20) 0%,
-                                rgba(79, 70, 229, .16) 52%,
-                                rgba(8, 145, 178, .18) 100%);
-                            box-shadow:
-                                0 9px 24px rgba(79, 70, 229, .15),
-                                inset 0 1px 0 rgba(255, 255, 255, .62);
+                            padding: .06rem .10rem;
+                            border: 1px solid rgba(124, 58, 237, .58);
+                            border-radius: 15px;
+                            background: linear-gradient(120deg, #ec4899 0%, #a855f7 42%, #3b82f6 76%, #06b6d4 100%);
+                            box-shadow: 0 5px 15px rgba(124, 58, 237, .26), inset 0 1px 0 rgba(255,255,255,.58);
                             transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
                         }
                         .st-key-council-composer-voice-button:hover {
-                            border-color: rgba(79, 70, 229, .58);
-                            box-shadow:
-                                0 11px 27px rgba(79, 70, 229, .19),
-                                inset 0 1px 0 rgba(255, 255, 255, .70);
+                            border-color: #2563eb;
+                            box-shadow: 0 7px 19px rgba(79, 70, 229, .34), inset 0 1px 0 rgba(255,255,255,.75);
                             transform: translateY(-1px);
+                        }
+                        /* Keep the native Streamlit recorder; compact only its action-button footprint. */
+                        .st-key-council-composer-voice-button [data-testid="stAudioInputActionButton"] {
+                            width: 2rem !important;
+                            min-width: 2rem !important;
+                            height: 2rem !important;
+                            min-height: 2rem !important;
+                            padding: 0 !important;
+                            border: 1px solid rgba(255,255,255,.82) !important;
+                            border-radius: 999px !important;
+                            color: #ffffff !important;
+                            background: linear-gradient(135deg, #db2777 0%, #7c3aed 48%, #2563eb 100%) !important;
+                            box-shadow: 0 3px 10px rgba(79,70,229,.38) !important;
+                        }
+                        .st-key-council-composer-voice-button [data-testid="stAudioInputActionButton"] svg {
+                            width: 1.05rem !important;
+                            height: 1.05rem !important;
+                        }
+                        .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
+                            margin: 0 !important;
+                            padding: 0 !important;
                         }
                         /* Streamlit 1.66 renders widget labels as stWidgetLabel,
                            with nested text nodes rather than a native <label>. */
@@ -12733,7 +12867,8 @@ def run_app() -> None:
                         sample_rate=16000,
                         key=voice_input_key,
                         disabled=False,
-                        help="بعد إيقاف التسجيل، يتولى Gemini تفريغه تلقائيًا وفق بوابة Free Tier. يظهر النص في مربع الرسالة، ولا يُرسل إلى المجلس إلا بعد ضغط زر الإرسال.",
+                        label_visibility="collapsed",
+                        help="تسجيل صوتي. بعد الإيقاف يفرّغ Gemini النص تلقائيًا ضمن Free Tier؛ ولا يُرسل إلا عند ضغط زر الإرسال.",
                     )
                     # Stop finalizes native recording. Gemini transcription is preparation only.
                     if composer_voice_audio is not None:
@@ -12798,6 +12933,50 @@ def run_app() -> None:
                                     st.session_state.last_voice_transcription = {}
                                     st.session_state.last_voice_error = str(transcription.get("error") or "class=transcription_failed")
                                 st.rerun()
+            with camera_button_col:
+                with st.container(key="council-composer-camera-button"):
+                    st.markdown(
+                        """
+                        <style>
+                        .st-key-council-composer-camera-button {
+                            width: 100%;
+                            max-width: 3.5rem;
+                            padding: .06rem;
+                            border: 1px solid rgba(6, 182, 212, .55);
+                            border-radius: 14px;
+                            background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 54%, #8b5cf6 100%);
+                            box-shadow: 0 4px 13px rgba(14, 165, 233, .24);
+                        }
+                        .st-key-council-composer-camera-button button {
+                            width: 100% !important;
+                            min-width: 0 !important;
+                            min-height: 2.05rem !important;
+                            height: 2.05rem !important;
+                            padding: 0 .12rem !important;
+                            border: 1px solid rgba(255,255,255,.8) !important;
+                            border-radius: 10px !important;
+                            color: #ffffff !important;
+                            background: linear-gradient(135deg, #0891b2 0%, #2563eb 58%, #7c3aed 100%) !important;
+                            font-size: 1.05rem !important;
+                            font-weight: 800 !important;
+                            box-shadow: 0 2px 8px rgba(30,64,175,.22) !important;
+                        }
+                        .st-key-council-composer-camera-button [data-testid="stWidgetLabel"] {
+                            display: none !important;
+                        }
+                        </style>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+                    camera_photo = st.camera_input(
+                        "📷 كاميرا",
+                        key=f"council_message_camera_{st.session_state.input_nonce}",
+                        label_visibility="collapsed",
+                        help="التقط صورة بالكاميرا. ستُرفق وتُرسل فقط عند ضغط زر إرسال إلى المجلس.",
+                    )
+                    if camera_photo is not None:
+                        direct_files.append(camera_photo)
+
         pending_voice_hint = st.session_state.get("pending_voice_recording")
         composer_state = _composer_submission_state(
             typed_prompt,
@@ -12859,47 +13038,6 @@ def run_app() -> None:
                     else:
                         st.session_state.last_voice_error = str(retry_result.get("error") or "class=transcription_failed")
                     st.rerun()
-            if st.button(
-                "🗑️ حذف التسجيلات والتفريغات",
-                key=f"discard_voice_preview_{voice_chat_scope}_{int(st.session_state.get('voice_nonce') or 0)}",
-                use_container_width=True,
-                help="يحذف التسجيلات الصوتية غير المرسلة ونصوص تفريغها من مربع الرسالة، مع الاحتفاظ بالنص الذي كتبته يدويًا.",
-            ):
-                active_voice_chat_id = str(chat.get("id") or "")
-                pending_to_clear = st.session_state.get("pending_voice_recording")
-                segments_by_chat = st.session_state.get("voice_transcript_segments")
-                chat_segments = (
-                    segments_by_chat.get(active_voice_chat_id, [])
-                    if isinstance(segments_by_chat, dict) else []
-                )
-                transcript_texts = [
-                    str(segment.get("text") or "").strip()
-                    for segment in chat_segments
-                    if isinstance(segment, dict) and str(segment.get("text") or "").strip()
-                ]
-                if (
-                    isinstance(pending_to_clear, dict)
-                    and str(pending_to_clear.get("chat_id") or "") == active_voice_chat_id
-                ):
-                    pending_text = str(pending_to_clear.get("transcript_text") or "").strip()
-                    if pending_text and pending_text not in transcript_texts:
-                        transcript_texts.append(pending_text)
-                    st.session_state["pending_voice_recording"] = {}
-
-                st.session_state["_council_voice_transcripts_to_remove"] = {
-                    "chat_id": active_voice_chat_id,
-                    "texts": transcript_texts,
-                }
-                st.session_state.pop("_council_voice_transcript_to_insert", None)
-                if isinstance(segments_by_chat, dict):
-                    segments_by_chat.pop(active_voice_chat_id, None)
-                    st.session_state["voice_transcript_segments"] = segments_by_chat
-                st.session_state["_council_voice_inserted_fingerprint"] = ""
-                st.session_state.last_voice_transcription = {}
-                st.session_state.last_voice_error = ""
-                st.session_state.voice_nonce = int(st.session_state.get("voice_nonce") or 0) + 1
-                st.rerun()
-                return
         if send_clicked and not composer_state["can_submit"]:
             notice = (
                 "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
