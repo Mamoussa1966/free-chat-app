@@ -1036,6 +1036,10 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'aria-label="Stop recording"]::after' in source
     assert 'content: "إيقاف التسجيل";' in source
     assert "width: 6rem !important;" in source
+    assert 'aria-label="Play"]' in source
+    assert 'aria-label="Pause"]' in source
+    assert "flex: 0 0 1.5rem !important;" in source
+    assert "Keep the native preview Play/Pause control visible after capture." in source
     assert "disabled=False" in source
     assert "[data-testid=\"stAudioInputWaveformTimeCode\"]" in source
     assert '[data-testid="stAudioInputActionButton"]:focus-visible' in source
