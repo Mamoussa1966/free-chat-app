@@ -250,13 +250,15 @@ def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a
     assert "_pending_voice_recording_for_send(" in request_block
     assert "transcribe_audio_gemini(" not in request_block
     assert "voice_fingerprints" in request_block
-    wrapper = source[source.index('with st.container(key="council-composer-voice-button"):'):recorder]
-    assert "linear-gradient(135deg," in wrapper
-    assert "rgba(124, 58, 237, .20)" in wrapper
-    assert "font-size: .70rem !important" in wrapper
-    assert "font-weight: 800 !important" in wrapper
-    assert "white-space: nowrap !important" in wrapper
-    assert "border-radius: 18px" in wrapper
+    voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
+    voice_style_end = source.index("/* Main-room typography:", voice_style_start)
+    wrapper_style = source[voice_style_start:voice_style_end]
+    assert "linear-gradient(135deg," in wrapper_style
+    assert "rgba(124, 58, 237, .20)" in wrapper_style
+    assert "font-size: .68rem !important" in wrapper_style
+    assert "font-weight: 800 !important" in wrapper_style
+    assert "white-space: nowrap !important" in wrapper_style
+    assert "border-radius: 16px" in wrapper_style
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
 
@@ -1012,11 +1014,14 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert 'label_visibility="collapsed"' not in composer
     native_audio_call = composer[composer.index("composer_voice_audio = st.audio_input("):capture]
     assert "width=" not in native_audio_call
-    assert "linear-gradient(135deg," in composer
-    assert "rgba(124, 58, 237, .20)" in composer
-    assert "font-size: .70rem !important" in composer
-    assert "font-weight: 800 !important" in composer
-    assert "white-space: nowrap !important" in composer
+    voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
+    voice_style_end = source.index("/* Main-room typography:", voice_style_start)
+    wrapper_style = source[voice_style_start:voice_style_end]
+    assert "linear-gradient(135deg," in wrapper_style
+    assert "rgba(124, 58, 237, .20)" in wrapper_style
+    assert "font-size: .68rem !important" in wrapper_style
+    assert "font-weight: 800 !important" in wrapper_style
+    assert "white-space: nowrap !important" in wrapper_style
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
 
     user_start = source.index("def _render_user_room(")
@@ -1054,7 +1059,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'aria-label="Record"]::after' not in source
     assert 'aria-label="Stop recording"]::after' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    assert "font-size: .70rem !important" in source
+    assert "font-size: .68rem !important" in source
     assert "font-weight: 800 !important" in source
     assert "white-space: nowrap !important" in source
     assert "🗑️ حذف التسجيلات والتفريغات" in source
@@ -1064,7 +1069,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
-    assert "Keep Streamlit's original audio-input component intact." in source
+    assert "Native record/stop, WaveSurfer" in source
     assert "width: 8rem !important;" in source
     assert "disabled=False" in source
 
