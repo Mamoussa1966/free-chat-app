@@ -1120,7 +1120,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
             voice_shell.wait_for(state="visible", timeout=10_000)
             voice_style = voice_shell.evaluate("(element) => { const css = getComputedStyle(element); return {radius: css.borderTopLeftRadius, background: css.backgroundImage, border: css.borderTopStyle}; }")
-            assert voice_style["radius"] == "18px", voice_style
+            assert voice_style["radius"] == "14px", voice_style
             assert "linear-gradient" in voice_style["background"], voice_style
             assert voice_style["border"] == "solid", voice_style
             voice_button = voice_shell.locator(
@@ -1153,7 +1153,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 "voice": voice_box,
                 "voice_shell": voice_shell_box,
             }
-            assert 156 <= voice_shell_box["width"] <= 164, voice_shell_box
+            assert 124 <= voice_shell_box["width"] <= 132, voice_shell_box
             assert 16 <= voice_box["width"] <= 24, voice_box
             assert 16 <= voice_box["height"] <= 24, voice_box
             voice_label = voice_shell.get_by_text("🎙️ تسجيل صوتي", exact=True)
@@ -1343,7 +1343,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             pending_notice.wait_for(state="visible", timeout=12_000)
             assert composer_panel.locator('[data-testid="stAudioInput"]').count() == 1
-            discard = composer_panel.get_by_role("button", name="🗑️ حذف التسجيل قبل الإرسال")
+            discard = composer_panel.get_by_role("button", name="🗑️ حذف التسجيلات والتفريغات")
             discard.wait_for(state="visible", timeout=10_000)
             # Restore the original discard capability without adding a second Send.
             discard.click()
