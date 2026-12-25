@@ -38,10 +38,21 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert source.count("st.audio_input(") == 1
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
-    assert '"🗑️ حذف التسجيلات والتفريغات"' in source
+    delete_shell = source.index('with st.container(key="council-composer-textarea-shell"):')
+    delete_button = source.index('discard_voice_transcripts_clicked = st.button(', delete_shell)
+    stage_delete = source.index('_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)', delete_button)
+    composer_state_gate = source.index('if composer_state["pending_voice_ready"]:', delete_button)
+    assert delete_shell < delete_button < stage_delete < composer_state_gate
+    assert '"🗑 مسح"' in source
+    assert "disabled=not voice_delete_available" in source
+    assert "_stage_voice_transcript_removal" in source
+    assert "background: #800020 !important" in source
+    assert "height: 1.55rem !important" in source
+    assert "position: absolute !important" in source
     assert "_council_voice_transcripts_to_remove" in source
     assert "_remove_voice_transcripts_from_prompt(" in source
     assert "voice_transcript_segments" in source
+    assert '"🗑️ حذف التسجيلات والتفريغات"' not in source
     # Do not override Streamlit's native recorder, waveform, or action-button DOM.
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
@@ -55,7 +66,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     voice_style_end = source.index("}", voice_style_start)
     voice_style = source[voice_style_start:voice_style_end]
     assert "max-width: 7.4rem" in voice_container_source
-    assert "padding: .28rem .34rem .24rem" in voice_container_source
+    assert "padding: .08rem .34rem .06rem" in voice_container_source
     assert "font-size: .70rem !important" in voice_style
     assert "font-weight: 800 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
