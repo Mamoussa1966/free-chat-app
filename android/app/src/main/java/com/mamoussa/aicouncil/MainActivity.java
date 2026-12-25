@@ -1336,9 +1336,12 @@ public final class MainActivity extends Activity {
 
         // Fail closed: only one explicitly supported capture resource from the exact
         // AI Council WebView origin may reach Android's runtime permission prompt.
-        if (!getAppHost().equalsIgnoreCase(host)
-                || resources == null
-                || resources.length != 1) {
+        boolean trustedOrigin = origin != null
+                && "https".equalsIgnoreCase(origin.getScheme())
+                && origin.getUserInfo() == null
+                && getAppHost().equalsIgnoreCase(host)
+                && (origin.getPort() == -1 || origin.getPort() == 443);
+        if (!trustedOrigin || resources == null || resources.length != 1) {
             request.deny();
             return;
         }
