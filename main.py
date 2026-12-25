@@ -11106,17 +11106,42 @@ def _merge_voice_transcript_into_prompt(existing_text: Any, transcript_text: Any
 
 
 def _remove_voice_transcripts_from_prompt(existing_text: Any, transcript_texts: Any) -> str:
-    """Remove tracked voice-added blocks in reverse order without clearing typed text."""
+    """Remove exact voice-added blocks while preserving manually typed text."""
     result = str(existing_text or "")
     if isinstance(transcript_texts, (str, bytes)):
         candidates = [transcript_texts]
     else:
         candidates = list(transcript_texts or [])
     for candidate in reversed(candidates):
-        raw_text = candidate.get("text") if isinstance(candidate, dict) else candidate
-        transcript = str(raw_text or "").strip()
+        is_record = isinstance(candidate, dict)
+        transcript = str(
+            candidate.get("text") if is_record else candidate or ""
+        ).strip()
         if not transcript:
             continue
+        prefix = str(candidate.get("prefix") or "") if is_record else None
+        if prefix is not None:
+            if prefix:
+                anchor = f"{prefix}\n\n{transcript}"
+                anchor_index = result.rfind(anchor)
+                if anchor_index >= 0:
+                    remove_start = anchor_index + len(prefix)
+                    remove_end = anchor_index + len(anchor)
+                    result = result[:remove_start] + result[remove_end:]
+                    continue
+            else:
+                if result == transcript:
+                    result = ""
+                    continue
+                leading_block = f"{transcript}\n\n"
+                if result.startswith(leading_block):
+                    result = result[len(leading_block):]
+                    continue
+                if result.startswith(transcript):
+                    result = result[len(transcript):]
+                    continue
+
+        # Compatibility fallback for sessions created before prefix tracking.
         if result.strip() == transcript:
             result = ""
             continue
@@ -12583,8 +12608,9 @@ def run_app() -> None:
         staged_fingerprint = str(staged_voice_transcript.get("fingerprint") or "").strip()
         inserted_key = f"{chat.get('id')}:{staged_fingerprint}"
         if staged_text and staged_fingerprint and st.session_state.get("_council_voice_inserted_fingerprint") != inserted_key:
+            composer_prefix = str(st.session_state.get(input_key, "") or "").rstrip()
             st.session_state[input_key] = _merge_voice_transcript_into_prompt(
-                st.session_state.get(input_key, ""),
+                composer_prefix,
                 staged_text,
             )
             st.session_state["_council_voice_inserted_fingerprint"] = inserted_key
@@ -12597,7 +12623,11 @@ def run_app() -> None:
                 and str(segment.get("fingerprint") or "") == staged_fingerprint
                 for segment in chat_segments
             ):
-                chat_segments.append({"fingerprint": staged_fingerprint, "text": staged_text})
+                chat_segments.append({
+                    "fingerprint": staged_fingerprint,
+                    "text": staged_text,
+                    "prefix": composer_prefix if composer_prefix.strip() else "",
+                })
             st.session_state["voice_transcript_segments"] = segments_by_chat
     composer_voice_audio = None
     # Text and files are live Streamlit widgets; Send alone submits them.
@@ -12873,7 +12903,7 @@ def run_app() -> None:
                     if isinstance(tracked_segments_by_chat, dict) else []
                 )
                 transcript_texts = [
-                    str(segment.get("text") or "").strip()
+                    dict(segment)
                     for segment in chat_segments
                     if isinstance(segment, dict) and str(segment.get("text") or "").strip()
                 ]
@@ -12882,8 +12912,11 @@ def run_app() -> None:
                     and str(pending_to_clear.get("chat_id") or "") == active_voice_chat_id
                 ):
                     pending_text = str(pending_to_clear.get("transcript_text") or "").strip()
-                    if pending_text and pending_text not in transcript_texts:
-                        transcript_texts.append(pending_text)
+                    if pending_text and not any(
+                        str(segment.get("text") or "").strip() == pending_text
+                        for segment in transcript_texts
+                    ):
+                        transcript_texts.append({"text": pending_text, "prefix": ""})
                     st.session_state["pending_voice_recording"] = {}
 
                 st.session_state["_council_voice_transcripts_to_remove"] = {
