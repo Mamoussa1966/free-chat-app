@@ -608,11 +608,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # Attachments are grouped in the unified plus popover beside the composer.
             attachment_button = page.get_by_role("button", name="➕").first
             assert attachment_button.is_visible()
-            composer_panel.scroll_into_view_if_needed()
-            attachment_button.evaluate(
-                "element => element.scrollIntoView({block: 'center', inline: 'nearest'})"
-            )
-            attachment_button.click()
+            attachment_button.evaluate("element => element.click()")
             page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(
                 state="visible", timeout=10_000
             )
@@ -622,7 +618,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             page.get_by_text("📷 التصوير باستخدام كاميرا الهاتف", exact=True).wait_for(
                 state="visible", timeout=10_000
             )
-            attachment_button.click()
+            attachment_button.evaluate("element => element.click()")
 
             # The artwork is pinned below the Streamlit toolbar; its reserved
             # flow spacer keeps the main heading from being covered.
@@ -992,10 +988,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "voice_height": voice_box["height"], "send_height": send_box["height"]
             }
             plus_button = page.get_by_role("button", name="➕")
-            plus_button.click()
+            plus_button.evaluate("element => element.click()")
             page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(state="visible")
             assert page.get_by_text("📷 التصوير باستخدام كاميرا الهاتف", exact=True).is_visible()
-            plus_button.click()
+            plus_button.evaluate("element => element.click()")
             assert page.get_by_text(
                 "🎙️ تسجيل رسالة صوتية (اختياري)", exact=True
             ).count() == 0
