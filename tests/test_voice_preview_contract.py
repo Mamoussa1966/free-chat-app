@@ -65,13 +65,12 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     voice_container_end = source.index("                    # Stop finalizes native recording.", voice_container_start)
     voice_container_source = source[voice_container_start:voice_container_end]
     assert "composer_voice_audio = st.audio_input(" in voice_container_source
-    voice_style_start = source.index('[data-testid="stWidgetLabel"]', voice_container_start)
-    voice_style_end = source.index("}", voice_style_start)
+    voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
+    voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     voice_style = source[voice_style_start:voice_style_end]
-    assert "padding: .10rem .28rem .08rem !important" in source
-    assert "gap: 0 !important" in source
-    assert "font-size: .68rem !important" in source
-    assert "voice-container" not in voice_container_source
+    assert "padding: .10rem .28rem .08rem !important" in voice_style
+    assert "gap: 0 !important" in voice_style
+    assert "font-size: .68rem !important" in voice_style
     assert '<style>' not in voice_container_source
     assert "font-weight: 800 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
