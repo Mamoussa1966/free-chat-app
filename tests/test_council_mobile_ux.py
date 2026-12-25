@@ -1025,7 +1025,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "flex-wrap: nowrap !important;" in source
     assert '.st-key-council-composer-actions [data-testid="column"]:last-child' in source
-    assert 'min-width: 3.5rem !important;' in source
+    assert 'min-width: 6rem !important;' in source
     assert ".st-key-council-composer-voice-button" in source
     assert "linear-gradient(118deg, #0f766e, #2563eb)" in source
     assert "[data-testid=\"stAudioInputWaveformTimeCode\"]" in source
