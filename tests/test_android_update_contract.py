@@ -78,6 +78,11 @@ def test_android_release_requires_persistent_owner_signing_for_production():
     assert "ANDROID_BACKGROUND_SCHEDULER_DIAGNOSTIC=UNAVAILABLE exit_code=" in emulator_script
     assert 'grep -F "androidx.work.impl.background.systemjob.SystemJobService" artifacts/android-emulator/background-work-schedule.txt' not in emulator_script
     assert "WORKMANAGER_SYSTEM_JOB_SERVICE=REGISTERED" in emulator_script
+    # Optional scheduler diagnostics must not bypass the later mandatory fatal-exception check.
+    assert emulator_script.index("if adb shell dumpsys jobscheduler") < emulator_script.index(
+        'adb logcat -d -t 8000 > artifacts/android-emulator/logcat.txt'
+    )
+    assert "ANDROID_RUNTIME_FATAL_EXCEPTION=FAIL" in emulator_script
     assert emulator_script.index('ANDROID_NETWORK_VALIDATED=PASS') < emulator_script.index('adb shell am start -n com.mamoussa.aicouncil/.MainActivity')
     syntax_check = subprocess.run(
         ["bash", "-n"],
