@@ -2,25 +2,27 @@
 from pathlib import Path
 
 
-def test_inline_audio_input_is_registered_before_the_only_send_action():
+def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     root = Path(__file__).resolve().parents[1]
     source = (root / "main.py").read_text(encoding="utf-8")
     composer_start = source.index('with st.container(key="council-composer-panel"):')
     form_start = source.index("with st.form(", composer_start)
-    form_end = source.index("        send_status_slot = st.empty()", form_start)
-    form = source[form_start:form_end]
+    send_button = source.index("send_clicked = st.form_submit_button(", form_start)
+    form_end = source.index("            with voice_button_col:", send_button)
+    audio_input = source.index("composer_voice_audio = st.audio_input(", form_end)
+    cache_assignment = source.index("if composer_voice_audio is not None:", audio_input)
+    pending_snapshot = source.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', cache_assignment)
+    readiness = source.index('composer_state = _composer_submission_state(', pending_snapshot)
+    assert composer_start < form_start < send_button < form_end < audio_input < cache_assignment < pending_snapshot < readiness
 
-    attachment = form.index(
-        'with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):'
-    )
-    voice = form.index("composer_voice_audio = st.audio_input(", attachment)
-    send = form.index("send_clicked = st.form_submit_button(", voice)
-    readiness = form.index('composer_state = _composer_submission_state(', send)
-    assert attachment < voice < send < readiness
+    assert 'st.text_area(' in source[composer_start:form_start]
+    assert 'st.file_uploader(' in source[composer_start:form_start]
+    assert 'disabled=False' in source[form_end:pending_snapshot]
+    assert 'st.session_state["pending_voice_recording"] = {' in source[cache_assignment:pending_snapshot]
+    assert "voice_input_key" in source
+    assert "voice_chat_scope" in source
+    assert "fingerprint" in source
 
-    # The former lower-page recorder and its independent send/discard buttons
-    # are intentionally removed. History and successful transcript diagnostics
-    # remain, but there is only one live audio input in the application.
     room_start = source.index("def _render_user_room(")
     room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)
     user_room = source[room_start:room_end]
@@ -30,16 +32,7 @@ def test_inline_audio_input_is_registered_before_the_only_send_action():
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
     assert '"🗑️ حذف التسجيل قبل الإرسال"' not in source
 
-    assert "voice_input_key" in form
-    assert "voice_chat_scope" in source
-    assert "disabled=False" in form
-    assert "pending_voice_recording" in form
-    assert "fingerprint" in form
-    audio_assignment = form.index("composer_voice_audio = st.audio_input(")
-    cache_assignment = form.index("if composer_voice_audio is not None:", audio_assignment)
-    pending_snapshot = form.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', cache_assignment)
-    assert audio_assignment < cache_assignment < pending_snapshot
-    assert 'st.session_state["pending_voice_recording"] = {' in form[cache_assignment:pending_snapshot]
+
 
 
 def test_android_native_audio_recorder_retains_scoped_microphone_permission_flow():
