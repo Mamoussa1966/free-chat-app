@@ -35,7 +35,7 @@ Download the asset named `app-debug.apk` on the Android phone. The filename is r
 - Enables third-party cookies required by the hosted Turnstile widget while keeping the WebView's default User-Agent unchanged.
 - Shows an Arabic error and retry screen when the main page fails to load instead of leaving a blank screen.
 - Supports the system file picker for attachments.
-- Declares `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` for Android WebView capture/routing. Runtime microphone permission is requested only when the AI Council page requests audio capture; WebView capture grants remain restricted to the exact AI Council origin.
+- Declares `CAMERA`, `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` for Android WebView capture/routing. Microphone and camera runtime permissions are requested only when their respective capture controls are used; WebView capture grants remain restricted to the exact AI Council origin. Camera hardware is optional for installation.
 - Opens other HTTPS domains, email links and phone links externally.
 - Cancels TLS certificate errors. Clear-text HTTP is disabled.
 - Does not include provider API keys, Supabase service-role keys, Cloudflare tokens, passwords, or any other project secrets.
