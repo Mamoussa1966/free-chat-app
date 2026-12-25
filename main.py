@@ -9373,7 +9373,7 @@ def _render_main_room_shell() -> None:
             grid-auto-flow: column !important;
             direction: ltr !important;
             align-items: center !important;
-            column-gap: 0.65rem !important;
+            column-gap: 0.4rem !important;
             width: 100% !important;
             min-width: 0 !important;
             max-width: 100% !important;
