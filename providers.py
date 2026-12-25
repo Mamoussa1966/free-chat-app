@@ -40,6 +40,11 @@ RETRIES = 1
 # for low-level runtime tests/backward compatibility but cannot extend a model
 # cascade attempt in production.
 TRANSCRIBE_MAX_BYTES = 8 * 1024 * 1024
+# Voice transcription has a dedicated latency budget. A slow primary may
+# fall through to the second fixed Lite model, while both attempts together
+# remain bounded and never inherit the Council's 50-second participant timeout.
+GEMINI_VOICE_TRANSCRIPTION_ATTEMPT_TIMEOUT_SECONDS = 18.0
+GEMINI_VOICE_TRANSCRIPTION_TOTAL_BUDGET_SECONDS = 30.0
 
 # Zero-cost API policy: explicit *_FREE_MODELS names are user configuration,
 # not proof that a provider's API is free. Provider eligibility requires an
@@ -67,6 +72,13 @@ GEMINI_ZERO_COST_MODEL_ALLOWLIST = frozenset({
     "gemini-3.1-flash-lite",
     "gemini-3-flash-preview",
 })
+# Keep voice transcription isolated from the broader Council Gemini cascade.
+# The first model is the normal path; the second is used only after an eligible
+# model-level failure. Both are explicitly included in the Free-only allowlist.
+GEMINI_VOICE_TRANSCRIPTION_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+)
 # Normalize only legacy/deprecated IDs to current Free Tier model IDs.
 # gemini-3.7-flash remains an independently selectable Standard Free Tier
 # model through its currently announced retirement date (2027-01-28).
@@ -2917,18 +2929,14 @@ def diagnostic_seat(seat: Seat, credential: Optional[str], model_candidates: Opt
 
 
 def get_gemini_transcriber_model(model_candidates: Optional[Tuple[str, ...]] = None) -> str:
-    """Return only a verified zero-cost Gemini transcription model."""
+    """Return the fixed primary model for the Free-only voice transcription path."""
     if not gemini_free_tier_is_confirmed():
         return ""
-    configured_model = _parse_models(_setting(("GEMINI_TRANSCRIBE_MODEL",)) or "")
-    allowed = tuple(model for model in configured_model if model in GEMINI_ZERO_COST_MODEL_ALLOWLIST)
-    if allowed:
-        return allowed[0]
-    fallback = tuple(
-        model for model in (model_candidates or ())
-        if str(model).strip() in GEMINI_ZERO_COST_MODEL_ALLOWLIST
+    return (
+        GEMINI_VOICE_TRANSCRIPTION_MODELS[0]
+        if GEMINI_VOICE_TRANSCRIPTION_MODELS[0] in GEMINI_ZERO_COST_MODEL_ALLOWLIST
+        else ""
     )
-    return fallback[0] if fallback else ""
 
 
 def transcribe_audio_gemini(audio_bytes: bytes, mime_type: str, credential: Optional[str], model_candidates: Optional[Tuple[str, ...]] = None) -> dict:
@@ -2948,25 +2956,37 @@ def transcribe_audio_gemini(audio_bytes: bytes, mime_type: str, credential: Opti
         return {"status": "FAILED", "text": "", "error": "class=invalid_audio_mime; Audio MIME type is not supported.", "model": "", "latency": 0, "attempted_models": []}
     if not gemini_free_tier_is_confirmed(api_key=key):
         return {"status": "FAILED", "text": "", "error": "class=zero_cost_policy_blocked; Confirm that the current Google AI Studio Free Tier project and API key are bound before voice transcription.", "model": "", "latency": 0, "attempted_models": []}
-    configured_transcription_models = _parse_models(_setting(("GEMINI_TRANSCRIBE_MODEL",)) or "")
+    # Voice transcription deliberately ignores the mutable participant cascade
+    # and GEMINI_TRANSCRIBE_MODEL override. Only these two pinned Free-allowlisted
+    # candidates are ever attempted, in order, with no paid/local substitution.
     candidates = tuple(
-        model for model in configured_transcription_models
+        model for model in GEMINI_VOICE_TRANSCRIPTION_MODELS
         if model in GEMINI_ZERO_COST_MODEL_ALLOWLIST
     )
-    if not candidates and model_candidates:
-        candidates = tuple(
-            model for model in model_candidates
-            if str(model).strip() in GEMINI_ZERO_COST_MODEL_ALLOWLIST
-        )[:MAX_MODELS_PER_SEAT]
     if not candidates:
-        return {"status": "FAILED", "text": "", "error": "class=transcriber_model_not_configured; Set GEMINI_TRANSCRIBE_MODEL to a verified Gemini Free Tier model or pass an explicitly approved Gemini Free candidate.", "model": "", "latency": round(time.perf_counter() - started, 3), "attempted_models": []}
+        return {"status": "FAILED", "text": "", "error": "class=transcriber_model_not_configured; No fixed Gemini Free voice model is allowlisted.", "model": "", "latency": round(time.perf_counter() - started, 3), "attempted_models": []}
     encoded = base64.b64encode(audio).decode("ascii")
     attempted: list[str] = []
     last_error: Optional[ProviderError] = None
+    voice_deadline = started + GEMINI_VOICE_TRANSCRIPTION_TOTAL_BUDGET_SECONDS
     for index, model in enumerate(candidates):
+        remaining = max(0.0, voice_deadline - time.monotonic())
+        if remaining <= 0.05:
+            last_error = ProviderError(
+                "voice transcription time budget exceeded",
+                error_class="deadline_exceeded",
+            )
+            break
         attempted.append(model)
         try:
-            data = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", {"x-goog-api-key": key, "Content-Type": "application/json"}, {"contents": [{"role": "user", "parts": [{"text": "Transcribe the attached audio exactly as spoken. Return only the transcription. Preserve Arabic, English, numbers, and names. Do not summarize."}, {"inlineData": {"mimeType": mime, "data": encoded}}]}]}, _configured_provider_timeout_seconds())
+            data = _post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                {"x-goog-api-key": key, "Content-Type": "application/json"},
+                {"contents": [{"role": "user", "parts": [{"text": "Transcribe the attached audio exactly as spoken. Return only the transcription. Preserve Arabic, English, numbers, and names. Do not summarize."}, {"inlineData": {"mimeType": mime, "data": encoded}}]}]},
+                timeout=min(GEMINI_VOICE_TRANSCRIPTION_ATTEMPT_TIMEOUT_SECONDS, remaining),
+                deadline=voice_deadline,
+                enforce_total_deadline=True,
+            )
             if not isinstance(data, dict):
                 raise ProviderError("Gemini transcription response envelope is invalid", 200, "gemini_execution_identity_mismatch")
             provider_model_version = str(data.get("modelVersion") or "").strip()

@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 import streamlit as st
 
 from attachment_utils import normalize_uploaded_files, public_metadata
-from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS
+from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
@@ -11117,7 +11117,7 @@ def _transcribe_voice_recording_with_gemini(
             payload,
             str(mime or "audio/wav"),
             (credentials or {}).get("gemini"),
-            (model_candidates or {}).get("gemini"),
+            GEMINI_VOICE_TRANSCRIPTION_MODELS,
         )
     except Exception:
         result = {
@@ -12591,31 +12591,72 @@ def run_app() -> None:
                     st.markdown(
                         """
                         <style>
+                        /* Style the outer recorder tile and its label only.
+                           Streamlit's native capture/waveform/playback DOM remains untouched. */
                         .st-key-council-composer-voice-button {
-                            padding: .62rem .70rem .48rem;
-                            border: 1px solid rgba(99, 102, 241, .26);
+                            padding: .48rem .58rem .42rem;
+                            border: 1px solid rgba(99, 102, 241, .34);
                             border-radius: 18px;
-                            background: linear-gradient(135deg, rgba(124, 58, 237, .13), rgba(37, 99, 235, .10), rgba(13, 148, 136, .12));
-                            box-shadow: 0 7px 20px rgba(37, 99, 235, .10);
+                            background: linear-gradient(135deg,
+                                rgba(124, 58, 237, .20) 0%,
+                                rgba(79, 70, 229, .16) 52%,
+                                rgba(8, 145, 178, .18) 100%);
+                            box-shadow:
+                                0 9px 24px rgba(79, 70, 229, .15),
+                                inset 0 1px 0 rgba(255, 255, 255, .62);
+                            transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
                         }
-                        .st-key-council-composer-voice-button label {
-                            color: #334155;
-                            font-weight: 700;
+                        .st-key-council-composer-voice-button:hover {
+                            border-color: rgba(79, 70, 229, .58);
+                            box-shadow:
+                                0 11px 27px rgba(79, 70, 229, .19),
+                                inset 0 1px 0 rgba(255, 255, 255, .70);
+                            transform: translateY(-1px);
+                        }
+                        /* Streamlit 1.66 renders widget labels as stWidgetLabel,
+                           with nested text nodes rather than a native <label>. */
+                        .st-key-council-composer-voice-button [data-testid="stWidgetLabel"],
+                        .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
+                        .st-key-council-composer-voice-button label,
+                        .st-key-council-composer-voice-button label *,
+                        .st-key-council-composer-voice-button p {
+                            color: #3730a3 !important;
+                            font-size: .78rem !important;
+                            font-weight: 800 !important;
+                            line-height: 1.2 !important;
+                            letter-spacing: .005em !important;
+                            text-align: center !important;
+                            white-space: nowrap !important;
+                        }
+                        .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] {
+                            display: block;
+                            margin: 0 0 .28rem !important;
                         }
                         @media (prefers-color-scheme: dark) {
                             .st-key-council-composer-voice-button {
-                                border-color: rgba(129, 140, 248, .34);
-                                background: linear-gradient(135deg, rgba(124, 58, 237, .22), rgba(37, 99, 235, .18), rgba(13, 148, 136, .20));
-                                box-shadow: 0 7px 22px rgba(0, 0, 0, .22);
+                                border-color: rgba(165, 180, 252, .42);
+                                background: linear-gradient(135deg,
+                                    rgba(109, 40, 217, .30) 0%,
+                                    rgba(67, 56, 202, .27) 52%,
+                                    rgba(8, 145, 178, .25) 100%);
+                                box-shadow:
+                                    0 9px 26px rgba(0, 0, 0, .30),
+                                    inset 0 1px 0 rgba(255, 255, 255, .10);
                             }
-                            .st-key-council-composer-voice-button label { color: #e2e8f0; }
+                            .st-key-council-composer-voice-button [data-testid="stWidgetLabel"],
+                            .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
+                            .st-key-council-composer-voice-button label,
+                            .st-key-council-composer-voice-button label *,
+                            .st-key-council-composer-voice-button p {
+                                color: #eef2ff !important;
+                            }
                         }
                         </style>
                         """,
                         unsafe_allow_html=True,
                     )
                     composer_voice_audio = st.audio_input(
-                        "🎙️ تسجيل رسالة صوتية",
+                        "🎙️ تسجيل صوتي",
                         sample_rate=16000,
                         key=voice_input_key,
                         disabled=False,

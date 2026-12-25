@@ -10,10 +10,10 @@ class VoiceResilienceTests(unittest.TestCase):
     def test_invalid_audio_mime(self):
         result = transcribe_audio_gemini(b"audio", "text/plain", "dummy")
         self.assertIn("invalid_audio_mime", result["error"])
-    def test_explicit_model_is_used(self):
+    def test_fixed_primary_model_is_used(self):
         fake = {
             "candidates": [{"content": {"parts": [{"text": "hello"}]}}],
-            "modelVersion": "gemini-3.1-flash-lite",
+            "modelVersion": "gemini-3.5-flash-lite",
             "responseId": "voice-response-001",
         }
         settings = {
@@ -35,8 +35,8 @@ class VoiceResilienceTests(unittest.TestCase):
             with patch("providers._post", return_value=fake) as post:
                 result = transcribe_audio_gemini(b"audio", "audio/webm; codecs=opus", "dummy", ("gemini-3.1-flash-lite",))
         self.assertEqual(result["status"], "SUCCESS")
-        self.assertEqual(result["model"], "gemini-3.1-flash-lite")
-        self.assertEqual(result["provider_model_version"], "gemini-3.1-flash-lite")
+        self.assertEqual(result["model"], "gemini-3.5-flash-lite")
+        self.assertEqual(result["provider_model_version"], "gemini-3.5-flash-lite")
         self.assertEqual(result["provider_response_id"], "voice-response-001")
         self.assertEqual(post.call_args.args[2]["contents"][0]["parts"][1]["inlineData"]["mimeType"], "audio/webm")
 
@@ -66,7 +66,7 @@ class VoiceResilienceTests(unittest.TestCase):
                     ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite"),
                 )
         self.assertEqual(result["status"], "FAILED")
-        self.assertEqual(result["attempted_models"], ["gemini-3.1-flash-lite"])
+        self.assertEqual(result["attempted_models"], ["gemini-3.5-flash-lite"])
         self.assertEqual(post.call_count, 1)
 
 if __name__ == "__main__": unittest.main()

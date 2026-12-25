@@ -43,7 +43,7 @@ def test_transcription_helper_uses_only_the_gemini_free_transcriber(monkeypatch)
 
     def fake_gemini(audio, mime, credential, models):
         calls.append((audio, mime, credential, models))
-        return {"status": "SUCCESS", "text": "Arabic voice text", "model": "gemini-3.6-flash"}
+        return {"status": "SUCCESS", "text": "Arabic voice text", "model": "gemini-3.5-flash-lite"}
 
     monkeypatch.setattr(main, "transcribe_audio_gemini", fake_gemini)
     result = main._transcribe_voice_recording_with_gemini(
@@ -55,7 +55,7 @@ def test_transcription_helper_uses_only_the_gemini_free_transcriber(monkeypatch)
     assert result["status"] == "SUCCESS"
     assert result["text"] == "Arabic voice text"
     assert calls == [
-        (b"audio", "audio/webm;codecs=opus", "test-key", ("gemini-3.6-flash",))
+        (b"audio", "audio/webm;codecs=opus", "test-key", ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"))
     ]
 
 
