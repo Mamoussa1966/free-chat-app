@@ -42,6 +42,23 @@ def test_inline_audio_input_is_registered_before_the_only_send_action():
     assert 'st.session_state["pending_voice_recording"] = {' in form[cache_assignment:pending_snapshot]
 
 
+def test_android_native_audio_recorder_retains_scoped_microphone_permission_flow():
+    root = Path(__file__).resolve().parents[1]
+    activity = root.joinpath(
+        "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    manifest = root.joinpath("android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+
+    assert 'uses-permission android:name="android.permission.RECORD_AUDIO"' in manifest
+    assert "public void onPermissionRequest(final PermissionRequest request)" in activity
+    assert "handleWebPermissionRequest(request)" in activity
+    assert "PermissionRequest.RESOURCE_AUDIO_CAPTURE" in activity
+    assert "getAppHost().equalsIgnoreCase(host)" in activity
+    assert "Manifest.permission.RECORD_AUDIO" in activity
+    assert "request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE})" in activity
+    assert "request.deny()" in activity
+
+
 def test_android_safe_refresh_keeps_native_recording_and_audio_preview_safe():
     root = Path(__file__).resolve().parents[1]
     activity = root.joinpath(
