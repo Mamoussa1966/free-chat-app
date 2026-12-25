@@ -31,14 +31,13 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
     assert '"🗑️ حذف التسجيل قبل الإرسال"' in source
-    waveform_start = source.index('[data-testid="stAudioInputWaveSurfer"] {')
-    waveform_end = source.index('[data-testid="stAudioInputWaveformTimeCode"]', waveform_start)
-    waveform_rule = source[waveform_start:waveform_end]
-    assert "display: block !important;" in waveform_rule
-    assert "visibility: hidden !important;" in waveform_rule
-    assert "display: none" not in waveform_rule
+    # Do not override Streamlit's native recorder, waveform, or action-button DOM.
+    assert '[data-testid="stAudioInputWaveSurfer"]' not in source
+    assert '[data-testid="stAudioInputActionButton"]' not in source
+    assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
-    assert "width=112," in source
+    native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
+    assert "width=" not in native_audio_call
 
 
 

@@ -1002,8 +1002,9 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert '"gemini" in set(selected_provider_keys)' in composer
     assert 'key=voice_input_key' in composer
     assert 'sample_rate=16000' in composer
-    assert 'label_visibility="collapsed"' in composer
-    assert "width=112" in composer
+    assert 'label_visibility="collapsed"' not in composer
+    native_audio_call = composer[composer.index("composer_voice_audio = st.audio_input("):composer.index("if composer_voice_audio is not None:")]
+    assert "width=" not in native_audio_call
     assert 'st.session_state["pending_voice_recording"] = {' in composer[cache_assignment:cache_snapshot]
 
     user_start = source.index("def _render_user_room(")
@@ -1032,42 +1033,29 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "display: grid !important;" in source
-    assert "grid-template-columns: minmax(0, 1fr) 7rem !important;" in source
+    assert "grid-template-columns: minmax(0, 1fr) 10rem !important;" in source
     assert "direction: ltr !important;" in source
     assert "overflow: visible !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
-    assert 'min-width: 7rem !important;' in source
-    assert 'width: 7rem !important;' in source
+    assert 'min-width: 10rem !important;' in source
+    assert 'width: 10rem !important;' in source
     assert "clamp(0.90rem, 3.7vw, 1rem)" in source
     assert ".st-key-council-composer-voice-button" in source
-    assert "linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%)" in source
-    assert 'aria-label="Record"]::after' in source
-    assert 'content: "تسجيل صوتي";' in source
-    assert 'aria-label="Stop recording"]::after' in source
-    assert 'content: "إيقاف التسجيل";' in source
+    assert "linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%)" not in source
+    assert 'aria-label="Record"]::after' not in source
+    assert 'aria-label="Stop recording"]::after' not in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
     assert "🗑️ حذف التسجيل قبل الإرسال" in source
-    assert "width: 7rem !important;" in source
-    assert "width=112," in source
-    assert 'aria-label="Play"]' in source
-    assert 'aria-label="Pause"]' in source
-    assert "flex: 0 0 1.4rem !important;" in source
-    assert "Keep the native preview Play/Pause control visible after capture." in source
-    assert "Keep Streamlit/WaveSurfer mounted and measurable." in source
-    assert "flex: 0 0 5.25rem !important;" in source
-    assert "flex: 0 0 3.8rem !important;" in source
-    waveform_start = source.index('[data-testid="stAudioInputWaveSurfer"] {')
-    waveform_end = source.index('[data-testid="stAudioInputWaveformTimeCode"]', waveform_start)
-    waveform_rule = source[waveform_start:waveform_end]
-    assert "display: block !important;" in waveform_rule
-    assert "visibility: hidden !important;" in waveform_rule
-    assert "display: none" not in waveform_rule
+    assert "width: 10rem !important;" in source
+    native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
+    assert "width=" not in native_audio_call
+    assert '[data-testid="stAudioInputActionButton"]' not in source
+    assert '[data-testid="stAudioInputWaveSurfer"]' not in source
+    assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
+    assert "Keep Streamlit's original audio-input component intact." in source
+    assert "width: 10rem !important;" in source
     assert "disabled=False" in source
-    assert "[data-testid=\"stAudioInputWaveformTimeCode\"]" in source
-    assert '[data-testid="stAudioInputActionButton"]:focus-visible' in source
-    assert "outline-offset: 3px" in source
-    assert '[data-testid="stAudioInputActionButton"]:disabled' in source
 
 def test_android_safe_refresh_recognizes_native_audio_recording_and_preview_state():
     android_source = (
