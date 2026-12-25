@@ -113,22 +113,28 @@ def test_production_transcription_happens_after_stop_and_before_explicit_send():
     assert composer_source.count("st.form_submit_button(") == 1
 
 
+
 def test_discard_removes_three_voice_transcripts_and_preserves_manual_text():
     text = "typed by user"
+    segments = []
     for transcript in ("first voice message", "second voice message", "third voice message"):
-        text = main._merge_voice_transcript_into_prompt(text, transcript)
-    assert main._remove_voice_transcripts_from_prompt(
-        text,
-        ["first voice message", "second voice message", "third voice message"],
-    ) == "typed by user"
+        prefix = text.rstrip()
+        text = main._merge_voice_transcript_into_prompt(prefix, transcript)
+        segments.append({"text": transcript, "prefix": prefix})
+    assert main._remove_voice_transcripts_from_prompt(text, segments) == "typed by user"
 
 
-def test_discard_preserves_manual_text_added_after_transcript():
-    text = "typed\\n\\nfirst voice message\\n\\nmanual addition"
-    assert main._remove_voice_transcripts_from_prompt(text, ["first voice message"]) == (
-        "typed\\n\\nmanual addition"
+def test_discard_removes_voice_segment_when_manual_text_was_added_after_it():
+    text = "typed\n\nfirst voice message\n\nmanual addition"
+    segment = {"text": "first voice message", "prefix": "typed"}
+    assert main._remove_voice_transcripts_from_prompt(text, [segment]) == (
+        "typed\n\nmanual addition"
     )
 
 
-def test_discard_preserves_manual_duplicate_phrase():
-    assert main._remove_voice_transcripts_from_prompt("hello\\n\\nhello", ["hello"]) == "hello"
+def test_discard_preserves_manual_duplicate_phrase_after_voice_text():
+    # The original voice phrase was inserted into an empty box; the owner then
+    # typed the same words manually. Discard must remove the first, not the second.
+    text = "hello\n\nhello"
+    segment = {"text": "hello", "prefix": ""}
+    assert main._remove_voice_transcripts_from_prompt(text, [segment]) == "hello"
