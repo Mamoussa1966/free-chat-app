@@ -30,7 +30,14 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert source.count("st.audio_input(") == 1
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
-    assert '"🗑️ حذف التسجيل قبل الإرسال"' not in source
+    assert '"🗑️ حذف التسجيل قبل الإرسال"' in source
+    waveform_start = source.index('[data-testid="stAudioInputWaveSurfer"] {')
+    waveform_end = source.index('[data-testid="stAudioInputWaveformTimeCode"]', waveform_start)
+    waveform_rule = source[waveform_start:waveform_end]
+    assert "display: block !important;" in waveform_rule
+    assert "visibility: hidden !important;" in waveform_rule
+    assert "display: none" not in waveform_rule
+    assert '"🎙️ تسجيل رسالة صوتية"' in source
 
 
 
