@@ -2370,7 +2370,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
     if image_inputs and seat.key != "gemini":
         user_prompt = (
             str(user_prompt or "")
-            + "\\n\\nIMAGE INPUT POLICY: This text-only model did not receive image bytes. "
+            + "\n\nIMAGE INPUT POLICY: This text-only model did not receive image bytes. "
               "Use Gemini's image analysis only if it appears in shared context; otherwise "
               "state that the image was not available. Never infer image contents from filenames."
         )
