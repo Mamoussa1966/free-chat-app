@@ -967,7 +967,7 @@ def test_mobile_composer_still_rejects_empty_message_without_voice_or_attachment
     assert state["voice_input_ready"] is False
 
 
-def test_inline_voice_recorder_is_the_only_recorder_in_the_same_two_action_form_row():
+def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_action_row():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app()"):]
     composer_start = run_app.index('with st.container(key="council-composer-panel"):')
@@ -976,29 +976,32 @@ def test_inline_voice_recorder_is_the_only_recorder_in_the_same_two_action_form_
         composer_start,
     )
     composer = run_app[composer_start:composer_end]
-    form_start = composer.index("with st.form(")
-    form_end = composer.index("        send_status_slot = st.empty()", form_start)
-    form = composer[form_start:form_end]
 
-    action_row = form.index('with st.container(key="council-composer-actions"):')
-    action_columns = form.index("send_button_col, voice_button_col = st.columns(", action_row)
-    voice_column = form.index("with voice_button_col:", action_columns)
-    voice_container = form.index('with st.container(key="council-composer-voice-button"):', voice_column)
-    audio_input = form.index("composer_voice_audio = st.audio_input(", voice_container)
-    send_column = form.index("with send_button_col:", audio_input)
-    send_button = form.index("send_clicked = st.form_submit_button(", send_column)
-    assert action_row < action_columns < voice_column < voice_container < audio_input < send_column < send_button
+    action_row = composer.index('with st.container(key="council-composer-actions"):')
+    action_columns = composer.index("send_button_col, voice_button_col = st.columns(", action_row)
+    send_column = composer.index("with send_button_col:", action_columns)
+    form_start = composer.index("with st.form(", send_column)
+    send_button = composer.index("send_clicked = st.form_submit_button(", form_start)
+    voice_column = composer.index("with voice_button_col:", send_button)
+    voice_container = composer.index('with st.container(key="council-composer-voice-button"):', voice_column)
+    audio_input = composer.index("composer_voice_audio = st.audio_input(", voice_container)
+    cache_assignment = composer.index("if composer_voice_audio is not None:", audio_input)
+    cache_snapshot = composer.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', cache_assignment)
+    readiness = composer.index('composer_state = _composer_submission_state(', cache_snapshot)
+    assert action_row < action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < cache_assignment < cache_snapshot < readiness
 
-    assert 'disabled=False' in form
-    assert '"gemini" in set(selected_provider_keys)' in form
-    assert 'key=voice_input_key' in form
-    assert 'sample_rate=16000' in form
-    assert 'label_visibility="collapsed"' in form
-    assert "width=96" in form
-    assert "composer_voice_audio" in form
+    # The recorder is outside st.form so Stop triggers a server rerun and
+    # finalized bytes are persisted before the separate explicit Send form.
+    form_end = composer.index("with voice_button_col:", form_start)
+    assert audio_input > form_end
+    assert 'disabled=False' in composer
+    assert '"gemini" in set(selected_provider_keys)' in composer
+    assert 'key=voice_input_key' in composer
+    assert 'sample_rate=16000' in composer
+    assert 'label_visibility="collapsed"' in composer
+    assert "width=96" in composer
+    assert 'st.session_state["pending_voice_recording"] = {' in composer[cache_assignment:cache_snapshot]
 
-    # There is exactly one native recorder in the app; the former lower-page
-    # voice expander was removed instead of leaving a duplicate control.
     user_start = source.index("def _render_user_room(")
     user_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", user_start)
     user_room = source[user_start:user_end]
@@ -1006,13 +1009,13 @@ def test_inline_voice_recorder_is_the_only_recorder_in_the_same_two_action_form_
     assert source.count("st.audio_input(") == 1
     assert 'تسجيل رسالة صوتية (اختياري)' not in source
 
-    # A recording is transcribed only after the same form's explicit Send event.
-    assert "if send_clicked and not voice_submission and composer_voice_audio is not None:" in run_app
-    transcription_gate = run_app[run_app.index(
+    transcription_start = run_app.index(
         "if send_clicked and not voice_submission and composer_voice_audio is not None:"
-    ):run_app.index("    # A Send rerun executes the Request later in this script.", run_app.index(
-        "if send_clicked and not voice_submission and composer_voice_audio is not None:"
-    ))]
+    )
+    transcription_end = run_app.index(
+        "    # A Send rerun executes the Request later in this script.", transcription_start
+    )
+    transcription_gate = run_app[transcription_start:transcription_end]
     assert '"gemini" not in set(selected_provider_keys)' in transcription_gate
     assert "MAX_VOICE_BYTES" in transcription_gate
     assert "voice_fingerprints" in transcription_gate
@@ -1020,10 +1023,12 @@ def test_inline_voice_recorder_is_the_only_recorder_in_the_same_two_action_form_
     assert "voice_submission = (transcript_text, audio_bytes, mime, fingerprint)" in transcription_gate
 
 
+
 def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
-    assert "flex-wrap: nowrap !important;" in source
+    assert "display: grid !important;" in source
+    assert "grid-template-columns: minmax(0, 1fr) 6rem !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
     assert 'min-width: 6rem !important;' in source
