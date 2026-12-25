@@ -32,6 +32,18 @@ def test_inline_audio_input_is_registered_before_the_only_send_action():
 
     assert "voice_input_key" in form
     assert "voice_chat_scope" in source
-    assert "disabled=not gemini_voice_ready" in form
+    assert "disabled=False" in form
     assert "pending_voice_recording" in form
     assert "fingerprint" in form
+
+
+def test_android_safe_refresh_keeps_native_recording_and_audio_preview_safe():
+    root = Path(__file__).resolve().parents[1]
+    activity = root.joinpath(
+        "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    assert "getAttribute('aria-label')" in activity
+    assert "data-testid')==='stAudioInputActionButton'" in activity
+    assert "label.indexOf('stop recording')" in activity
+    assert "label.indexOf('play')" in activity
+    assert "label.indexOf('pause')" in activity
