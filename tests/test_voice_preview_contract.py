@@ -17,6 +17,11 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
 
     assert 'st.text_area(' in source[composer_start:form_start]
     assert 'st.file_uploader(' in source[composer_start:form_start]
+    camera_widget = source.index("camera_photo = st.camera_input(", composer_start)
+    camera_append = source.index("direct_files.append(camera_photo)", camera_widget)
+    folder_picker = source.index("folder_files = _render_attachment_picker()", camera_widget)
+    assert camera_widget < camera_append < folder_picker
+    assert '"📷 التصوير باستخدام كاميرا الهاتف"' in source
     assert 'disabled=False' in source[form_end:pending_snapshot]
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in source[cache_assignment:pending_snapshot]
     automatic_transcription = source.index("_transcribe_voice_recording_with_gemini(", cache_assignment)
@@ -33,7 +38,10 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert source.count("st.audio_input(") == 1
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
-    assert '"🗑️ حذف التسجيل قبل الإرسال"' in source
+    assert '"🗑️ حذف التسجيلات والتفريغات"' in source
+    assert "_council_voice_transcripts_to_remove" in source
+    assert "_remove_voice_transcripts_from_prompt(" in source
+    assert "voice_transcript_segments" in source
     # Do not override Streamlit's native recorder, waveform, or action-button DOM.
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
@@ -46,10 +54,13 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     voice_style_start = source.index('[data-testid="stWidgetLabel"]', voice_container_start)
     voice_style_end = source.index("}", voice_style_start)
     voice_style = source[voice_style_start:voice_style_end]
-    assert "font-size: .78rem !important" in voice_style
+    assert "max-width: 7.4rem" in voice_style
+    assert "padding: .28rem .34rem .24rem" in voice_style
+    assert "font-size: .70rem !important" in voice_style
     assert "font-weight: 800 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
     assert "color: #3730a3 !important" in voice_style
+    assert "grid-template-columns: minmax(0, 1fr) 8rem !important" in source
     assert '[data-testid="stWidgetLabel"]' in source
     assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
     composer_end = source.index(
