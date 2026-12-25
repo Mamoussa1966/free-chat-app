@@ -9423,8 +9423,12 @@ def _render_main_room_shell() -> None:
             background: #a31645 !important;
         }
         .st-key-council-composer-delete-voice-control button:disabled {
-            opacity: .42 !important;
+            opacity: .94 !important;
+            border-color: #795064 !important;
+            background: #5b2b40 !important;
+            color: #fcecf2 !important;
             cursor: not-allowed !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.10) !important;
         }
         /* One fixed horizontal action row: readable Send + compact native microphone. */
         .st-key-council-composer-actions {
@@ -9503,19 +9507,25 @@ def _render_main_room_shell() -> None:
             padding: .10rem .28rem .08rem !important;
             border: 1px solid rgba(99, 102, 241, .42) !important;
             border-radius: 16px !important;
+            height: 3.15rem !important;
+            min-height: 3.15rem !important;
+            max-height: 3.15rem !important;
+            box-sizing: border-box !important;
+            padding: .18rem .28rem !important;
+            border-color: rgba(5, 150, 105, .58) !important;
             background: linear-gradient(135deg,
-                rgba(124, 58, 237, .20) 0%,
-                rgba(79, 70, 229, .16) 52%,
-                rgba(8, 145, 178, .18) 100%) !important;
+                rgba(16, 185, 129, .24) 0%,
+                rgba(5, 150, 105, .19) 48%,
+                rgba(6, 182, 212, .22) 100%) !important;
             box-shadow:
                 0 6px 16px rgba(79, 70, 229, .13),
                 inset 0 1px 0 rgba(255, 255, 255, .62) !important;
             transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button:hover {
-            border-color: rgba(79, 70, 229, .58) !important;
+            border-color: rgba(5, 150, 105, .82) !important;
             box-shadow:
-                0 8px 18px rgba(79, 70, 229, .18),
+                0 8px 18px rgba(5, 150, 105, .24),
                 inset 0 1px 0 rgba(255, 255, 255, .70) !important;
             transform: translateY(-1px);
         }
@@ -9537,8 +9547,9 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-panel .st-key-council-composer-voice-button label,
         .st-key-council-composer-panel .st-key-council-composer-voice-button label *,
         .st-key-council-composer-panel .st-key-council-composer-voice-button p {
-            color: #3730a3 !important;
-            font-size: .68rem !important;
+            color: #007a4b !important;
+            text-shadow: 0 0 9px rgba(16, 185, 129, .32) !important;
+            font-size: .78rem !important;
             font-weight: 800 !important;
             line-height: 1.05 !important;
             text-align: center !important;
@@ -9572,11 +9583,11 @@ def _render_main_room_shell() -> None:
         }
         @media (prefers-color-scheme: dark) {
             .st-key-council-composer-panel .st-key-council-composer-voice-button {
-                border-color: rgba(165, 180, 252, .42) !important;
+                border-color: rgba(52, 211, 153, .58) !important;
                 background: linear-gradient(135deg,
-                    rgba(109, 40, 217, .30) 0%,
-                    rgba(67, 56, 202, .27) 52%,
-                    rgba(8, 145, 178, .25) 100%) !important;
+                    rgba(16, 185, 129, .30) 0%,
+                    rgba(5, 150, 105, .26) 48%,
+                    rgba(6, 182, 212, .28) 100%) !important;
                 box-shadow:
                     0 7px 18px rgba(0, 0, 0, .28),
                     inset 0 1px 0 rgba(255, 255, 255, .10) !important;
@@ -9586,7 +9597,8 @@ def _render_main_room_shell() -> None:
             .st-key-council-composer-panel .st-key-council-composer-voice-button label,
             .st-key-council-composer-panel .st-key-council-composer-voice-button label *,
             .st-key-council-composer-panel .st-key-council-composer-voice-button p {
-                color: #eef2ff !important;
+                color: #6ee7b7 !important;
+                text-shadow: 0 0 10px rgba(52, 211, 153, .36) !important;
             }
         }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
@@ -12843,7 +12855,8 @@ def run_app() -> None:
                 _stage_voice_transcript_removal(st.session_state, active_voice_chat_id)
                 st.rerun()
                 return
-        with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):
+        with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):
+            st.caption("📎 إرفاق ملفات أو صور (اختياري)")
             direct_files = list(st.file_uploader(
                 "اختر ملفًا أو أكثر",
                 accept_multiple_files=True,
