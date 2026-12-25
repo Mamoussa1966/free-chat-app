@@ -125,14 +125,15 @@ def test_production_voice_preview_controls_are_ordered():
 
     # The dedicated browser test below continues exercising the native widget
     # using Chromium's synthetic microphone; production exposes no second
-    # recorder or separate submit/discard buttons below the composer.
+    # recorder or second Send button. A discard action appears only with a
+    # saved preview, matching the original recorder's discard capability.
     room_start = source.index("def _render_user_room(")
     room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)
     user_room = source[room_start:room_end]
     assert "st.audio_input(" not in user_room
     assert source.count("st.audio_input(") == 1
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
-    assert '"🗑️ حذف التسجيل قبل الإرسال"' not in source
+    assert '"🗑️ حذف التسجيل قبل الإرسال"' in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
 
 
@@ -264,3 +265,17 @@ def test_android_safe_refresh_reads_native_audio_aria_labels():
     assert "label.indexOf('stop recording')" in activity
     assert "label.indexOf('play')" in activity
     assert "label.indexOf('pause')" in activity
+
+def test_production_recorder_keeps_the_native_waveform_engine_and_restore_controls():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    waveform_start = source.index('[data-testid="stAudioInputWaveSurfer"] {')
+    waveform_end = source.index('[data-testid="stAudioInputWaveformTimeCode"]', waveform_start)
+    waveform_rule = source[waveform_start:waveform_end]
+    assert "display: block !important;" in waveform_rule
+    assert "visibility: hidden !important;" in waveform_rule
+    assert "display: none" not in waveform_rule
+    assert '"🎙️ تسجيل رسالة صوتية"' in source
+    assert '"🗑️ حذف التسجيل قبل الإرسال"' in source
+    assert 'voice_input_key = (' in source
+    assert "voice_nonce" in source[source.index('voice_input_key = ('):source.index('composer_voice_audio = st.audio_input(')]
+
