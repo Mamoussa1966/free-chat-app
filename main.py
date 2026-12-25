@@ -12647,7 +12647,7 @@ def run_app() -> None:
                         disabled=False,
                         help="اضغط «تسجيل صوتي» لبدء الالتقاط ثم «إيقاف التسجيل». بعد المعاينة اختر Gemini واضغط «إرسال إلى المجلس» للتفريغ والإرسال. التسجيل وحده لا يستدعي أي نموذج.",
                         label_visibility="collapsed",
-                        width=96,
+                        width=112,
                     )
                     # st.audio_input is outside the form: Stop sends its value
                     # immediately and this is the first safe point to persist it.
