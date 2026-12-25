@@ -9450,8 +9450,43 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveformTimeCode"] {
             display: none !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"] ~ [data-testid="stAudioInputActionButton"] {
-            display: none !important;
+        /* Keep the native preview Play/Pause control visible after capture. */
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] div:has(> [data-testid="stAudioInputActionButton"]) {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex: 0 0 6rem !important;
+            width: 6rem !important;
+            min-width: 6rem !important;
+            max-width: 6rem !important;
+            gap: 0.05rem !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] div:has(> [data-testid="stAudioInputActionButton"][aria-label="Play"]) > [data-testid="stAudioInputActionButton"][aria-label="Record"],
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] div:has(> [data-testid="stAudioInputActionButton"][aria-label="Pause"]) > [data-testid="stAudioInputActionButton"][aria-label="Record"] {
+            flex: 0 0 4.4rem !important;
+            width: 4.4rem !important;
+            min-width: 4.4rem !important;
+            max-width: 4.4rem !important;
+            padding: 0 0.12rem !important;
+            gap: 0.12rem !important;
+            font-size: 0.58rem !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"][aria-label="Play"],
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"][aria-label="Pause"] {
+            flex: 0 0 1.5rem !important;
+            width: 1.5rem !important;
+            min-width: 1.5rem !important;
+            max-width: 1.5rem !important;
+            height: 3.15rem !important;
+            min-height: 3.15rem !important;
+            padding: 0 !important;
+            border: 1px solid rgba(255, 255, 255, 0.46) !important;
+            border-radius: 12px !important;
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, 0.16) !important;
+            box-shadow: none !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"] {
             display: inline-flex !important;
