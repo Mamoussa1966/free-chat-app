@@ -2,6 +2,7 @@ import io
 import unittest
 import zipfile
 from attachment_utils import MAX_FILES, MAX_TOTAL_BYTES, extract_text, normalize_uploaded_files
+import main
 
 class FakeUpload:
     def __init__(self, name, data, mime): self.name, self._data, self.type = name, data, mime
@@ -36,5 +37,13 @@ class AttachmentTests(unittest.TestCase):
         with self.assertRaises(ValueError): normalize_uploaded_files([FakeUpload("x.docx", buf.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")])
     def test_image_magic_mismatch_rejected(self):
         with self.assertRaises(ValueError): normalize_uploaded_files([FakeUpload("x.png", b"not-a-png", "image/png")])
+
+    def test_phone_camera_jpeg_uses_the_existing_validated_attachment_pipeline(self):
+        photo = FakeUpload("camera.jpg", b"\xff\xd8\xffcamera-photo", "image/jpeg")
+        attached = main._submission_files([photo], [])
+        self.assertEqual(len(attached), 1)
+        self.assertEqual(attached[0]["mime"], "image/jpeg")
+        self.assertEqual(attached[0]["name"], "camera.jpg")
+        self.assertEqual(len(attached[0]["sha256"]), 64)
 
 if __name__ == "__main__": unittest.main()
