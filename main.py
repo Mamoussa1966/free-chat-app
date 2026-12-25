@@ -12655,13 +12655,13 @@ def run_app() -> None:
                         """,
                         unsafe_allow_html=True,
                     )
-                        composer_voice_audio = st.audio_input(
-                            "🎙️ تسجيل صوتي",
-                            sample_rate=16000,
-                            key=voice_input_key,
-                            disabled=False,
-                            help="بعد إيقاف التسجيل، يتولى Gemini تفريغه تلقائيًا وفق بوابة Free Tier. يظهر النص في مربع الرسالة، ولا يُرسل إلى المجلس إلا بعد ضغط زر الإرسال.",
-                        )
+                    composer_voice_audio = st.audio_input(
+                        "🎙️ تسجيل صوتي",
+                        sample_rate=16000,
+                        key=voice_input_key,
+                        disabled=False,
+                        help="بعد إيقاف التسجيل، يتولى Gemini تفريغه تلقائيًا وفق بوابة Free Tier. يظهر النص في مربع الرسالة، ولا يُرسل إلى المجلس إلا بعد ضغط زر الإرسال.",
+                    )
                     # Stop finalizes native recording. Gemini transcription is preparation only.
                     if composer_voice_audio is not None:
                         captured_audio_bytes = bytes(composer_voice_audio.getvalue())
