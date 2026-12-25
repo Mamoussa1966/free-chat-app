@@ -9375,13 +9375,13 @@ def _render_main_room_shell() -> None:
             gap: 0.65rem !important;
             width: 100% !important;
         }
-        .st-key-council-composer-actions [data-testid="column"]:first-child {
+        .st-key-council-composer-actions [data-testid="stColumn"]:first-child {
             flex: 1 1 0 !important;
             width: auto !important;
             min-width: 0 !important;
             max-width: none !important;
         }
-        .st-key-council-composer-actions [data-testid="column"]:last-child {
+        .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
             flex: 0 0 6rem !important;
             width: 6rem !important;
             min-width: 6rem !important;
