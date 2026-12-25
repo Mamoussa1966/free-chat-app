@@ -63,14 +63,16 @@ def test_production_composer_exposes_count_and_keeps_buffered_form_send_enabled(
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "_composer_submission_state(" in source
     run_app_start = source.index("def run_app() -> None:")
-    form_start = source.index("with st.form(", run_app_start)
-    composer_start = source.index('typed_prompt = st.text_area(', form_start)
-    send_start = source.index("send_clicked = st.form_submit_button(", composer_start)
+    composer_start = source.index('typed_prompt = st.text_area(', run_app_start)
+    form_start = source.index("with st.form(", composer_start)
+    send_start = source.index("send_clicked = st.form_submit_button(", form_start)
     assert "live_chairman_test_clicked" not in source
     assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
     send_end = source.index('        active_submission = st.session_state.get("_council_submission_in_progress")', send_start)
     send_block = source[send_start:send_end]
     form_block = source[form_start:send_start]
+    assert 'st.text_area(' in source[composer_start:form_start]
+    assert 'st.file_uploader(' in source[composer_start:form_start]
     assert "clear_on_submit=False" in form_block
     assert "enter_to_submit=False" in form_block
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in send_block
@@ -78,14 +80,13 @@ def test_production_composer_exposes_count_and_keeps_buffered_form_send_enabled(
     disabled_start = send_block.index("disabled=(")
     disabled_end = send_block.index("),", disabled_start)
     disabled_expression = send_block[disabled_start:disabled_end]
-    # Streamlit forms buffer text/file edits in the browser. The submit button
-    # must not depend on the previous server-side form value, or it starts
-    # disabled while empty and can never receive the text that would enable it.
+    # Text/files and microphone stay live outside this tiny Send-only form.
+    # The button's enabled state depends only on the selected dispatch policy.
     assert 'composer_state["can_submit"]' not in disabled_expression
     assert "(not selected_provider_keys and not save_without_ai)" in disabled_expression
     assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in disabled_expression
 
-    # Content validation remains server-side after the form sends its buffered values.
+    # Content validation remains server-side after the explicit Send event.
     assert 'if send_clicked and not composer_state["can_submit"]:' in send_block
     assert 'st.session_state["_council_composer_notice"] = notice' in send_block
     assert "st.session_state.input_nonce += 1" in send_block
@@ -196,17 +197,20 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         advanced_panel,
     )
     composer_panel = source.index('with st.container(key="council-composer-panel"):', advanced_picker)
-    composer_form = source.index("with st.form(", composer_panel)
-    composer_textarea = source.index("typed_prompt = st.text_area(", composer_form)
+    composer_textarea = source.index("typed_prompt = st.text_area(", composer_panel)
     attachment_picker = source.index(
         'with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):',
         composer_textarea,
     )
     folder_picker = source.index("folder_files = _render_attachment_picker()", attachment_picker)
-    voice_button = source.index('with st.container(key="council-composer-voice-button")', folder_picker)
+    action_row = source.index('with st.container(key="council-composer-actions"):', folder_picker)
+    send_column = source.index("with send_button_col:", action_row)
+    composer_form = source.index("with st.form(", send_column)
+    send_button = source.index("send_clicked = st.form_submit_button(", composer_form)
+    voice_column = source.index("with voice_button_col:", send_button)
+    voice_button = source.index('with st.container(key="council-composer-voice-button")', voice_column)
     audio_input = source.index("composer_voice_audio = st.audio_input(", voice_button)
-    send_button = source.index("send_clicked = st.form_submit_button(", audio_input)
-    composer_state = source.index("composer_state = _composer_submission_state(", send_button)
+    composer_state = source.index("composer_state = _composer_submission_state(", audio_input)
     assert 'live_chairman_test_clicked' not in source
     assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
     composer_record = source.index(
@@ -214,9 +218,9 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         send_button,
     )
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_record)
-    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_form < composer_textarea < attachment_picker < folder_picker < voice_button < audio_input < send_button < composer_state < composer_record < voice_rooms
+    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_textarea < attachment_picker < folder_picker < action_row < send_column < composer_form < send_button < voice_column < voice_button < audio_input < composer_state < composer_record < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
-    # Exactly one native recorder remains in the composer form; the former
+    # Exactly one native recorder remains beside the Send-only form; the former
     # lower-page expander and its separate Send-voice action are deliberately gone.
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
