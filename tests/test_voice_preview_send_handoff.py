@@ -62,13 +62,16 @@ def test_production_inline_recorder_and_explicit_send_reach_one_request_path():
     run_start = source.index("def run_app()")
     composer_start = source.index('with st.container(key="council-composer-panel"):', run_start)
     form_start = source.index("with st.form(", composer_start)
-    audio_input = source.index("composer_voice_audio = st.audio_input(", form_start)
-    send_button = source.index("send_clicked = st.form_submit_button(", audio_input)
-    form_end = source.index("        send_status_slot = st.empty()", send_button)
+    send_button = source.index("send_clicked = st.form_submit_button(", form_start)
+    form_end = source.index("            with voice_button_col:", send_button)
+    audio_input = source.index("composer_voice_audio = st.audio_input(", form_end)
+    cache_assignment = source.index('if composer_voice_audio is not None:', audio_input)
+    cache_snapshot = source.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', cache_assignment)
+    composer_end = source.index("        send_status_slot = st.empty()", cache_snapshot)
 
     transcription_start = source.index(
         "if send_clicked and not voice_submission and composer_voice_audio is not None:",
-        form_end,
+        composer_end,
     )
     transcription_end = source.index(
         "    # A Send rerun executes the Request later in this script.",
@@ -82,9 +85,9 @@ def test_production_inline_recorder_and_explicit_send_reach_one_request_path():
         request_gate,
     )
 
-    assert form_start < audio_input < send_button < form_end
+    assert form_start < send_button < form_end < audio_input < cache_assignment < cache_snapshot < composer_end
     assert transcription_start < transcription_end < voice_submission < request_gate < request_dispatch
-    assert 'disabled=False' in source[form_start:send_button]
+    assert 'disabled=False' in source[form_end:cache_snapshot]
     assert '"gemini" not in set(selected_provider_keys)' in transcription_gate
     assert "_provider_selection_preflight(" in transcription_gate
     assert "MAX_VOICE_BYTES" in transcription_gate
@@ -93,9 +96,6 @@ def test_production_inline_recorder_and_explicit_send_reach_one_request_path():
     assert "voice_submission = (transcript_text, audio_bytes, mime, fingerprint)" in transcription_gate
     assert '"📨 إرسال إلى المجلس"' in source[send_button:form_end]
 
-    # The voice transcript joins the same message and Request envelope. The
-    # original user message, audio attachment, and canonical identity are
-    # committed by the existing one-pass Request path.
     message_prompt = source.index("if voice_submission:", voice_submission)
     assert "transcript" in source[message_prompt:request_gate]
     assert "voice_audio" in source[message_prompt:request_gate]

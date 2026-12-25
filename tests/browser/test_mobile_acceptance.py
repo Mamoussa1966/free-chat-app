@@ -1171,6 +1171,13 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             assert "إرسال إلى المجلس" in send_text, send_visual
             assert send_box["width"] >= 210, {"send": send_box, "visual": send_visual}
+            horizontal_overlap = min(send_box["x"] + send_box["width"], voice_box["x"] + voice_box["width"]) - max(send_box["x"], voice_box["x"])
+            vertical_overlap = min(send_box["y"] + send_box["height"], voice_box["y"] + voice_box["height"]) - max(send_box["y"], voice_box["y"])
+            assert horizontal_overlap <= 1 or vertical_overlap <= 1, {
+                "send": send_box, "voice": voice_box,
+                "horizontal_overlap": horizontal_overlap,
+                "vertical_overlap": vertical_overlap,
+            }
             assert send_visual["whiteSpace"] == "nowrap", send_visual
             assert send_visual["labelWhiteSpace"] == "nowrap", send_visual
             assert float(send_visual["labelFontSize"].replace("px", "")) >= 14, send_visual
@@ -1199,7 +1206,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert record_visual["ariaLabel"] == "Record", record_visual
             assert "تسجيل صوتي" in record_visual["visibleArabicLabel"], record_visual
             assert record_visual["disabled"] is False, record_visual
-            assert record_visual["sameForm"] is True, record_visual
+            assert record_visual["sameForm"] is False, record_visual
             assert "linear-gradient" in record_visual["backgroundImage"], record_visual
             assert record_visual["borderRadius"] in {"15px", "0.9375rem"}, record_visual
 
@@ -1215,6 +1222,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     return {
                         sendInForm: !!form,
                         voiceInSameForm: !!form && form.contains(voice),
+                        voiceOutsideForm: !voice?.closest('[data-testid="stForm"]'),
                         formWidth: rect?.width || 0,
                         voiceActionCount: document.querySelectorAll(
                             '[data-testid="stAudioInputActionButton"]'
@@ -1233,7 +1241,8 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             diagnostics["send_box"] = send_box
             diagnostics["voice_box"] = voice_box
             assert form_state["sendInForm"] is True, form_state
-            assert form_state["voiceInSameForm"] is True, form_state
+            assert form_state["voiceInSameForm"] is False, form_state
+            assert form_state["voiceOutsideForm"] is True, form_state
             assert form_state["voiceActionCount"] == 1, form_state
             assert form_state["audioInputCount"] == 1, form_state
 
@@ -1254,7 +1263,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             diagnostics["stop_visual"] = stop_visual
             assert stop_visual["disabled"] is False, stop_visual
             assert "إيقاف التسجيل" in stop_visual["visibleArabicLabel"], stop_visual
-            assert stop_visual["sameForm"] is True, stop_visual
+            assert stop_visual["sameForm"] is False, stop_visual
 
             page.wait_for_timeout(900)
             stop_button.click()
@@ -1277,6 +1286,13 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             pause_button.wait_for(state="visible", timeout=10_000)
             pause_button.click()
             play_button.wait_for(state="visible", timeout=10_000)
+            # The server must retain the completed audio blob before the user
+            # presses Send; otherwise the next form submit sees no text or audio.
+            pending_notice = composer_panel.get_by_text(
+                "يوجد تسجيل صوتي محفوظ لهذه المحادثة. سيُرسل مع زر الإرسال بعد التحقق من التفريغ الصوتي.",
+                exact=True,
+            )
+            pending_notice.wait_for(state="visible", timeout=12_000)
             assert composer_panel.locator('[data-testid="stAudioInput"]').count() == 1
             # With no provider credentials this local fixture correctly leaves
             # Send disabled; recording and preview must never dispatch a Request.
@@ -1286,12 +1302,18 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert len(page.locator('[data-testid="stAudioInputActionButton"]').all()) <= 2
 
             dimensions = page.evaluate(
-                """() => ({
-                    viewportWidth: window.innerWidth,
-                    documentWidth: document.documentElement.scrollWidth,
-                    bodyWidth: document.body.scrollWidth
-                })"""
+                """() => {
+                    const row = document.querySelector(".st-key-council-composer-actions [data-testid='stHorizontalBlock']");
+                    return {
+                        viewportWidth: window.innerWidth,
+                        documentWidth: document.documentElement.scrollWidth,
+                        bodyWidth: document.body.scrollWidth,
+                        actionRowWidth: row?.clientWidth || 0,
+                        actionRowScrollWidth: row?.scrollWidth || 0
+                    };
+                }"""
             )
+            assert dimensions["actionRowScrollWidth"] <= dimensions["actionRowWidth"] + 2, dimensions
             diagnostics["dimensions"] = dimensions
             assert dimensions["documentWidth"] <= dimensions["viewportWidth"] + 3, dimensions
             assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
