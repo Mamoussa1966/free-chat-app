@@ -1046,8 +1046,8 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert "overflow: visible !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
-    assert 'min-width: 10rem !important;' in source
-    assert 'width: 10rem !important;' in source
+    assert 'min-width: 8rem !important;' in source
+    assert 'width: 8rem !important;' in source
     assert "clamp(0.90rem, 3.7vw, 1rem)" in source
     assert ".st-key-council-composer-voice-button" in source
     assert "linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%)" not in source
@@ -1057,15 +1057,15 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert "font-size: .70rem !important" in source
     assert "font-weight: 800 !important" in source
     assert "white-space: nowrap !important" in source
-    assert "🗑️ حذف التسجيل قبل الإرسال" in source
-    assert "width: 10rem !important;" in source
+    assert "🗑️ حذف التسجيلات والتفريغات" in source
+    assert "width: 8rem !important;" in source
     native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
     assert "width=" not in native_audio_call
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert "Keep Streamlit's original audio-input component intact." in source
-    assert "width: 10rem !important;" in source
+    assert "width: 8rem !important;" in source
     assert "disabled=False" in source
 
 def test_android_safe_refresh_recognizes_native_audio_recording_and_preview_state():
