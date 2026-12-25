@@ -1,7 +1,7 @@
 """Phone-viewport acceptance for the real Streamlit UI and text-send flow.
 
 Runs main.py locally with no secrets, no Auth session, no provider credentials,
-and no voice input. The single message submission is isolated to local session
+and the sole inline voice input is disabled. The single message submission is isolated to local session
 state; provider APIs and persistent storage are unavailable.
 """
 from __future__ import annotations
@@ -960,14 +960,17 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # separate fail-closed guard, covered by the composer unit tests.
             composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
-            voice_heading = page.get_by_text("🎙️ تسجيل رسالة صوتية (اختياري)", exact=True)
-            assert voice_heading.count() == 1
-            # The optional voice recorder must remain after the primary composer
-            # in document order, even though its expander is initially collapsed.
-            assert composer.evaluate(
-                "(node, voice) => Boolean(node.compareDocumentPosition(voice) & Node.DOCUMENT_POSITION_FOLLOWING)",
-                voice_heading.element_handle(),
+            # There is one compact native microphone action inside the same
+            # composer form. The former optional lower-page voice expander is gone.
+            voice_action = page.locator(
+                '.st-key-council-composer-voice-button [data-testid="stAudioInputActionButton"]'
             )
+            voice_action.wait_for(state="visible", timeout=15_000)
+            assert voice_action.count() == 1
+            assert page.locator('[data-testid="stAudioInput"]').count() == 1
+            assert page.get_by_text(
+                "🎙️ تسجيل رسالة صوتية (اختياري)", exact=True
+            ).count() == 0
             composer.fill("x" * 20_000)
             page.get_by_text("20000/20000", exact=True).wait_for(
                 state="visible", timeout=15_000
