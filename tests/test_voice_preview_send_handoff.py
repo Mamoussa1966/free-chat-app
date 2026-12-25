@@ -38,6 +38,23 @@ def test_transcript_is_inserted_into_editable_text_without_losing_existing_text(
     assert main._merge_voice_transcript_into_prompt("typed", " ") == "typed"
 
 
+def test_discard_removes_three_voice_transcripts_but_preserves_manual_text():
+    text = "manual message"
+    text = main._merge_voice_transcript_into_prompt(text, "first recording")
+    text = main._merge_voice_transcript_into_prompt(text, "second recording")
+    text = main._merge_voice_transcript_into_prompt(text, "third recording")
+    assert main._remove_voice_transcripts_from_prompt(
+        text, ["first recording", "second recording", "third recording"]
+    ) == "manual message"
+
+
+def test_discard_removes_voice_block_when_manual_text_was_added_after_it():
+    text = "manual before\n\nvoice transcript\n\nmanual after"
+    assert main._remove_voice_transcripts_from_prompt(text, ["voice transcript"]) == (
+        "manual before\n\nmanual after"
+    )
+
+
 def test_transcription_helper_uses_only_the_gemini_free_transcriber(monkeypatch):
     calls = []
 
