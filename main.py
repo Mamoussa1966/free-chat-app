@@ -2080,7 +2080,7 @@ def _assert_unique_history_identity(chat: dict, request_id: str, round_no: int, 
 
 def _init_state() -> None:
     ensure_persistence_store(st.session_state)
-    defaults = {"rounds": 1, "folder_nonce": 0, "voice_nonce": 0, "input_nonce": 0, "last_results": [], "last_diagnostics": [], "voice_fingerprints": {}, "voice_audio_store": {}, "pending_voice_recording": {}, "last_voice_error": "", "platform_context_meta": {}, "last_synthesis": {}, "last_health_snapshot": [], "last_security_audit": {}, "last_v23_platform_audit": {}, "last_v23_final_closure_audit": {}}
+    defaults = {"rounds": 1, "folder_nonce": 0, "voice_nonce": 0, "input_nonce": 0, "last_results": [], "last_diagnostics": [], "voice_fingerprints": {}, "voice_audio_store": {}, "pending_voice_recording": {}, "voice_transcript_segments": {}, "last_voice_error": "", "platform_context_meta": {}, "last_synthesis": {}, "last_health_snapshot": [], "last_security_audit": {}, "last_v23_platform_audit": {}, "last_v23_final_closure_audit": {}}
     for key, value in defaults.items():
         if key not in st.session_state:
             st.session_state[key] = value
@@ -2182,6 +2182,14 @@ def _cleanup_voice_media_after_chat_delete(
     elif isinstance(fingerprints, dict):
         for chat_id in deleted_chat_ids:
             fingerprints.pop(chat_id, None)
+
+    transcript_segments = st.session_state.get("voice_transcript_segments")
+    if clear_all:
+        st.session_state["voice_transcript_segments"] = {}
+    elif isinstance(transcript_segments, dict):
+        for chat_id in deleted_chat_ids:
+            transcript_segments.pop(chat_id, None)
+        st.session_state["voice_transcript_segments"] = transcript_segments
 
     transcript = st.session_state.get("last_voice_transcription")
     if clear_all or (
@@ -9369,7 +9377,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: minmax(0, 1fr) 10rem !important;
+            grid-template-columns: minmax(0, 1fr) 8rem !important;
             grid-auto-flow: column !important;
             direction: ltr !important;
             align-items: center !important;
@@ -9394,9 +9402,9 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
             grid-column: 2 !important;
-            width: 10rem !important;
-            min-width: 10rem !important;
-            max-width: 10rem !important;
+            width: 8rem !important;
+            min-width: 8rem !important;
+            max-width: 8rem !important;
         }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] {
             width: 100% !important;
@@ -9431,9 +9439,9 @@ def _render_main_room_shell() -> None:
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 10rem !important;
-            min-width: 10rem !important;
-            max-width: 10rem !important;
+            width: 8rem !important;
+            min-width: 8rem !important;
+            max-width: 8rem !important;
             margin: 0 !important;
         }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
@@ -11097,6 +11105,35 @@ def _merge_voice_transcript_into_prompt(existing_text: Any, transcript_text: Any
     return f"{existing.rstrip()}\n\n{transcript}"
 
 
+def _remove_voice_transcripts_from_prompt(existing_text: Any, transcript_texts: Any) -> str:
+    """Remove tracked voice-added blocks without deleting manually typed text."""
+    result = str(existing_text or "")
+    candidates = [transcript_texts] if isinstance(transcript_texts, (str, bytes)) else list(transcript_texts or [])
+    for candidate in reversed(candidates):
+        raw_text = candidate.get("text") if isinstance(candidate, dict) else candidate
+        transcript = str(raw_text or "").strip()
+        if not transcript:
+            continue
+        if result.strip() == transcript:
+            result = ""
+            continue
+        marker = f"\n\n{transcript}"
+        marker_index = result.rfind(marker)
+        if marker_index >= 0:
+            result = result[:marker_index] + result[marker_index + len(marker):]
+            continue
+        index = result.rfind(transcript)
+        if index < 0:
+            continue
+        start, end = index, index + len(transcript)
+        if start >= 2 and result[start - 2:start] == "\n\n":
+            start -= 2
+        elif result[end:end + 2] == "\n\n":
+            end += 2
+        result = result[:start] + result[end:]
+    return result.strip("\r\n")
+
+
 def _transcribe_voice_recording_with_gemini(
     audio_bytes: Any,
     mime: Any,
@@ -12518,6 +12555,21 @@ def run_app() -> None:
         f"council_composer_voice_input_{voice_chat_scope}_"
         f"{int(st.session_state.get('voice_nonce') or 0)}_{st.session_state.input_nonce}"
     )
+    staged_voice_removal = st.session_state.pop("_council_voice_transcripts_to_remove", None)
+    if (
+        isinstance(staged_voice_removal, dict)
+        and str(staged_voice_removal.get("chat_id") or "") == str(chat.get("id") or "")
+    ):
+        st.session_state[input_key] = _remove_voice_transcripts_from_prompt(
+            st.session_state.get(input_key, ""),
+            staged_voice_removal.get("texts") or [],
+        )
+        segments_by_chat = st.session_state.get("voice_transcript_segments")
+        if isinstance(segments_by_chat, dict):
+            segments_by_chat.pop(str(chat.get("id") or ""), None)
+            st.session_state["voice_transcript_segments"] = segments_by_chat
+        st.session_state["_council_voice_inserted_fingerprint"] = ""
+
     staged_voice_transcript = st.session_state.pop("_council_voice_transcript_to_insert", None)
     if (
         isinstance(staged_voice_transcript, dict)
@@ -12532,6 +12584,17 @@ def run_app() -> None:
                 staged_text,
             )
             st.session_state["_council_voice_inserted_fingerprint"] = inserted_key
+            segments_by_chat = st.session_state.get("voice_transcript_segments")
+            if not isinstance(segments_by_chat, dict):
+                segments_by_chat = {}
+            chat_segments = segments_by_chat.setdefault(str(chat.get("id") or ""), [])
+            if not any(
+                isinstance(segment, dict)
+                and str(segment.get("fingerprint") or "") == staged_fingerprint
+                for segment in chat_segments
+            ):
+                chat_segments.append({"fingerprint": staged_fingerprint, "text": staged_text})
+            st.session_state["voice_transcript_segments"] = segments_by_chat
     composer_voice_audio = None
     # Text and files are live Streamlit widgets; Send alone submits them.
     # The native voice widget is outside the form so Stop can save its upload
@@ -12555,12 +12618,19 @@ def run_app() -> None:
             key=input_key,
         )
         with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):
-            direct_files = st.file_uploader(
+            direct_files = list(st.file_uploader(
                 "اختر ملفًا أو أكثر",
                 accept_multiple_files=True,
                 key=file_key,
                 help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
+            ) or [])
+            camera_photo = st.camera_input(
+                "📷 التصوير باستخدام كاميرا الهاتف",
+                key=f"council_message_camera_{st.session_state.input_nonce}",
+                help="التقط صورة بالكاميرا وأرفقها بالرسالة. لن تُرسل الصورة إلا عند الضغط على زر الإرسال.",
             )
+            if camera_photo is not None:
+                direct_files.append(camera_photo)
             folder_files = _render_attachment_picker()
         with st.container(key="council-composer-actions"):
             send_button_col, voice_button_col = st.columns(
@@ -12594,8 +12664,11 @@ def run_app() -> None:
                         /* Style the outer recorder tile and its label only.
                            Streamlit's native capture/waveform/playback DOM remains untouched. */
                         .st-key-council-composer-voice-button {
-                            padding: .48rem .58rem .42rem;
-                            border: 1px solid rgba(99, 102, 241, .34);
+                            width: 100%;
+                            max-width: 7.4rem;
+                            margin-left: auto;
+                            padding: .28rem .34rem .24rem;
+                            border: 1px solid rgba(99, 102, 241, .42);
                             border-radius: 18px;
                             background: linear-gradient(135deg,
                                 rgba(124, 58, 237, .20) 0%,
@@ -12621,7 +12694,7 @@ def run_app() -> None:
                         .st-key-council-composer-voice-button label *,
                         .st-key-council-composer-voice-button p {
                             color: #3730a3 !important;
-                            font-size: .78rem !important;
+                            font-size: .70rem !important;
                             font-weight: 800 !important;
                             line-height: 1.2 !important;
                             letter-spacing: .005em !important;
@@ -12630,7 +12703,7 @@ def run_app() -> None:
                         }
                         .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] {
                             display: block;
-                            margin: 0 0 .28rem !important;
+                            margin: 0 0 .14rem !important;
                         }
                         @media (prefers-color-scheme: dark) {
                             .st-key-council-composer-voice-button {
@@ -12787,17 +12860,41 @@ def run_app() -> None:
                         st.session_state.last_voice_error = str(retry_result.get("error") or "class=transcription_failed")
                     st.rerun()
             if st.button(
-                "🗑️ حذف التسجيل قبل الإرسال",
+                "🗑️ حذف التسجيلات والتفريغات",
                 key=f"discard_voice_preview_{voice_chat_scope}_{int(st.session_state.get('voice_nonce') or 0)}",
                 use_container_width=True,
-                help="يمسح التسجيل الحالي فقط دون إرسال أي طلب إلى المجلس.",
+                help="يحذف التسجيلات الصوتية غير المرسلة ونصوص تفريغها من مربع الرسالة، مع الاحتفاظ بالنص الذي كتبته يدويًا.",
             ):
+                active_voice_chat_id = str(chat.get("id") or "")
                 pending_to_clear = st.session_state.get("pending_voice_recording")
+                segments_by_chat = st.session_state.get("voice_transcript_segments")
+                chat_segments = (
+                    segments_by_chat.get(active_voice_chat_id, [])
+                    if isinstance(segments_by_chat, dict) else []
+                )
+                transcript_texts = [
+                    str(segment.get("text") or "").strip()
+                    for segment in chat_segments
+                    if isinstance(segment, dict) and str(segment.get("text") or "").strip()
+                ]
                 if (
                     isinstance(pending_to_clear, dict)
-                    and str(pending_to_clear.get("chat_id") or "") == str(chat.get("id") or "")
+                    and str(pending_to_clear.get("chat_id") or "") == active_voice_chat_id
                 ):
+                    pending_text = str(pending_to_clear.get("transcript_text") or "").strip()
+                    if pending_text and pending_text not in transcript_texts:
+                        transcript_texts.append(pending_text)
                     st.session_state["pending_voice_recording"] = {}
+
+                st.session_state["_council_voice_transcripts_to_remove"] = {
+                    "chat_id": active_voice_chat_id,
+                    "texts": transcript_texts,
+                }
+                st.session_state.pop("_council_voice_transcript_to_insert", None)
+                if isinstance(segments_by_chat, dict):
+                    segments_by_chat.pop(active_voice_chat_id, None)
+                    st.session_state["voice_transcript_segments"] = segments_by_chat
+                st.session_state["_council_voice_inserted_fingerprint"] = ""
                 st.session_state.last_voice_transcription = {}
                 st.session_state.last_voice_error = ""
                 st.session_state.voice_nonce = int(st.session_state.get("voice_nonce") or 0) + 1
@@ -13079,6 +13176,10 @@ def run_app() -> None:
         user_message = {"role": "user", "id": user_message_id, "content": prompt, "attachments": public_metadata(attachments), "attachment_context": attachment_context, "request_id": request_id, "request_no": request_no, "created_at": _now()}
         user_message = register_message(chat, user_message)
         chat["messages"].append(user_message)
+        transcript_segments_by_chat = st.session_state.get("voice_transcript_segments")
+        if isinstance(transcript_segments_by_chat, dict):
+            transcript_segments_by_chat.pop(str(chat.get("id") or ""), None)
+            st.session_state["voice_transcript_segments"] = transcript_segments_by_chat
         if str(st.session_state.get("_new_chat_notice_id") or "") == str(chat.get("id") or ""):
             st.session_state.pop("_new_chat_notice_id", None)
         canonical_upsert_message(chat, {"message_id": user_message_id, "conversation_id": chat.get("conversation_id"), "session_id": chat.get("session_id"), "role": "user", "request_id": request_id, "created_at": user_message.get("created_at")}, st.session_state)

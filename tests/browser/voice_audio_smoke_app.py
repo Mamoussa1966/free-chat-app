@@ -27,7 +27,7 @@ if audio:
     st.audio(audio_bytes, format=mime)
     st.write(f"Captured audio bytes: {len(audio_bytes)}")
     if st.button(
-        "🗑️ حذف التسجيل قبل الإرسال",
+        "🗑️ حذف التسجيلات والتفريغات",
         key=f"discard_voice_preview_{st.session_state.voice_nonce}",
         use_container_width=True,
     ):

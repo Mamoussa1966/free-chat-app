@@ -38,6 +38,40 @@ def test_transcript_is_inserted_into_editable_text_without_losing_existing_text(
     assert main._merge_voice_transcript_into_prompt("typed", " ") == "typed"
 
 
+def test_discard_removes_three_voice_transcripts_but_preserves_manual_text():
+    text = "manual message"
+    text = main._merge_voice_transcript_into_prompt(text, "first recording")
+    text = main._merge_voice_transcript_into_prompt(text, "second recording")
+    text = main._merge_voice_transcript_into_prompt(text, "third recording")
+    assert main._remove_voice_transcripts_from_prompt(
+        text, ["first recording", "second recording", "third recording"]
+    ) == "manual message"
+
+
+def test_discard_removes_voice_block_when_manual_text_was_added_after_it():
+    text = "manual before\n\nvoice transcript\n\nmanual after"
+    assert main._remove_voice_transcripts_from_prompt(text, ["voice transcript"]) == (
+        "manual before\n\nmanual after"
+    )
+
+
+class _FakeCameraPhoto:
+    name = "camera.jpg"
+    type = "image/jpeg"
+
+    @staticmethod
+    def getvalue():
+        return b"\xff\xd8\xffcamera-photo"
+
+
+def test_phone_camera_photo_uses_existing_validated_attachment_pipeline():
+    attached = main._submission_files([_FakeCameraPhoto()], [])
+    assert len(attached) == 1
+    assert attached[0]["name"] == "camera.jpg"
+    assert attached[0]["mime"] == "image/jpeg"
+    assert len(attached[0]["sha256"]) == 64
+
+
 def test_transcription_helper_uses_only_the_gemini_free_transcriber(monkeypatch):
     calls = []
 

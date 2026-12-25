@@ -253,7 +253,7 @@ def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a
     wrapper = source[source.index('with st.container(key="council-composer-voice-button"):'):recorder]
     assert "linear-gradient(135deg," in wrapper
     assert "rgba(124, 58, 237, .20)" in wrapper
-    assert "font-size: .78rem !important" in wrapper
+    assert "font-size: .70rem !important" in wrapper
     assert "font-weight: 800 !important" in wrapper
     assert "white-space: nowrap !important" in wrapper
     assert "border-radius: 18px" in wrapper
@@ -1014,7 +1014,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert "width=" not in native_audio_call
     assert "linear-gradient(135deg," in composer
     assert "rgba(124, 58, 237, .20)" in composer
-    assert "font-size: .78rem !important" in composer
+    assert "font-size: .70rem !important" in composer
     assert "font-weight: 800 !important" in composer
     assert "white-space: nowrap !important" in composer
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
@@ -1041,31 +1041,31 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "display: grid !important;" in source
-    assert "grid-template-columns: minmax(0, 1fr) 10rem !important;" in source
+    assert "grid-template-columns: minmax(0, 1fr) 8rem !important;" in source
     assert "direction: ltr !important;" in source
     assert "overflow: visible !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
-    assert 'min-width: 10rem !important;' in source
-    assert 'width: 10rem !important;' in source
+    assert 'min-width: 8rem !important;' in source
+    assert 'width: 8rem !important;' in source
     assert "clamp(0.90rem, 3.7vw, 1rem)" in source
     assert ".st-key-council-composer-voice-button" in source
     assert "linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%)" not in source
     assert 'aria-label="Record"]::after' not in source
     assert 'aria-label="Stop recording"]::after' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    assert "font-size: .78rem !important" in source
+    assert "font-size: .70rem !important" in source
     assert "font-weight: 800 !important" in source
     assert "white-space: nowrap !important" in source
-    assert "🗑️ حذف التسجيل قبل الإرسال" in source
-    assert "width: 10rem !important;" in source
+    assert "🗑️ حذف التسجيلات والتفريغات" in source
+    assert "width: 8rem !important;" in source
     native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
     assert "width=" not in native_audio_call
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert "Keep Streamlit's original audio-input component intact." in source
-    assert "width: 10rem !important;" in source
+    assert "width: 8rem !important;" in source
     assert "disabled=False" in source
 
 def test_android_safe_refresh_recognizes_native_audio_recording_and_preview_state():

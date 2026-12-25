@@ -135,7 +135,7 @@ def test_production_voice_preview_controls_are_ordered():
     assert "st.audio_input(" not in user_room
     assert source.count("st.audio_input(") == 1
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
-    assert '"🗑️ حذف التسجيل قبل الإرسال"' in source
+    assert '"🗑️ حذف التسجيلات والتفريغات"' in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
 
 
@@ -229,7 +229,7 @@ def test_virtual_microphone_permission_capture_preview_and_discard(streamlit_ser
                 re.compile(r"Captured audio bytes:\s*[1-9]\d*")
             ).wait_for(state="visible", timeout=30_000)
             page.get_by_role(
-                "button", name="🗑️ حذف التسجيل قبل الإرسال"
+                "button", name="🗑️ حذف التسجيلات والتفريغات"
             ).wait_for(state="visible", timeout=10_000)
             page.get_by_role(
                 "button", name="🎤 إرسال الصوت للمجلس"
@@ -238,7 +238,7 @@ def test_virtual_microphone_permission_capture_preview_and_discard(streamlit_ser
 
             # Verify preview deletion rotates the widget key and does not submit.
             page.get_by_role(
-                "button", name="🗑️ حذف التسجيل قبل الإرسال"
+                "button", name="🗑️ حذف التسجيلات والتفريغات"
             ).click()
             page.get_by_text("No pending audio preview.").wait_for(
                 state="visible", timeout=15_000
@@ -275,7 +275,7 @@ def test_production_recorder_keeps_the_native_waveform_engine_and_restore_contro
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    assert '"🗑️ حذف التسجيل قبل الإرسال"' in source
+    assert '"🗑️ حذف التسجيلات والتفريغات"' in source
     assert 'voice_input_key = (' in source
     assert "voice_nonce" in source[source.index('voice_input_key = ('):source.index('composer_voice_audio = st.audio_input(')]
 
