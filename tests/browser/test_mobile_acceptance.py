@@ -1156,8 +1156,22 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert 156 <= voice_shell_box["width"] <= 164, voice_shell_box
             assert 16 <= voice_box["width"] <= 24, voice_box
             assert 16 <= voice_box["height"] <= 24, voice_box
-            voice_label = voice_shell.get_by_text("🎙️ تسجيل رسالة صوتية", exact=True)
+            voice_label = voice_shell.get_by_text("🎙️ تسجيل صوتي", exact=True)
             voice_label.wait_for(state="visible", timeout=5_000)
+
+            voice_label_style = voice_label.evaluate(
+                """element => {
+                    const style = getComputedStyle(element);
+                    return {
+                        fontSize: parseFloat(style.fontSize),
+                        fontWeight: style.fontWeight,
+                        whiteSpace: style.whiteSpace,
+                    };
+                }"""
+            )
+            assert 11 <= voice_label_style["fontSize"] <= 13, voice_label_style
+            assert int(voice_label_style["fontWeight"]) >= 700, voice_label_style
+            assert voice_label_style["whiteSpace"] == "nowrap", voice_label_style
 
             # Send remains readable; the original native audio input owns
             # its action icons, playback and waveform layout.
