@@ -2,6 +2,7 @@ import io
 import unittest
 import zipfile
 from attachment_utils import MAX_FILES, MAX_TOTAL_BYTES, extract_text, normalize_uploaded_files
+import main
 
 class FakeUpload:
     def __init__(self, name, data, mime): self.name, self._data, self.type = name, data, mime
@@ -38,3 +39,12 @@ class AttachmentTests(unittest.TestCase):
         with self.assertRaises(ValueError): normalize_uploaded_files([FakeUpload("x.png", b"not-a-png", "image/png")])
 
 if __name__ == "__main__": unittest.main()
+
+
+def test_camera_photo_uses_same_validated_image_attachment_pipeline():
+    camera_photo = FakeUpload("camera_input.jpeg", b"\\xff\\xd8\\xffcamera-image", "image/jpeg")
+    attachments = main._submission_files([camera_photo], [])
+    assert len(attachments) == 1
+    assert attachments[0]["name"] == "camera_input.jpeg"
+    assert attachments[0]["mime"] == "image/jpeg"
+    assert len(attachments[0]["sha256"]) == 64
