@@ -231,27 +231,30 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert "المقعد 6" not in user_room
 
 
-def test_voice_transcription_requires_explicit_gemini_selection():
+def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a_participant():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    assert 'gemini_voice_ready = (' in source
-    assert '"gemini" in set(selected_provider_keys) and two_seat_selection_ready' in source
-    assert 'disabled=False' in source
-    assert 'two_seat_selection_ready = (' in source
-    assert 'require_two_provider_test or len(set(selected_provider_keys)) >= 2' in source
+    assert "gemini_voice_ready" not in source
+    assert "اختر Gemini صراحةً ضمن المشاركين" not in source
+    assert "_transcribe_voice_recording_with_gemini(" in source
+    assert "_council_voice_transcript_to_insert" in source
+    assert "_merge_voice_transcript_into_prompt(" in source
+    assert "إعادة التفريغ باستخدام Gemini" in source
 
-    send_transcription_start = source.index(
-        "if send_clicked and not voice_submission and composer_voice_audio is not None:"
-    )
-    next_stage = source.index(
-        "    # A Send rerun executes the Request later in this script.",
-        send_transcription_start,
-    )
-    transcription_gate = source[send_transcription_start:next_stage]
-    assert 'if "gemini" not in set(selected_provider_keys):' in transcription_gate
-    assert 'selection_ok, selection_message = _provider_selection_preflight(' in transcription_gate
-    assert "MAX_VOICE_BYTES" in transcription_gate
-    assert "voice_fingerprints" in transcription_gate
-    assert "transcribe_audio_gemini(" in transcription_gate
+    recorder = source.index("composer_voice_audio = st.audio_input(")
+    capture = source.index("if composer_voice_audio is not None:", recorder)
+    auto_transcribe = source.index("_transcribe_voice_recording_with_gemini(", capture)
+    transcript_stage = source.index('_council_voice_transcript_to_insert', auto_transcribe)
+    send_gate = source.index("if send_clicked and not voice_submission:", transcript_stage)
+    request_block = source[send_gate:source.index("if voice_submission:", send_gate)]
+    assert recorder < capture < auto_transcribe < transcript_stage < send_gate
+    assert "_pending_voice_recording_for_send(" in request_block
+    assert "transcribe_audio_gemini(" not in request_block
+    assert "voice_fingerprints" in request_block
+    wrapper = source[source.index('with st.container(key="council-composer-voice-button"):'):recorder]
+    assert "linear-gradient(135deg, rgba(124, 58, 237" in wrapper
+    assert "border-radius: 18px" in wrapper
+    assert '[data-testid="stAudioInputActionButton"]' not in source
+    assert '[data-testid="stAudioInputWaveSurfer"]' not in source
 
 
 def test_sidebar_technical_sections_are_collapsed_without_changing_diagnostic_actions():
