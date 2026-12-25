@@ -12562,8 +12562,32 @@ def run_app() -> None:
                 help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
             )
             folder_files = _render_attachment_picker()
-        with voice_button_col:
-            with st.container(key="council-composer-voice-button"):
+        with st.container(key="council-composer-actions"):
+            send_button_col, voice_button_col = st.columns(
+                [1.2, 0.8],
+                gap="small",
+                vertical_alignment="center",
+                wrap=False,
+            )
+            with send_button_col:
+                # The existing explicit form submit is preserved as the sole Council dispatch action.
+                with st.form(
+                    key=f"council_message_form_{st.session_state.input_nonce}",
+                    clear_on_submit=False,
+                    enter_to_submit=False,
+                ):
+                    send_clicked = st.form_submit_button(
+                        "📨 إرسال إلى المجلس",
+                        type="primary",
+                        use_container_width=True,
+                        key=f"send_message_{st.session_state.input_nonce}",
+                        disabled=(
+                            (not selected_provider_keys and not save_without_ai)
+                            or (require_two_provider_test and len(selected_provider_keys) < 2)
+                        ),
+                    )
+            with voice_button_col:
+                with st.container(key="council-composer-voice-button"):
                 st.markdown(
                     """
                     <style>
