@@ -1032,7 +1032,9 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "display: grid !important;" in source
-    assert "grid-template-columns: minmax(0, 1fr) 6rem !important;" in source
+    assert "grid-template-columns: minmax(0, 1fr) 7rem !important;" in source
+    assert "direction: ltr !important;" in source
+    assert "overflow: visible !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
     assert 'min-width: 6rem !important;' in source
@@ -1044,11 +1046,22 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'content: "تسجيل صوتي";' in source
     assert 'aria-label="Stop recording"]::after' in source
     assert 'content: "إيقاف التسجيل";' in source
-    assert "width: 6rem !important;" in source
+    assert '"🎙️ تسجيل رسالة صوتية"' in source
+    assert "🗑️ حذف التسجيل قبل الإرسال" in source
+    assert "width: 7rem !important;" in source
     assert 'aria-label="Play"]' in source
     assert 'aria-label="Pause"]' in source
     assert "flex: 0 0 1.5rem !important;" in source
     assert "Keep the native preview Play/Pause control visible after capture." in source
+    assert "Keep Streamlit/WaveSurfer mounted and measurable." in source
+    assert "flex: 0 0 5.25rem !important;" in source
+    assert "flex: 0 0 3.8rem !important;" in source
+    waveform_start = source.index('[data-testid="stAudioInputWaveSurfer"] {')
+    waveform_end = source.index('[data-testid="stAudioInputWaveformTimeCode"]', waveform_start)
+    waveform_rule = source[waveform_start:waveform_end]
+    assert "display: block !important;" in waveform_rule
+    assert "visibility: hidden !important;" in waveform_rule
+    assert "display: none" not in waveform_rule
     assert "disabled=False" in source
     assert "[data-testid=\"stAudioInputWaveformTimeCode\"]" in source
     assert '[data-testid="stAudioInputActionButton"]:focus-visible' in source
