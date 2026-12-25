@@ -115,6 +115,7 @@ def test_production_voice_preview_controls_are_ordered():
     assert 'content: "تسجيل صوتي";' in source
     assert 'content: "إيقاف التسجيل";' in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
+    assert "width=112," in source
     waveform_start = source.index('[data-testid="stAudioInputWaveSurfer"] {')
     waveform_end = source.index('[data-testid="stAudioInputWaveformTimeCode"]', waveform_start)
     waveform_rule = source[waveform_start:waveform_end]
