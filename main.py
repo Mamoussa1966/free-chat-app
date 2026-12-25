@@ -9396,7 +9396,7 @@ def _render_main_room_shell() -> None:
             border-radius: 8px !important;
             background: #800020 !important;
             color: #ffffff !important;
-            font-size: .70rem !important;
+            font-size: .62rem !important;
             font-weight: 800 !important;
             line-height: 1 !important;
             box-shadow: none !important;
@@ -12730,7 +12730,7 @@ def run_app() -> None:
             )
             with st.container(key="council-composer-delete-voice-control"):
                 discard_voice_transcripts_clicked = st.button(
-                    "🗑 مسح",
+                    "🗑️ حذف التسجيلات والتفريغات",
                     key=f"discard_voice_transcripts_{voice_chat_scope}_{st.session_state.input_nonce}",
                     disabled=not voice_delete_available,
                     help="يمسح كل تفريغات Gemini والتسجيلات الصوتية غير المرسلة لهذه المحادثة فقط، مع الاحتفاظ بالنص الذي كتبته يدويًا.",
