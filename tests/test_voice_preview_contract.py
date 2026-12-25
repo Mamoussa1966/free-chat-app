@@ -46,6 +46,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "font-weight: 800 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
     assert "color: #3730a3 !important" in voice_style
+    assert '[data-testid="stWidgetLabel"]' in source
     assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
     composer_end = source.index(
         '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',

@@ -1166,6 +1166,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                         fontSize: parseFloat(style.fontSize),
                         fontWeight: style.fontWeight,
                         whiteSpace: style.whiteSpace,
+                        outerHTML: element.outerHTML,
                     };
                 }"""
             )

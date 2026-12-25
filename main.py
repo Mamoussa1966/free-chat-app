@@ -12613,9 +12613,13 @@ def run_app() -> None:
                                 inset 0 1px 0 rgba(255, 255, 255, .70);
                             transform: translateY(-1px);
                         }
-                        .st-key-council-composer-voice-button label {
-                            display: block;
-                            margin: 0 0 .28rem !important;
+                        /* Streamlit 1.66 renders widget labels as stWidgetLabel,
+                           with nested text nodes rather than a native <label>. */
+                        .st-key-council-composer-voice-button [data-testid="stWidgetLabel"],
+                        .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
+                        .st-key-council-composer-voice-button label,
+                        .st-key-council-composer-voice-button label *,
+                        .st-key-council-composer-voice-button p {
                             color: #3730a3 !important;
                             font-size: .78rem !important;
                             font-weight: 800 !important;
@@ -12623,6 +12627,10 @@ def run_app() -> None:
                             letter-spacing: .005em !important;
                             text-align: center !important;
                             white-space: nowrap !important;
+                        }
+                        .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] {
+                            display: block;
+                            margin: 0 0 .28rem !important;
                         }
                         @media (prefers-color-scheme: dark) {
                             .st-key-council-composer-voice-button {
@@ -12635,7 +12643,11 @@ def run_app() -> None:
                                     0 9px 26px rgba(0, 0, 0, .30),
                                     inset 0 1px 0 rgba(255, 255, 255, .10);
                             }
-                            .st-key-council-composer-voice-button label {
+                            .st-key-council-composer-voice-button [data-testid="stWidgetLabel"],
+                            .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
+                            .st-key-council-composer-voice-button label,
+                            .st-key-council-composer-voice-button label *,
+                            .st-key-council-composer-voice-button p {
                                 color: #eef2ff !important;
                             }
                         }
