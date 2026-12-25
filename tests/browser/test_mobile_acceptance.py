@@ -1169,7 +1169,14 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 "voice_shell": voice_shell_box,
             }
             assert 124 <= voice_shell_box["width"] <= 132, voice_shell_box
-            assert voice_shell_box["height"] <= 60, voice_shell_box
+            original_voice_shell_height = 118.453125
+            measured_reduction = (1 - voice_shell_box["height"] / original_voice_shell_height) * 100
+            print(
+                "VOICE_RECORDER_OUTER_HEIGHT_PX="
+                f"{voice_shell_box['height']:.2f}; BASELINE_PX={original_voice_shell_height:.2f}; "
+                f"REDUCTION_PERCENT={measured_reduction:.2f}"
+            )
+            assert measured_reduction >= 50.0, voice_shell_box
             assert 16 <= voice_box["width"] <= 24, voice_box
             assert 16 <= voice_box["height"] <= 24, voice_box
             voice_label = voice_shell.get_by_text("🎙️ تسجيل صوتي", exact=True)
