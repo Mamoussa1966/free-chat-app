@@ -116,7 +116,7 @@ def test_production_voice_preview_controls_are_ordered():
     assert 'content: "إيقاف التسجيل";' not in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
     native_audio_call_start = recorder.index("composer_voice_audio = st.audio_input(")
-    native_audio_call_end = recorder.index("\\n                    )", native_audio_call_start)
+    native_audio_call_end = recorder.index("                    )", native_audio_call_start)
     native_audio_call = recorder[native_audio_call_start:native_audio_call_end]
     assert "width=" not in native_audio_call
     # Keep the native Streamlit WaveSurfer/action layout under Streamlit's control.
