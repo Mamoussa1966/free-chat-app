@@ -225,7 +225,11 @@ for fragment in required_source_fragments:
 video_permission_policy = source.split(
     "private void handleWebPermissionRequest(PermissionRequest request)", 1
 )[1].split("    @Override\n    public void onRequestPermissionsResult", 1)[0]
+assert "origin != null" in video_permission_policy
+assert '"https".equalsIgnoreCase(origin.getScheme())' in video_permission_policy
+assert "origin.getUserInfo() == null" in video_permission_policy
 assert "getAppHost().equalsIgnoreCase(host)" in video_permission_policy
+assert "(origin.getPort() == -1 || origin.getPort() == 443)" in video_permission_policy
 assert "resources.length != 1" in video_permission_policy
 assert "PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)" in video_permission_policy
 assert "Manifest.permission.CAMERA" in video_permission_policy
