@@ -9388,19 +9388,35 @@ def _render_main_room_shell() -> None:
             width: auto !important;
         }
         .st-key-council-composer-delete-voice-control button {
+            position: relative !important;
             min-height: 1.55rem !important;
             height: 1.55rem !important;
-            width: auto !important;
-            padding: 0 .42rem !important;
+            min-width: 2.1rem !important;
+            width: 2.1rem !important;
+            max-width: 2.1rem !important;
+            padding: 0 !important;
+            overflow: hidden !important;
             border: 1px solid #800020 !important;
             border-radius: 8px !important;
             background: #800020 !important;
             color: #ffffff !important;
-            font-size: .62rem !important;
+            font-size: 0 !important;
             font-weight: 800 !important;
             line-height: 1 !important;
+            text-indent: -999px !important;
             box-shadow: none !important;
             white-space: nowrap !important;
+        }
+        .st-key-council-composer-delete-voice-control button::after {
+            content: "🗑";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-size: .78rem;
+            text-indent: 0;
         }
         .st-key-council-composer-delete-voice-control button:hover:not(:disabled) {
             border-color: #a31645 !important;
@@ -9473,17 +9489,79 @@ def _render_main_room_shell() -> None:
             overflow: visible !important;
             text-overflow: clip !important;
         }
-        /* Keep Streamlit's original audio-input component intact. Reserve only
-           an outer slot wide enough for its native Record/Stop, waveform and
-           Play/Pause controls. Do not restyle or hide its internal DOM. */
+        /* Compact, colorful outer recorder tile. Native record/stop, WaveSurfer
+           and playback controls remain Streamlit-owned and are not modified. */
         .st-key-council-composer-panel .st-key-council-composer-voice-button {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
+            gap: 0 !important;
             width: 8rem !important;
             min-width: 8rem !important;
             max-width: 8rem !important;
             margin: 0 !important;
+            padding: .10rem .28rem .08rem !important;
+            border: 1px solid rgba(99, 102, 241, .42) !important;
+            border-radius: 16px !important;
+            background: linear-gradient(135deg,
+                rgba(124, 58, 237, .20) 0%,
+                rgba(79, 70, 229, .16) 52%,
+                rgba(8, 145, 178, .18) 100%) !important;
+            box-shadow:
+                0 6px 16px rgba(79, 70, 229, .13),
+                inset 0 1px 0 rgba(255, 255, 255, .62) !important;
+            transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button:hover {
+            border-color: rgba(79, 70, 229, .58) !important;
+            box-shadow:
+                0 8px 18px rgba(79, 70, 229, .18),
+                inset 0 1px 0 rgba(255, 255, 255, .70) !important;
+            transform: translateY(-1px);
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stElementContainer"] {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] {
+            display: block !important;
+            margin: 0 0 .06rem !important;
+            font-size: .68rem !important;
+            font-weight: 800 !important;
+            line-height: 1.05 !important;
+            letter-spacing: .005em !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
+        .st-key-council-composer-panel .st-key-council-composer-voice-button label,
+        .st-key-council-composer-panel .st-key-council-composer-voice-button label *,
+        .st-key-council-composer-panel .st-key-council-composer-voice-button p {
+            color: #3730a3 !important;
+            font-size: .68rem !important;
+            font-weight: 800 !important;
+            line-height: 1.05 !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+        }
+        @media (prefers-color-scheme: dark) {
+            .st-key-council-composer-panel .st-key-council-composer-voice-button {
+                border-color: rgba(165, 180, 252, .42) !important;
+                background: linear-gradient(135deg,
+                    rgba(109, 40, 217, .30) 0%,
+                    rgba(67, 56, 202, .27) 52%,
+                    rgba(8, 145, 178, .25) 100%) !important;
+                box-shadow:
+                    0 7px 18px rgba(0, 0, 0, .28),
+                    inset 0 1px 0 rgba(255, 255, 255, .10) !important;
+            }
+            .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"],
+            .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
+            .st-key-council-composer-panel .st-key-council-composer-voice-button label,
+            .st-key-council-composer-panel .st-key-council-composer-voice-button label *,
+            .st-key-council-composer-panel .st-key-council-composer-voice-button p {
+                color: #eef2ff !important;
+            }
         }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
            The original brand image/container and its sizing rules above remain untouched. */
@@ -12780,76 +12858,6 @@ def run_app() -> None:
                     )
             with voice_button_col:
                 with st.container(key="council-composer-voice-button"):
-                    st.markdown(
-                        """
-                        <style>
-                        /* Style the outer recorder tile and its label only.
-                           Streamlit's native capture/waveform/playback DOM remains untouched. */
-                        .st-key-council-composer-voice-button {
-                            width: 100%;
-                            max-width: 7.4rem;
-                            margin-left: auto;
-                            padding: .08rem .34rem .06rem;
-                            border: 1px solid rgba(99, 102, 241, .42);
-                            border-radius: 18px;
-                            background: linear-gradient(135deg,
-                                rgba(124, 58, 237, .20) 0%,
-                                rgba(79, 70, 229, .16) 52%,
-                                rgba(8, 145, 178, .18) 100%);
-                            box-shadow:
-                                0 9px 24px rgba(79, 70, 229, .15),
-                                inset 0 1px 0 rgba(255, 255, 255, .62);
-                            transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
-                        }
-                        .st-key-council-composer-voice-button:hover {
-                            border-color: rgba(79, 70, 229, .58);
-                            box-shadow:
-                                0 11px 27px rgba(79, 70, 229, .19),
-                                inset 0 1px 0 rgba(255, 255, 255, .70);
-                            transform: translateY(-1px);
-                        }
-                        /* Streamlit 1.66 renders widget labels as stWidgetLabel,
-                           with nested text nodes rather than a native <label>. */
-                        .st-key-council-composer-voice-button [data-testid="stWidgetLabel"],
-                        .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
-                        .st-key-council-composer-voice-button label,
-                        .st-key-council-composer-voice-button label *,
-                        .st-key-council-composer-voice-button p {
-                            color: #3730a3 !important;
-                            font-size: .70rem !important;
-                            font-weight: 800 !important;
-                            line-height: 1.2 !important;
-                            letter-spacing: .005em !important;
-                            text-align: center !important;
-                            white-space: nowrap !important;
-                        }
-                        .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] {
-                            display: block;
-                            margin: 0 0 .05rem !important;
-                        }
-                        @media (prefers-color-scheme: dark) {
-                            .st-key-council-composer-voice-button {
-                                border-color: rgba(165, 180, 252, .42);
-                                background: linear-gradient(135deg,
-                                    rgba(109, 40, 217, .30) 0%,
-                                    rgba(67, 56, 202, .27) 52%,
-                                    rgba(8, 145, 178, .25) 100%);
-                                box-shadow:
-                                    0 9px 26px rgba(0, 0, 0, .30),
-                                    inset 0 1px 0 rgba(255, 255, 255, .10);
-                            }
-                            .st-key-council-composer-voice-button [data-testid="stWidgetLabel"],
-                            .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
-                            .st-key-council-composer-voice-button label,
-                            .st-key-council-composer-voice-button label *,
-                            .st-key-council-composer-voice-button p {
-                                color: #eef2ff !important;
-                            }
-                        }
-                        </style>
-                        """,
-                        unsafe_allow_html=True,
-                    )
                     composer_voice_audio = st.audio_input(
                         "🎙️ تسجيل صوتي",
                         sample_rate=16000,
