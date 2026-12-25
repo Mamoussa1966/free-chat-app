@@ -1048,7 +1048,8 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert '"🎙️ تسجيل رسالة صوتية"' in source
     assert "🗑️ حذف التسجيل قبل الإرسال" in source
     assert "width: 10rem !important;" in source
-    assert "width=160," in source
+    native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
+    assert "width=" not in native_audio_call
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
