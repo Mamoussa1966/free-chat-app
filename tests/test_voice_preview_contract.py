@@ -111,7 +111,7 @@ def test_android_camera_capture_is_on_demand_and_exact_origin_scoped():
     assert "PermissionRequest.RESOURCE_VIDEO_CAPTURE" in activity
     policy = activity.split(
         "private void handleWebPermissionRequest(PermissionRequest request)", 1
-    )[1].split("    @Override\\n    public void onRequestPermissionsResult", 1)[0]
+    )[1].split("    @Override\n    public void onRequestPermissionsResult", 1)[0]
     assert "getAppHost().equalsIgnoreCase(host)" in policy
     assert "resources.length != 1" in policy
     assert "PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)" in policy
