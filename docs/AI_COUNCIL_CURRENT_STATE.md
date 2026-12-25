@@ -314,12 +314,12 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 
 ## Owner-directed voice transcription and composer update — 2026-12-25
 
-- Production HEAD before this candidate: \`6ffb17c39b9f9854d758ed0d638dbb9fc470b554\`; immutable Acceptance Baseline remains commit \`0d636f59ba8a79bbe011a4d68d4ba733fda3c646\`, blob \`0c2958a4c6886a5a169c68c131cd087067b50284\`.
+- Production HEAD before this candidate: `6ffb17c39b9f9854d758ed0d638dbb9fc470b554`; immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
 - Latest Issue #79 comment: [#8055270816](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8055270816). Related voice PRs #470/#472/#474/#475/#476 reviewed; #476 corrected Android 1.0.38 WebView audio routing.
 - Owner confirms native recording succeeds in APK 1.0.38. New flow: Gemini automatically transcribes after Stop; users do not select Gemini as a participant; successful transcript is inserted into editable message textarea; only ordinary explicit Send creates the Council Request.
 - Gemini uses the existing Free-only transcriber and key/project-bound Free Tier gate. No provider substitution, paid/local fallback, or automatic Gemini participant selection. If Gemini is ineligible or transcription fails, the saved recording remains available for retry/discard and no dispatch occurs.
 - Recording/transcription create no Message/Request/Round. Explicit Send preserves single Message→Request→Round and optional original audio attachment. Submitted prompt is exactly visible textarea text; no hidden duplicate transcript suffix.
 - Visual styling is limited to outer recorder wrapper (violet/blue/teal gradient, rounded border, soft shadow). Native Streamlit recorder, WaveSurfer, timer, preview and Play/Pause remain untouched.
 - Preserve 8 MB, active-chat binding, SHA-256 dedupe, explicit Send, 20,000-character boundary, Auth/session/recovery, RLS, encrypted session, backups/persistence and strict $0.
-- CI #51794981502 and Production Status Report #51795099813 SUCCESS on base SHA. Owner Runtime Identity report for \`2e231633...\` does not prove \`6ffb17c...\`; current runtime identity remains NOT_VERIFIED. Cloudflare G9 stays CLOSED.
+- CI #51794981502 and Production Status Report #51795099813 SUCCESS on base SHA. Owner Runtime Identity report for `2e231633...` does not prove `6ffb17c...`; current runtime identity remains NOT_VERIFIED. Cloudflare G9 stays CLOSED.
 - Open PR #440 is unrelated browser telemetry and has no recorder source overlap; no reviews/unresolved threads.
