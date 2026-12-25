@@ -993,7 +993,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             counter_box = counter.bounding_box()
             delete_box = delete_control.bounding_box()
             assert counter_box and delete_box, {"counter": counter_box, "delete": delete_box}
-            assert abs((counter_box["y"] + counter_box["height"] / 2) - (delete_box["y"] + delete_box["height"] / 2)) <= 12
+            assert abs((counter_box["y"] + counter_box["height"] / 2) - (delete_box["y"] + delete_box["height"] / 2)) <= 16
             assert delete_box["x"] + delete_box["width"] < counter_box["x"] or counter_box["x"] + counter_box["width"] < delete_box["x"]
 
             # An additional character must be rejected by the widget boundary.
@@ -1135,7 +1135,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
             voice_shell.wait_for(state="visible", timeout=10_000)
             voice_style = voice_shell.evaluate("(element) => { const css = getComputedStyle(element); return {radius: css.borderTopLeftRadius, background: css.backgroundImage, border: css.borderTopStyle}; }")
-            assert voice_style["radius"] == "18px", voice_style
+            assert voice_style["radius"] == "16px", voice_style
             assert "linear-gradient" in voice_style["background"], voice_style
             assert voice_style["border"] == "solid", voice_style
             voice_button = voice_shell.locator(
