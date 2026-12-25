@@ -2865,6 +2865,14 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
     # Keep an immutable lookup for the transaction target identity check.
     seat_by_key = dict(by_key)
     bridge_order = _round_provider_execution_order(seats, strict_live_bridge)
+    # For image-bearing requests, the verified Free Gemini vision seat must run
+    # first so later text-only Free participants can reason over its shared result.
+    from attachment_utils import is_image as _is_image_attachment
+    has_image_input = any(_is_image_attachment(item) for item in (attachments or []))
+    if has_image_input and not strict_live_bridge:
+        bridge_order = [seat for seat in bridge_order if seat.key == "gemini"] + [
+            seat for seat in bridge_order if seat.key != "gemini"
+        ]
     selected_set = (
         None
         if selected_seat_keys is None
@@ -13157,6 +13165,13 @@ def run_app() -> None:
         )
         if not selection_ok:
             st.error(selection_message)
+            return
+        from attachment_utils import is_image as _is_image_attachment
+        if any(_is_image_attachment(item) for item in (attachments or [])) and "gemini" not in set(selected_provider_keys):
+            st.error(
+                "تحليل الصور يتطلب اختيار Gemini ضمن المشاركين؛ فهو مسار الرؤية المجاني المعتمد حاليًا. "
+                "لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
+            )
             return
         if not prompt:
             prompt = "حلّل المرفقات المرفقة واذكر أهم ما تحتويه."
