@@ -1063,6 +1063,243 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             )
 
             dimensions = page.evaluate(
+                """() => ({
+                    viewportWidth: window.innerWidth,
+                    documentWidth: document.documentElement.scrollWidth,
+                    bodyWidth: document.body.scrollWidth
+                })"""
+            )
+            assert dimensions["documentWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+            assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
+            assert "تسجيل الدخول إلى مجلس الذكاء الاصطناعي" not in page.locator("body").inner_text()
+        except Exception:
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(
+                path=str(artifact_dir / "mobile-acceptance-failure.png"),
+                full_page=True,
+            )
+            raise
+        finally:
+            context.close()
+            browser.close()
+
+
+
+def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_council_app):
+    """The Arabic recorder is enabled, starts/stops a real capture and stays beside Send."""
+    import json
+    from playwright.sync_api import sync_playwright
+
+    artifact_dir = ROOT / "artifacts" / "mobile-acceptance"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            headless=True,
+            args=[
+                "--use-fake-device-for-media-stream",
+                "--use-fake-ui-for-media-stream",
+                "--autoplay-policy=no-user-gesture-required",
+            ],
+        )
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=1,
+            is_mobile=True,
+            has_touch=True,
+            permissions=["microphone"],
+        )
+        context.grant_permissions(["microphone"], origin=local_council_app)
+        page = context.new_page()
+        diagnostics = {}
+        try:
+            page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
+            composer_panel = page.locator(".st-key-council-composer-panel")
+            composer_panel.wait_for(state="visible", timeout=45_000)
+
+            send_button = composer_panel.get_by_role("button", name="📨 إرسال إلى المجلس")
+            send_button.wait_for(state="visible", timeout=10_000)
+            voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
+            voice_shell.wait_for(state="visible", timeout=10_000)
+            voice_button = voice_shell.locator(
+                '[data-testid="stAudioInputActionButton"][aria-label="Record"]'
+            )
+            voice_button.wait_for(state="visible", timeout=12_000)
+
+            send_box = send_button.bounding_box()
+            voice_box = voice_button.bounding_box()
+            voice_shell_box = voice_shell.bounding_box()
+            assert send_box and voice_box and voice_shell_box, {
+                "send": send_box,
+                "voice": voice_box,
+                "voice_shell": voice_shell_box,
+            }
+            assert 92 <= voice_shell_box["width"] <= 100, voice_shell_box
+            assert 92 <= voice_box["width"] <= 100, voice_box
+            assert 44 <= voice_box["height"] <= 56, voice_box
+
+            # Send retains the tested wide Arabic label; the microphone occupies
+            # its reserved 96px slot and now carries its own Arabic action label.
+            send_text = send_button.inner_text().strip()
+            send_visual = send_button.evaluate(
+                """element => {
+                    const style = getComputedStyle(element);
+                    const rect = element.getBoundingClientRect();
+                    const label = element.querySelector('[data-testid="stMarkdownContainer"]');
+                    const labelStyle = label ? getComputedStyle(label) : null;
+                    return {
+                        text: element.innerText,
+                        backgroundImage: style.backgroundImage,
+                        borderRadius: style.borderRadius,
+                        whiteSpace: style.whiteSpace,
+                        overflow: style.overflow,
+                        width: rect.width,
+                        height: rect.height,
+                        labelWhiteSpace: labelStyle?.whiteSpace || "",
+                        labelOverflow: labelStyle?.overflow || "",
+                        labelFontSize: labelStyle?.fontSize || "",
+                        labelTextWidth: (() => {
+                            if (!label) return 0;
+                            const textNode = label.querySelector("p") || label;
+                            const range = document.createRange();
+                            range.selectNodeContents(textNode);
+                            return range.getBoundingClientRect().width;
+                        })(),
+                        buttonContentWidth: rect.width
+                            - parseFloat(style.paddingLeft)
+                            - parseFloat(style.paddingRight),
+                    };
+                }"""
+            )
+            assert "إرسال إلى المجلس" in send_text, send_visual
+            assert send_box["width"] >= 210, {"send": send_box, "visual": send_visual}
+            horizontal_overlap = min(send_box["x"] + send_box["width"], voice_box["x"] + voice_box["width"]) - max(send_box["x"], voice_box["x"])
+            vertical_overlap = min(send_box["y"] + send_box["height"], voice_box["y"] + voice_box["height"]) - max(send_box["y"], voice_box["y"])
+            assert horizontal_overlap <= 1 or vertical_overlap <= 1, {
+                "send": send_box, "voice": voice_box,
+                "horizontal_overlap": horizontal_overlap,
+                "vertical_overlap": vertical_overlap,
+            }
+            assert send_visual["whiteSpace"] == "nowrap", send_visual
+            assert send_visual["labelWhiteSpace"] == "nowrap", send_visual
+            assert float(send_visual["labelFontSize"].replace("px", "")) >= 14, send_visual
+            assert send_visual["labelTextWidth"] <= send_visual["buttonContentWidth"] + 2, send_visual
+            assert send_visual["borderRadius"] in {"14px", "0.875rem"}, send_visual
+            assert "linear-gradient" in send_visual["backgroundImage"], send_visual
+
+            record_visual = voice_button.evaluate(
+                """element => {
+                    const style = getComputedStyle(element);
+                    const rect = element.getBoundingClientRect();
+                    return {
+                        backgroundImage: style.backgroundImage,
+                        borderRadius: style.borderRadius,
+                        width: rect.width,
+                        height: rect.height,
+                        disabled: element.disabled === true
+                            || element.getAttribute("aria-disabled") === "true",
+                        ariaLabel: element.getAttribute("aria-label"),
+                        visibleArabicLabel: getComputedStyle(element, "::after").content,
+                        sameForm: !!element.closest('[data-testid="stForm"]'),
+                    };
+                }"""
+            )
+            diagnostics["record_visual"] = record_visual
+            assert record_visual["ariaLabel"] == "Record", record_visual
+            assert "تسجيل صوتي" in record_visual["visibleArabicLabel"], record_visual
+            assert record_visual["disabled"] is False, record_visual
+            assert record_visual["sameForm"] is True, record_visual
+            assert "linear-gradient" in record_visual["backgroundImage"], record_visual
+            assert record_visual["borderRadius"] in {"15px", "0.9375rem"}, record_visual
+
+            # There is one live recorder and one action while idle. The native
+            # Record button must actually enter its Stop state with the granted
+            # synthetic microphone; this proves capture starts, not just styling.
+            form_state = page.evaluate(
+                """({sendSelector, voiceSelector}) => {
+                    const send = document.querySelector(sendSelector);
+                    const voice = document.querySelector(voiceSelector);
+                    const form = send?.closest('[data-testid="stForm"]');
+                    const rect = form?.getBoundingClientRect();
+                    return {
+                        sendInForm: !!form,
+                        voiceInSameForm: !!form && form.contains(voice),
+                        formWidth: rect?.width || 0,
+                        voiceActionCount: document.querySelectorAll(
+                            '[data-testid="stAudioInputActionButton"]'
+                        ).length,
+                        audioInputCount: document.querySelectorAll(
+                            '[data-testid="stAudioInput"]'
+                        ).length,
+                    };
+                }""",
+                {
+                    "sendSelector": '.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button',
+                    "voiceSelector": '.st-key-council-composer-voice-button [data-testid="stAudioInputActionButton"][aria-label="Record"]',
+                },
+            )
+            diagnostics["form_state"] = form_state
+            diagnostics["send_box"] = send_box
+            diagnostics["voice_box"] = voice_box
+            assert form_state["sendInForm"] is True, form_state
+            assert form_state["voiceInSameForm"] is True, form_state
+            assert form_state["voiceActionCount"] == 1, form_state
+            assert form_state["audioInputCount"] == 1, form_state
+
+            voice_button.click()
+            stop_button = voice_shell.locator(
+                '[data-testid="stAudioInputActionButton"][aria-label="Stop recording"]'
+            )
+            stop_button.wait_for(state="visible", timeout=10_000)
+            stop_visual = stop_button.evaluate(
+                """element => ({
+                    disabled: element.disabled === true
+                        || element.getAttribute("aria-disabled") === "true",
+                    visibleArabicLabel: getComputedStyle(element, "::after").content,
+                    sameForm: !!element.closest('[data-testid="stForm"]'),
+                    width: element.getBoundingClientRect().width
+                })"""
+            )
+            diagnostics["stop_visual"] = stop_visual
+            assert stop_visual["disabled"] is False, stop_visual
+            assert "إيقاف التسجيل" in stop_visual["visibleArabicLabel"], stop_visual
+            assert stop_visual["sameForm"] is True, stop_visual
+
+            page.wait_for_timeout(900)
+            stop_button.click()
+            voice_button = voice_shell.locator(
+                '[data-testid="stAudioInputActionButton"][aria-label="Record"]'
+            )
+            voice_button.wait_for(state="visible", timeout=10_000)
+            play_button = voice_shell.locator(
+                '[data-testid="stAudioInputActionButton"][aria-label="Play"]'
+            )
+            play_button.wait_for(state="visible", timeout=10_000)
+            play_box = play_button.bounding_box()
+            assert play_box and 18 <= play_box["width"] <= 32, play_box
+            # A real preview action appears only after a non-empty recording
+            # has been finalized; exercise it and confirm playback can pause.
+            play_button.click()
+            pause_button = voice_shell.locator(
+                '[data-testid="stAudioInputActionButton"][aria-label="Pause"]'
+            )
+            pause_button.wait_for(state="visible", timeout=10_000)
+            pause_button.click()
+            play_button.wait_for(state="visible", timeout=10_000)
+            # The server must retain the completed audio blob before the user
+            # presses Send; otherwise the next form submit sees no text or audio.
+            pending_notice = composer_panel.get_by_text(
+                "يوجد تسجيل صوتي محفوظ لهذه المحادثة. سيُرسل مع زر الإرسال بعد التحقق من التفريغ الصوتي.",
+                exact=True,
+            )
+            pending_notice.wait_for(state="visible", timeout=12_000)
+            assert composer_panel.locator('[data-testid="stAudioInput"]').count() == 1
+            # With no provider credentials this local fixture correctly leaves
+            # Send disabled; recording and preview must never dispatch a Request.
+            assert send_button.is_disabled()
+            cycle = page.locator("#ai-council-submission-cycle")
+            assert cycle.get_attribute("data-pending") == "false"
+            assert len(page.locator('[data-testid="stAudioInputActionButton"]').all()) <= 2
+
+            dimensions = page.evaluate(
                 """() => {
                     const row = document.querySelector(".st-key-council-composer-actions [data-testid='stHorizontalBlock']");
                     return {
