@@ -1024,7 +1024,8 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "flex-wrap: nowrap !important;" in source
-    assert '.st-key-council-composer-actions [data-testid="column"]:last-child' in source
+    assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
+    assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
     assert 'min-width: 6rem !important;' in source
     assert 'width: 6rem !important;' in source
     assert "clamp(0.90rem, 3.7vw, 1rem)" in source
