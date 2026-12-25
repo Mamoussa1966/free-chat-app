@@ -1262,9 +1262,24 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 '[data-testid="stAudioInputActionButton"][aria-label="Record"]'
             )
             voice_button.wait_for(state="visible", timeout=10_000)
+            play_button = voice_shell.locator(
+                '[data-testid="stAudioInputActionButton"][aria-label="Play"]'
+            )
+            play_button.wait_for(state="visible", timeout=10_000)
+            play_box = play_button.bounding_box()
+            assert play_box and 18 <= play_box["width"] <= 32, play_box
+            # A real preview action appears only after a non-empty recording
+            # has been finalized; exercise it and confirm playback can pause.
+            play_button.click()
+            pause_button = voice_shell.locator(
+                '[data-testid="stAudioInputActionButton"][aria-label="Pause"]'
+            )
+            pause_button.wait_for(state="visible", timeout=10_000)
+            pause_button.click()
+            play_button.wait_for(state="visible", timeout=10_000)
             assert composer_panel.locator('[data-testid="stAudioInput"]').count() == 1
             # With no provider credentials this local fixture correctly leaves
-            # Send disabled; recording itself must never dispatch a Request.
+            # Send disabled; recording and preview must never dispatch a Request.
             assert send_button.is_disabled()
             cycle = page.locator("#ai-council-submission-cycle")
             assert cycle.get_attribute("data-pending") == "false"
