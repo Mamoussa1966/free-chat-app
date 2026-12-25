@@ -1049,6 +1049,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert '"🎙️ تسجيل رسالة صوتية"' in source
     assert "🗑️ حذف التسجيل قبل الإرسال" in source
     assert "width: 7rem !important;" in source
+    assert "width=112," in source
     assert 'aria-label="Play"]' in source
     assert 'aria-label="Pause"]' in source
     assert "flex: 0 0 1.5rem !important;" in source
