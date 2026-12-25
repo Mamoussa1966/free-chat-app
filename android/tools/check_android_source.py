@@ -42,14 +42,19 @@ assert permissions == {
     "android.permission.POST_NOTIFICATIONS",
 }, f"Unexpected Android permissions: {permissions}"
 
-camera_features = [
-    node for node in manifest.findall("uses-feature")
-    if node.attrib.get(ANDROID + "name") == "android.hardware.camera.any"
-]
-assert len(camera_features) == 1
-assert camera_features[0].attrib.get(ANDROID + "required") == "false", (
-    "A camera must remain optional for installation; capture is an on-demand feature."
-)
+camera_features = {
+    node.attrib.get(ANDROID + "name"): node
+    for node in manifest.findall("uses-feature")
+    if node.attrib.get(ANDROID + "name") in {
+        "android.hardware.camera",
+        "android.hardware.camera.any",
+    }
+}
+for camera_feature in ("android.hardware.camera", "android.hardware.camera.any"):
+    assert camera_feature in camera_features
+    assert camera_features[camera_feature].attrib.get(ANDROID + "required") == "false", (
+        f"{camera_feature} must remain optional; capture is an on-demand feature."
+    )
 
 application = manifest.find("application")
 assert application is not None
