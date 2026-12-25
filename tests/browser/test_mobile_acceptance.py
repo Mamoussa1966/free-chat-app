@@ -970,10 +970,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             delete_control.wait_for(state="visible", timeout=10_000)
             assert delete_control.is_disabled()
             delete_style = delete_control.evaluate(
-                "element => ({background: getComputedStyle(element).backgroundColor, height: element.getBoundingClientRect().height})"
+                "element => ({background: getComputedStyle(element).backgroundColor, height: element.getBoundingClientRect().height, width: element.getBoundingClientRect().width})"
             )
             assert delete_style["background"] == "rgb(128, 0, 32)", delete_style
             assert delete_style["height"] <= 28, delete_style
+            assert delete_style["width"] <= 40, delete_style
             # There is one compact native microphone action inside the same
             # composer form. The former optional lower-page voice expander is gone.
             voice_action = page.locator(
