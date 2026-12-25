@@ -9545,7 +9545,7 @@ def _render_main_room_shell() -> None:
             white-space: nowrap !important;
         }
         /* Keep the native audio widget intact while tightening only its outer
-           label/control spacing. The 40px control lane still fits the native
+           label/control spacing. The 30px control lane still fits the native
            20px record/stop action, waveform and time readout. */
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
             display: flex !important;
