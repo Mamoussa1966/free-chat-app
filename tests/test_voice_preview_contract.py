@@ -47,6 +47,8 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "disabled=not voice_delete_available" in source
     assert "_stage_voice_transcript_removal" in source
     assert "background: #800020 !important" in source
+    assert "opacity: .94 !important" in source
+    assert "background: #5b2b40 !important" in source
     assert "height: 1.55rem !important" in source
     assert "width: 2.1rem !important" in source
     assert "font-size: 0 !important" in source
@@ -68,14 +70,17 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     voice_style = source[voice_style_start:voice_style_end]
-    assert "padding: .10rem .28rem .08rem !important" in voice_style
+    assert "padding: .18rem .28rem !important" in voice_style
+    assert "height: 3.15rem !important" in voice_style
+    assert "min-height: 3.15rem !important" in voice_style
     assert "gap: 0 !important" in voice_style
-    assert "font-size: .68rem !important" in voice_style
+    assert "font-size: .78rem !important" in voice_style
     assert "height: 1.75rem !important" in voice_style
     assert '<style>' not in voice_container_source
     assert "font-weight: 800 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
-    assert "color: #3730a3 !important" in voice_style
+    assert "color: #007a4b !important" in voice_style
+    assert "text-shadow: 0 0 9px rgba(16, 185, 129, .32) !important" in voice_style
     assert "grid-template-columns: minmax(0, 1fr) 8rem !important" in source
     assert "width: 8rem !important" in source
     assert "min-width: 8rem !important" in source

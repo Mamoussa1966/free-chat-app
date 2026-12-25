@@ -605,26 +605,20 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert first_fold["statusInsideForm"] is False, first_fold
             assert first_fold["statusInsideActionRow"] is False, first_fold
 
-            # Direct attachments remain available but do not occupy the first-use fold.
-            attachment_panel = page.locator('[data-testid="stExpander"]').filter(
-                has_text="📎 إرفاق ملفات أو صور (اختياري)"
-            ).first
-            attachment_details = attachment_panel.locator("details")
-            assert attachment_details.count() == 1
-            assert attachment_details.evaluate("(element) => element.open") is False
-            attachment_details.locator("summary").click()
+            # Attachments are grouped in the unified plus popover beside the composer.
+            attachment_button = page.locator(".st-key-council-composer-panel").get_by_role("button", name="➕").first
+            assert attachment_button.is_visible()
+            attachment_button.evaluate("element => element.click()")
+            page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(
+                state="visible", timeout=10_000
+            )
             page.get_by_text("اختر ملفًا أو أكثر", exact=True).wait_for(
                 state="visible", timeout=10_000
             )
-            attachment_details.locator("summary").click()
-            page.wait_for_function(
-                """() => {
-                    const node = [...document.querySelectorAll('[data-testid="stExpander"]')]
-                        .find((element) => element.innerText.includes("📎 إرفاق ملفات أو صور (اختياري)"));
-                    return !!node && node.querySelector("details")?.open === false;
-                }""",
-                timeout=10_000,
+            page.get_by_text("📷 التصوير باستخدام كاميرا الهاتف", exact=True).wait_for(
+                state="visible", timeout=10_000
             )
+            attachment_button.evaluate("element => element.click()")
 
             # The artwork is pinned below the Streamlit toolbar; its reserved
             # flow spacer keeps the main heading from being covered.
@@ -972,7 +966,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             delete_style = delete_control.evaluate(
                 "element => ({background: getComputedStyle(element).backgroundColor, height: element.getBoundingClientRect().height, width: element.getBoundingClientRect().width})"
             )
-            assert delete_style["background"] == "rgb(128, 0, 32)", delete_style
+            assert delete_style["background"] == "rgb(91, 43, 64)", delete_style
             assert delete_style["height"] <= 28, delete_style
             assert delete_style["width"] <= 40, delete_style
             # There is one compact native microphone action inside the same
@@ -983,6 +977,21 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             voice_action.wait_for(state="visible", timeout=15_000)
             assert voice_action.count() == 1
             assert page.locator('[data-testid="stAudioInput"]').count() == 1
+            voice_label = page.get_by_text("🎙️ تسجيل صوتي", exact=True)
+            assert voice_label.is_visible()
+            voice_box = page.locator(".st-key-council-composer-voice-button").bounding_box()
+            send_box = page.locator(
+                '.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button'
+            ).bounding_box()
+            assert voice_box and send_box, {"voice": voice_box, "send": send_box}
+            assert abs(voice_box["height"] - send_box["height"]) <= 3, {
+                "voice_height": voice_box["height"], "send_height": send_box["height"]
+            }
+            plus_button = page.locator(".st-key-council-composer-panel").get_by_role("button", name="➕")
+            plus_button.evaluate("element => element.click()")
+            page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(state="visible")
+            assert page.get_by_text("📷 التصوير باستخدام كاميرا الهاتف", exact=True).is_visible()
+            plus_button.evaluate("element => element.click()")
             assert page.get_by_text(
                 "🎙️ تسجيل رسالة صوتية (اختياري)", exact=True
             ).count() == 0
@@ -1193,7 +1202,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     };
                 }"""
             )
-            assert 10 <= voice_label_style["fontSize"] <= 12, voice_label_style
+            assert 10 <= voice_label_style["fontSize"] <= 14, voice_label_style
             assert int(voice_label_style["fontWeight"]) >= 700, voice_label_style
             assert voice_label_style["whiteSpace"] == "nowrap", voice_label_style
 

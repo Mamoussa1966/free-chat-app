@@ -2358,6 +2358,22 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
     )
     started = time.perf_counter()
+    # Image bytes are sent only to the approved Gemini Free vision path. Other
+    # currently dispatchable Free seats are text-only: omit binary image payloads
+    # and explicitly instruct them to rely on Gemini's shared analysis or abstain.
+    from attachment_utils import is_image as _is_provider_image
+    image_inputs = [item for item in (attachments or []) if isinstance(item, dict) and _is_provider_image(item)]
+    provider_attachments = [
+        item for item in (attachments or [])
+        if seat.key == "gemini" or not (isinstance(item, dict) and _is_provider_image(item))
+    ]
+    if image_inputs and seat.key != "gemini":
+        user_prompt = (
+            str(user_prompt or "")
+            + "\n\nIMAGE INPUT POLICY: This text-only model did not receive image bytes. "
+              "Use Gemini's image analysis only if it appears in shared context; otherwise "
+              "state that the image was not available. Never infer image contents from filenames."
+        )
     # Chairman receives a fresh caller-owned deadline from the orchestrator.
     # The explicit ceiling remains independent of participant-seat budgets;
     # normal provider cascade budgets remain unchanged for participant calls.
@@ -2613,12 +2629,12 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 # Normal provider calls retain the historical adapter argument seam.
                 raw_response = call_official(
                     seat, provider_prompt, executed_model, credential,
-                    effective_timeout, attachments, **structured_options
+                    effective_timeout, provider_attachments, **structured_options
                 )
             else:
                 raw_response = call_official(
                     seat, provider_prompt, executed_model, credential,
-                    effective_timeout, attachments, seat_deadline, **structured_options
+                    effective_timeout, provider_attachments, seat_deadline, **structured_options
                 )
             attempt_latency = round(time.perf_counter() - attempt_started, 3)
             runtime_attestation = raw_response.get("__runtime_attestation") if isinstance(raw_response, dict) else None

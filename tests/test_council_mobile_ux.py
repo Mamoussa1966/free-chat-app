@@ -199,7 +199,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     composer_panel = source.index('with st.container(key="council-composer-panel"):', advanced_picker)
     composer_textarea = source.index("typed_prompt = st.text_area(", composer_panel)
     attachment_picker = source.index(
-        'with st.expander("📎 إرفاق ملفات أو صور (اختياري)", expanded=False):',
+        'with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):', 
         composer_textarea,
     )
     folder_picker = source.index("folder_files = _render_attachment_picker()", attachment_picker)
@@ -226,6 +226,9 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
     assert source.count("st.audio_input(") == 1
     assert "disabled=False" in source
+    assert "Gemini ضمن المشاركين" in source
+    assert "has_image_input" in source
+    assert 'if has_image_input and not strict_live_bridge:' in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
     assert "st.audio_input(" not in user_room
     assert "المقعد 6" not in user_room
@@ -254,11 +257,17 @@ def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     wrapper_style = source[voice_style_start:voice_style_end]
     assert "linear-gradient(135deg," in wrapper_style
-    assert "rgba(124, 58, 237, .20)" in wrapper_style
-    assert "font-size: .68rem !important" in wrapper_style
+    assert "rgba(16, 185, 129, .24)" in wrapper_style
+    assert "font-size: .78rem !important" in wrapper_style
+    assert "height: 3.15rem !important" in wrapper_style
+    assert "min-height: 3.15rem !important" in wrapper_style
+    assert "color: #007a4b !important" in wrapper_style
     assert "font-weight: 800 !important" in wrapper_style
     assert "white-space: nowrap !important" in wrapper_style
     assert "border-radius: 16px" in wrapper_style
+    assert "opacity: .94 !important" in source
+    assert "background: #5b2b40 !important" in source
+    assert 'st.caption("📎 إرفاق ملفات أو صور (اختياري)")' in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
 
@@ -1018,8 +1027,11 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     wrapper_style = source[voice_style_start:voice_style_end]
     assert "linear-gradient(135deg," in wrapper_style
-    assert "rgba(124, 58, 237, .20)" in wrapper_style
-    assert "font-size: .68rem !important" in wrapper_style
+    assert "rgba(16, 185, 129, .24)" in wrapper_style
+    assert "font-size: .78rem !important" in wrapper_style
+    assert "height: 3.15rem !important" in wrapper_style
+    assert "min-height: 3.15rem !important" in wrapper_style
+    assert "color: #007a4b !important" in wrapper_style
     assert "font-weight: 800 !important" in wrapper_style
     assert "white-space: nowrap !important" in wrapper_style
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
