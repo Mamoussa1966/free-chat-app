@@ -9382,6 +9382,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stColumn"] {
             display: block !important;
+            direction: rtl !important;
             flex: none !important;
             width: 100% !important;
             min-width: 0 !important;
@@ -9457,7 +9458,7 @@ def _render_main_room_shell() -> None:
             box-shadow: none !important;
             overflow: visible !important;
         }
-       /* Keep Streamlit/WaveSurfer mounted and measurable. display:none breaks
+        /* Keep Streamlit/WaveSurfer mounted and measurable. display:none breaks
            its recorder lifecycle in Android WebView and leaves Reset-only state. */
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveSurfer"] {
             display: block !important;
@@ -12576,8 +12577,9 @@ def run_app() -> None:
         f"{int(st.session_state.get('voice_nonce') or 0)}_{st.session_state.input_nonce}"
     )
     composer_voice_audio = None
-    # Batch text, files, voice capture and the submit event in one request. This avoids
-    # mobile races between a textarea update and a separate button click.
+    # Text and files are live Streamlit widgets; Send alone submits them.
+    # The native voice widget is outside the form so Stop can save its upload
+    # before the user explicitly presses Send.
     composer_server_started = time.perf_counter()
     with st.container(key="council-composer-panel"):
         composer_notice = str(
