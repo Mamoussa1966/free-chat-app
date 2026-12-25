@@ -9512,8 +9512,7 @@ def _render_main_room_shell() -> None:
             min-width: 8rem !important;
             max-width: 8rem !important;
             margin: 0 !important;
-            padding: .10rem .28rem .08rem !important;
-            border: 1px solid rgba(99, 102, 241, .42) !important;
+            border: 1px solid rgba(5, 150, 105, .58) !important;
             border-radius: 16px !important;
             height: 3.15rem !important;
             min-height: 3.15rem !important;
@@ -9526,7 +9525,7 @@ def _render_main_room_shell() -> None:
                 rgba(5, 150, 105, .19) 48%,
                 rgba(6, 182, 212, .22) 100%) !important;
             box-shadow:
-                0 6px 16px rgba(79, 70, 229, .13),
+                0 6px 16px rgba(5, 150, 105, .18),
                 inset 0 1px 0 rgba(255, 255, 255, .62) !important;
             transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
         }
