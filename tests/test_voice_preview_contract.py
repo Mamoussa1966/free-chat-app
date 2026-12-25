@@ -104,6 +104,7 @@ def test_android_camera_capture_is_on_demand_and_exact_origin_scoped():
     manifest = root.joinpath("android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 
     assert 'uses-permission android:name="android.permission.CAMERA"' in manifest
+    assert 'uses-feature android:name="android.hardware.camera" android:required="false"' in manifest
     assert 'uses-feature android:name="android.hardware.camera.any" android:required="false"' in manifest
     assert "private PermissionRequest pendingCameraRequest;" in activity
     assert "CAMERA_PERMISSION_REQUEST" in activity
