@@ -179,19 +179,22 @@ def test_voice_transcription_is_blocked_until_free_tier_is_confirmed(monkeypatch
     assert result["attempted_models"] == []
 
 
-def test_voice_transcription_rejects_unapproved_model_ids_without_network(monkeypatch):
+def test_voice_transcription_ignores_unapproved_legacy_override(monkeypatch):
     values = {
         "GEMINI_API_KEY": "fake-gemini-key",
         **_confirmed_gemini_settings("fake-gemini-key"),
         "GEMINI_TRANSCRIBE_MODEL": "gemini-2.0-flash",
     }
     monkeypatch.setattr(providers, "_setting", _setting(values))
-    monkeypatch.setattr(
-        providers.requests,
-        "post",
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("unapproved model must not run")),
-    )
 
+    def fixed_primary_response(url, *_args, **_kwargs):
+        assert "/models/gemini-3.5-flash-lite:generateContent" in url
+        return {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "candidates": [{"content": {"parts": [{"text": "safe transcript"}]}}],
+        }
+
+    monkeypatch.setattr(providers, "_post", fixed_primary_response)
     result = providers.transcribe_audio_gemini(
         b"audio-bytes",
         "audio/wav",
@@ -199,9 +202,9 @@ def test_voice_transcription_rejects_unapproved_model_ids_without_network(monkey
         (),
     )
 
-    assert result["status"] == "FAILED"
-    assert "transcriber_model_not_configured" in result["error"]
-    assert result["attempted_models"] == []
+    assert result["status"] == "SUCCESS"
+    assert result["model"] == "gemini-3.5-flash-lite"
+    assert result["attempted_models"] == ["gemini-3.5-flash-lite"]
 
 
 
