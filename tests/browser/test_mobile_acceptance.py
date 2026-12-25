@@ -1219,13 +1219,16 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert 44 <= visual["height"] <= 56, visual
             assert visual["disabled"] is True, visual
 
-            # Native waveform and timer are intentionally hidden in compact mode;
-            # only the microphone action remains beside Send.
+            # The waveform is suppressed to keep the icon compact, while the
+            # recording timer remains visible beside the microphone.
+            waveform = voice_shell.locator('[data-testid="stAudioInputWaveSurfer"]')
+            if waveform.count():
+                assert not waveform.is_visible(), waveform.count()
             timecode = voice_shell.locator(
                 '[data-testid="stAudioInputWaveformTimeCode"]'
             )
-            if timecode.count():
-                assert not timecode.is_visible(), timecode.count()
+            assert timecode.count() == 1
+            assert timecode.is_visible()
             dimensions = page.evaluate(
                 """() => ({
                     viewportWidth: window.innerWidth,
