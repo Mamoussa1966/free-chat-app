@@ -55,6 +55,23 @@ def test_discard_removes_voice_block_when_manual_text_was_added_after_it():
     )
 
 
+class _FakeCameraPhoto:
+    name = "camera.jpg"
+    type = "image/jpeg"
+
+    @staticmethod
+    def getvalue():
+        return b"\\xff\\xd8\\xffcamera-photo"
+
+
+def test_phone_camera_photo_uses_existing_validated_attachment_pipeline():
+    attached = main._submission_files([_FakeCameraPhoto()], [])
+    assert len(attached) == 1
+    assert attached[0]["name"] == "camera.jpg"
+    assert attached[0]["mime"] == "image/jpeg"
+    assert len(attached[0]["sha256"]) == 64
+
+
 def test_transcription_helper_uses_only_the_gemini_free_transcriber(monkeypatch):
     calls = []
 
