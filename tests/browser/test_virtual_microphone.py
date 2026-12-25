@@ -99,18 +99,22 @@ def test_production_voice_preview_controls_are_ordered():
     run_start = source.index("def run_app()")
     composer_start = source.index('with st.container(key="council-composer-panel"):', run_start)
     form_start = source.index("with st.form(", composer_start)
-    audio_input = source.index("composer_voice_audio = st.audio_input(", form_start)
-    send_button = source.index("send_clicked = st.form_submit_button(", audio_input)
-    form_end = source.index("        send_status_slot = st.empty()", send_button)
+    send_button = source.index("send_clicked = st.form_submit_button(", form_start)
+    form_end = source.index("            with voice_button_col:", send_button)
+    audio_input = source.index("composer_voice_audio = st.audio_input(", form_end)
+    composer_end = source.index("        send_status_slot = st.empty()", audio_input)
 
-    assert form_start < audio_input < send_button < form_end
-    form = source[form_start:form_end]
-    assert 'disabled=False' in form
-    assert 'key=voice_input_key' in form
-    assert 'sample_rate=16000' in form
+    assert form_start < send_button < form_end < audio_input < composer_end
+    send_form = source[form_start:form_end]
+    recorder = source[form_end:composer_end]
+    assert 'disabled=False' in recorder
+    assert 'key=voice_input_key' in recorder
+    assert 'sample_rate=16000' in recorder
+    assert 'if composer_voice_audio is not None:' in recorder
+    assert 'pending_voice_recording' in recorder
     assert 'content: "تسجيل صوتي";' in source
     assert 'content: "إيقاف التسجيل";' in source
-    assert "Gemini" in form
+    assert "Gemini" in source[composer_start:composer_end]
 
     # The dedicated browser test below continues exercising the native widget
     # using Chromium's synthetic microphone; production exposes no second
