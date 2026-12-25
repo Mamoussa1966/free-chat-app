@@ -35,11 +35,21 @@ permissions = {
 }
 assert permissions == {
     "android.permission.INTERNET",
+    "android.permission.CAMERA",
     "android.permission.RECORD_AUDIO",
     "android.permission.MODIFY_AUDIO_SETTINGS",
     "android.permission.REQUEST_INSTALL_PACKAGES",
     "android.permission.POST_NOTIFICATIONS",
 }, f"Unexpected Android permissions: {permissions}"
+
+camera_features = [
+    node for node in manifest.findall("uses-feature")
+    if node.attrib.get(ANDROID + "name") == "android.hardware.camera.any"
+]
+assert len(camera_features) == 1
+assert camera_features[0].attrib.get(ANDROID + "required") == "false", (
+    "A camera must remain optional for installation; capture is an on-demand feature."
+)
 
 application = manifest.find("application")
 assert application is not None
@@ -152,6 +162,12 @@ required_source_fragments = [
     'handler.cancel()',
     'request.getOrigin()',
     'request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE})',
+    'request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE})',
+    'PermissionRequest.RESOURCE_VIDEO_CAPTURE',
+    'private PermissionRequest pendingCameraRequest;',
+    'CAMERA_PERMISSION_REQUEST',
+    'Manifest.permission.CAMERA',
+    "label.indexOf('حذف التسجيلات والتفريغات')",
     'STATE_PROCESS_INSTANCE',
     'PROCESS_INSTANCE_ID',
     'WEBVIEW_REFRESH_AFTER_BACKGROUND_MS',
@@ -205,6 +221,17 @@ required_source_fragments = [
 ]
 for fragment in required_source_fragments:
     assert fragment in source, f"Required WebView/Turnstile behavior check missing: {fragment}"
+
+video_permission_policy = source.split(
+    "private void handleWebPermissionRequest(PermissionRequest request)", 1
+)[1].split("    @Override\n    public void onRequestPermissionsResult", 1)[0]
+assert "getAppHost().equalsIgnoreCase(host)" in video_permission_policy
+assert "resources.length != 1" in video_permission_policy
+assert "PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)" in video_permission_policy
+assert "Manifest.permission.CAMERA" in video_permission_policy
+assert "new String[]{Manifest.permission.CAMERA}" in video_permission_policy
+assert "CAMERA_PERMISSION_REQUEST" in video_permission_policy
+assert "request.deny()" in video_permission_policy
 
 refresh_completion = source.split(
     "private void finishUserInitiatedUiRefresh(", 1
