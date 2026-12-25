@@ -115,7 +115,7 @@ def test_production_voice_preview_controls_are_ordered():
     assert 'content: "تسجيل صوتي";' not in source
     assert 'content: "إيقاف التسجيل";' not in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
-    assert "width=160," in source
+    assert "width=" not in recorder
     # Keep the native Streamlit WaveSurfer/action layout under Streamlit's control.
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
