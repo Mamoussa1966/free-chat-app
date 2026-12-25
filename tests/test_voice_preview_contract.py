@@ -48,6 +48,9 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "_stage_voice_transcript_removal" in source
     assert "background: #800020 !important" in source
     assert "height: 1.55rem !important" in source
+    assert "width: 2.1rem !important" in source
+    assert "font-size: 0 !important" in source
+    assert 'content: "🗑"' in source
     assert "position: absolute !important" in source
     assert "_council_voice_transcripts_to_remove" in source
     assert "_remove_voice_transcripts_from_prompt(" in source
@@ -65,9 +68,11 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     voice_style_start = source.index('[data-testid="stWidgetLabel"]', voice_container_start)
     voice_style_end = source.index("}", voice_style_start)
     voice_style = source[voice_style_start:voice_style_end]
-    assert "max-width: 7.4rem" in voice_container_source
-    assert "padding: .08rem .34rem .06rem" in voice_container_source
-    assert "font-size: .70rem !important" in voice_style
+    assert "padding: .10rem .28rem .08rem !important" in source
+    assert "gap: 0 !important" in source
+    assert "font-size: .68rem !important" in source
+    assert "voice-container" not in voice_container_source
+    assert '<style>' not in voice_container_source
     assert "font-weight: 800 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
     assert "color: #3730a3 !important" in voice_style
