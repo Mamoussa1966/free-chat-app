@@ -35,6 +35,11 @@ def test_inline_audio_input_is_registered_before_the_only_send_action():
     assert "disabled=False" in form
     assert "pending_voice_recording" in form
     assert "fingerprint" in form
+    audio_assignment = form.index("composer_voice_audio = st.audio_input(")
+    cache_assignment = form.index("if composer_voice_audio is not None:", audio_assignment)
+    pending_snapshot = form.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', cache_assignment)
+    assert audio_assignment < cache_assignment < pending_snapshot
+    assert 'st.session_state["pending_voice_recording"] = {' in form[cache_assignment:pending_snapshot]
 
 
 def test_android_safe_refresh_keeps_native_recording_and_audio_preview_safe():
