@@ -221,7 +221,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
     assert source.count("st.audio_input(") == 1
-    assert "disabled=not gemini_voice_ready" in source
+    assert "disabled=False" in source
     user_room = source[source.index("def _render_user_room("):source.index("_SEAT_EXECUTION_STATUS_LABELS")]
     assert "st.audio_input(" not in user_room
     assert "المقعد 6" not in user_room
@@ -231,7 +231,7 @@ def test_voice_transcription_requires_explicit_gemini_selection():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert 'gemini_voice_ready = (' in source
     assert '"gemini" in set(selected_provider_keys) and two_seat_selection_ready' in source
-    assert 'disabled=not gemini_voice_ready' in source
+    assert 'disabled=False' in source
     assert 'two_seat_selection_ready = (' in source
     assert 'require_two_provider_test or len(set(selected_provider_keys)) >= 2' in source
 
@@ -989,7 +989,7 @@ def test_inline_voice_recorder_is_the_only_recorder_in_the_same_two_action_form_
     send_button = form.index("send_clicked = st.form_submit_button(", send_column)
     assert action_row < action_columns < voice_column < voice_container < audio_input < send_column < send_button
 
-    assert 'disabled=not gemini_voice_ready' in form
+    assert 'disabled=False' in form
     assert '"gemini" in set(selected_provider_keys)' in form
     assert 'key=voice_input_key' in form
     assert 'sample_rate=16000' in form
@@ -1030,8 +1030,32 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'width: 6rem !important;' in source
     assert "clamp(0.90rem, 3.7vw, 1rem)" in source
     assert ".st-key-council-composer-voice-button" in source
-    assert "linear-gradient(118deg, #0f766e, #2563eb)" in source
+    assert "linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%)" in source
+    assert 'aria-label="Record"]::after' in source
+    assert 'content: "تسجيل صوتي";' in source
+    assert 'aria-label="Stop recording"]::after' in source
+    assert 'content: "إيقاف التسجيل";' in source
+    assert "width: 6rem !important;" in source
+    assert 'aria-label="Play"]' in source
+    assert 'aria-label="Pause"]' in source
+    assert "flex: 0 0 1.5rem !important;" in source
+    assert "Keep the native preview Play/Pause control visible after capture." in source
+    assert "disabled=False" in source
     assert "[data-testid=\"stAudioInputWaveformTimeCode\"]" in source
     assert '[data-testid="stAudioInputActionButton"]:focus-visible' in source
     assert "outline-offset: 3px" in source
     assert '[data-testid="stAudioInputActionButton"]:disabled' in source
+
+def test_android_safe_refresh_recognizes_native_audio_recording_and_preview_state():
+    android_source = (
+        Path(__file__).resolve().parents[1]
+        .joinpath("android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java")
+        .read_text(encoding="utf-8")
+    )
+    assert "getAttribute('aria-label')" in android_source
+    assert "getAttribute('title')" in android_source
+    assert "data-testid')==='stAudioInputActionButton'" in android_source
+    assert "label.indexOf('stop recording')" in android_source
+    assert "label.indexOf('play')" in android_source
+    assert "label.indexOf('pause')" in android_source
+

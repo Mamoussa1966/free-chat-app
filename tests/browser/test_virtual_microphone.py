@@ -105,9 +105,12 @@ def test_production_voice_preview_controls_are_ordered():
 
     assert form_start < audio_input < send_button < form_end
     form = source[form_start:form_end]
-    assert 'disabled=not gemini_voice_ready' in form
+    assert 'disabled=False' in form
     assert 'key=voice_input_key' in form
     assert 'sample_rate=16000' in form
+    assert 'content: "تسجيل صوتي";' in source
+    assert 'content: "إيقاف التسجيل";' in source
+    assert "Gemini" in form
 
     # The dedicated browser test below continues exercising the native widget
     # using Chromium's synthetic microphone; production exposes no second
@@ -239,3 +242,14 @@ def test_virtual_microphone_permission_capture_preview_and_discard(streamlit_ser
         finally:
             context.close()
             browser.close()
+
+
+def test_android_safe_refresh_reads_native_audio_aria_labels():
+    activity = (
+        ROOT / "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    assert "getAttribute('aria-label')" in activity
+    assert "data-testid')==='stAudioInputActionButton'" in activity
+    assert "label.indexOf('stop recording')" in activity
+    assert "label.indexOf('play')" in activity
+    assert "label.indexOf('pause')" in activity
