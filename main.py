@@ -9382,10 +9382,10 @@ def _render_main_room_shell() -> None:
             max-width: none !important;
         }
         .st-key-council-composer-actions [data-testid="column"]:last-child {
-            flex: 0 0 6rem !important;
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
+            flex: 0 0 7rem !important;
+            width: 7rem !important;
+            min-width: 7rem !important;
+            max-width: 7rem !important;
         }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] {
             width: 100% !important;
@@ -9418,24 +9418,24 @@ def _render_main_room_shell() -> None:
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
+            width: 7rem !important;
+            min-width: 7rem !important;
+            max-width: 7rem !important;
             margin: 0 !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
+            width: 7rem !important;
+            min-width: 7rem !important;
+            max-width: 7rem !important;
             margin: 0 !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > div:has([data-testid="stAudioInputActionButton"]) {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
+            width: 7rem !important;
+            min-width: 7rem !important;
+            max-width: 7rem !important;
             height: 3.15rem !important;
             min-height: 3.15rem !important;
             padding: 0 !important;
@@ -12577,7 +12577,10 @@ def run_app() -> None:
                             disabled=not gemini_voice_ready,
                             help="ابدأ التسجيل ثم أوقفه؛ ثم اضغط «إرسال إلى المجلس» المجاور. لا يحدث إرسال أو استدعاء نموذج عند التسجيل وحده.",
                             label_visibility="collapsed",
-                            width="content",
+                            # Streamlit 1.66.1 accepts a positive pixel width or
+                            # "stretch"; "content" raises StreamlitInvalidWidthError
+                            # and aborts the rest of the composer render.
+                            width=112,
                         )
                 with send_button_col:
                     send_clicked = st.form_submit_button(
