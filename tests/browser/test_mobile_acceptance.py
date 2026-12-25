@@ -606,7 +606,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert first_fold["statusInsideActionRow"] is False, first_fold
 
             # Attachments are grouped in the unified plus popover beside the composer.
-            attachment_button = page.get_by_role("button", name="➕").first
+            attachment_button = page.locator(".st-key-council-composer-panel").get_by_role("button", name="➕").first
             assert attachment_button.is_visible()
             attachment_button.evaluate("element => element.click()")
             page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(
@@ -987,7 +987,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert abs(voice_box["height"] - send_box["height"]) <= 3, {
                 "voice_height": voice_box["height"], "send_height": send_box["height"]
             }
-            plus_button = page.get_by_role("button", name="➕")
+            plus_button = page.locator(".st-key-council-composer-panel").get_by_role("button", name="➕")
             plus_button.evaluate("element => element.click()")
             page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(state="visible")
             assert page.get_by_text("📷 التصوير باستخدام كاميرا الهاتف", exact=True).is_visible()
