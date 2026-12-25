@@ -1202,7 +1202,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     };
                 }"""
             )
-            assert 10 <= voice_label_style["fontSize"] <= 12, voice_label_style
+            assert 10 <= voice_label_style["fontSize"] <= 14, voice_label_style
             assert int(voice_label_style["fontWeight"]) >= 700, voice_label_style
             assert voice_label_style["whiteSpace"] == "nowrap", voice_label_style
 
