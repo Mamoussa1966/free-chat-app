@@ -253,7 +253,7 @@ def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a
     wrapper = source[source.index('with st.container(key="council-composer-voice-button"):'):recorder]
     assert "linear-gradient(135deg," in wrapper
     assert "rgba(124, 58, 237, .20)" in wrapper
-    assert "font-size: .78rem !important" in wrapper
+    assert "font-size: .70rem !important" in wrapper
     assert "font-weight: 800 !important" in wrapper
     assert "white-space: nowrap !important" in wrapper
     assert "border-radius: 18px" in wrapper
@@ -1014,7 +1014,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert "width=" not in native_audio_call
     assert "linear-gradient(135deg," in composer
     assert "rgba(124, 58, 237, .20)" in composer
-    assert "font-size: .78rem !important" in composer
+    assert "font-size: .70rem !important" in composer
     assert "font-weight: 800 !important" in composer
     assert "white-space: nowrap !important" in composer
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
@@ -1041,7 +1041,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "display: grid !important;" in source
-    assert "grid-template-columns: minmax(0, 1fr) 10rem !important;" in source
+    assert "grid-template-columns: minmax(0, 1fr) 8rem !important;" in source
     assert "direction: ltr !important;" in source
     assert "overflow: visible !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
@@ -1054,7 +1054,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'aria-label="Record"]::after' not in source
     assert 'aria-label="Stop recording"]::after' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    assert "font-size: .78rem !important" in source
+    assert "font-size: .70rem !important" in source
     assert "font-weight: 800 !important" in source
     assert "white-space: nowrap !important" in source
     assert "🗑️ حذف التسجيل قبل الإرسال" in source
