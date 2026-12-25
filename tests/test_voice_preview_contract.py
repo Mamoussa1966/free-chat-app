@@ -18,7 +18,10 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert 'st.text_area(' in source[composer_start:form_start]
     assert 'st.file_uploader(' in source[composer_start:form_start]
     assert 'disabled=False' in source[form_end:pending_snapshot]
-    assert 'st.session_state["pending_voice_recording"] = {' in source[cache_assignment:pending_snapshot]
+    assert 'st.session_state["pending_voice_recording"] = pending_capture' in source[cache_assignment:pending_snapshot]
+    automatic_transcription = source.index("_transcribe_voice_recording_with_gemini(", cache_assignment)
+    transcript_stage = source.index('_council_voice_transcript_to_insert', automatic_transcription)
+    assert cache_assignment < automatic_transcription < transcript_stage < pending_snapshot
     assert "voice_input_key" in source
     assert "voice_chat_scope" in source
     assert "fingerprint" in source
@@ -36,6 +39,13 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
+    composer_end = source.index(
+        '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
+        readiness,
+    )
+    send_time_transcriber = source[source.index("if send_clicked and not voice_submission:", composer_end):source.index("if voice_submission:", composer_end)]
+    assert "_pending_voice_recording_for_send(" in send_time_transcriber
+    assert "transcribe_audio_gemini(" not in send_time_transcriber
     native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
     assert "width=" not in native_audio_call
 
