@@ -36,7 +36,8 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert '"🎙️ تسجيل رسالة صوتية"' in source
-    assert "width=160," in source
+    native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
+    assert "width=" not in native_audio_call
 
 
 
