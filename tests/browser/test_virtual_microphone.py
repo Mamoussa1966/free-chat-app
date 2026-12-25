@@ -114,7 +114,7 @@ def test_production_voice_preview_controls_are_ordered():
     assert 'pending_voice_recording' in recorder
     assert 'content: "تسجيل صوتي";' not in source
     assert 'content: "إيقاف التسجيل";' not in source
-    assert '"🎙️ تسجيل رسالة صوتية"' in source
+    assert '"🎙️ تسجيل صوتي"' in source
     native_audio_call_start = recorder.index("composer_voice_audio = st.audio_input(")
     native_audio_call_end = recorder.index("                    )", native_audio_call_start)
     native_audio_call = recorder[native_audio_call_start:native_audio_call_end]
@@ -274,7 +274,7 @@ def test_production_recorder_keeps_the_native_waveform_engine_and_restore_contro
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
-    assert '"🎙️ تسجيل رسالة صوتية"' in source
+    assert '"🎙️ تسجيل صوتي"' in source
     assert '"🗑️ حذف التسجيل قبل الإرسال"' in source
     assert 'voice_input_key = (' in source
     assert "voice_nonce" in source[source.index('voice_input_key = ('):source.index('composer_voice_audio = st.audio_input(')]
