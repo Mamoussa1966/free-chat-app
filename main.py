@@ -9369,18 +9369,20 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: minmax(0, 1fr) 6rem !important;
+            grid-template-columns: minmax(0, 1fr) 7rem !important;
             grid-auto-flow: column !important;
+            direction: ltr !important;
             align-items: center !important;
-            column-gap: 0.65rem !important;
+            column-gap: 0.4rem !important;
             width: 100% !important;
             min-width: 0 !important;
             max-width: 100% !important;
-            overflow: clip !important;
+            overflow: visible !important;
             box-sizing: border-box !important;
         }
         .st-key-council-composer-actions [data-testid="stColumn"] {
             display: block !important;
+            direction: rtl !important;
             flex: none !important;
             width: 100% !important;
             min-width: 0 !important;
@@ -9392,9 +9394,9 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
             grid-column: 2 !important;
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
+            width: 7rem !important;
+            min-width: 7rem !important;
+            max-width: 7rem !important;
         }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] {
             width: 100% !important;
@@ -9424,27 +9426,28 @@ def _render_main_room_shell() -> None:
         }
         /* One readable, always-available Arabic voice action; sending remains separately gated. */
         .st-key-council-composer-panel .st-key-council-composer-voice-button {
+            direction: rtl !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
+            width: 7rem !important;
+            min-width: 7rem !important;
+            max-width: 7rem !important;
             margin: 0 !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
+            width: 7rem !important;
+            min-width: 7rem !important;
+            max-width: 7rem !important;
             margin: 0 !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > div:has([data-testid="stAudioInputActionButton"]) {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
+            width: 7rem !important;
+            min-width: 7rem !important;
+            max-width: 7rem !important;
             height: 3.15rem !important;
             min-height: 3.15rem !important;
             padding: 0 !important;
@@ -9455,7 +9458,14 @@ def _render_main_room_shell() -> None:
             box-shadow: none !important;
             overflow: visible !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveSurfer"],
+        /* Keep Streamlit/WaveSurfer mounted and measurable. display:none breaks
+           its recorder lifecycle in Android WebView and leaves Reset-only state. */
+        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveSurfer"] {
+            display: block !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputWaveformTimeCode"] {
             display: none !important;
         }
@@ -9464,30 +9474,30 @@ def _render_main_room_shell() -> None:
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            flex: 0 0 6rem !important;
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
-            gap: 0.05rem !important;
+            flex: 0 0 5.25rem !important;
+            width: 5.25rem !important;
+            min-width: 5.25rem !important;
+            max-width: 5.25rem !important;
+            gap: 0 !important;
             padding: 0 !important;
             margin: 0 !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] div:has(> [data-testid="stAudioInputActionButton"][aria-label="Play"]) > [data-testid="stAudioInputActionButton"][aria-label="Record"],
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] div:has(> [data-testid="stAudioInputActionButton"][aria-label="Pause"]) > [data-testid="stAudioInputActionButton"][aria-label="Record"] {
-            flex: 0 0 4.4rem !important;
-            width: 4.4rem !important;
-            min-width: 4.4rem !important;
-            max-width: 4.4rem !important;
-            padding: 0 0.12rem !important;
-            gap: 0.12rem !important;
-            font-size: 0.58rem !important;
+            flex: 0 0 3.8rem !important;
+            width: 3.8rem !important;
+            min-width: 3.8rem !important;
+            max-width: 3.8rem !important;
+            padding: 0 0.1rem !important;
+            gap: 0.08rem !important;
+            font-size: 0.56rem !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"][aria-label="Play"],
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] [data-testid="stAudioInputActionButton"][aria-label="Pause"] {
-            flex: 0 0 1.5rem !important;
-            width: 1.5rem !important;
-            min-width: 1.5rem !important;
-            max-width: 1.5rem !important;
+            flex: 0 0 1.4rem !important;
+            width: 1.4rem !important;
+            min-width: 1.4rem !important;
+            max-width: 1.4rem !important;
             height: 3.15rem !important;
             min-height: 3.15rem !important;
             padding: 0 !important;
@@ -9504,18 +9514,18 @@ def _render_main_room_shell() -> None:
             justify-content: center !important;
             direction: rtl !important;
             gap: 0.24rem !important;
-            width: 6rem !important;
-            min-width: 6rem !important;
-            max-width: 6rem !important;
+            width: 5.25rem !important;
+            min-width: 5.25rem !important;
+            max-width: 5.25rem !important;
             height: 3.15rem !important;
             min-height: 3.15rem !important;
-            padding: 0 0.25rem !important;
+            padding: 0 0.15rem !important;
             border: 0 !important;
             border-radius: 15px !important;
             color: #ffffff !important;
             background: linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%) !important;
             box-shadow: 0 7px 18px rgba(79, 70, 229, 0.28) !important;
-            font-size: 0.68rem !important;
+            font-size: 0.60rem !important;
             font-weight: 900 !important;
             line-height: 1.15 !important;
             white-space: nowrap !important;
@@ -9531,7 +9541,7 @@ def _render_main_room_shell() -> None:
             content: "تسجيل صوتي";
             display: inline-block;
             color: #ffffff;
-            font-size: 0.68rem;
+            font-size: 0.60rem;
             font-weight: 900;
             white-space: nowrap;
         }
@@ -9539,7 +9549,7 @@ def _render_main_room_shell() -> None:
             content: "إيقاف التسجيل";
             display: inline-block;
             color: #ffffff;
-            font-size: 0.66rem;
+            font-size: 0.58rem;
             font-weight: 900;
             white-space: nowrap;
         }
@@ -12563,11 +12573,13 @@ def run_app() -> None:
         str(chat.get("id") or "").encode("utf-8")
     ).hexdigest()[:12]
     voice_input_key = (
-        f"council_composer_voice_input_{voice_chat_scope}_{st.session_state.input_nonce}"
+        f"council_composer_voice_input_{voice_chat_scope}_"
+        f"{int(st.session_state.get('voice_nonce') or 0)}_{st.session_state.input_nonce}"
     )
     composer_voice_audio = None
-    # Batch text, files, voice capture and the submit event in one request. This avoids
-    # mobile races between a textarea update and a separate button click.
+    # Text and files are live Streamlit widgets; Send alone submits them.
+    # The native voice widget is outside the form so Stop can save its upload
+    # before the user explicitly presses Send.
     composer_server_started = time.perf_counter()
     with st.container(key="council-composer-panel"):
         composer_notice = str(
@@ -12629,7 +12641,7 @@ def run_app() -> None:
             with voice_button_col:
                 with st.container(key="council-composer-voice-button"):
                     composer_voice_audio = st.audio_input(
-                        "تسجيل رسالة صوتية",
+                        "🎙️ تسجيل رسالة صوتية",
                         sample_rate=16000,
                         key=voice_input_key,
                         # Local capture is always available; Gemini eligibility is
@@ -12637,7 +12649,7 @@ def run_app() -> None:
                         disabled=False,
                         help="اضغط «تسجيل صوتي» لبدء الالتقاط ثم «إيقاف التسجيل». بعد المعاينة اختر Gemini واضغط «إرسال إلى المجلس» للتفريغ والإرسال. التسجيل وحده لا يستدعي أي نموذج.",
                         label_visibility="collapsed",
-                        width=96,
+                        width=112,
                     )
                     # st.audio_input is outside the form: Stop sends its value
                     # immediately and this is the first safe point to persist it.
@@ -12671,6 +12683,23 @@ def run_app() -> None:
             st.info(
                 "يوجد تسجيل صوتي محفوظ لهذه المحادثة. سيُرسل مع زر الإرسال بعد التحقق من التفريغ الصوتي."
             )
+            if st.button(
+                "🗑️ حذف التسجيل قبل الإرسال",
+                key=f"discard_voice_preview_{voice_chat_scope}_{int(st.session_state.get('voice_nonce') or 0)}",
+                use_container_width=True,
+                help="يمسح التسجيل الحالي فقط دون إرسال أي طلب إلى المجلس.",
+            ):
+                pending_to_clear = st.session_state.get("pending_voice_recording")
+                if (
+                    isinstance(pending_to_clear, dict)
+                    and str(pending_to_clear.get("chat_id") or "") == str(chat.get("id") or "")
+                ):
+                    st.session_state["pending_voice_recording"] = {}
+                st.session_state.last_voice_transcription = {}
+                st.session_state.last_voice_error = ""
+                st.session_state.voice_nonce = int(st.session_state.get("voice_nonce") or 0) + 1
+                st.rerun()
+                return
         if send_clicked and not composer_state["can_submit"]:
             notice = (
                 "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
@@ -12726,9 +12755,10 @@ def run_app() -> None:
         chat, model_candidates, credentials, selected_provider_keys,
         require_two_provider_test,
     )
-    # The inline composer microphone is a form widget. It is consumed only when
-    # the adjacent Send submit button is explicitly pressed; microphone recording
-    # alone cannot create a Message/Request/Round or invoke Gemini.
+    # The native microphone stays outside the Send form so the original
+    # WaveSurfer/MediaRecorder lifecycle can finish and upload on Stop.
+    # The recording is consumed only on explicit Send; capture alone never
+    # creates a Message/Request/Round or invokes Gemini.
     if send_clicked and not voice_submission and composer_voice_audio is not None:
         audio_bytes = bytes(composer_voice_audio.getvalue())
         mime = str(getattr(composer_voice_audio, "type", None) or "audio/wav")

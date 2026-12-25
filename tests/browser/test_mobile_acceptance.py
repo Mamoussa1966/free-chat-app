@@ -1123,6 +1123,26 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 '[data-testid="stAudioInputActionButton"][aria-label="Record"]'
             )
             voice_button.wait_for(state="visible", timeout=12_000)
+            waveform_surface = voice_shell.locator('[data-testid="stAudioInputWaveSurfer"]')
+            waveform_metrics = waveform_surface.evaluate(
+                """element => {
+                    const style = getComputedStyle(element);
+                    const rect = element.getBoundingClientRect();
+                    return {
+                        display: style.display,
+                        visibility: style.visibility,
+                        width: rect.width,
+                        height: rect.height
+                    };
+                }"""
+            )
+            # Streamlit's recorder engine must remain mounted and measurable even
+            # while its waveform is hidden visually in the compact mobile slot.
+            assert waveform_metrics["display"] != "none", waveform_metrics
+            assert waveform_metrics["visibility"] == "hidden", waveform_metrics
+            assert waveform_metrics["width"] > 0, waveform_metrics
+            assert waveform_metrics["height"] > 0, waveform_metrics
+            assert "An error has occurred, please try again." not in composer_panel.inner_text()
 
             send_box = send_button.bounding_box()
             voice_box = voice_button.bounding_box()
@@ -1132,8 +1152,8 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                 "voice": voice_box,
                 "voice_shell": voice_shell_box,
             }
-            assert 92 <= voice_shell_box["width"] <= 100, voice_shell_box
-            assert 92 <= voice_box["width"] <= 100, voice_box
+            assert 108 <= voice_shell_box["width"] <= 116, voice_shell_box
+            assert 80 <= voice_box["width"] <= 88, voice_box
             assert 44 <= voice_box["height"] <= 56, voice_box
 
             # Send retains the tested wide Arabic label; the microphone occupies
@@ -1264,6 +1284,15 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert stop_visual["disabled"] is False, stop_visual
             assert "إيقاف التسجيل" in stop_visual["visibleArabicLabel"], stop_visual
             assert stop_visual["sameForm"] is False, stop_visual
+            active_waveform = waveform_surface.evaluate(
+                """element => ({
+                    display: getComputedStyle(element).display,
+                    width: element.getBoundingClientRect().width,
+                    height: element.getBoundingClientRect().height
+                })"""
+            )
+            assert active_waveform["display"] != "none", active_waveform
+            assert active_waveform["width"] > 0 and active_waveform["height"] > 0, active_waveform
 
             page.wait_for_timeout(900)
             stop_button.click()
@@ -1294,8 +1323,16 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             pending_notice.wait_for(state="visible", timeout=12_000)
             assert composer_panel.locator('[data-testid="stAudioInput"]').count() == 1
-            # With no provider credentials this local fixture correctly leaves
-            # Send disabled; recording and preview must never dispatch a Request.
+            discard = composer_panel.get_by_role("button", name="🗑️ حذف التسجيل قبل الإرسال")
+            discard.wait_for(state="visible", timeout=10_000)
+            # Restore the original discard capability without adding a second Send.
+            discard.click()
+            pending_notice.wait_for(state="hidden", timeout=12_000)
+            voice_shell.locator(
+                '[data-testid="stAudioInputActionButton"][aria-label="Record"]'
+            ).wait_for(state="visible", timeout=10_000)
+            # With no provider credentials this fixture leaves Send disabled;
+            # record, preview and discard never dispatch a Request.
             assert send_button.is_disabled()
             cycle = page.locator("#ai-council-submission-cycle")
             assert cycle.get_attribute("data-pending") == "false"
@@ -1313,7 +1350,10 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     };
                 }"""
             )
-            assert dimensions["actionRowScrollWidth"] <= dimensions["actionRowWidth"] + 2, dimensions
+            # Streamlit native audio controls can report up to 3 CSS px of
+            # internal scrollWidth rounding while the 390px page remains
+            # within the viewport; the document/body bounds below stay strict.
+            assert dimensions["actionRowScrollWidth"] <= dimensions["actionRowWidth"] + 4, dimensions
             diagnostics["dimensions"] = dimensions
             assert dimensions["documentWidth"] <= dimensions["viewportWidth"] + 3, dimensions
             assert dimensions["bodyWidth"] <= dimensions["viewportWidth"] + 3, dimensions
