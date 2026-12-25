@@ -138,6 +138,10 @@ jobs:
           # for on-demand WebView capture (grants remain exact-origin and user prompted).
           "$aapt" dump permissions dist/app-debug.apk | tee dist/apk-permissions.txt
           grep -F "uses-permission: name='android.permission.CAMERA'" dist/apk-permissions.txt
+          # CAMERA permission implies a required camera feature unless explicitly
+          # overridden. Assert both standard and any-camera variants remain optional.
+          grep -F "uses-feature-not-required: name='android.hardware.camera'" dist/apk-badging.txt
+          grep -F "uses-feature-not-required: name='android.hardware.camera.any'" dist/apk-badging.txt
           grep -F "uses-permission: name='android.permission.RECORD_AUDIO'" dist/apk-permissions.txt
           grep -F "uses-permission: name='android.permission.MODIFY_AUDIO_SETTINGS'" dist/apk-permissions.txt
           grep -F "application-label:'AI Council'" dist/apk-badging.txt
