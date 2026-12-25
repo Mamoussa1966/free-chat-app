@@ -1003,7 +1003,8 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert 'key=voice_input_key' in composer
     assert 'sample_rate=16000' in composer
     assert 'label_visibility="collapsed"' not in composer
-    assert "width=160" in composer
+    native_audio_call = composer[composer.index("composer_voice_audio = st.audio_input("):composer.index("if composer_voice_audio is not None:")]
+    assert "width=" not in native_audio_call
     assert 'st.session_state["pending_voice_recording"] = {' in composer[cache_assignment:cache_snapshot]
 
     user_start = source.index("def _render_user_room(")
