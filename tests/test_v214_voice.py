@@ -85,6 +85,39 @@ class VoiceTests(unittest.TestCase):
             post.call_args.args[0],
         )
 
+    def test_voice_primary_timeout_falls_back_within_dedicated_budget(self):
+        setting = self._free_tier_settings()
+        response = self._gemini_response("gemini-3.1-flash-lite")
+        with patch("providers._setting", side_effect=setting):
+            with patch(
+                "providers._post",
+                side_effect=[
+                    ProviderError("network timeout", error_class="timeout"),
+                    response,
+                ],
+            ) as post:
+                result = transcribe_audio_gemini(
+                    b"audio",
+                    "audio/wav",
+                    "dummy",
+                )
+
+        self.assertEqual(result["status"], "SUCCESS")
+        self.assertEqual(result["model"], "gemini-3.1-flash-lite")
+        self.assertEqual(
+            result["attempted_models"],
+            ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+        )
+        self.assertEqual(post.call_count, 2)
+        for call in post.call_args_list:
+            self.assertLessEqual(call.kwargs["timeout"], 18.0)
+            self.assertTrue(call.kwargs["enforce_total_deadline"])
+            self.assertIsNotNone(call.kwargs["deadline"])
+        self.assertEqual(
+            post.call_args_list[0].kwargs["deadline"],
+            post.call_args_list[1].kwargs["deadline"],
+        )
+
     def test_voice_fallback_uses_only_the_second_fixed_lite_model(self):
         setting = self._free_tier_settings()
         response = self._gemini_response("gemini-3.1-flash-lite")

@@ -40,6 +40,11 @@ RETRIES = 1
 # for low-level runtime tests/backward compatibility but cannot extend a model
 # cascade attempt in production.
 TRANSCRIBE_MAX_BYTES = 8 * 1024 * 1024
+# Voice transcription has a dedicated latency budget. A slow primary may
+# fall through to the second fixed Lite model, while both attempts together
+# remain bounded and never inherit the Council's 50-second participant timeout.
+GEMINI_VOICE_TRANSCRIPTION_ATTEMPT_TIMEOUT_SECONDS = 18.0
+GEMINI_VOICE_TRANSCRIPTION_TOTAL_BUDGET_SECONDS = 30.0
 
 # Zero-cost API policy: explicit *_FREE_MODELS names are user configuration,
 # not proof that a provider's API is free. Provider eligibility requires an
@@ -2963,10 +2968,25 @@ def transcribe_audio_gemini(audio_bytes: bytes, mime_type: str, credential: Opti
     encoded = base64.b64encode(audio).decode("ascii")
     attempted: list[str] = []
     last_error: Optional[ProviderError] = None
+    voice_deadline = started + GEMINI_VOICE_TRANSCRIPTION_TOTAL_BUDGET_SECONDS
     for index, model in enumerate(candidates):
+        remaining = max(0.0, voice_deadline - time.monotonic())
+        if remaining <= 0.05:
+            last_error = ProviderError(
+                "voice transcription time budget exceeded",
+                error_class="deadline_exceeded",
+            )
+            break
         attempted.append(model)
         try:
-            data = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", {"x-goog-api-key": key, "Content-Type": "application/json"}, {"contents": [{"role": "user", "parts": [{"text": "Transcribe the attached audio exactly as spoken. Return only the transcription. Preserve Arabic, English, numbers, and names. Do not summarize."}, {"inlineData": {"mimeType": mime, "data": encoded}}]}]}, _configured_provider_timeout_seconds())
+            data = _post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                {"x-goog-api-key": key, "Content-Type": "application/json"},
+                {"contents": [{"role": "user", "parts": [{"text": "Transcribe the attached audio exactly as spoken. Return only the transcription. Preserve Arabic, English, numbers, and names. Do not summarize."}, {"inlineData": {"mimeType": mime, "data": encoded}}]}]},
+                timeout=min(GEMINI_VOICE_TRANSCRIPTION_ATTEMPT_TIMEOUT_SECONDS, remaining),
+                deadline=voice_deadline,
+                enforce_total_deadline=True,
+            )
             if not isinstance(data, dict):
                 raise ProviderError("Gemini transcription response envelope is invalid", 200, "gemini_execution_identity_mismatch")
             provider_model_version = str(data.get("modelVersion") or "").strip()
