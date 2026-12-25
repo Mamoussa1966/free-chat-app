@@ -41,14 +41,16 @@ def test_send_progress_indicator_is_anchored_after_the_two_action_row_for_each_r
     run_app_start = source.index("def run_app() -> None:")
     run_app = source[run_app_start:]
 
-    form_start = run_app.index("with st.form(")
-    action_row = run_app.index('with st.container(key="council-composer-actions"):', form_start)
+    composer_start = run_app.index('with st.container(key="council-composer-panel"):')
+    action_row = run_app.index('with st.container(key="council-composer-actions"):', composer_start)
     send_columns = run_app.index("send_button_col, voice_button_col = st.columns(", action_row)
-    voice_column = run_app.index("with voice_button_col:", send_columns)
+    send_column = run_app.index("with send_button_col:", send_columns)
+    form_start = run_app.index("with st.form(", send_column)
+    send_button = run_app.index("send_clicked = st.form_submit_button(", form_start)
+    voice_column = run_app.index("with voice_button_col:", send_button)
     voice_control = run_app.index('with st.container(key="council-composer-voice-button"):', voice_column)
-    send_column = run_app.index("with send_button_col:", voice_control)
-    send_button = run_app.index("send_clicked = st.form_submit_button(", send_column)
-    status_slot = run_app.index("send_status_slot = st.empty()", send_button)
+    audio_input = run_app.index("composer_voice_audio = st.audio_input(", voice_control)
+    status_slot = run_app.index("send_status_slot = st.empty()", audio_input)
     status_anchor = run_app.index('data-testid="ai-council-send-status-anchor"', status_slot)
 
     accepted_message = run_app.index('record_message(chat, user_message_id, "user", prompt,')
@@ -56,7 +58,7 @@ def test_send_progress_indicator_is_anchored_after_the_two_action_row_for_each_r
     spinner = run_app.index('with st.spinner("جارٍ"):', spinner_slot)
     request_dispatch = run_app.index("results = _run_council(", spinner)
 
-    assert form_start < action_row < send_columns < voice_column < voice_control < send_column < send_button < status_slot < status_anchor
+    assert composer_start < action_row < send_columns < send_column < form_start < send_button < voice_column < voice_control < audio_input < status_slot < status_anchor
     assert accepted_message < spinner_slot < spinner < request_dispatch
     assert 'with st.spinner("المجلس ينفذ Free API Cascade…")' not in source
     assert 'data-testid="ai-council-send-status-anchor"' in source
@@ -69,9 +71,9 @@ def test_production_run_app_has_one_send_action_and_routes_it_to_the_request_pat
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     run_app_start = source.index("def run_app() -> None:")
     run_app = source[run_app_start:]
-    form_start = run_app.index("with st.form(")
-    composer_start = run_app.index('typed_prompt = st.text_area(', form_start)
-    send_button = run_app.index("send_clicked = st.form_submit_button(", composer_start)
+    composer_start = run_app.index('typed_prompt = st.text_area(')
+    form_start = run_app.index("with st.form(", composer_start)
+    send_button = run_app.index("send_clicked = st.form_submit_button(", form_start)
     send_end = run_app.index('        active_submission = st.session_state.get("_council_submission_in_progress")', send_button)
     resolver = run_app.index(
         "prompt = _text_prompt_for_submission(typed_prompt, send_clicked)",
@@ -83,9 +85,11 @@ def test_production_run_app_has_one_send_action_and_routes_it_to_the_request_pat
         submission_gate,
     )
 
-    assert form_start < composer_start < send_button < send_end < resolver < submission_gate < request_dispatch
+    assert composer_start < form_start < send_button < send_end < resolver < submission_gate < request_dispatch
     form_block = run_app[form_start:send_button]
     send_block = run_app[send_button:send_end]
+    assert 'st.text_area(' in run_app[composer_start:form_start]
+    assert 'st.file_uploader(' in run_app[composer_start:form_start]
     assert 'key=f"council_message_form_{st.session_state.input_nonce}"' in form_block
     assert "clear_on_submit=False" in form_block
     assert "enter_to_submit=False" in form_block
