@@ -43,7 +43,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     stage_delete = source.index('_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)', delete_button)
     composer_state_gate = source.index('if composer_state["pending_voice_ready"]:', delete_button)
     assert delete_shell < delete_button < stage_delete < composer_state_gate
-    assert '"🗑 مسح"' in source
+    assert '"🗑️ حذف التسجيلات والتفريغات"' in source
     assert "disabled=not voice_delete_available" in source
     assert "_stage_voice_transcript_removal" in source
     assert "background: #800020 !important" in source
@@ -52,7 +52,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "_council_voice_transcripts_to_remove" in source
     assert "_remove_voice_transcripts_from_prompt(" in source
     assert "voice_transcript_segments" in source
-    assert '"🗑️ حذف التسجيلات والتفريغات"' not in source
+    assert '"حذف التسجيلات والتفريغات"' in source
     # Do not override Streamlit's native recorder, waveform, or action-button DOM.
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
