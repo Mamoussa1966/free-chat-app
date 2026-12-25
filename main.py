@@ -12588,102 +12588,102 @@ def run_app() -> None:
                     )
             with voice_button_col:
                 with st.container(key="council-composer-voice-button"):
-                st.markdown(
-                    """
-                    <style>
-                    .st-key-council-composer-voice-button {
-                        padding: .62rem .70rem .48rem;
-                        border: 1px solid rgba(99, 102, 241, .26);
-                        border-radius: 18px;
-                        background: linear-gradient(135deg, rgba(124, 58, 237, .13), rgba(37, 99, 235, .10), rgba(13, 148, 136, .12));
-                        box-shadow: 0 7px 20px rgba(37, 99, 235, .10);
-                    }
-                    .st-key-council-composer-voice-button label {
-                        color: #334155;
-                        font-weight: 700;
-                    }
-                    @media (prefers-color-scheme: dark) {
+                    st.markdown(
+                        """
+                        <style>
                         .st-key-council-composer-voice-button {
-                            border-color: rgba(129, 140, 248, .34);
-                            background: linear-gradient(135deg, rgba(124, 58, 237, .22), rgba(37, 99, 235, .18), rgba(13, 148, 136, .20));
-                            box-shadow: 0 7px 22px rgba(0, 0, 0, .22);
+                            padding: .62rem .70rem .48rem;
+                            border: 1px solid rgba(99, 102, 241, .26);
+                            border-radius: 18px;
+                            background: linear-gradient(135deg, rgba(124, 58, 237, .13), rgba(37, 99, 235, .10), rgba(13, 148, 136, .12));
+                            box-shadow: 0 7px 20px rgba(37, 99, 235, .10);
                         }
-                        .st-key-council-composer-voice-button label { color: #e2e8f0; }
-                    }
-                    </style>
-                    """,
-                    unsafe_allow_html=True,
-                )
-                composer_voice_audio = st.audio_input(
-                    "🎙️ تسجيل رسالة صوتية",
-                    sample_rate=16000,
-                    key=voice_input_key,
-                    disabled=False,
-                    help="بعد إيقاف التسجيل، يتولى Gemini تفريغه تلقائيًا وفق بوابة Free Tier. يظهر النص في مربع الرسالة، ولا يُرسل إلى المجلس إلا بعد ضغط زر الإرسال.",
-                )
-                # Stop finalizes native recording. Gemini transcription is preparation only.
-                if composer_voice_audio is not None:
-                    captured_audio_bytes = bytes(composer_voice_audio.getvalue())
-                    if captured_audio_bytes:
-                        captured_mime = str(getattr(composer_voice_audio, "type", None) or "audio/wav")
-                        captured_fingerprint = hashlib.sha256(captured_audio_bytes).hexdigest()
-                        existing_pending = st.session_state.get("pending_voice_recording")
-                        already_processed = (
-                            isinstance(existing_pending, dict)
-                            and str(existing_pending.get("chat_id") or "") == str(chat.get("id") or "")
-                            and str(existing_pending.get("fingerprint") or "") == captured_fingerprint
-                            and str(existing_pending.get("transcription_status") or "").upper() in {"SUCCESS", "FAILED"}
-                        )
-                        if not already_processed:
-                            pending_capture = {
-                                "chat_id": str(chat.get("id") or ""),
-                                "audio_bytes": captured_audio_bytes,
-                                "mime": captured_mime,
-                                "fingerprint": captured_fingerprint,
-                                "transcription_status": "PENDING",
-                                "transcript_text": "",
+                        .st-key-council-composer-voice-button label {
+                            color: #334155;
+                            font-weight: 700;
+                        }
+                        @media (prefers-color-scheme: dark) {
+                            .st-key-council-composer-voice-button {
+                                border-color: rgba(129, 140, 248, .34);
+                                background: linear-gradient(135deg, rgba(124, 58, 237, .22), rgba(37, 99, 235, .18), rgba(13, 148, 136, .20));
+                                box-shadow: 0 7px 22px rgba(0, 0, 0, .22);
                             }
-                            if len(captured_audio_bytes) > MAX_VOICE_BYTES:
-                                transcription = {
-                                    "status": "FAILED",
-                                    "text": "",
-                                    "error": "class=audio_too_large; Audio exceeds the 8 MB safety cap.",
-                                    "seconds": 0.0,
-                                    "model": "",
-                                }
-                            else:
-                                with st.spinner("Gemini يفرّغ التسجيل إلى نص…"):
-                                    transcription = _transcribe_voice_recording_with_gemini(
-                                        captured_audio_bytes,
-                                        captured_mime,
-                                        credentials,
-                                        model_candidates,
-                                    )
-                            pending_capture.update({
-                                "transcription_status": transcription.get("status", "FAILED"),
-                                "transcript_text": transcription.get("text", ""),
-                                "transcription_model": transcription.get("model", ""),
-                                "transcription_seconds": transcription.get("seconds", 0.0),
-                            })
-                            st.session_state["pending_voice_recording"] = pending_capture
-                            if pending_capture["transcription_status"] == "SUCCESS":
-                                st.session_state.last_voice_error = ""
-                                st.session_state.last_voice_transcription = {
+                            .st-key-council-composer-voice-button label { color: #e2e8f0; }
+                        }
+                        </style>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+                    composer_voice_audio = st.audio_input(
+                        "🎙️ تسجيل رسالة صوتية",
+                        sample_rate=16000,
+                        key=voice_input_key,
+                        disabled=False,
+                        help="بعد إيقاف التسجيل، يتولى Gemini تفريغه تلقائيًا وفق بوابة Free Tier. يظهر النص في مربع الرسالة، ولا يُرسل إلى المجلس إلا بعد ضغط زر الإرسال.",
+                    )
+                    # Stop finalizes native recording. Gemini transcription is preparation only.
+                    if composer_voice_audio is not None:
+                        captured_audio_bytes = bytes(composer_voice_audio.getvalue())
+                        if captured_audio_bytes:
+                            captured_mime = str(getattr(composer_voice_audio, "type", None) or "audio/wav")
+                            captured_fingerprint = hashlib.sha256(captured_audio_bytes).hexdigest()
+                            existing_pending = st.session_state.get("pending_voice_recording")
+                            already_processed = (
+                                isinstance(existing_pending, dict)
+                                and str(existing_pending.get("chat_id") or "") == str(chat.get("id") or "")
+                                and str(existing_pending.get("fingerprint") or "") == captured_fingerprint
+                                and str(existing_pending.get("transcription_status") or "").upper() in {"SUCCESS", "FAILED"}
+                            )
+                            if not already_processed:
+                                pending_capture = {
                                     "chat_id": str(chat.get("id") or ""),
+                                    "audio_bytes": captured_audio_bytes,
+                                    "mime": captured_mime,
                                     "fingerprint": captured_fingerprint,
-                                    "text": pending_capture["transcript_text"],
-                                    "seconds": pending_capture["transcription_seconds"],
-                                    "model": pending_capture["transcription_model"],
+                                    "transcription_status": "PENDING",
+                                    "transcript_text": "",
                                 }
-                                st.session_state["_council_voice_transcript_to_insert"] = {
-                                    "chat_id": str(chat.get("id") or ""),
-                                    "fingerprint": captured_fingerprint,
-                                    "text": pending_capture["transcript_text"],
-                                }
-                            else:
-                                st.session_state.last_voice_transcription = {}
-                                st.session_state.last_voice_error = str(transcription.get("error") or "class=transcription_failed")
-                            st.rerun()
+                                if len(captured_audio_bytes) > MAX_VOICE_BYTES:
+                                    transcription = {
+                                        "status": "FAILED",
+                                        "text": "",
+                                        "error": "class=audio_too_large; Audio exceeds the 8 MB safety cap.",
+                                        "seconds": 0.0,
+                                        "model": "",
+                                    }
+                                else:
+                                    with st.spinner("Gemini يفرّغ التسجيل إلى نص…"):
+                                        transcription = _transcribe_voice_recording_with_gemini(
+                                            captured_audio_bytes,
+                                            captured_mime,
+                                            credentials,
+                                            model_candidates,
+                                        )
+                                pending_capture.update({
+                                    "transcription_status": transcription.get("status", "FAILED"),
+                                    "transcript_text": transcription.get("text", ""),
+                                    "transcription_model": transcription.get("model", ""),
+                                    "transcription_seconds": transcription.get("seconds", 0.0),
+                                })
+                                st.session_state["pending_voice_recording"] = pending_capture
+                                if pending_capture["transcription_status"] == "SUCCESS":
+                                    st.session_state.last_voice_error = ""
+                                    st.session_state.last_voice_transcription = {
+                                        "chat_id": str(chat.get("id") or ""),
+                                        "fingerprint": captured_fingerprint,
+                                        "text": pending_capture["transcript_text"],
+                                        "seconds": pending_capture["transcription_seconds"],
+                                        "model": pending_capture["transcription_model"],
+                                    }
+                                    st.session_state["_council_voice_transcript_to_insert"] = {
+                                        "chat_id": str(chat.get("id") or ""),
+                                        "fingerprint": captured_fingerprint,
+                                        "text": pending_capture["transcript_text"],
+                                    }
+                                else:
+                                    st.session_state.last_voice_transcription = {}
+                                    st.session_state.last_voice_error = str(transcription.get("error") or "class=transcription_failed")
+                                st.rerun()
         pending_voice_hint = st.session_state.get("pending_voice_recording")
         composer_state = _composer_submission_state(
             typed_prompt,
