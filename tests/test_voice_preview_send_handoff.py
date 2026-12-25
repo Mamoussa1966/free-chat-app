@@ -55,6 +55,54 @@ def test_discard_removes_voice_block_when_manual_text_was_added_after_it():
     )
 
 
+def test_discard_stages_all_voice_transcripts_for_active_chat_and_preserves_manual_text():
+    state = {
+        "voice_transcript_segments": {
+            "chat-a": [
+                {"fingerprint": "one", "text": "voice one"},
+                {"fingerprint": "two", "text": "voice two"},
+            ],
+            "chat-b": [{"fingerprint": "other", "text": "other chat transcript"}],
+        },
+        "pending_voice_recording": {
+            "chat_id": "chat-a",
+            "audio_bytes": b"pending-audio",
+            "transcript_text": "voice two",
+        },
+        "_council_voice_transcript_to_insert": {
+            "chat_id": "chat-a",
+            "fingerprint": "three",
+            "text": "voice three",
+        },
+        "last_voice_transcription": {"chat_id": "chat-a", "text": "voice three"},
+        "voice_nonce": 4,
+    }
+    transcript_texts = main._stage_voice_transcript_removal(state, "chat-a")
+    prompt = "manual opening\n\nvoice one\n\nvoice two\n\nvoice three\n\nmanual closing"
+
+    assert main._remove_voice_transcripts_from_prompt(prompt, transcript_texts) == (
+        "manual opening\n\nmanual closing"
+    )
+    assert state["pending_voice_recording"] == {}
+    assert "chat-a" not in state["voice_transcript_segments"]
+    assert "chat-b" in state["voice_transcript_segments"]
+    assert "_council_voice_transcript_to_insert" not in state
+    assert state["last_voice_transcription"] == {}
+    assert state["voice_nonce"] == 5
+
+
+def test_discard_does_not_delete_manual_text_that_only_contains_a_transcript_substring():
+    text = "manual sentence mentioning voice transcript as ordinary words"
+    assert main._remove_voice_transcripts_from_prompt(text, ["voice transcript"]) == text
+
+
+def test_discard_removes_repeated_identical_transcripts_as_separate_voice_blocks():
+    text = "manual\n\nrepeat this\n\nrepeat this\n\nmanual ending"
+    assert main._remove_voice_transcripts_from_prompt(
+        text, ["repeat this", "repeat this"]
+    ) == "manual\n\nmanual ending"
+
+
 class _FakeCameraPhoto:
     name = "camera.jpg"
     type = "image/jpeg"
