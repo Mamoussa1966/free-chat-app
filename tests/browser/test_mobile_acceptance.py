@@ -1155,8 +1155,8 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             voice_label = voice_shell.get_by_text("🎙️ تسجيل رسالة صوتية", exact=True)
             voice_label.wait_for(state="visible", timeout=5_000)
 
-            # Send retains the tested wide Arabic label; the microphone occupies
-            # its reserved 96px slot and now carries its own Arabic action label.
+            # Send remains readable; the original native audio input owns
+            # its action icons, playback and waveform layout.
             send_text = send_button.inner_text().strip()
             send_visual = send_button.evaluate(
                 """element => {
