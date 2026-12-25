@@ -9564,9 +9564,9 @@ def _render_main_room_shell() -> None:
             display: flex !important;
             align-items: center !important;
             gap: 0 !important;
-            height: 2.5rem !important;
-            min-height: 2.5rem !important;
-            max-height: 2.5rem !important;
+            height: 1.875rem !important;
+            min-height: 1.875rem !important;
+            max-height: 1.875rem !important;
             margin: 0 !important;
             padding: 0 !important;
         }
@@ -12889,7 +12889,6 @@ def run_app() -> None:
                         sample_rate=16000,
                         key=voice_input_key,
                         disabled=False,
-                        help="بعد إيقاف التسجيل، يتولى Gemini تفريغه تلقائيًا وفق بوابة Free Tier. يظهر النص في مربع الرسالة، ولا يُرسل إلى المجلس إلا بعد ضغط زر الإرسال.",
                     )
                     # Stop finalizes native recording. Gemini transcription is preparation only.
                     if composer_voice_audio is not None:
