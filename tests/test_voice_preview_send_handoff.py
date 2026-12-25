@@ -85,6 +85,9 @@ def test_production_inline_recorder_and_explicit_send_reach_one_request_path():
     assert form_start < audio_input < send_button < form_end
     assert transcription_start < transcription_end < voice_submission < request_gate < request_dispatch
     assert 'disabled=False' in source[form_start:send_button]
+    cache_assignment = source.index('if composer_voice_audio is not None:', audio_input)
+    cache_snapshot = source.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', cache_assignment)
+    assert audio_input < cache_assignment < cache_snapshot < send_button
     assert '"gemini" not in set(selected_provider_keys)' in transcription_gate
     assert "_provider_selection_preflight(" in transcription_gate
     assert "MAX_VOICE_BYTES" in transcription_gate
