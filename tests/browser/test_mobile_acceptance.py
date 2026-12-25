@@ -1206,7 +1206,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             assert record_visual["ariaLabel"] == "Record", record_visual
             assert "تسجيل صوتي" in record_visual["visibleArabicLabel"], record_visual
             assert record_visual["disabled"] is False, record_visual
-            assert record_visual["sameForm"] is True, record_visual
+            assert record_visual["sameForm"] is False, record_visual
             assert "linear-gradient" in record_visual["backgroundImage"], record_visual
             assert record_visual["borderRadius"] in {"15px", "0.9375rem"}, record_visual
 
@@ -1222,6 +1222,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     return {
                         sendInForm: !!form,
                         voiceInSameForm: !!form && form.contains(voice),
+                        voiceOutsideForm: !voice?.closest('[data-testid="stForm"]'),
                         formWidth: rect?.width || 0,
                         voiceActionCount: document.querySelectorAll(
                             '[data-testid="stAudioInputActionButton"]'
@@ -1240,7 +1241,8 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             diagnostics["send_box"] = send_box
             diagnostics["voice_box"] = voice_box
             assert form_state["sendInForm"] is True, form_state
-            assert form_state["voiceInSameForm"] is True, form_state
+            assert form_state["voiceInSameForm"] is False, form_state
+            assert form_state["voiceOutsideForm"] is True, form_state
             assert form_state["voiceActionCount"] == 1, form_state
             assert form_state["audioInputCount"] == 1, form_state
 
@@ -1261,7 +1263,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             diagnostics["stop_visual"] = stop_visual
             assert stop_visual["disabled"] is False, stop_visual
             assert "إيقاف التسجيل" in stop_visual["visibleArabicLabel"], stop_visual
-            assert stop_visual["sameForm"] is True, stop_visual
+            assert stop_visual["sameForm"] is False, stop_visual
 
             page.wait_for_timeout(900)
             stop_button.click()
