@@ -27,6 +27,7 @@ pytest.importorskip(
 
 ROOT = Path(__file__).resolve().parents[2]
 HARNESS = ROOT / "tests" / "browser" / "voice_audio_smoke_app.py"
+DELETE_HARNESS = ROOT / "tests" / "browser" / "voice_composer_delete_smoke_app.py"
 
 
 @pytest.fixture(scope="module")
@@ -91,6 +92,115 @@ def streamlit_server(tmp_path_factory):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait(timeout=5)
+
+
+@pytest.fixture(scope="module")
+def delete_harness_server(tmp_path_factory):
+    """Start the isolated transcript-delete harness without credentials or providers."""
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+
+    base_url = f"http://127.0.0.1:{port}"
+    log_path = tmp_path_factory.mktemp("voice-delete-browser") / "streamlit.log"
+    env = os.environ.copy()
+    env["STREAMLIT_BROWSER_GATHER_USAGE_STATS"] = "false"
+    with log_path.open("w", encoding="utf-8") as log_file:
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "streamlit",
+                "run",
+                str(DELETE_HARNESS),
+                "--server.headless=true",
+                f"--server.port={port}",
+                "--server.address=127.0.0.1",
+                "--browser.gatherUsageStats=false",
+            ],
+            cwd=ROOT,
+            env=env,
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            deadline = time.monotonic() + 45
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    break
+                try:
+                    with urlopen(f"{base_url}/_stcore/health", timeout=1) as response:
+                        if response.status == 200:
+                            break
+                except (URLError, TimeoutError, OSError):
+                    time.sleep(0.25)
+            else:
+                process.terminate()
+                process.wait(timeout=5)
+                raise RuntimeError(
+                    "The isolated transcript-delete harness did not become healthy. "
+                    f"Server log: {log_path.read_text(encoding='utf-8', errors='replace')}"
+                )
+
+            if process.poll() is not None:
+                raise RuntimeError(
+                    "The isolated transcript-delete harness exited early. "
+                    f"Server log: {log_path.read_text(encoding='utf-8', errors='replace')}"
+                )
+            yield base_url
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
+
+
+def test_discard_button_removes_actual_textarea_transcripts_and_keeps_manual_text(delete_harness_server):
+    """Exercise the complete Streamlit rerun path, not only the string helper."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        page = context.new_page()
+        try:
+            page.goto(delete_harness_server, wait_until="domcontentloaded", timeout=30_000)
+            page.get_by_role("heading", name="اختبار حذف تفريغات الصوت").wait_for(
+                state="visible", timeout=20_000
+            )
+            composer = page.locator('textarea[aria-label="اختبار نص الرسالة"]')
+            composer.wait_for(state="visible", timeout=10_000)
+            assert composer.input_value() == (
+                "manual opening\n\nvoice transcript one\n\n"
+                "voice transcript two\n\nmanual closing"
+            )
+            discard = page.get_by_role("button", name="🗑️ حذف التسجيلات والتفريغات")
+            discard.wait_for(state="visible", timeout=10_000)
+            assert discard.is_enabled()
+            discard.click()
+            page.wait_for_function(
+                """() => {
+                    const input = document.querySelector('textarea[aria-label="اختبار نص الرسالة"]');
+                    return input && input.value === "manual opening\\n\\nmanual closing";
+                }""",
+                timeout=15_000,
+            )
+            assert composer.input_value() == "manual opening\n\nmanual closing"
+            assert page.get_by_text("لم يتم إرسال أي رسالة إلى المجلس.", exact=True).is_visible()
+            assert page.get_by_role(
+                "button", name="🗑️ حذف التسجيلات والتفريغات"
+            ).is_disabled()
+        except Exception:
+            artifact_dir = ROOT / "artifacts" / "voice-delete-browser"
+            artifact_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(artifact_dir / "transcript-delete-failure.png"), full_page=True)
+            raise
+        finally:
+            context.close()
+            browser.close()
 
 
 def test_production_voice_preview_controls_are_ordered():
