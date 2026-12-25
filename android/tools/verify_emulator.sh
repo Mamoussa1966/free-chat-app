@@ -312,9 +312,13 @@ adb shell dumpsys package com.mamoussa.aicouncil > artifacts/android-emulator/in
 grep -F "versionCode=$release_version_code" artifacts/android-emulator/installed-package-state.txt
 adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt
 adb shell pm get-app-links com.mamoussa.aicouncil > artifacts/android-emulator/app-links.txt || true
+# Keep the scheduler snapshot as diagnostics, but do not require an active periodic job
+# in this UI/install smoke. WorkManager may register the service before JobScheduler
+# receives an immediately runnable periodic job (the initial delay is one hour).
+# Verify PackageManager reports the service in its enabledComponents list instead.
 adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt
-grep -F "androidx.work.impl.background.systemjob.SystemJobService" artifacts/android-emulator/background-work-schedule.txt
-echo "BACKGROUND_PERIODIC_UPDATE_WORK=REGISTERED" >> artifacts/android-emulator/emulator-result.txt
+grep -A 8 -F "enabledComponents:" artifacts/android-emulator/installed-package-state.txt | grep -F "androidx.work.impl.background.systemjob.SystemJobService"
+echo "WORKMANAGER_SYSTEM_JOB_SERVICE=ENABLED" >> artifacts/android-emulator/emulator-result.txt
 
 # Capture and inspect the runtime log while ADB is still known to be responsive.
 # This is a required safety check: a real AI Council fatal exception must fail
