@@ -114,6 +114,13 @@ def test_production_voice_preview_controls_are_ordered():
     assert 'pending_voice_recording' in recorder
     assert 'content: "تسجيل صوتي";' in source
     assert 'content: "إيقاف التسجيل";' in source
+    assert '"🎙️ تسجيل رسالة صوتية"' in source
+    waveform_start = source.index('[data-testid="stAudioInputWaveSurfer"] {')
+    waveform_end = source.index('[data-testid="stAudioInputWaveformTimeCode"]', waveform_start)
+    waveform_rule = source[waveform_start:waveform_end]
+    assert "display: block !important;" in waveform_rule
+    assert "visibility: hidden !important;" in waveform_rule
+    assert "display: none" not in waveform_rule
     assert "Gemini" in source[composer_start:composer_end]
 
     # The dedicated browser test below continues exercising the native widget
