@@ -199,7 +199,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     composer_panel = source.index('with st.container(key="council-composer-panel"):', advanced_picker)
     composer_textarea = source.index("typed_prompt = st.text_area(", composer_panel)
     attachment_picker = source.index(
-        'with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):
+        'with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):', 
         composer_textarea,
     )
     folder_picker = source.index("folder_files = _render_attachment_picker()", attachment_picker)
