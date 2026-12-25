@@ -59,6 +59,7 @@ public final class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 4101;
     private static final int AUDIO_PERMISSION_REQUEST = 4102;
     private static final int UPDATE_NOTIFICATION_PERMISSION_REQUEST = 4103;
+    private static final int CAMERA_PERMISSION_REQUEST = 4104;
     private static final String STATE_WEB_VIEW = "ai_council_web_view";
     private static final String STATE_PROCESS_INSTANCE = "ai_council_process_instance";
     private static final String PROCESS_INSTANCE_ID = UUID.randomUUID().toString();
@@ -107,7 +108,8 @@ public final class MainActivity extends Activity {
                     + "(button.getAttribute('aria-label')||'')+' '+(button.getAttribute('title')||'')).toLowerCase();"
                     + "var nativeAudioAction=button.getAttribute('data-testid')==='stAudioInputActionButton';"
                     + "if(label.indexOf('إيقاف التسجيل')>=0||label.indexOf('stop recording')>=0||"
-                    + "label.indexOf('حذف التسجيل قبل الإرسال')>=0||label.indexOf('delete recording before sending')>=0||"
+                    + "label.indexOf('حذف التسجيلات والتفريغات')>=0||label.indexOf('حذف التسجيل قبل الإرسال')>=0||"
+                    + "label.indexOf('delete recording before sending')>=0||"
                     + "(nativeAudioAction&&(label.indexOf('play')>=0||label.indexOf('pause')>=0))){"
                     + "pendingCapture=true;break;}}"
                     + "if(hasDraft||hasFiles||hasMedia||pendingCapture){break;}}"
@@ -170,6 +172,7 @@ public final class MainActivity extends Activity {
     private TextView errorDetails;
     private ValueCallback<Uri[]> fileChooserCallback;
     private PermissionRequest pendingAudioRequest;
+    private PermissionRequest pendingCameraRequest;
     private boolean mainFrameLoadFailed = false;
     private boolean webViewModuleSupportCheckStarted = false;
     private boolean webViewModuleSupportBlocked = false;
@@ -565,7 +568,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (webView == null || refreshUiButton == null
-                || fileChooserCallback != null || pendingAudioRequest != null) {
+                || fileChooserCallback != null || pendingAudioRequest != null || pendingCameraRequest != null) {
             Toast.makeText(this, R.string.web_ui_refresh_not_ready, Toast.LENGTH_LONG).show();
             return;
         }
@@ -595,7 +598,7 @@ public final class MainActivity extends Activity {
             String currentUrl = targetView.getUrl();
             Uri currentUri = currentUrl == null ? null : Uri.parse(currentUrl);
             if (currentUri == null || !getAppHost().equalsIgnoreCase(currentUri.getHost())
-                    || fileChooserCallback != null || pendingAudioRequest != null) {
+                    || fileChooserCallback != null || pendingAudioRequest != null || pendingCameraRequest != null) {
                 Toast.makeText(this, R.string.web_ui_refresh_not_ready, Toast.LENGTH_LONG).show();
                 restoreRefreshButton();
                 return;
@@ -614,7 +617,7 @@ public final class MainActivity extends Activity {
                         return;
                     }
                     if (!"true".equals(finalSafetyResult)
-                            || fileChooserCallback != null || pendingAudioRequest != null) {
+                            || fileChooserCallback != null || pendingAudioRequest != null || pendingCameraRequest != null) {
                         Log.i(WEBVIEW_COMPAT_TAG,
                                 "WEBVIEW_USER_REFRESH=BLOCKED reason=state_changed_before_navigation");
                         Toast.makeText(this, R.string.web_ui_refresh_blocked, Toast.LENGTH_LONG).show();
@@ -644,7 +647,7 @@ public final class MainActivity extends Activity {
         if (backgroundDurationMs < WEBVIEW_REFRESH_AFTER_BACKGROUND_MS) {
             return;
         }
-        if (webView == null || fileChooserCallback != null || pendingAudioRequest != null) {
+        if (webView == null || fileChooserCallback != null || pendingAudioRequest != null || pendingCameraRequest != null) {
             Log.i(WEBVIEW_COMPAT_TAG,
                     "WEBVIEW_FOREGROUND_REFRESH=SKIPPED reason=activity_operation_pending");
             return;
@@ -1097,6 +1100,9 @@ public final class MainActivity extends Activity {
                 if (pendingAudioRequest == request) {
                     pendingAudioRequest = null;
                 }
+                if (pendingCameraRequest == request) {
+                    pendingCameraRequest = null;
+                }
             }
         });
 
@@ -1328,31 +1334,55 @@ public final class MainActivity extends Activity {
         String host = origin == null ? null : origin.getHost();
         String[] resources = request.getResources();
 
-        boolean audioOnly = resources != null
-                && resources.length == 1
-                && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]);
-
-        if (!getAppHost().equalsIgnoreCase(host) || !audioOnly) {
+        // Fail closed: only one explicitly supported capture resource from the exact
+        // AI Council WebView origin may reach Android's runtime permission prompt.
+        boolean trustedOrigin = origin != null
+                && "https".equalsIgnoreCase(origin.getScheme())
+                && origin.getUserInfo() == null
+                && getAppHost().equalsIgnoreCase(host)
+                && (origin.getPort() == -1 || origin.getPort() == 443);
+        if (!trustedOrigin || resources == null || resources.length != 1) {
+            request.deny();
+            return;
+        }
+        if (pendingAudioRequest != null || pendingCameraRequest != null) {
             request.deny();
             return;
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                != PackageManager.PERMISSION_GRANTED) {
-            if (pendingAudioRequest != null) {
-                request.deny();
+        String resource = resources[0];
+        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                    != PackageManager.PERMISSION_GRANTED) {
+                pendingAudioRequest = request;
+                requestPermissions(
+                        new String[]{Manifest.permission.RECORD_AUDIO},
+                        AUDIO_PERMISSION_REQUEST
+                );
                 return;
             }
-            pendingAudioRequest = request;
-            requestPermissions(
-                    new String[]{Manifest.permission.RECORD_AUDIO},
-                    AUDIO_PERMISSION_REQUEST
-            );
+            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
             return;
         }
 
-        request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    && checkSelfPermission(Manifest.permission.CAMERA)
+                    != PackageManager.PERMISSION_GRANTED) {
+                pendingCameraRequest = request;
+                requestPermissions(
+                        new String[]{Manifest.permission.CAMERA},
+                        CAMERA_PERMISSION_REQUEST
+                );
+                return;
+            }
+            request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            return;
+        }
+
+        // No location, MIDI, protected-media or multi-resource grants are permitted.
+        request.deny();
     }
 
     @Override
@@ -1362,21 +1392,33 @@ public final class MainActivity extends Activity {
             int[] grantResults
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != AUDIO_PERMISSION_REQUEST) {
+        if (requestCode == AUDIO_PERMISSION_REQUEST) {
+            PermissionRequest request = pendingAudioRequest;
+            pendingAudioRequest = null;
+            if (request == null) {
+                return;
+            }
+            if (grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            } else {
+                request.deny();
+            }
             return;
         }
 
-        PermissionRequest request = pendingAudioRequest;
-        pendingAudioRequest = null;
-        if (request == null) {
-            return;
-        }
-
-        if (grantResults.length > 0
-                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-        } else {
-            request.deny();
+        if (requestCode == CAMERA_PERMISSION_REQUEST) {
+            PermissionRequest request = pendingCameraRequest;
+            pendingCameraRequest = null;
+            if (request == null) {
+                return;
+            }
+            if (grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            } else {
+                request.deny();
+            }
         }
     }
 
@@ -1449,6 +1491,10 @@ public final class MainActivity extends Activity {
         if (pendingAudioRequest != null) {
             pendingAudioRequest.deny();
             pendingAudioRequest = null;
+        }
+        if (pendingCameraRequest != null) {
+            pendingCameraRequest.deny();
+            pendingCameraRequest = null;
         }
         if (webView != null) {
             webView.loadUrl("about:blank");

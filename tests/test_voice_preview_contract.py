@@ -96,6 +96,36 @@ def test_android_native_audio_recorder_retains_scoped_microphone_permission_flow
     assert "request.deny()" in activity
 
 
+def test_android_camera_capture_is_on_demand_and_exact_origin_scoped():
+    root = Path(__file__).resolve().parents[1]
+    activity = root.joinpath(
+        "android/app/src/main/java/com/mamoussa/aicouncil/MainActivity.java"
+    ).read_text(encoding="utf-8")
+    manifest = root.joinpath("android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+
+    assert 'uses-permission android:name="android.permission.CAMERA"' in manifest
+    assert 'uses-feature android:name="android.hardware.camera" android:required="false"' in manifest
+    assert 'uses-feature android:name="android.hardware.camera.any" android:required="false"' in manifest
+    assert "private PermissionRequest pendingCameraRequest;" in activity
+    assert "CAMERA_PERMISSION_REQUEST" in activity
+    assert "Manifest.permission.CAMERA" in activity
+    assert "PermissionRequest.RESOURCE_VIDEO_CAPTURE" in activity
+    policy = activity.split(
+        "private void handleWebPermissionRequest(PermissionRequest request)", 1
+    )[1].split("    @Override\n    public void onRequestPermissionsResult", 1)[0]
+    assert "origin != null" in policy
+    assert '"https".equalsIgnoreCase(origin.getScheme())' in policy
+    assert "origin.getUserInfo() == null" in policy
+    assert "getAppHost().equalsIgnoreCase(host)" in policy
+    assert "(origin.getPort() == -1 || origin.getPort() == 443)" in policy
+    assert "resources.length != 1" in policy
+    assert "PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)" in policy
+    assert "requestPermissions(" in policy
+    assert "new String[]{Manifest.permission.CAMERA}" in policy
+    assert "request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE})" in policy
+    assert "request.deny()" in policy
+
+
 def test_android_safe_refresh_keeps_native_recording_and_audio_preview_safe():
     root = Path(__file__).resolve().parents[1]
     activity = root.joinpath(
@@ -104,5 +134,6 @@ def test_android_safe_refresh_keeps_native_recording_and_audio_preview_safe():
     assert "getAttribute('aria-label')" in activity
     assert "data-testid')==='stAudioInputActionButton'" in activity
     assert "label.indexOf('stop recording')" in activity
+    assert "label.indexOf('حذف التسجيلات والتفريغات')" in activity
     assert "label.indexOf('play')" in activity
     assert "label.indexOf('pause')" in activity
