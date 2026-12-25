@@ -40,7 +40,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert '"🎙️ تسجيل صوتي"' in source
     voice_container_start = source.index('with st.container(key="council-composer-voice-button"):')
-    voice_container_end = source.index("\\n                    if composer_voice_audio is not None:", voice_container_start)
+    voice_container_end = source.index("                    # Stop finalizes native recording.", voice_container_start)
     voice_container_source = source[voice_container_start:voice_container_end]
     assert "composer_voice_audio = st.audio_input(" in voice_container_source
     voice_style_start = source.index('[data-testid="stWidgetLabel"]', voice_container_start)
