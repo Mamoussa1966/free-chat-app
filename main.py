@@ -9436,12 +9436,6 @@ def _render_main_room_shell() -> None:
             max-width: 10rem !important;
             margin: 0 !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
-            width: 10rem !important;
-            min-width: 10rem !important;
-            max-width: 10rem !important;
-            margin: 0 !important;
-        }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
            The original brand image/container and its sizing rules above remain untouched. */
         [data-testid="stAppViewContainer"] {
@@ -12523,7 +12517,6 @@ def run_app() -> None:
                         # checked only after the user explicitly presses Send.
                         disabled=False,
                         help="اضغط «تسجيل صوتي» لبدء الالتقاط ثم «إيقاف التسجيل». بعد المعاينة اختر Gemini واضغط «إرسال إلى المجلس» للتفريغ والإرسال. التسجيل وحده لا يستدعي أي نموذج.",
-                        width=160,
                     )
                     # st.audio_input is outside the form: Stop sends its value
                     # immediately and this is the first safe point to persist it.
