@@ -94,24 +94,32 @@ def streamlit_server(tmp_path_factory):
 
 
 def test_production_voice_preview_controls_are_ordered():
-    """Catch label/order drift without importing or executing authenticated app code."""
+    """The production app has one inline recorder and one explicit Send action."""
     source = (ROOT / "main.py").read_text(encoding="utf-8")
-    room_start = source.index("def _render_user_room(")
-    audio_input = source.index(
-        'st.audio_input("🎙️ تسجيل رسالة صوتية"', room_start
-    )
-    preview_player = source.index("st.audio(audio_bytes, format=mime)", audio_input)
-    discard_button = source.index('"🗑️ حذف التسجيل قبل الإرسال"', preview_player)
-    send_button = source.index(
-        'st.button("🎤 إرسال الصوت للمجلس"', discard_button
-    )
+    run_start = source.index("def run_app()")
+    composer_start = source.index('with st.container(key="council-composer-panel"):', run_start)
+    form_start = source.index("with st.form(", composer_start)
+    audio_input = source.index("composer_voice_audio = st.audio_input(", form_start)
+    send_button = source.index("send_clicked = st.form_submit_button(", audio_input)
+    form_end = source.index("        send_status_slot = st.empty()", send_button)
 
-    assert audio_input < preview_player < discard_button < send_button
-    voice_section = source[audio_input:send_button]
-    assert "st.session_state.voice_nonce = int(" in voice_section
-    assert "st.session_state.last_voice_transcription = {}" in voice_section
-    assert "st.session_state.last_voice_error = \"\"" in voice_section
-    assert "st.rerun()" in voice_section
+    assert form_start < audio_input < send_button < form_end
+    form = source[form_start:form_end]
+    assert 'disabled=not gemini_voice_ready' in form
+    assert 'key=voice_input_key' in form
+    assert 'sample_rate=16000' in form
+
+    # The dedicated browser test below continues exercising the native widget
+    # using Chromium's synthetic microphone; production exposes no second
+    # recorder or separate submit/discard buttons below the composer.
+    room_start = source.index("def _render_user_room(")
+    room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)
+    user_room = source[room_start:room_end]
+    assert "st.audio_input(" not in user_room
+    assert source.count("st.audio_input(") == 1
+    assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
+    assert '"🗑️ حذف التسجيل قبل الإرسال"' not in source
+    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
 
 
 def test_virtual_microphone_permission_capture_preview_and_discard(streamlit_server):
