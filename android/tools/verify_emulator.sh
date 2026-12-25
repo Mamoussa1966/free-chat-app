@@ -313,12 +313,23 @@ grep -F "versionCode=$release_version_code" artifacts/android-emulator/installed
 adb shell pm path com.mamoussa.aicouncil | tee artifacts/android-emulator/installed-package-path.txt
 adb shell pm get-app-links com.mamoussa.aicouncil > artifacts/android-emulator/app-links.txt || true
 # WorkManager registers its SystemJobService in PackageManager even when
-# this upgrade scenario has no active work enqueued. Assert the installed
-# component state, and keep jobscheduler output as a diagnostic only.
-grep -F "androidx.work.impl.background.systemjob.SystemJobService" artifacts/android-emulator/installed-package-state.txt
+# this upgrade scenario has no immediately runnable job. Verify the component
+# is enabled in the installed package; an active JobScheduler entry is not
+# required for this separate install/launch smoke.
+grep -A 8 -F "enabledComponents:" artifacts/android-emulator/installed-package-state.txt | grep -F "androidx.work.impl.background.systemjob.SystemJobService"
 echo "WORKMANAGER_SYSTEM_JOB_SERVICE=REGISTERED" >> artifacts/android-emulator/emulator-result.txt
-adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt
-echo "ANDROID_BACKGROUND_SCHEDULER_DIAGNOSTIC=CAPTURED" >> artifacts/android-emulator/emulator-result.txt
+
+# Keep dumpsys jobscheduler as optional diagnostics. Some Android 15 emulator
+# runs close the ADB shell transport after writing the dump (exit 255); this
+# must not invalidate the PackageManager component-registration proof or the
+# functional upgrade/launch assertions above. The later required logcat check
+# still fails closed if ADB remains unavailable.
+if adb shell dumpsys jobscheduler > artifacts/android-emulator/background-work-schedule.txt 2>&1; then
+  echo "ANDROID_BACKGROUND_SCHEDULER_DIAGNOSTIC=CAPTURED" >> artifacts/android-emulator/emulator-result.txt
+else
+  scheduler_diagnostic_exit_code=$?
+  echo "ANDROID_BACKGROUND_SCHEDULER_DIAGNOSTIC=UNAVAILABLE exit_code=$scheduler_diagnostic_exit_code" >> artifacts/android-emulator/emulator-result.txt
+fi
 
 # Capture and inspect the runtime log while ADB is still known to be responsive.
 # This is a required safety check: a real AI Council fatal exception must fail
