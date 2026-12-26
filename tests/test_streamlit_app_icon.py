@@ -48,8 +48,17 @@ def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_ver
         if isinstance(node, ast.FunctionDef) and node.name == "_render_main_room_shell"
     )
     render_source = ast.get_source_segment(main_source, render_function) or ""
-    assert "android_app_version = _load_android_app_version()" in render_source
+    run_start = main_source.index("def run_app() -> None:")
+    run_source = main_source[run_start:]
+    intro_start = run_source.index('with st.container(key="council-room-intro"):')
+    intro_end = run_source.index('st.title("غرفة المجلس")', intro_start)
+    intro_source = run_source[intro_start:intro_end]
+    assert "android_app_version = _load_android_app_version()" in intro_source
     assert "ANDROID_APP_VERSION" not in main_source
+    assert "council-version-badge" not in render_source
+    brand_start = main_source.index('with st.container(key="council-brand")')
+    brand_end = main_source.index("def _active_chat_without_initialization", brand_start)
+    assert "council-version-badge" not in main_source[brand_start:brand_end]
     version_properties = {}
     for line in (REPOSITORY_ROOT / "android/version.properties").read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.lstrip().startswith("#") and "=" in line:
@@ -61,8 +70,11 @@ def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_ver
     assert 'os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in main_source
     assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in main_source
     assert (REPOSITORY_ROOT / "app.py").read_text(encoding="utf-8").find('page_icon="ai_council_brand.png"') >= 0
-    assert 'class="council-version-badge"' in main_source
-    assert "الإصدار {android_app_version}" in render_source
+    assert 'class="council-room-topline"' in intro_source
+    assert 'class="council-version-badge"' in intro_source
+    assert 'class="council-room-eyebrow"' in intro_source
+    assert intro_source.index('class="council-version-badge"') < intro_source.index('class="council-room-eyebrow"')
+    assert "الإصدار {android_app_version}" in intro_source
 
 
 def test_android_version_reader_observes_property_updates_between_renders(tmp_path, monkeypatch):
