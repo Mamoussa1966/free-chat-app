@@ -228,18 +228,29 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
         assert round_no == 1
         assert kwargs.get("independent_provider_context") is False
         assert not kwargs.get("peer_review_context_by_seat")
-        return [
-            _fake_result(seat, f"{seat.key}-free-model", "request-1", round_no)
-            | {"content": f"shared answer from {seat.key}"}
-            for seat in seats
-        ]
+        on_seat_result = kwargs.get("on_seat_result")
+        assert callable(on_seat_result)
+        generated = []
+        for seat in seats:
+            row = _fake_result(seat, f"{seat.key}-free-model", "request-1", round_no) | {
+                "content": f"shared answer from {seat.key}"
+            }
+            generated.append(row)
+            on_seat_result(row)
+        return generated
 
     def fake_chairman(user_prompt, all_results, *args, **kwargs):
         chairman_inputs.extend(copy.deepcopy(all_results))
         # Participant results must be durably saved while the same Round remains
         # STARTED, before the synchronous Chairman provider call begins.
-        assert len(snapshots) == 2
-        participant_checkpoint = snapshots[1]
+        assert len(snapshots) == 4
+        first_participant_checkpoint = snapshots[1]
+        second_participant_checkpoint = snapshots[2]
+        participant_checkpoint = snapshots[3]
+        assert first_participant_checkpoint["requests"][0]["state"] == "RUNNING"
+        assert len(first_participant_checkpoint["requests"][0]["results"]) == 1
+        assert second_participant_checkpoint["requests"][0]["state"] == "RUNNING"
+        assert len(second_participant_checkpoint["requests"][0]["results"]) == 2
         assert participant_checkpoint["requests"][0]["state"] == "RUNNING"
         assert len(participant_checkpoint["requests"][0]["results"]) == 2
         assert participant_checkpoint["rounds"][0]["status"] == "STARTED"
@@ -287,8 +298,10 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     assert request_record["council_collaboration_mode"] == "SHARED_RESULT_ROOM_WITH_CHAIRMAN"
     assert request_record["council_peer_review_requested"] is False
     assert request_record["council_peer_review_status"] == "NOT_REQUESTED_SINGLE_PASS"
-    assert len(snapshots) == 3  # STARTED, participants-saved-before-Chairman, and terminal completion.
-    started, participants_saved, completed = snapshots
+    assert len(snapshots) == 5  # STARTED, one checkpoint per participant, pre-Chairman, terminal completion.
+    started, first_saved, second_saved, participants_saved, completed = snapshots
+    assert len(first_saved["requests"][0]["results"]) == 1
+    assert len(second_saved["requests"][0]["results"]) == 2
     assert len(started["rounds"]) == 1
     assert started["rounds"][0]["round_id"].endswith(":r1")
     assert started["rounds"][0]["status"] == "STARTED"

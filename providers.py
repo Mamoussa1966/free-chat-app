@@ -1278,10 +1278,9 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                 deadline_timer.daemon = True
                 deadline_timer.start()
 
-            # Ordinary participant transport remains buffered and unchanged.
-            # Chairman-only transport streams the response so a watchdog can close
-            # the socket at the absolute synthesis deadline, not merely apply a
-            # Requests read-idle timeout.
+            # A caller-owned deadline is enforced as an absolute wall-clock bound.
+            # Stream into a private buffer under the watchdog; the adapter parses
+            # and exposes the response only after the complete body is received.
             request_kwargs = {"timeout": request_timeout}
             if enforce_total_deadline:
                 request_kwargs["stream"] = True
@@ -1692,9 +1691,9 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         raise ProviderError("no official credential configured", error_class="not_configured")
     model = str(model or "").strip()
     structured_mode = any(value is not None for value in (response_format, max_output_tokens, reasoning_effort, thinking_level))
-    enforce_chairman_deadline = bool(
-        structured_mode and deadline is not None and seat.key in {GROQ_CLOUD_KEY, "gemini"}
-    )
+    # Every orchestrated provider request receives a finite caller-owned seat/request
+    # deadline. Enforce it as an absolute wall-clock bound, not only a read-idle timeout.
+    enforce_total_deadline = deadline is not None
     if structured_mode:
         if seat.key == GROQ_CLOUD_KEY:
             if reasoning_effort is not None and str(reasoning_effort).strip().lower() not in {"low", "medium", "high"}:
@@ -1742,7 +1741,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                     content.append({"type": "input_text", "text": f"Attached file: {att['name']}\n{extracted}"})
                 else:
                     content.append({"type": "input_text", "text": f"Attached binary file not in a supported text/image extraction path: {att['name']}"})
-        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0)
+        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         text = _openai_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         return {"text": text, "provider_reported_model": provider_reported_model}
@@ -1796,7 +1795,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             timeout,
             deadline,
             0,
-            **({"enforce_total_deadline": True} if enforce_chairman_deadline else {}),
+            **({"enforce_total_deadline": True} if enforce_total_deadline else {}),
         )
         if not isinstance(data, dict):
             raise ProviderError("Gemini response envelope is invalid", 200, "gemini_execution_identity_mismatch")
@@ -1843,7 +1842,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             else:
                 extracted = extract_text(att)
                 content.append({"type": "text", "text": f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }"})
-        data = _post(seat.endpoint, {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}, {"model": model, "max_tokens": MAX_OUTPUT_TOKENS, "messages": [{"role": "user", "content": content}]}, timeout, deadline, 0)
+        data = _post(seat.endpoint, {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}, {"model": model, "max_tokens": MAX_OUTPUT_TOKENS, "messages": [{"role": "user", "content": content}]}, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         text = _anthropic_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         return {"text": text, "provider_reported_model": provider_reported_model}
@@ -1858,7 +1857,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             else:
                 extracted = extract_text(att)
                 content.append({"type": "input_text", "text": f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }"})
-        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0)
+        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         text = _openai_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         return {"text": text, "provider_reported_model": provider_reported_model}
@@ -1906,6 +1905,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             timeout,
             deadline,
             0,
+            **({"enforce_total_deadline": True} if enforce_total_deadline else {}),
         )
         structured_error = _cloudflare_structured_error(data)
         if structured_error is not None:
@@ -1947,7 +1947,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             "stream": False,
             "thinking": {"type": DEEPSEEK_THINKING_MODE},
         }
-        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, 0)
+        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         # DeepSeek normally reports HTTP failures as non-2xx responses, which
         # _post() already classifies as API_ERROR and call_seat advances. Some
         # OpenAI-compatible gateways can instead return an error object inside
@@ -2040,7 +2040,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             timeout,
             deadline,
             0,
-            **({"enforce_total_deadline": True} if enforce_chairman_deadline else {}),
+            **({"enforce_total_deadline": True} if enforce_total_deadline else {}),
         )
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:

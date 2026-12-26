@@ -77,7 +77,7 @@ def _fake_success(seat, round_no, request_id, model):
     }
 
 
-def _run_test_round(monkeypatch, fake_call):
+def _run_test_round(monkeypatch, fake_call, on_seat_result=None):
     seats = _seats()
     monkeypatch.setattr(main, "get_seats", lambda: seats)
     monkeypatch.setattr(main, "_render_live_cascade_telemetry", lambda result: None)
@@ -99,6 +99,7 @@ def _run_test_round(monkeypatch, fake_call):
         "message-test-12",
         None,
         "request-test-12",
+        on_seat_result=on_seat_result,
     )
     return results
 
@@ -124,6 +125,34 @@ def test_normal_round_dispatches_cloudflare_before_gemini_and_binds_round_identi
     assert cloudflare["request_id"] == "request-test-12"
     assert cloudflare["round"] == 12
     assert cloudflare["runtime_execution_events"][0]["status_code"] == 200
+
+
+
+def test_each_seat_result_is_published_before_the_next_provider_dispatch(monkeypatch):
+    calls = []
+    checkpoints = []
+
+    def fake_call(
+        seat, user_prompt, shared_context, round_no, local_fallback,
+        credential, attachments=None, model_candidates=None, deadline=None, request_id="",
+    ):
+        calls.append(seat.key)
+        model = (model_candidates or ("test-model",))[0]
+        return _fake_success(seat, round_no, request_id, model)
+
+    def on_seat_result(result):
+        # A checkpoint for seat N must complete before seat N+1 is dispatched.
+        assert len(calls) == len(checkpoints) + 1
+        assert result["seat"] == calls[-1]
+        assert result["request_id"] == "request-test-12"
+        assert result["round"] == 12
+        checkpoints.append(result["seat"])
+
+    results = _run_test_round(monkeypatch, fake_call, on_seat_result=on_seat_result)
+
+    assert calls == ["deepseek", "cloudflare_workers_ai", "gemini"]
+    assert checkpoints == calls
+    assert len(results) == 3
 
 
 def test_post_provider_handoff_exception_preserves_cloudflare_attempt_evidence(monkeypatch):
