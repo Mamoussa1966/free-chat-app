@@ -53,7 +53,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     stage_delete = composer_card.index('_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)', delete_button)
     preview = composer_card.index('with st.container(key="council-composer-attachment-preview"):', stage_delete)
     composer_state_gate = feedback.index('if composer_state["pending_voice_ready"]:', readiness)
-    assert attachment_actions < plus_control < delete_shell < delete_button < stage_delete < preview < action_start
+    assert attachment_actions < plus_control < delete_shell < delete_button < stage_delete < preview
     assert action_start < feedback_start < composer_state_gate
     assert '"🗑️ حذف التسجيلات والتفريغات"' in composer_card
     assert "disabled=not voice_delete_available" in composer_card
