@@ -1098,6 +1098,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert abs(voice_box["height"] - send_box["height"]) <= 3, {
                 "voice_height": voice_box["height"], "send_height": send_box["height"]
             }
+            assert voice_box["height"] >= 54, voice_box
+            assert send_box["height"] >= 54, send_box
+            voice_bottom = voice_box["y"] + voice_box["height"]
+            send_bottom = send_box["y"] + send_box["height"]
+            assert abs(voice_bottom - send_bottom) <= 3, {
+                "voice_bottom": voice_bottom, "send_bottom": send_bottom
+            }
             plus_button = page.locator(".st-key-council-composer-panel").get_by_role("button", name="➕")
             plus_geometry = plus_button.evaluate(
                 """element => ({
