@@ -985,6 +985,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         textareaFontSize: parseFloat(textareaStyle?.fontSize || '0'),
                         textareaWeight: parseInt(textareaStyle?.fontWeight || '0', 10),
                         textareaColor: textareaStyle?.color || '',
+                        textareaDirection: textareaStyle?.direction || '',
+                        textareaTextAlign: textareaStyle?.textAlign || '',
                         placeholderFontSize: parseFloat(placeholderStyle?.fontSize || '0'),
                         placeholderLineCount: (textarea?.placeholder || '').split('\\n').length,
                         placeholderContainsEnglishEnter: /\\bEnter\\b/.test(textarea?.placeholder || ''),
@@ -1002,6 +1004,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert 15.5 <= visual_metrics["textareaFontSize"] <= 16.5, visual_metrics
             assert visual_metrics["textareaWeight"] >= 700, visual_metrics
             assert visual_metrics["textareaColor"] == "rgb(17, 24, 39)", visual_metrics
+            assert visual_metrics["textareaDirection"] == "rtl", visual_metrics
+            assert visual_metrics["textareaTextAlign"] == "right", visual_metrics
             assert visual_metrics["placeholderFontSize"] < visual_metrics["textareaFontSize"], visual_metrics
             assert visual_metrics["placeholderLineCount"] == 3, visual_metrics
             assert not visual_metrics["placeholderContainsEnglishEnter"], visual_metrics
