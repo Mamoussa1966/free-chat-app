@@ -9293,6 +9293,14 @@ def _render_main_room_shell() -> None:
                 max-width: 100% !important;
             }
         }
+        /* The artwork stays fixed at its original dimensions. On phones, reserve
+           only 10px more flow space so the first frame clears the logo completely. */
+        @media (max-width: 768px) {
+            div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
+                height: calc(var(--council-brand-height) + 10px);
+            }
+        }
+
         @media (max-width: 768px) {
             /* Keep the Sidebar below the fixed artwork and its toolbar clearance. */
             section[data-testid="stSidebar"] {

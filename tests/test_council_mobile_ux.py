@@ -1223,3 +1223,18 @@ def test_visual_theme_uses_dark_glossy_headings_fresh_surfaces_and_bold_composer
     assert "font-weight: 700 !important;" in composer_style
     assert "color: #111827 !important;" in composer_style
     assert "background: rgba(255, 255, 255, 0.98) !important;" in composer_style
+
+
+def test_mobile_logo_spacer_adds_small_clearance_without_resizing_artwork():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    start = source.index("def _render_main_room_shell()")
+    end = source.index("def _active_chat_without_initialization()", start)
+    shell = source[start:end]
+
+    assert "--council-brand-height: 66.6667vw;" in shell
+    assert "height: var(--council-brand-height);" in shell
+    assert "height: calc(var(--council-brand-height) + 10px);" in shell
+    assert ".st-key-council-brand {" in shell
+    assert "position: fixed !important;" in shell
+    assert "top: 0 !important;" in shell
+    assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in shell
