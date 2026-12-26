@@ -597,7 +597,12 @@ def test_council_brand_artwork_is_fixed_at_zero_outer_spacing_without_cropping()
     assert "z-index: 1000;" in brand_css
     assert "margin: 0 !important;" in brand_css
     assert "padding: 0 !important;" in brand_css
-    assert "background: var(--background-color, #fff);" in brand_css
+    assert "height: var(--council-brand-height) !important;" in brand_css
+    assert "min-height: var(--council-brand-height) !important;" in brand_css
+    assert "max-height: var(--council-brand-height) !important;" in brand_css
+    assert "overflow: hidden !important;" in brand_css
+    assert "background: transparent !important;" in brand_css
+    assert "background: var(--background-color, #fff);" not in brand_css
     image_css_start = source.index('.st-key-council-brand [data-testid="stImage"] img')
     image_css = source[image_css_start:source.index("}", image_css_start)]
     assert "object-fit: contain;" in image_css
