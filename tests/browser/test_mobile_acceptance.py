@@ -618,7 +618,23 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             page.get_by_text("📷 التصوير باستخدام كاميرا الهاتف", exact=True).wait_for(
                 state="visible", timeout=10_000
             )
-            attachment_button.evaluate("element => element.click()")
+            upload_input = page.locator(
+                ".st-key-council-composer-attachment-controls input[type='file']"
+            ).first
+            upload_input.set_input_files({
+                "name": "mobile-preview-check.txt",
+                "mimeType": "text/plain",
+                "buffer": b"attachment preview acceptance",
+            })
+            page.get_by_text("mobile-preview-check.txt", exact=False).wait_for(
+                state="visible", timeout=10_000
+            )
+            assert page.locator(".st-key-council-composer-attachment-preview").is_visible()
+            attachment_button = page.locator(
+                ".st-key-council-composer-panel"
+            ).get_by_role("button", name="➕").first
+            if page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).is_visible():
+                attachment_button.evaluate("element => element.click()")
 
             # The artwork is pinned below the Streamlit toolbar; its reserved
             # flow spacer keeps the main heading from being covered.
