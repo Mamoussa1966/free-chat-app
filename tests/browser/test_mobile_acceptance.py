@@ -1059,9 +1059,12 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 """() => {
                     const heading = document.querySelector('.st-key-council-room-intro h1');
                     const textarea = document.querySelector('textarea[aria-label="💬 رسالة المجلس"]');
-                    const sendButton = document.querySelector('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button');
+                    const sendButton = document.querySelector('.st-key-council-composer-actions [data-testid="stFormSubmitButton"] button');
                     const main = document.querySelector('[data-testid="stAppViewContainer"]');
                     const composerPanel = document.querySelector('.st-key-council-composer-panel');
+                    const composerActions = document.querySelector('.st-key-council-composer-actions');
+                    const composerRect = composerPanel?.getBoundingClientRect();
+                    const actionsRect = composerActions?.getBoundingClientRect();
                     const expanderTitle = document.querySelector('.st-key-council-participant-panel [data-testid="stExpander"] summary');
                     const style = element => element ? getComputedStyle(element) : null;
                     const headingStyle = style(heading);
@@ -1076,6 +1079,12 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         expanderColor: expanderStyle?.color || '',
                         mainBackground: style(main)?.backgroundImage || '',
                         composerBackground: style(composerPanel)?.backgroundImage || '',
+                        composerHeight: composerRect?.height || 0,
+                        composerBottom: composerRect?.bottom || 0,
+                        composerBottomBorderWidth: parseFloat(style(composerPanel)?.borderBottomWidth || '0'),
+                        actionRowTop: actionsRect?.top || 0,
+                        actionRowGap: actionsRect && composerRect ? actionsRect.top - composerRect.bottom : -1,
+                        sendIsOutsideComposerFrame: !!composerActions && !composerPanel?.contains(composerActions),
                         textareaFontSize: parseFloat(textareaStyle?.fontSize || '0'),
                         textareaWeight: parseInt(textareaStyle?.fontWeight || '0', 10),
                         textareaColor: textareaStyle?.color || '',
@@ -1097,6 +1106,12 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert visual_metrics["expanderColor"] == "rgb(11, 18, 32)", visual_metrics
             assert "linear-gradient" in visual_metrics["mainBackground"], visual_metrics
             assert "linear-gradient" in visual_metrics["composerBackground"], visual_metrics
+            assert 100 <= visual_metrics["composerHeight"] <= 185, visual_metrics
+            assert visual_metrics["composerBottomBorderWidth"] >= 1, visual_metrics
+            assert visual_metrics["actionRowGap"] >= 4, visual_metrics
+            assert visual_metrics["actionRowTop"] > visual_metrics["composerBottom"], visual_metrics
+            assert visual_metrics["sendIsOutsideComposerFrame"], visual_metrics
+            assert 84 <= await composer.evaluate("element => element.getBoundingClientRect().height") <= 96
             assert 15.5 <= visual_metrics["textareaFontSize"] <= 16.5, visual_metrics
             assert visual_metrics["textareaWeight"] >= 700, visual_metrics
             assert visual_metrics["textareaColor"] == "rgb(17, 24, 39)", visual_metrics
@@ -1155,7 +1170,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert voice_geometry["actionHeight"] > 0, voice_geometry
             voice_box = page.locator(".st-key-council-composer-voice-button").bounding_box()
             send_box = page.locator(
-                '.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button'
+                '.st-key-council-composer-actions [data-testid="stFormSubmitButton"] button'
             ).bounding_box()
             assert voice_box and send_box, {"voice": voice_box, "send": send_box}
             assert abs(voice_box["height"] - send_box["height"]) <= 3, {
@@ -1335,10 +1350,13 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
             composer_panel = page.locator(".st-key-council-composer-panel")
             composer_panel.wait_for(state="visible", timeout=45_000)
+            composer_actions = page.locator(".st-key-council-composer-actions")
+            composer_actions.wait_for(state="visible", timeout=10_000)
+            assert composer_panel.locator(".st-key-council-composer-actions").count() == 0
 
-            send_button = composer_panel.get_by_role("button", name="📨 إرسال إلى المجلس")
+            send_button = composer_actions.get_by_role("button", name="📨 إرسال إلى المجلس")
             send_button.wait_for(state="visible", timeout=10_000)
-            voice_shell = composer_panel.locator(".st-key-council-composer-voice-button")
+            voice_shell = composer_actions.locator(".st-key-council-composer-voice-button")
             voice_shell.wait_for(state="visible", timeout=10_000)
             voice_style = voice_shell.evaluate("(element) => { const css = getComputedStyle(element); return {radius: css.borderTopLeftRadius, background: css.backgroundImage, border: css.borderTopStyle}; }")
             assert voice_style["radius"] == "16px", voice_style
@@ -1367,7 +1385,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             # Preserve Streamlit's native state: WaveSurfer stays hidden while idle,
             # then becomes measurable and visible only after recording starts.
             assert waveform_metrics["display"] == "none", waveform_metrics
-            assert "An error has occurred, please try again." not in composer_panel.inner_text()
+            assert "An error has occurred, please try again." not in composer_panel.inner_text() + composer_actions.inner_text()
 
             send_box = send_button.bounding_box()
             voice_box = voice_button.bounding_box()
@@ -1504,7 +1522,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     };
                 }""",
                 {
-                    "sendSelector": '.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button',
+                    "sendSelector": '.st-key-council-composer-actions [data-testid="stFormSubmitButton"] button',
                     "voiceSelector": '.st-key-council-composer-voice-button [data-testid="stAudioInputActionButton"][aria-label="Record"]',
                 },
             )
@@ -1569,12 +1587,12 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             play_button.wait_for(state="visible", timeout=10_000)
             # The server must retain the completed audio blob before the user
             # presses Send; otherwise the next form submit sees no text or audio.
-            pending_notice = composer_panel.get_by_text(
+            pending_notice = page.locator(".st-key-council-composer-feedback").get_by_text(
                 "التسجيل محفوظ، لكن Gemini لم يُكمل التفريغ.",
                 exact=False,
             )
             pending_notice.wait_for(state="visible", timeout=12_000)
-            assert composer_panel.locator('[data-testid="stAudioInput"]').count() == 1
+            assert composer_actions.locator('[data-testid="stAudioInput"]').count() == 1
             discard = composer_panel.get_by_role("button", name="🗑️ حذف التسجيلات والتفريغات")
             discard.wait_for(state="visible", timeout=10_000)
             # Restore the original discard capability without adding a second Send.
