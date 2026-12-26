@@ -9416,15 +9416,16 @@ def _render_main_room_shell() -> None:
             max-width: 2.65rem !important;
             padding: 0 !important;
             overflow: hidden !important;
-            border: 1px solid #800020 !important;
-            border-radius: 8px !important;
-            background: #800020 !important;
+            border: 1px solid rgba(251, 113, 133, .92) !important;
+            border-radius: 11px !important;
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 55%, #9f1239 100%) !important;
             color: #ffffff !important;
             font-size: 0 !important;
             font-weight: 800 !important;
             line-height: 1 !important;
             text-indent: -999px !important;
-            box-shadow: none !important;
+            box-shadow: 0 4px 12px rgba(225, 29, 72, .28), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+            transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease, filter 150ms ease;
             white-space: nowrap !important;
         }
         .st-key-council-composer-delete-voice-control button::after {
@@ -9439,8 +9440,15 @@ def _render_main_room_shell() -> None:
             text-indent: 0;
         }
         .st-key-council-composer-delete-voice-control button:hover:not(:disabled) {
-            border-color: #a31645 !important;
-            background: #a31645 !important;
+            border-color: #fb7185 !important;
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 55%, #be123c 100%) !important;
+            box-shadow: 0 6px 15px rgba(225, 29, 72, .38), inset 0 1px 0 rgba(255, 255, 255, .26) !important;
+            filter: saturate(1.12);
+            transform: translateY(-1px);
+        }
+        .st-key-council-composer-delete-voice-control button:focus-visible {
+            outline: 2px solid #fda4af !important;
+            outline-offset: 2px !important;
         }
         .st-key-council-composer-delete-voice-control button:disabled {
             opacity: .94 !important;
@@ -9524,29 +9532,34 @@ def _render_main_room_shell() -> None:
             min-width: 8rem !important;
             max-width: 8rem !important;
             margin: 0 !important;
-            border: 1px solid rgba(5, 150, 105, .58) !important;
+            border: 1px solid rgba(147, 197, 253, .90) !important;
             border-radius: 16px !important;
             height: 3.15rem !important;
             min-height: 3.15rem !important;
             max-height: 3.15rem !important;
             box-sizing: border-box !important;
             padding: .18rem .28rem !important;
-            border-color: rgba(5, 150, 105, .58) !important;
+            border-color: rgba(147, 197, 253, .90) !important;
             background: linear-gradient(135deg,
-                #064e3b 0%,
-                #047857 48%,
-                #0e7490 100%) !important;
+                #7c3aed 0%,
+                #2563eb 52%,
+                #0891b2 100%) !important;
             box-shadow:
-                0 7px 18px rgba(5, 150, 105, .30),
-                inset 0 1px 0 rgba(255, 255, 255, .26) !important;
+                0 7px 18px rgba(37, 99, 235, .30),
+                inset 0 1px 0 rgba(255, 255, 255, .36) !important;
             transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button:hover {
-            border-color: rgba(5, 150, 105, .82) !important;
+            border-color: rgba(34, 211, 238, .96) !important;
+            background: linear-gradient(135deg, #6d28d9 0%, #1d4ed8 52%, #0e7490 100%) !important;
             box-shadow:
-                0 8px 18px rgba(5, 150, 105, .24),
-                inset 0 1px 0 rgba(255, 255, 255, .70) !important;
+                0 8px 20px rgba(37, 99, 235, .38),
+                inset 0 1px 0 rgba(255, 255, 255, .78) !important;
             transform: translateY(-1px);
+        }
+        .st-key-council-composer-panel .st-key-council-composer-voice-button:focus-within {
+            outline: 2px solid rgba(96, 165, 250, .95) !important;
+            outline-offset: 2px !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stElementContainer"] {
             margin: 0 !important;
@@ -9566,8 +9579,8 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-panel .st-key-council-composer-voice-button label,
         .st-key-council-composer-panel .st-key-council-composer-voice-button label *,
         .st-key-council-composer-panel .st-key-council-composer-voice-button p {
-            color: #d1fae5 !important;
-            text-shadow: 0 0 7px rgba(110, 231, 183, .95), 0 0 15px rgba(16, 185, 129, .72) !important;
+            color: #eff6ff !important;
+            text-shadow: 0 0 7px rgba(191, 219, 254, .92), 0 0 15px rgba(129, 140, 248, .72) !important;
             font-size: .92rem !important;
             font-weight: 900 !important;
             line-height: 1.05 !important;
@@ -9602,11 +9615,11 @@ def _render_main_room_shell() -> None:
         }
         @media (prefers-color-scheme: dark) {
             .st-key-council-composer-panel .st-key-council-composer-voice-button {
-                border-color: rgba(52, 211, 153, .58) !important;
+                border-color: rgba(129, 140, 248, .82) !important;
                 background: linear-gradient(135deg,
-                    rgba(16, 185, 129, .30) 0%,
-                    rgba(5, 150, 105, .26) 48%,
-                    rgba(6, 182, 212, .28) 100%) !important;
+                    #6d28d9 0%,
+                    #1d4ed8 52%,
+                    #0e7490 100%) !important;
                 box-shadow:
                     0 7px 18px rgba(0, 0, 0, .28),
                     inset 0 1px 0 rgba(255, 255, 255, .10) !important;
@@ -9616,8 +9629,8 @@ def _render_main_room_shell() -> None:
             .st-key-council-composer-panel .st-key-council-composer-voice-button label,
             .st-key-council-composer-panel .st-key-council-composer-voice-button label *,
             .st-key-council-composer-panel .st-key-council-composer-voice-button p {
-                color: #6ee7b7 !important;
-                text-shadow: 0 0 10px rgba(52, 211, 153, .36) !important;
+                color: #ffffff !important;
+                text-shadow: 0 0 10px rgba(147, 197, 253, .55) !important;
             }
         }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
@@ -12796,8 +12809,6 @@ def run_app() -> None:
         composer_notice = str(
             st.session_state.pop("_council_composer_notice", "") or ""
         ).strip()
-        if composer_notice:
-            st.warning(composer_notice)
         # Text and attachment widgets stay live in session state. The audio
         # recorder is deliberately outside st.form so Stop immediately reruns
         # the app and its bytes can be cached before the explicit Send action.
@@ -12834,6 +12845,10 @@ def run_app() -> None:
                 )
                 or staged_voice_for_active_chat
             )
+        # Submission feedback belongs directly beneath the editable message field.
+        if composer_notice:
+            with st.container(key="council-composer-notice"):
+                st.warning(composer_notice)
         direct_files = []
         folder_files = []
         with st.container(key="council-composer-attachment-actions"):
