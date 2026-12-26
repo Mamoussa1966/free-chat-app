@@ -291,16 +291,19 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         badgePosition: window.getComputedStyle(badge).position,
                         badgeCenterX: (badgeRect.left + badgeRect.right) / 2,
                         frameCenterX: (frameRect.left + frameRect.right) / 2,
-                        badgeTop: badgeRect.top,
+                        badgeCenterY: (badgeRect.top + badgeRect.bottom) / 2,
                         rowTop: rowRect.top,
-                        eyebrowTop: eyebrowRect.top,
+                        eyebrowCenterY: (eyebrowRect.top + eyebrowRect.bottom) / 2,
                         badgeInsideFrame: badgeRect.left >= frameRect.left &&
                             badgeRect.right <= frameRect.right &&
                             badgeRect.top >= frameRect.top &&
                             badgeRect.bottom <= frameRect.bottom,
                         badgeOnRight: (badgeRect.left + badgeRect.right) / 2 >
                             (frameRect.left + frameRect.right) / 2,
-                        sameTopRow: Math.abs(badgeRect.top - eyebrowRect.top) <= 4,
+                        sameTopRow: Math.abs(
+                            ((badgeRect.top + badgeRect.bottom) / 2) -
+                            ((eyebrowRect.top + eyebrowRect.bottom) / 2)
+                        ) <= 2,
                         oldLogoBadgeCount: oldLogoBadge ? 1 : 0
                     };
                 }"""
