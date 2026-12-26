@@ -35,25 +35,31 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     assert "font-weight: 900 !important;" in send_css
 
 
-def test_mobile_first_fold_keeps_all_composer_controls_visible_and_grows_buttons_upward():
+def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_button_height():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     shell_start = source.index("def _render_main_room_shell()")
     shell_end = source.index("def _active_chat_without_initialization()", shell_start)
     shell = source[shell_start:shell_end]
     assert "--council-brand-height: 66.6667vw;" in shell
     assert "object-fit: contain;" in shell
-    assert "overflow: hidden !important;" not in shell[shell.index("/* Mobile first-fold layout"):shell.index("</style>")]
-    assert ".st-key-council-composer-panel textarea {" in shell
-    assert "height: 4.9rem !important;" in shell
-    assert "min-height: 4.9rem !important;" in shell
-    assert "line-height: 1.25 !important;" in shell
-    assert "font-size: 1.2rem !important;" in shell
-    assert "min-height: 2.1rem !important;" in shell
+    assert ".st-key-council-room-intro {" in shell
+    assert "margin: 0.2rem 0 0.35rem;" in shell
+    assert "padding: 0.48rem 0.8rem;" in shell
+    assert "margin: 0.35rem 0 0.65rem;" in shell
+    assert "padding: 0.55rem;" in shell
+    assert "height: 4.9rem !important;" not in shell
+    assert "font-size: 1.2rem !important;" not in shell
+    assert "min-height: 2.1rem !important;" not in shell
     assert "min-height: 3.4rem !important;" in shell
     assert "height: 3.4rem !important;" in shell
     assert "top: -0.25rem !important;" in shell
     assert "overflow-y: hidden" not in shell
 
+
+def test_mobile_composer_hint_keeps_enter_after_typed_phrase_on_same_line():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    composer = source[source.index("typed_prompt = st.text_area("):source.index("active_voice_chat_id =", source.index("typed_prompt = st.text_area("))]
+    assert 'تابع الكتابة Enter\\\\nثم اضغط' in composer
 
 def test_empty_mobile_composer_is_not_submittable():
     state = main._composer_submission_state("")
