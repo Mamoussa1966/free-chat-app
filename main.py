@@ -9377,11 +9377,7 @@ def _render_main_room_shell() -> None:
             border-color: rgba(100, 116, 139, 0.36) !important;
             line-height: 1.65 !important;
         }
-        /* Keep the delete action inside the textarea footer, beside Streamlit's
-           live max_chars counter, without covering the editable text surface. */
-        .st-key-council-composer-textarea-shell {
-            position: relative !important;
-        }
+        /* Keep attachment and transcript-delete actions together in one compact row. */
         .st-key-council-composer-attachment-actions {
             width: 100% !important;
             margin: .25rem 0 .35rem !important;
