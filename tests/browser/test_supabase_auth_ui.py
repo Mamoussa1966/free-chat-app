@@ -678,11 +678,12 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                       const panel = document.querySelector(".st-key-council-composer-panel");
                       const textareaWidget = panel?.querySelector("[data-testid='stTextArea']");
                       const nativeTextarea = textareaWidget?.querySelector("textarea");
-                      const sendButton = panel?.querySelector("[data-testid='stFormSubmitButton'] button");
+                      const actionRow = document.querySelector(".st-key-council-composer-actions");
+                      const sendButton = actionRow?.querySelector("[data-testid='stFormSubmitButton'] button");
                       const visible = (element) => !!element && element.getClientRects().length > 0;
                       const telemetry = window.__aiCouncilStartupTelemetry;
                       return visible(panel) && visible(textareaWidget) && visible(nativeTextarea)
-                        && !nativeTextarea.disabled && visible(sendButton)
+                        && !nativeTextarea.disabled && visible(actionRow) && visible(sendButton)
                         && telemetry?.schema === "ai-council-browser-startup-telemetry/v5"
                         && telemetry.composer_visible_status !== "PENDING";
                     }""",

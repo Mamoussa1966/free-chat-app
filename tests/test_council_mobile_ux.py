@@ -27,8 +27,15 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     assert "font-size: 1rem !important;" in textarea_css
     assert "font-size: 0.94rem !important;" in textarea_css
     assert "line-height: 1.5 !important;" in textarea_css
+    assert "min-height: 5rem !important;" in textarea_css
+    frame_start = source.index(".st-key-council-composer-panel {")
+    frame_end = source.index("}", frame_start)
+    frame_css = source[frame_start:frame_end]
+    assert "padding: 0.18rem 0.55rem 0.20rem;" in frame_css
+    assert "border-radius: 18px;" in frame_css
+    assert "border: 1px solid rgba(13, 148, 136, 0.46);" in frame_css
 
-    send_start = source.index(".st-key-council-composer-panel [data-testid=\"stFormSubmitButton\"] button {")
+    send_start = source.index(".st-key-council-composer-actions [data-testid=\"stFormSubmitButton\"] button {")
     send_end = source.index("/* Compact, colorful outer recorder tile.", send_start)
     send_css = source[send_start:send_end]
     assert "font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;" in send_css
@@ -46,8 +53,8 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "margin: 0 0 0.35rem;" in shell
     assert "margin: 0 0 0.18rem;" in shell
     assert "padding: 0.48rem 0.8rem;" in shell
-    assert "margin: 0.35rem 0 0.65rem;" in shell
-    assert "padding: 0.55rem;" in shell
+    assert "margin: 0.10rem 0 0.02rem;" in shell
+    assert "padding: 0.14rem 0.45rem 0.16rem;" in shell
     assert "height: 4.9rem !important;" not in shell
     assert "font-size: 1.2rem !important;" not in shell
     assert "min-height: 2.1rem !important;" not in shell
@@ -1035,7 +1042,7 @@ def test_composer_double_submit_guard_locks_both_actions_until_request_rerender(
     run_app = source[run_start:]
 
     assert 'host.__aiCouncilComposerSubmitGuardVersion = "one-shot-v1"' in shell
-    assert '".st-key-council-composer-panel [data-testid=\'stFormSubmitButton\'] button"' in shell
+    assert '".st-key-council-composer-actions [data-testid=\'stFormSubmitButton\'] button"' in shell
     assert 'form.setAttribute("data-ai-council-submit-locked", "true")' in shell
     assert "event.stopImmediatePropagation();" in shell
     assert "host.queueMicrotask(() => {" in shell
@@ -1082,36 +1089,45 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app()"):]
     composer_start = run_app.index('with st.container(key="council-composer-panel"):')
+    action_row = run_app.index('    with st.container(key="council-composer-actions"):', composer_start)
+    feedback_start = run_app.index('    with st.container(key="council-composer-feedback"):', action_row)
     composer_end = run_app.index(
         '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
         composer_start,
     )
-    composer = run_app[composer_start:composer_end]
+    composer_card = run_app[composer_start:action_row]
+    actions = run_app[action_row:feedback_start]
+    feedback = run_app[feedback_start:composer_end]
 
-    action_row = composer.index('with st.container(key="council-composer-actions"):')
-    action_columns = composer.index("send_button_col, voice_button_col = st.columns(", action_row)
-    send_column = composer.index("with send_button_col:", action_columns)
-    form_start = composer.index("with st.form(", send_column)
-    send_button = composer.index("send_clicked = st.form_submit_button(", form_start)
-    voice_column = composer.index("with voice_button_col:", send_button)
-    voice_container = composer.index('with st.container(key="council-composer-voice-button"):', voice_column)
-    audio_input = composer.index("composer_voice_audio = st.audio_input(", voice_container)
-    capture = composer.index("if composer_voice_audio is not None:", audio_input)
-    transcribe = composer.index("_transcribe_voice_recording_with_gemini(", capture)
-    transcript_stage = composer.index('_council_voice_transcript_to_insert', transcribe)
-    cache_snapshot = composer.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', capture)
-    readiness = composer.index('composer_state = _composer_submission_state(', cache_snapshot)
+    assert 'with st.container(key="council-composer-actions")' not in composer_card
+    assert 'with st.container(key="council-composer-feedback")' not in composer_card
+    assert 'typed_prompt = st.text_area(' in composer_card
+    assert 'with st.container(key="council-composer-attachment-actions")' in composer_card
+    assert 'with st.container(key="council-composer-attachment-preview")' in composer_card
+    assert 'height=80,' in composer_card
 
-    assert action_row < action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage < cache_snapshot < readiness
-    # The native recorder is outside the Send form and is always available for local capture.
-    assert composer.index("with voice_button_col:", form_start) < audio_input
-    assert 'disabled=False' in composer
-    assert '"gemini" in set(selected_provider_keys)' not in composer
-    assert 'key=voice_input_key' in composer
-    assert 'sample_rate=16000' in composer
-    assert 'label_visibility="collapsed"' not in composer
-    native_audio_call = composer[composer.index("composer_voice_audio = st.audio_input("):capture]
+    action_columns = actions.index("send_button_col, voice_button_col = st.columns(")
+    send_column = actions.index("with send_button_col:", action_columns)
+    form_start = actions.index("with st.form(", send_column)
+    send_button = actions.index("send_clicked = st.form_submit_button(", form_start)
+    voice_column = actions.index("with voice_button_col:", send_button)
+    voice_container = actions.index('with st.container(key="council-composer-voice-button"):', voice_column)
+    audio_input = actions.index("composer_voice_audio = st.audio_input(", voice_container)
+    capture = actions.index("if composer_voice_audio is not None:", audio_input)
+    transcribe = actions.index("_transcribe_voice_recording_with_gemini(", capture)
+    transcript_stage = actions.index("_council_voice_transcript_to_insert", transcribe)
+    cache_snapshot = feedback.index('pending_voice_hint = st.session_state.get("pending_voice_recording")')
+    readiness = feedback.index('composer_state = _composer_submission_state(', cache_snapshot)
+
+    assert 0 <= action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
+    assert cache_snapshot < readiness
+    assert 'disabled=False' in actions
+    assert 'key=voice_input_key' in actions
+    assert 'sample_rate=16000' in actions
+    assert 'label_visibility="collapsed"' not in actions
+    native_audio_call = actions[actions.index("composer_voice_audio = st.audio_input("):capture]
     assert "width=" not in native_audio_call
+
     voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     wrapper_style = source[voice_style_start:voice_style_end]
@@ -1123,7 +1139,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert "color: #eff6ff !important" in wrapper_style
     assert "font-weight: 900 !important" in wrapper_style
     assert "white-space: nowrap !important" in wrapper_style
-    assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
+    assert 'st.session_state["pending_voice_recording"] = pending_capture' in actions
 
     user_start = source.index("def _render_user_room(")
     user_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", user_start)
@@ -1155,7 +1171,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'min-width: 8rem !important;' in source
     assert 'width: 8rem !important;' in source
     assert "clamp(1.02rem, 4.2vw, 1.08rem)" in source
-    send_css_start = source.index('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {')
+    send_css_start = source.index('.st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {')
     send_css_end = source.index("/* Compact, colorful outer recorder tile.", send_css_start)
     assert "font-weight: 900 !important;" in source[send_css_start:send_css_end]
     assert ".st-key-council-composer-voice-button" in source
@@ -1237,7 +1253,7 @@ def test_visual_theme_uses_dark_glossy_headings_fresh_surfaces_and_bold_composer
     assert "text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92)" in shell
     assert "linear-gradient(180deg, #f8fcff 0%, #eff9f7 48%, #f5f8ff 100%)" in shell
     assert "linear-gradient(180deg, #eefbf8 0%, #f1f7ff 100%)" in shell
-    assert "linear-gradient(135deg, rgba(204, 251, 241, 0.90)" in shell
+    assert "linear-gradient(135deg, rgba(204, 251, 241, 0.94)" in shell
 
     composer_style_start = shell.index(".st-key-council-composer-panel textarea {")
     composer_style_end = shell.index("/* Keep the delete action", composer_style_start)

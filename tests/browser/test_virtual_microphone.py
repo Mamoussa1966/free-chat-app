@@ -210,7 +210,7 @@ def test_production_voice_preview_controls_are_ordered():
     composer_start = source.index('with st.container(key="council-composer-panel"):', run_start)
     form_start = source.index("with st.form(", composer_start)
     send_button = source.index("send_clicked = st.form_submit_button(", form_start)
-    form_end = source.index("            with voice_button_col:", send_button)
+    form_end = source.index("        with voice_button_col:", send_button)
     audio_input = source.index("composer_voice_audio = st.audio_input(", form_end)
     composer_end = source.index("        send_status_slot = st.empty()", audio_input)
 
