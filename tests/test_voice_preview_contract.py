@@ -41,7 +41,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in actions
     automatic_transcription = actions.index("_transcribe_voice_recording_with_gemini(", capture)
     transcript_stage = actions.index("_council_voice_transcript_to_insert", automatic_transcription)
-    assert capture < automatic_transcription < transcript_stage < cache_assignment
+    assert capture < automatic_transcription < cache_assignment < transcript_stage
     assert "voice_input_key" in source
     assert "voice_chat_scope" in source
     assert "fingerprint" in source
