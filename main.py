@@ -9378,15 +9378,16 @@ def _render_main_room_shell() -> None:
             background: rgba(255, 255, 255, 0.98) !important;
             color: #111827 !important;
             caret-color: #0f766e !important;
-            font-size: 1.08rem !important;
+            font-size: 1rem !important;
             font-weight: 700 !important;
-            line-height: 1.65 !important;
+            line-height: 1.6 !important;
             box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.045) !important;
         }
         .st-key-council-composer-panel textarea::placeholder {
             color: #64748b !important;
-            font-size: 1.02rem !important;
+            font-size: 0.94rem !important;
             font-weight: 600 !important;
+            line-height: 1.5 !important;
             opacity: 1 !important;
         }
         /* Keep the delete action inside the textarea footer, beside Streamlit's
@@ -9554,8 +9555,8 @@ def _render_main_room_shell() -> None:
             min-height: 3.15rem !important;
             padding: 0.55rem 0.65rem !important;
             border-radius: 14px !important;
-            font-size: clamp(0.90rem, 3.7vw, 1rem) !important;
-            font-weight: 800 !important;
+            font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;
+            font-weight: 900 !important;
             white-space: nowrap !important;
             overflow: visible !important;
             text-overflow: clip !important;
@@ -12886,7 +12887,7 @@ def run_app() -> None:
         with st.container(key="council-composer-textarea-shell"):
             typed_prompt = st.text_area(
                 "💬 رسالة المجلس",
-                placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
+                placeholder="اكتب رسالتك هنا…\nلإضافة سطر جديد، ابدأ الكتابة في السطر التالي.\nوعند الانتهاء، اضغط «إرسال إلى المجلس».",
                 height=104,
                 max_chars=MAX_PROMPT_CHARS,
                 help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
