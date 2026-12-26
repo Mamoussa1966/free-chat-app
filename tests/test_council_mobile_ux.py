@@ -35,7 +35,7 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     assert "border-radius: 18px;" in frame_css
     assert "border: 1px solid rgba(13, 148, 136, 0.46);" in frame_css
 
-    send_start = source.index(".st-key-council-composer-panel [data-testid=\"stFormSubmitButton\"] button {")
+    send_start = source.index(".st-key-council-composer-actions [data-testid=\"stFormSubmitButton\"] button {")
     send_end = source.index("/* Compact, colorful outer recorder tile.", send_start)
     send_css = source[send_start:send_end]
     assert "font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;" in send_css
@@ -1042,7 +1042,7 @@ def test_composer_double_submit_guard_locks_both_actions_until_request_rerender(
     run_app = source[run_start:]
 
     assert 'host.__aiCouncilComposerSubmitGuardVersion = "one-shot-v1"' in shell
-    assert '".st-key-council-composer-panel [data-testid=\'stFormSubmitButton\'] button"' in shell
+    assert '".st-key-council-composer-actions [data-testid=\'stFormSubmitButton\'] button"' in shell
     assert 'form.setAttribute("data-ai-council-submit-locked", "true")' in shell
     assert "event.stopImmediatePropagation();" in shell
     assert "host.queueMicrotask(() => {" in shell
