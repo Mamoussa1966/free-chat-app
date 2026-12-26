@@ -27,11 +27,11 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     assert "font-size: 1rem !important;" in textarea_css
     assert "font-size: 0.94rem !important;" in textarea_css
     assert "line-height: 1.5 !important;" in textarea_css
-    assert "min-height: 5.5rem !important;" in textarea_css
+    assert "min-height: 5rem !important;" in textarea_css
     frame_start = source.index(".st-key-council-composer-panel {")
     frame_end = source.index("}", frame_start)
     frame_css = source[frame_start:frame_end]
-    assert "padding: 0.26rem 0.55rem 0.30rem;" in frame_css
+    assert "padding: 0.18rem 0.55rem 0.20rem;" in frame_css
     assert "border-radius: 18px;" in frame_css
     assert "border: 1px solid rgba(13, 148, 136, 0.46);" in frame_css
 
@@ -53,8 +53,8 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "margin: 0 0 0.35rem;" in shell
     assert "margin: 0 0 0.18rem;" in shell
     assert "padding: 0.48rem 0.8rem;" in shell
-    assert "margin: 0.18rem 0 0.05rem;" in shell
-    assert "padding: 0.24rem 0.45rem 0.28rem;" in shell
+    assert "margin: 0.10rem 0 0.02rem;" in shell
+    assert "padding: 0.14rem 0.45rem 0.16rem;" in shell
     assert "height: 4.9rem !important;" not in shell
     assert "font-size: 1.2rem !important;" not in shell
     assert "min-height: 2.1rem !important;" not in shell
@@ -1104,7 +1104,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert 'typed_prompt = st.text_area(' in composer_card
     assert 'with st.container(key="council-composer-attachment-actions")' in composer_card
     assert 'with st.container(key="council-composer-attachment-preview")' in composer_card
-    assert 'height=88,' in composer_card
+    assert 'height=80,' in composer_card
 
     action_columns = actions.index("send_button_col, voice_button_col = st.columns(")
     send_column = actions.index("with send_button_col:", action_columns)
