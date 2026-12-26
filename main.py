@@ -12906,7 +12906,7 @@ def run_app() -> None:
         with st.container(key="council-composer-textarea-shell"):
             typed_prompt = st.text_area(
                 "💬 رسالة المجلس",
-                placeholder="اكتب رسالتك هنا…\nلإضافة سطر جديد، تابع الكتابة Enter\nثم اضغط «إرسال إلى المجلس».",
+                placeholder="اكتب رسالتك هنا…\nلإضافة سطر جديد، تابع الكتابة «Enter»\nثم اضغط «إرسال إلى المجلس».",
                 height=104,
                 max_chars=MAX_PROMPT_CHARS,
                 help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
