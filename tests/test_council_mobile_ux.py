@@ -203,7 +203,9 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         composer_textarea,
     )
     folder_picker = source.index("folder_files = _render_attachment_picker()", attachment_picker)
-    action_row = source.index('with st.container(key="council-composer-actions"):', folder_picker)
+    delete_control = source.index('with st.container(key="council-composer-delete-voice-control"):', folder_picker)
+    attachment_preview = source.index('with st.container(key="council-composer-attachment-preview"):', folder_picker)
+    action_row = source.index('with st.container(key="council-composer-actions"):', attachment_preview)
     send_column = source.index("with send_button_col:", action_row)
     composer_form = source.index("with st.form(", send_column)
     send_button = source.index("send_clicked = st.form_submit_button(", composer_form)
@@ -218,7 +220,10 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         send_button,
     )
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_record)
-    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_textarea < attachment_picker < folder_picker < action_row < send_column < composer_form < send_button < voice_column < voice_button < audio_input < composer_state < composer_record < voice_rooms
+    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_textarea < attachment_picker < folder_picker < delete_control < attachment_preview < action_row < send_column < composer_form < send_button < voice_column < voice_button < audio_input < composer_state < composer_record < voice_rooms
+    assert 'st.caption(f"المرفقات المختارة ({len(selected_attachment_files)})' in source
+    assert "st.image(attachment_bytes, width=112)" in source
+    assert 'with st.container(key="council-composer-attachment-controls"):' in source
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
     # Exactly one native recorder remains beside the Send-only form; the former
     # lower-page expander and its separate Send-voice action are deliberately gone.
@@ -438,7 +443,7 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     participants_record = run_app.index('"participant_controls_render"')
     composer_record = run_app.index('"composer_server_render"')
     cockpit_call = run_app.index("_render_operational_evidence_cockpit(")
-    assert timeline_record < participants_record < composer_record < cockpit_call
+    assert participants_record < composer_record < timeline_record < cockpit_call
     assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in run_app
 
     assert 'council_logo_path = os.path.join(os.path.dirname(__file__), "ai_council_brand.png")' in source
@@ -1071,8 +1076,9 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'aria-label="Record"]::after' not in source
     assert 'aria-label="Stop recording"]::after' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    assert "font-size: .68rem !important" in source
-    assert "font-weight: 800 !important" in source
+    assert "font-size: .92rem !important" in source
+    assert "font-weight: 900 !important" in source
+    assert "font-size: .96rem !important" in source
     assert "white-space: nowrap !important" in source
     assert "🗑️ حذف التسجيلات والتفريغات" in source
     assert "width: 8rem !important;" in source
