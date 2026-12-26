@@ -677,7 +677,7 @@ def test_version_badge_is_in_the_first_room_frame_top_row_on_the_rtl_right():
     assert "height: auto;" in mobile
     assert "min-height: 0;" in mobile
     assert "padding: 0.12rem 0.5rem;" in mobile
-    assert "line-height: normal;" in mobile
+    assert "line-height: 1.5;" in mobile
     assert "font-size: 0.62rem;" in mobile
 
 
