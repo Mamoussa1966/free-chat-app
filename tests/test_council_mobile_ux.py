@@ -40,8 +40,9 @@ def test_mobile_first_fold_keeps_all_composer_controls_visible_and_grows_buttons
     shell_start = source.index("def _render_main_room_shell()")
     shell_end = source.index("def _active_chat_without_initialization()", shell_start)
     shell = source[shell_start:shell_end]
-    assert "--council-brand-height: clamp(112px, 32vw, 144px);" in shell
-    assert "height: var(--council-brand-height) !important;" in shell
+    assert "--council-brand-height: 66.6667vw;" in shell
+    assert "object-fit: contain;" in shell
+    assert "overflow: hidden !important;" not in shell[shell.index("/* Mobile first-fold layout"):shell.index("</style>")]
     assert ".st-key-council-composer-panel textarea {" in shell
     assert "height: 5.5rem !important;" in shell
     assert "min-height: 5.5rem !important;" in shell
