@@ -9307,8 +9307,8 @@ def _render_main_room_shell() -> None:
             border: 1px solid rgba(100, 116, 139, 0.22);
             border-radius: 22px;
             background:
-                linear-gradient(125deg, rgba(13, 148, 136, 0.11), rgba(37, 99, 235, 0.055)),
-                var(--secondary-background-color, #f8fafc);
+                linear-gradient(125deg, rgba(204, 251, 241, 0.94) 0%, rgba(219, 234, 254, 0.90) 58%, rgba(240, 249, 255, 0.96) 100%),
+                #f8fbff;
             box-shadow: 0 10px 28px rgba(15, 23, 42, 0.065);
             gap: 0.1rem !important;
         }
@@ -9345,9 +9345,9 @@ def _render_main_room_shell() -> None:
         .st-key-council-participant-panel {
             margin: 0.08rem 0 0.12rem;
             padding: 0.05rem 0.45rem 0.08rem;
-            border: 1px solid rgba(100, 116, 139, 0.20);
+            border: 1px solid rgba(13, 148, 136, 0.20);
             border-radius: 18px;
-            background: var(--secondary-background-color, #f8fafc);
+            background: linear-gradient(120deg, #effcf8 0%, #eef5ff 100%);
         }
         .st-key-council-participant-panel [data-testid="stExpander"] {
             border: 0 !important;
@@ -9359,12 +9359,12 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-panel {
             margin: 0.12rem 0 0.35rem;
             padding: 0.35rem 0.65rem;
-            border: 1px solid rgba(13, 148, 136, 0.25);
+            border: 1px solid rgba(13, 148, 136, 0.32);
             border-radius: 22px;
             background:
-                linear-gradient(135deg, rgba(13, 148, 136, 0.075), rgba(37, 99, 235, 0.045)),
-                var(--secondary-background-color, #f8fafc);
-            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.055);
+                linear-gradient(135deg, rgba(204, 251, 241, 0.90) 0%, rgba(219, 234, 254, 0.84) 58%, rgba(248, 251, 255, 0.98) 100%),
+                #f8fbff;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.075), inset 0 1px 0 rgba(255, 255, 255, 0.92);
         }
         .st-key-council-composer-panel [data-testid="stForm"] {
             padding: 0 !important;
@@ -9374,8 +9374,20 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-panel textarea {
             min-height: 7rem;
             border-radius: 15px !important;
-            border-color: rgba(100, 116, 139, 0.36) !important;
+            border-color: rgba(13, 148, 136, 0.34) !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            color: #111827 !important;
+            caret-color: #0f766e !important;
+            font-size: 1.08rem !important;
+            font-weight: 700 !important;
             line-height: 1.65 !important;
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.045) !important;
+        }
+        .st-key-council-composer-panel textarea::placeholder {
+            color: #64748b !important;
+            font-size: 1.02rem !important;
+            font-weight: 600 !important;
+            opacity: 1 !important;
         }
         /* Keep the delete action inside the textarea footer, beside Streamlit's
            live max_chars counter, without covering the editable text surface. */
@@ -9674,15 +9686,33 @@ def _render_main_room_shell() -> None:
         }
         /* Main-room typography: higher contrast, clearer hierarchy, and no clipped headings.
            The original brand image/container and its sizing rules above remain untouched. */
+        [data-testid="stAppViewContainer"],
+        [data-testid="stMain"] {
+            background: linear-gradient(180deg, #f8fcff 0%, #eff9f7 48%, #f5f8ff 100%) !important;
+        }
+        section[data-testid="stSidebar"] {
+            background: linear-gradient(180deg, #eefbf8 0%, #f1f7ff 100%) !important;
+            border-left: 1px solid rgba(13, 148, 136, 0.14) !important;
+        }
         [data-testid="stAppViewContainer"] {
             font-family: "Noto Sans Arabic", "Noto Kufi Arabic", system-ui, sans-serif !important;
         }
         [data-testid="stAppViewContainer"] h1,
         [data-testid="stAppViewContainer"] h2,
-        [data-testid="stAppViewContainer"] h3 {
-            color: var(--text-color) !important;
+        [data-testid="stAppViewContainer"] h3,
+        [data-testid="stAppViewContainer"] h4,
+        [data-testid="stAppViewContainer"] h5,
+        [data-testid="stAppViewContainer"] h6,
+        section[data-testid="stSidebar"] h1,
+        section[data-testid="stSidebar"] h2,
+        section[data-testid="stSidebar"] h3,
+        section[data-testid="stSidebar"] h4,
+        section[data-testid="stSidebar"] h5,
+        section[data-testid="stSidebar"] h6 {
+            color: #0b1220 !important;
             font-family: "Noto Sans Arabic", "Noto Kufi Arabic", system-ui, sans-serif !important;
-            font-weight: 800 !important;
+            font-weight: 900 !important;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92), 0 2px 7px rgba(15, 23, 42, 0.14) !important;
             white-space: normal !important;
             overflow: visible !important;
             overflow-wrap: anywhere !important;
@@ -9706,16 +9736,18 @@ def _render_main_room_shell() -> None:
         }
         [data-testid="stExpander"] summary,
         [data-testid="stExpander"] summary p {
-            color: var(--text-color) !important;
-            font-weight: 700 !important;
+            color: #0b1220 !important;
+            font-weight: 800 !important;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92), 0 2px 6px rgba(15, 23, 42, 0.12) !important;
             white-space: normal !important;
             overflow: visible !important;
             overflow-wrap: anywhere !important;
             line-height: 1.5 !important;
         }
         [data-testid="stWidgetLabel"] p {
-            color: var(--text-color) !important;
-            font-weight: 650 !important;
+            color: #111827 !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) !important;
             line-height: 1.5 !important;
         }
         .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {
