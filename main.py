@@ -6084,14 +6084,30 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     failed_record["council_chairman_status"] = "INTERRUPTED_UNCONFIRMED"
             _ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)
         if failed_record is not None:
-            # Best-effort terminal checkpoint: retain a FAILED Request and any
-            # fully completed prior Rounds. Never mask the original execution error.
+            # Best-effort terminal checkpoint: retain completed prior Rounds and
+            # every per-seat result already acknowledged during the interrupted Round.
+            # Deduplicate by canonical result identity if failure occurred while merging
+            # the returned Round into the aggregate list. Never mask the original error.
             try:
+                failed_results = []
+                failed_result_keys = set()
+                for item in [*all_results, *partial_round_results]:
+                    if not isinstance(item, dict):
+                        continue
+                    identity = str(item.get("result_key") or "").strip() or ":".join((
+                        str(item.get("request_id") or request_id),
+                        str(item.get("round") or ""),
+                        str(item.get("seat") or item.get("seat_key") or ""),
+                    ))
+                    if identity in failed_result_keys:
+                        continue
+                    failed_result_keys.add(identity)
+                    failed_results.append(item)
                 _durable_round_checkpoint(
                     chat,
                     request_id,
                     phase="REQUEST_FAILED",
-                    results=[*all_results, *partial_round_results],
+                    results=failed_results,
                 )
             except Exception:
                 pass
