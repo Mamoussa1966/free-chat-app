@@ -12848,7 +12848,7 @@ def run_app() -> None:
         direct_files = []
         folder_files = []
         with st.container(key="council-composer-attachment-controls"):
-            add_col, delete_col = st.columns([1, 1], gap="small", vertical_alignment="center")
+            add_col, delete_col, controls_spacer_col = st.columns([0.14, 0.14, 0.72], gap="small", vertical_alignment="center")
             with add_col:
                 with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):
                     st.caption("📎 إرفاق ملفات أو صور (اختياري)")
