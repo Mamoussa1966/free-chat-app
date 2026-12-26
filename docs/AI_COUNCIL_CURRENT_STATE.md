@@ -339,3 +339,10 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Preserve 8 MB, active-chat binding, SHA-256 dedupe, explicit Send, 20,000-character boundary, Auth/session/recovery, RLS, encrypted session, backups/persistence and strict $0.
 - CI #51794981502 and Production Status Report #51795099813 SUCCESS on base SHA. Owner Runtime Identity report for `2e231633...` does not prove `6ffb17c...`; current runtime identity remains NOT_VERIFIED. Cloudflare G9 stays CLOSED.
 - Open PR #440 is unrelated browser telemetry and has no recorder source overlap; no reviews/unresolved threads.
+
+## PR #492 — continuity preflight correction (2026-12-26)
+
+- Candidate initially opened at `7df317dd0523d1c93a8e3abfff850a2160d0850e`.
+- CI run #51873808554 stopped in mandatory `Enforce mandatory AI Council continuity preflight` before dependency installation, unit tests or release packaging. The only errors were that the required Runtime Identity/Cloudflare review and closed/superseded-experiment fields contained explanatory parenthetical text instead of the exact required value `YES`.
+- This was a preflight-format rejection, not an application test failure. No app regression result is inferred from that run. PR body was corrected so those two required values are exactly `YES`, with the evidence context moved to a separate paragraph.
+- Re-run all applicable exact-head CI, phone viewport, voice and RLS gates after updating the branch head. PR #492 is not approved for merge while any required check is pending or failed.
