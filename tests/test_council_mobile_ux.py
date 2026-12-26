@@ -44,8 +44,11 @@ def test_mobile_first_fold_keeps_all_composer_controls_visible_and_grows_buttons
     assert "object-fit: contain;" in shell
     assert "overflow: hidden !important;" not in shell[shell.index("/* Mobile first-fold layout"):shell.index("</style>")]
     assert ".st-key-council-composer-panel textarea {" in shell
-    assert "height: 5.5rem !important;" in shell
-    assert "min-height: 5.5rem !important;" in shell
+    assert "height: 4.9rem !important;" in shell
+    assert "min-height: 4.9rem !important;" in shell
+    assert "line-height: 1.25 !important;" in shell
+    assert "font-size: 1.2rem !important;" in shell
+    assert "min-height: 2.1rem !important;" in shell
     assert "min-height: 3.4rem !important;" in shell
     assert "height: 3.4rem !important;" in shell
     assert "top: -0.25rem !important;" in shell
