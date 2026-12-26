@@ -9246,13 +9246,13 @@ def _render_main_room_shell() -> None:
             filter: none !important;
         }
 
-        /* Keep the release pill in the first room-card row, at the RTL right edge. */
+        /* Keep the release pill in the first room-card row without increasing the frame height. */
         .st-key-council-room-intro .council-room-topline {
             display: flex;
             align-items: center;
             justify-content: space-between;
             direction: rtl;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             gap: 0.45rem 0.7rem;
             width: 100%;
             margin: 0 0 0.35rem;
@@ -9267,17 +9267,17 @@ def _render_main_room_shell() -> None:
             box-sizing: border-box;
             direction: rtl;
             width: max-content;
-            height: 36px;
-            min-height: 36px;
-            padding: 0 12px;
-            border: 1px solid rgba(255, 255, 255, 0.80);
+            height: auto;
+            min-height: 0;
+            padding: 0.28rem 0.7rem;
+            border: 1px solid rgba(110, 231, 183, 0.88);
             border-radius: 999px;
-            color: #fff !important;
-            background: rgba(20, 36, 59, 0.95);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
-            font-size: 10px;
+            color: #ecfdf5 !important;
+            background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+            box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.12), 0 0 12px rgba(16, 185, 129, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            font-size: 0.72rem;
             font-weight: 700;
-            line-height: 34px;
+            line-height: 1.5;
             white-space: nowrap;
             pointer-events: none;
         }
@@ -9821,10 +9821,21 @@ def _render_main_room_shell() -> None:
                 padding: 0.48rem 0.8rem;
                 border-radius: 18px;
             }
-            .st-key-council-room-intro .council-room-eyebrow {
+            .st-key-council-room-intro .council-room-topline {
                 margin: 0 0 0.08rem;
+            }
+            .st-key-council-room-intro .council-room-eyebrow {
+                margin: 0;
                 padding: 0.12rem 0.5rem;
                 font-size: 0.62rem;
+                white-space: nowrap;
+            }
+            .st-key-council-room-intro .council-version-badge {
+                height: auto;
+                min-height: 0;
+                padding: 0.12rem 0.5rem;
+                font-size: 0.62rem;
+                line-height: 1.5;
             }
             .st-key-council-room-intro h1 {
                 margin: 0 !important;
