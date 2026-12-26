@@ -38,19 +38,22 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert source.count("st.audio_input(") == 1
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
-    delete_shell = source.index('with st.container(key="council-composer-textarea-shell"):')
+    attachment_actions = source.index('with st.container(key="council-composer-attachment-actions"):')
+    plus_control = source.index('with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):', attachment_actions)
+    delete_shell = source.index('with st.container(key="council-composer-delete-voice-control"):', plus_control)
     delete_button = source.index('discard_voice_transcripts_clicked = st.button(', delete_shell)
     stage_delete = source.index('_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)', delete_button)
-    composer_state_gate = source.index('if composer_state["pending_voice_ready"]:', delete_button)
-    assert delete_shell < delete_button < stage_delete < composer_state_gate
+    preview = source.index('with st.container(key="council-composer-attachment-preview"):', stage_delete)
+    composer_state_gate = source.index('if composer_state["pending_voice_ready"]:', preview)
+    assert attachment_actions < plus_control < delete_shell < delete_button < stage_delete < preview < composer_state_gate
     assert '"🗑️ حذف التسجيلات والتفريغات"' in source
     assert "disabled=not voice_delete_available" in source
     assert "_stage_voice_transcript_removal" in source
     assert "background: #800020 !important" in source
     assert "opacity: .94 !important" in source
     assert "background: #5b2b40 !important" in source
-    assert "height: 1.55rem !important" in source
-    assert "width: 2.1rem !important" in source
+    assert "height: 2.35rem !important" in source
+    assert "width: 2.65rem !important" in source
     assert "font-size: 0 !important" in source
     assert 'content: "🗑"' in source
     assert "position: absolute !important" in source
@@ -74,13 +77,13 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "height: 3.15rem !important" in voice_style
     assert "min-height: 3.15rem !important" in voice_style
     assert "gap: 0 !important" in voice_style
-    assert "font-size: .78rem !important" in voice_style
+    assert "font-size: .92rem !important" in voice_style
     assert "height: 1.75rem !important" in voice_style
     assert '<style>' not in voice_container_source
-    assert "font-weight: 800 !important" in voice_style
+    assert "font-weight: 900 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
-    assert "color: #007a4b !important" in voice_style
-    assert "text-shadow: 0 0 9px rgba(16, 185, 129, .32) !important" in voice_style
+    assert "color: #d1fae5 !important" in voice_style
+    assert "text-shadow: 0 0 7px rgba(110, 231, 183, .95), 0 0 15px rgba(16, 185, 129, .72) !important" in voice_style
     assert "grid-template-columns: minmax(0, 1fr) 8rem !important" in source
     assert "width: 8rem !important" in source
     assert "min-width: 8rem !important" in source

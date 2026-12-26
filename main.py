@@ -9382,26 +9382,38 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-textarea-shell {
             position: relative !important;
         }
+        .st-key-council-composer-attachment-actions {
+            width: 100% !important;
+            margin: .25rem 0 .35rem !important;
+        }
+        .st-key-council-composer-attachment-actions [data-testid="stHorizontalBlock"] {
+            display: grid !important;
+            grid-template-columns: 3.2rem 3rem minmax(0, 1fr) !important;
+            align-items: center !important;
+            column-gap: .45rem !important;
+            direction: ltr !important;
+        }
+        .st-key-council-composer-attachment-actions [data-testid="stColumn"] {
+            min-width: 0 !important;
+            width: 100% !important;
+            direction: rtl !important;
+        }
         .st-key-council-composer-delete-voice-control {
-            position: absolute !important;
-            left: .45rem !important;
-            bottom: .10rem !important;
-            z-index: 8 !important;
-            width: auto !important;
+            position: relative !important;
+            width: 100% !important;
             min-width: 0 !important;
             margin: 0 !important;
-            pointer-events: auto !important;
         }
         .st-key-council-composer-delete-voice-control [data-testid="stButton"] {
             width: auto !important;
         }
         .st-key-council-composer-delete-voice-control button {
             position: relative !important;
-            min-height: 1.55rem !important;
-            height: 1.55rem !important;
-            min-width: 2.1rem !important;
-            width: 2.1rem !important;
-            max-width: 2.1rem !important;
+            min-height: 2.35rem !important;
+            height: 2.35rem !important;
+            min-width: 2.65rem !important;
+            width: 2.65rem !important;
+            max-width: 2.65rem !important;
             padding: 0 !important;
             overflow: hidden !important;
             border: 1px solid #800020 !important;
@@ -9423,7 +9435,7 @@ def _render_main_room_shell() -> None:
             align-items: center;
             justify-content: center;
             color: #ffffff;
-            font-size: .78rem;
+            font-size: .95rem;
             text-indent: 0;
         }
         .st-key-council-composer-delete-voice-control button:hover:not(:disabled) {
@@ -9521,12 +9533,12 @@ def _render_main_room_shell() -> None:
             padding: .18rem .28rem !important;
             border-color: rgba(5, 150, 105, .58) !important;
             background: linear-gradient(135deg,
-                rgba(16, 185, 129, .24) 0%,
-                rgba(5, 150, 105, .19) 48%,
-                rgba(6, 182, 212, .22) 100%) !important;
+                #064e3b 0%,
+                #047857 48%,
+                #0e7490 100%) !important;
             box-shadow:
-                0 6px 16px rgba(5, 150, 105, .18),
-                inset 0 1px 0 rgba(255, 255, 255, .62) !important;
+                0 7px 18px rgba(5, 150, 105, .30),
+                inset 0 1px 0 rgba(255, 255, 255, .26) !important;
             transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button:hover {
@@ -9543,9 +9555,9 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] {
             display: block !important;
             margin: 0 0 .06rem !important;
-            font-size: .68rem !important;
-            font-weight: 800 !important;
-            line-height: 1.05 !important;
+            font-size: .88rem !important;
+            font-weight: 900 !important;
+            line-height: 1.1 !important;
             letter-spacing: .005em !important;
             text-align: center !important;
             white-space: nowrap !important;
@@ -9554,10 +9566,10 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-panel .st-key-council-composer-voice-button label,
         .st-key-council-composer-panel .st-key-council-composer-voice-button label *,
         .st-key-council-composer-panel .st-key-council-composer-voice-button p {
-            color: #007a4b !important;
-            text-shadow: 0 0 9px rgba(16, 185, 129, .32) !important;
-            font-size: .78rem !important;
-            font-weight: 800 !important;
+            color: #d1fae5 !important;
+            text-shadow: 0 0 7px rgba(110, 231, 183, .95), 0 0 15px rgba(16, 185, 129, .72) !important;
+            font-size: .92rem !important;
+            font-weight: 900 !important;
             line-height: 1.05 !important;
             text-align: center !important;
             white-space: nowrap !important;
@@ -12566,30 +12578,6 @@ def run_app() -> None:
         _render_conversation_timeline(chat)
     _startup_phase_record(st.session_state, "conversation_timeline_render", conversation_timeline_started)
 
-    round_repair = st.session_state.get("_canonical_round_status_repair")
-    if isinstance(round_repair, dict) and str(round_repair.get("conversation_id") or "") == str(chat.get("conversation_id") or ""):
-        started_count = int(round_repair.get("started_rounds") or 0)
-        eligible_count = int(round_repair.get("eligible_rounds") or 0)
-        repaired_count = int(round_repair.get("repaired_round_count") or 0)
-        if started_count and repaired_count and round_repair.get("remote_persisted") is True:
-            st.success(
-                f"تمت مصالحة {repaired_count} من {started_count} جولة إلى COMPLETED، "
-                "وحُفظ التحديث في Supabase عبر جلسة الحساب وRLS. لم تُنشأ أي رسالة أو Request أو Round، ولم يُستدعَ أي مزوّد."
-            )
-        elif started_count and repaired_count and round_repair.get("storage_enabled") is True:
-            st.warning(
-                f"تمت مصالحة {repaired_count} جولة في الجلسة الحالية، لكن الحفظ الدائم لم يتأكد. "
-                "راجع حالة جلسة Auth والتخزين قبل اعتبار الإصلاح نهائيًا."
-            )
-        elif started_count and repaired_count:
-            st.caption(f"تمت مصالحة {repaired_count} جولة داخل الجلسة الحالية فقط؛ التخزين السحابي غير مفعّل.")
-        elif started_count:
-            blocked = round_repair.get("blocked_reasons") if isinstance(round_repair.get("blocked_reasons"), dict) else {}
-            reasons = "، ".join(f"{key}: {value}" for key, value in sorted(blocked.items())) or "لم يُحدّد سبب"
-            st.warning(
-                f"لم تُعدّل حالات الجولات: {started_count} جولة STARTED، والمؤهل منها {eligible_count}. "
-                f"أسباب الاستبعاد: {reasons}. لم تُكتب أي بيانات بسبب هذا الفحص."
-            )
 
     # Explicit per-message provider selection. Empty selection means user-only
     # message persistence; no provider is called unless the user selects it.
@@ -12851,33 +12839,60 @@ def run_app() -> None:
                 )
                 or staged_voice_for_active_chat
             )
-            with st.container(key="council-composer-delete-voice-control"):
-                discard_voice_transcripts_clicked = st.button(
-                    "🗑️ حذف التسجيلات والتفريغات",
-                    key=f"discard_voice_transcripts_{voice_chat_scope}_{st.session_state.input_nonce}",
-                    disabled=not voice_delete_available,
-                    help="يمسح كل تفريغات Gemini والتسجيلات الصوتية غير المرسلة لهذه المحادثة فقط، مع الاحتفاظ بالنص الذي كتبته يدويًا.",
-                )
-            if discard_voice_transcripts_clicked:
-                _stage_voice_transcript_removal(st.session_state, active_voice_chat_id)
-                st.rerun()
-                return
-        with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):
-            st.caption("📎 إرفاق ملفات أو صور (اختياري)")
-            direct_files = list(st.file_uploader(
-                "اختر ملفًا أو أكثر",
-                accept_multiple_files=True,
-                key=file_key,
-                help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
-            ) or [])
-            camera_photo = st.camera_input(
-                "📷 التصوير باستخدام كاميرا الهاتف",
-                key=f"council_message_camera_{st.session_state.input_nonce}",
-                help="التقط صورة بالكاميرا وأرفقها بالرسالة. لن تُرسل الصورة إلا عند الضغط على زر الإرسال.",
+        direct_files = []
+        folder_files = []
+        with st.container(key="council-composer-attachment-actions"):
+            attach_col, delete_col, _attachment_spacer = st.columns(
+                [0.72, 0.9, 5.38],
+                gap="small",
+                vertical_alignment="center",
+                wrap=False,
             )
-            if camera_photo is not None:
-                direct_files.append(camera_photo)
-            folder_files = _render_attachment_picker()
+            with attach_col:
+                with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):
+                    st.caption("📎 إرفاق ملفات أو صور (اختياري)")
+                    direct_files = list(st.file_uploader(
+                        "اختر ملفًا أو أكثر",
+                        accept_multiple_files=True,
+                        key=file_key,
+                        help="يمكنك اختيار أكثر من ملف من الهاتف قبل الإرسال.",
+                    ) or [])
+                    camera_photo = st.camera_input(
+                        "📷 التصوير باستخدام كاميرا الهاتف",
+                        key=f"council_message_camera_{st.session_state.input_nonce}",
+                        help="التقط صورة بالكاميرا وأرفقها بالرسالة. لن تُرسل الصورة إلا عند الضغط على زر الإرسال.",
+                    )
+                    if camera_photo is not None:
+                        direct_files.append(camera_photo)
+                    folder_files = _render_attachment_picker()
+            with delete_col:
+                with st.container(key="council-composer-delete-voice-control"):
+                    discard_voice_transcripts_clicked = st.button(
+                        "🗑️ حذف التسجيلات والتفريغات",
+                        key=f"discard_voice_transcripts_{voice_chat_scope}_{st.session_state.input_nonce}",
+                        disabled=not voice_delete_available,
+                        help="حذف التسجيلات والتفريغات الصوتية غير المرسلة لهذه المحادثة.",
+                    )
+                if discard_voice_transcripts_clicked:
+                    _stage_voice_transcript_removal(st.session_state, active_voice_chat_id)
+                    st.rerun()
+                    return
+
+        preview_files = [
+            item for item in (list(direct_files or []) + list(folder_files or []))
+            if item is not None
+        ]
+        if preview_files:
+            with st.container(key="council-composer-attachment-preview"):
+                st.caption(f"📎 المرفقات المحددة ({len(preview_files)}) — ستُرسل مع الرسالة")
+                for attachment in preview_files:
+                    attachment_name = str(getattr(attachment, "name", None) or "ملف مرفق")
+                    attachment_mime = str(getattr(attachment, "type", None) or "نوع غير محدد")
+                    if attachment_mime.lower().startswith("image/"):
+                        st.image(attachment, caption=attachment_name, width=150)
+                    else:
+                        attachment_size = int(getattr(attachment, "size", 0) or 0)
+                        st.caption(f"📄 {attachment_name} · {attachment_mime} · {attachment_size:,} bytes")
         with st.container(key="council-composer-actions"):
             send_button_col, voice_button_col = st.columns(
                 [1.2, 0.8],
@@ -13064,6 +13079,33 @@ def run_app() -> None:
             unsafe_allow_html=True,
         )
     _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
+
+    # Render round reconciliation diagnostics below the composer, never above it.
+    round_repair = st.session_state.get("_canonical_round_status_repair")
+    if isinstance(round_repair, dict) and str(round_repair.get("conversation_id") or "") == str(chat.get("conversation_id") or ""):
+        started_count = int(round_repair.get("started_rounds") or 0)
+        eligible_count = int(round_repair.get("eligible_rounds") or 0)
+        repaired_count = int(round_repair.get("repaired_round_count") or 0)
+        if started_count and repaired_count and round_repair.get("remote_persisted") is True:
+            st.success(
+                f"تمت مصالحة {repaired_count} من {started_count} جولة إلى COMPLETED، "
+                "وحُفظ التحديث في Supabase عبر جلسة الحساب وRLS. لم تُنشأ أي رسالة أو Request أو Round، ولم يُستدعَ أي مزوّد."
+            )
+        elif started_count and repaired_count and round_repair.get("storage_enabled") is True:
+            st.warning(
+                f"تمت مصالحة {repaired_count} جولة في الجلسة الحالية، لكن الحفظ الدائم لم يتأكد. "
+                "راجع حالة جلسة Auth والتخزين قبل اعتبار الإصلاح نهائيًا."
+            )
+        elif started_count and repaired_count:
+            st.caption(f"تمت مصالحة {repaired_count} جولة داخل الجلسة الحالية فقط؛ التخزين السحابي غير مفعّل.")
+        elif started_count:
+            blocked = round_repair.get("blocked_reasons") if isinstance(round_repair.get("blocked_reasons"), dict) else {}
+            reasons = "، ".join(f"{key}: {value}" for key, value in sorted(blocked.items())) or "لم يُحدّد سبب"
+            st.warning(
+                f"لم تُعدّل حالات الجولات: {started_count} جولة STARTED، والمؤهل منها {eligible_count}. "
+                f"أسباب الاستبعاد: {reasons}. لم تُكتب أي بيانات بسبب هذا الفحص."
+            )
+
 
     # Advanced runtime evidence is rendered after the primary room milestones.
     # The report therefore includes this run's timeline/participant/composer timings,

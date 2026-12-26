@@ -257,12 +257,12 @@ def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     wrapper_style = source[voice_style_start:voice_style_end]
     assert "linear-gradient(135deg," in wrapper_style
-    assert "rgba(16, 185, 129, .24)" in wrapper_style
-    assert "font-size: .78rem !important" in wrapper_style
+    assert "#064e3b" in wrapper_style
+    assert "font-size: .92rem !important" in wrapper_style
     assert "height: 3.15rem !important" in wrapper_style
     assert "min-height: 3.15rem !important" in wrapper_style
-    assert "color: #007a4b !important" in wrapper_style
-    assert "font-weight: 800 !important" in wrapper_style
+    assert "color: #d1fae5 !important" in wrapper_style
+    assert "font-weight: 900 !important" in wrapper_style
     assert "white-space: nowrap !important" in wrapper_style
     assert "border-radius: 16px" in wrapper_style
     assert "opacity: .94 !important" in source
@@ -1027,12 +1027,12 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     wrapper_style = source[voice_style_start:voice_style_end]
     assert "linear-gradient(135deg," in wrapper_style
-    assert "rgba(16, 185, 129, .24)" in wrapper_style
-    assert "font-size: .78rem !important" in wrapper_style
+    assert "#064e3b" in wrapper_style
+    assert "font-size: .92rem !important" in wrapper_style
     assert "height: 3.15rem !important" in wrapper_style
     assert "min-height: 3.15rem !important" in wrapper_style
-    assert "color: #007a4b !important" in wrapper_style
-    assert "font-weight: 800 !important" in wrapper_style
+    assert "color: #d1fae5 !important" in wrapper_style
+    assert "font-weight: 900 !important" in wrapper_style
     assert "white-space: nowrap !important" in wrapper_style
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
 
@@ -1071,10 +1071,11 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'aria-label="Record"]::after' not in source
     assert 'aria-label="Stop recording"]::after' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    assert "font-size: .68rem !important" in source
+    assert "font-size: .88rem !important" in source
     assert "font-weight: 800 !important" in source
     assert "white-space: nowrap !important" in source
-    assert "🗑️ حذف التسجيلات والتفريغات" in source
+    assert 'key=f"discard_voice_transcripts_' in source
+    assert 'help="حذف التسجيلات والتفريغات الصوتية غير المرسلة لهذه المحادثة."' in source
     assert "width: 8rem !important;" in source
     native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
     assert "width=" not in native_audio_call
@@ -1098,3 +1099,33 @@ def test_android_safe_refresh_recognizes_native_audio_recording_and_preview_stat
     assert "label.indexOf('play')" in android_source
     assert "label.indexOf('pause')" in android_source
 
+
+
+def test_composer_round_diagnostics_render_below_the_message_box():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app_start = source.index("def run_app() -> None:")
+    composer_end = source.index(
+        '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
+        run_app_start,
+    )
+    diagnostics = source.index(
+        "# Render round reconciliation diagnostics below the composer, never above it.",
+        composer_end,
+    )
+    assert composer_end < diagnostics
+    assert 'لم تُعدّل حالات الجولات:' in source[diagnostics:]
+
+
+def test_composer_shows_selected_attachment_previews_and_places_delete_beside_plus():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app_start = source.index("def run_app() -> None:")
+    composer_start = source.index('with st.container(key="council-composer-panel"):', run_app_start)
+    actions = source.index('with st.container(key="council-composer-attachment-actions"):', composer_start)
+    plus = source.index('with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):', actions)
+    delete = source.index('with st.container(key="council-composer-delete-voice-control"):', plus)
+    preview = source.index('with st.container(key="council-composer-attachment-preview"):', delete)
+    send_actions = source.index('with st.container(key="council-composer-actions"):', preview)
+    assert actions < plus < delete < preview < send_actions
+    assert 'st.caption(f"📎 المرفقات المحددة ({len(preview_files)}) — ستُرسل مع الرسالة")' in source
+    assert 'st.image(attachment, caption=attachment_name, width=150)' in source
+    assert 'grid-template-columns: 3.2rem 3rem minmax(0, 1fr) !important;' in source

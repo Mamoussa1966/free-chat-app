@@ -967,8 +967,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "element => ({background: getComputedStyle(element).backgroundColor, height: element.getBoundingClientRect().height, width: element.getBoundingClientRect().width})"
             )
             assert delete_style["background"] == "rgb(91, 43, 64)", delete_style
-            assert delete_style["height"] <= 28, delete_style
-            assert delete_style["width"] <= 40, delete_style
+            assert delete_style["height"] <= 40, delete_style
+            assert delete_style["width"] <= 44, delete_style
             # There is one compact native microphone action inside the same
             # composer form. The former optional lower-page voice expander is gone.
             voice_action = page.locator(
@@ -999,11 +999,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             counter = page.get_by_text("20000/20000", exact=True).last
             counter.wait_for(state="visible", timeout=15_000)
             assert len(composer.input_value()) == 20_000
-            counter_box = counter.bounding_box()
+            plus_box = plus_button.bounding_box()
             delete_box = delete_control.bounding_box()
-            assert counter_box and delete_box, {"counter": counter_box, "delete": delete_box}
-            assert abs((counter_box["y"] + counter_box["height"] / 2) - (delete_box["y"] + delete_box["height"] / 2)) <= 16
-            assert delete_box["x"] + delete_box["width"] < counter_box["x"] or counter_box["x"] + counter_box["width"] < delete_box["x"]
+            assert plus_box and delete_box, {"plus": plus_box, "delete": delete_box}
+            assert abs((plus_box["y"] + plus_box["height"] / 2) - (delete_box["y"] + delete_box["height"] / 2)) <= 16
+            horizontal_gap = max(
+                plus_box["x"] - delete_box["x"] - delete_box["width"],
+                delete_box["x"] - plus_box["x"] - plus_box["width"],
+                0,
+            )
+            assert horizontal_gap <= 20, {"plus": plus_box, "delete": delete_box, "gap": horizontal_gap}
 
             # An additional character must be rejected by the widget boundary.
             composer.press("End")
@@ -1202,7 +1207,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     };
                 }"""
             )
-            assert 10 <= voice_label_style["fontSize"] <= 14, voice_label_style
+            assert 10 <= voice_label_style["fontSize"] <= 16, voice_label_style
             assert int(voice_label_style["fontWeight"]) >= 700, voice_label_style
             assert voice_label_style["whiteSpace"] == "nowrap", voice_label_style
 
