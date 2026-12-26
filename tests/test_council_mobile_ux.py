@@ -1082,36 +1082,45 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app()"):]
     composer_start = run_app.index('with st.container(key="council-composer-panel"):')
+    action_row = run_app.index('    with st.container(key="council-composer-actions"):', composer_start)
+    feedback_start = run_app.index('    with st.container(key="council-composer-feedback"):', action_row)
     composer_end = run_app.index(
         '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
         composer_start,
     )
-    composer = run_app[composer_start:composer_end]
+    composer_card = run_app[composer_start:action_row]
+    actions = run_app[action_row:feedback_start]
+    feedback = run_app[feedback_start:composer_end]
 
-    action_row = composer.index('with st.container(key="council-composer-actions"):')
-    action_columns = composer.index("send_button_col, voice_button_col = st.columns(", action_row)
-    send_column = composer.index("with send_button_col:", action_columns)
-    form_start = composer.index("with st.form(", send_column)
-    send_button = composer.index("send_clicked = st.form_submit_button(", form_start)
-    voice_column = composer.index("with voice_button_col:", send_button)
-    voice_container = composer.index('with st.container(key="council-composer-voice-button"):', voice_column)
-    audio_input = composer.index("composer_voice_audio = st.audio_input(", voice_container)
-    capture = composer.index("if composer_voice_audio is not None:", audio_input)
-    transcribe = composer.index("_transcribe_voice_recording_with_gemini(", capture)
-    transcript_stage = composer.index('_council_voice_transcript_to_insert', transcribe)
-    cache_snapshot = composer.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', capture)
-    readiness = composer.index('composer_state = _composer_submission_state(', cache_snapshot)
+    assert 'with st.container(key="council-composer-actions")' not in composer_card
+    assert 'with st.container(key="council-composer-feedback")' not in composer_card
+    assert 'typed_prompt = st.text_area(' in composer_card
+    assert 'with st.container(key="council-composer-attachment-actions")' in composer_card
+    assert 'with st.container(key="council-composer-attachment-preview")' in composer_card
+    assert 'height=88,' in composer_card
 
-    assert action_row < action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage < cache_snapshot < readiness
-    # The native recorder is outside the Send form and is always available for local capture.
-    assert composer.index("with voice_button_col:", form_start) < audio_input
-    assert 'disabled=False' in composer
-    assert '"gemini" in set(selected_provider_keys)' not in composer
-    assert 'key=voice_input_key' in composer
-    assert 'sample_rate=16000' in composer
-    assert 'label_visibility="collapsed"' not in composer
-    native_audio_call = composer[composer.index("composer_voice_audio = st.audio_input("):capture]
+    action_columns = actions.index("send_button_col, voice_button_col = st.columns(")
+    send_column = actions.index("with send_button_col:", action_columns)
+    form_start = actions.index("with st.form(", send_column)
+    send_button = actions.index("send_clicked = st.form_submit_button(", form_start)
+    voice_column = actions.index("with voice_button_col:", send_button)
+    voice_container = actions.index('with st.container(key="council-composer-voice-button"):', voice_column)
+    audio_input = actions.index("composer_voice_audio = st.audio_input(", voice_container)
+    capture = actions.index("if composer_voice_audio is not None:", audio_input)
+    transcribe = actions.index("_transcribe_voice_recording_with_gemini(", capture)
+    transcript_stage = actions.index("_council_voice_transcript_to_insert", transcribe)
+    cache_snapshot = feedback.index('pending_voice_hint = st.session_state.get("pending_voice_recording")')
+    readiness = feedback.index('composer_state = _composer_submission_state(', cache_snapshot)
+
+    assert action_row < action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
+    assert cache_snapshot < readiness
+    assert 'disabled=False' in actions
+    assert 'key=voice_input_key' in actions
+    assert 'sample_rate=16000' in actions
+    assert 'label_visibility="collapsed"' not in actions
+    native_audio_call = actions[actions.index("composer_voice_audio = st.audio_input("):capture]
     assert "width=" not in native_audio_call
+
     voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     wrapper_style = source[voice_style_start:voice_style_end]
@@ -1123,7 +1132,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert "color: #eff6ff !important" in wrapper_style
     assert "font-weight: 900 !important" in wrapper_style
     assert "white-space: nowrap !important" in wrapper_style
-    assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
+    assert 'st.session_state["pending_voice_recording"] = pending_capture' in actions
 
     user_start = source.index("def _render_user_room(")
     user_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", user_start)
@@ -1155,7 +1164,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'min-width: 8rem !important;' in source
     assert 'width: 8rem !important;' in source
     assert "clamp(1.02rem, 4.2vw, 1.08rem)" in source
-    send_css_start = source.index('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {')
+    send_css_start = source.index('.st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {')
     send_css_end = source.index("/* Compact, colorful outer recorder tile.", send_css_start)
     assert "font-weight: 900 !important;" in source[send_css_start:send_css_end]
     assert ".st-key-council-composer-voice-button" in source
