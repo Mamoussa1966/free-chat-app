@@ -63,7 +63,7 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert source.index('with st.container(key="council-composer-panel"):') < source.index('with st.container(key="council-composer-actions"):')
     assert "host.__aiCouncilComposerResizeInstalled = true;" in source
     assert "host[heightKey] = nextHeight;" in source
-    assert 'handle.addEventListener("pointerdown"' in source
+    assert 'doc.addEventListener("pointerdown", startResize, true)' in source
     assert 'handle.addEventListener("pointermove"' in source
     assert 'doc.addEventListener("pointerdown", startResize, true)' in source
     assert 'doc.addEventListener("pointermove", moveResize, true)' in source
