@@ -257,11 +257,11 @@ def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     wrapper_style = source[voice_style_start:voice_style_end]
     assert "linear-gradient(135deg," in wrapper_style
-    assert "#064e3b" in wrapper_style
+    assert "#7c3aed" in wrapper_style and "#2563eb" in wrapper_style and "#0891b2" in wrapper_style
     assert "font-size: .92rem !important" in wrapper_style
     assert "height: 3.15rem !important" in wrapper_style
     assert "min-height: 3.15rem !important" in wrapper_style
-    assert "color: #d1fae5 !important" in wrapper_style
+    assert "color: #eff6ff !important" in wrapper_style
     assert "font-weight: 900 !important" in wrapper_style
     assert "white-space: nowrap !important" in wrapper_style
     assert "border-radius: 16px" in wrapper_style
@@ -1028,11 +1028,11 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     wrapper_style = source[voice_style_start:voice_style_end]
     assert "linear-gradient(135deg," in wrapper_style
-    assert "#064e3b" in wrapper_style
+    assert "#7c3aed" in wrapper_style and "#2563eb" in wrapper_style and "#0891b2" in wrapper_style
     assert "font-size: .92rem !important" in wrapper_style
     assert "height: 3.15rem !important" in wrapper_style
     assert "min-height: 3.15rem !important" in wrapper_style
-    assert "color: #d1fae5 !important" in wrapper_style
+    assert "color: #eff6ff !important" in wrapper_style
     assert "font-weight: 900 !important" in wrapper_style
     assert "white-space: nowrap !important" in wrapper_style
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
