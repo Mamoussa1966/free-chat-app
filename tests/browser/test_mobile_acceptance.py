@@ -1013,7 +1013,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert visual_metrics["textareaTextAlign"] == "right", visual_metrics
             assert visual_metrics["placeholderFontSize"] < visual_metrics["textareaFontSize"], visual_metrics
             assert visual_metrics["placeholderLineCount"] == 3, visual_metrics
-            assert not visual_metrics["placeholderContainsEnglishEnter"], visual_metrics
+            assert visual_metrics["placeholderContainsEnglishEnter"], visual_metrics
             assert visual_metrics["sendFontSize"] >= 16, visual_metrics
             assert visual_metrics["sendWeight"] >= 900, visual_metrics
             assert visual_metrics["sendMinHeight"] >= 54, visual_metrics
