@@ -9823,22 +9823,9 @@ def _render_main_room_shell() -> None:
             }
         }
 
-        /* Mobile first-fold layout: retain every control while reclaiming the
-           oversized artwork space. The original image remains intact and centered. */
+        /* Mobile first-fold layout: keep the original full-width artwork and
+           reclaim vertical space from widget spacing and the composer instead. */
         @media (max-width: 768px) {
-            :root {
-                --council-brand-height: clamp(112px, 32vw, 144px);
-            }
-            .st-key-council-brand [data-testid="stImage"] {
-                height: var(--council-brand-height) !important;
-                overflow: hidden !important;
-            }
-            .st-key-council-brand [data-testid="stImage"] img {
-                width: 100% !important;
-                height: var(--council-brand-height) !important;
-                object-fit: contain !important;
-                object-position: center center !important;
-            }
             .block-container {
                 padding-bottom: 0.2rem !important;
             }
