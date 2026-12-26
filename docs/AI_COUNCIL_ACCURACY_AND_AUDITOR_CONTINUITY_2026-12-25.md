@@ -224,3 +224,16 @@ Latest owner reaffirmation and runtime reconciliation: [Issue #79 comment #80475
 - After merge, confirm exact new Production SHA, all relevant post-merge CI and a fresh Runtime Identity/source-bundle match. No deployment or runtime PASS is claimed yet.
 - No provider, allowlist, model, secret, key, billing, Cloudflare, hosting, Supabase Auth/RLS/data, database schema or conversation lifecycle changes are included.
 
+
+
+## 2026-12-26 operational continuity cross-reference — PR #508
+
+This is a UI-only project-state update and does not change the Independent Auditor Phase 1 acceptance, participant freedom, evidence-discovery scope or Chairman single-pass contract described above.
+
+- Current Production HEAD after PR #508: `c14e75d23e097f4e6be099553153faf94ab570ce`. PR #508 is merged and changes only the mobile composer layout/resize path plus targeted tests.
+- Exact-merge full CI, mobile browser, voice and HOTFIX164.15/.16/.17 checks passed. Their exact run IDs and scope are recorded in `docs/AI_COUNCIL_CURRENT_STATE.md` and Issue #79 comment #8092022382.
+- Live Runtime Identity is still `NOT_PROVEN`: workflow #51939797269 failed after 19 anonymous probe attempts with `RUNTIME_PROBE_SCHEMA_TIMEOUT`, despite app health HTTP 200. The old PID 245 report is for parent SHA `fd72bbf...` and cannot prove `c14e75d...`. Require a fresh in-app report for the exact current SHA; do not conflate CI or health with deployed identity.
+- This PR does not modify Auditor code, retrieval, claim extraction, evidence grading, participant prompting, Chairman adjudication, provider dispatch, Auth/RLS, storage or Message→Request→Round persistence. Do not rerun Auditor acceptance tests solely because this UI checkpoint was recorded.
+- Strict $0, no Paid fallback, no Local Engine and all existing session/security/persistence invariants remain.
+
+See the mandatory procedural reconciliation in `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` and the current operational checkpoint in `docs/AI_COUNCIL_CURRENT_STATE.md`.

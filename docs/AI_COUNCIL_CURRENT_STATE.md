@@ -1,5 +1,57 @@
 # AI Council — Current State Snapshot
 
+## Fresh continuity checkpoint — 2026-12-26 (PR #508 merged; live identity probe unresolved)
+
+**Recorded:** 2026-12-26, Asia/Riyadh. This checkpoint supersedes older status statements below where they conflict; historical evidence remains preserved.
+
+### Immutable baseline and latest continuity record
+- Owner-pinned Acceptance Baseline remains immutable at commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`. Do not re-anchor or rewrite it as part of this checkpoint.
+- Latest owner continuity record reviewed before this update: [Issue #79 comment #8091771381](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8091771381).
+- Follow-up runtime reconciliation posted at [Issue #79 comment #8092022382](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8092022382).
+- Production branch `gitops-v0.4-final` directly re-read at exact HEAD `c14e75d23e097f4e6be099553153faf94ab570ce`.
+
+### PR #508 — composer frame and touch resizing
+- PR #508, [fix(mobile): restore composer frame and touch resizing](https://github.com/Mamoussa1966/free-chat-app/pull/508), is CLOSED/MERGED. Squash merge commit equals exact Production HEAD `c14e75d23e097f4e6be099553153faf94ab570ce`; parent/base was `fd72bbfa644878cff7debc47eb1597f51740c077`. Merge time: 2026-12-26 11:15:27 UTC.
+- Scope: `main.py` plus three targeted UI/source test files only (4 files; 306 additions / 39 deletions). No review submissions or unresolved review threads were present. This is owner-review-only governance; do not claim independent approval.
+- Composer frame restored with desktop padding `0.35rem 0.65rem`, 22px radius; mobile padding `0.55rem`, 18px radius and restored mobile spacing. Text area starts at 112px and is bounded 112–384px. A visible `↕` grip (56×44px or larger) supports pointer/touch drag; keyboard arrows and Home/End also resize. Height is retained across ordinary Streamlit rerenders in the browser session.
+- Send and native Voice Recording action row are siblings outside and below the framed composer. Existing recording/stop/preview/transcription behavior and Send as the sole Council dispatch action remain unchanged.
+- Page scrolls vertically while the Council logo remains fixed. The resize handler does not read/export draft message content.
+- **Physical-device boundary:** Mobile Browser run #51939797240 drove pointer events with Playwright `page.mouse`; it verifies the pointer handler and expand/shrink behavior in a phone viewport, but it is not proof of a real finger gesture on physical Android Chrome. A short owner handset check remains outstanding after the live deployment identity gate is resolved.
+
+### Exact-merge validation — PASS
+- AI Council CI / release package [#51939797208](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51939797208): SUCCESS; 1,732 passed / 3 skipped; frozen provider identity PASS; HOTFIX164.30 release identity PASS; ZIP round-trip and SHA-256 sidecar validation PASS. Candidate SHA-256: `e4535eee27de86e882b3e81fb9431512a2c32a97b8f746104f1e1ae1d6f5798`.
+- Mobile Browser [#51939797240](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51939797240): SUCCESS, 3 passed in 20.59s. Restored frame geometry, bottom border, action-row separation, pointer drag expand/shrink, rerender height retention, vertical page scroll and fixed logo passed.
+- Voice virtual-microphone [#51939797231](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51939797231): SUCCESS, 5 passed in 8.12s.
+- HOTFIX164.15 [#51939797169](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51939797169), HOTFIX164.16 [#51939797179](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51939797179), and HOTFIX164.17 [#51939797181](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51939797181): all SUCCESS on the exact merge SHA.
+- These successful runs are durable evidence; do not repeat them without relevant source/configuration change or a concrete regression. No new Auth/RLS test was run because PR #508 did not change Auth, RLS or persistence paths.
+
+### Live deployment / Runtime Identity — NOT PROVEN
+- Exact-SHA Runtime Identity workflow [#51939797269](https://github.com/Mamoussa1966/free-chat-app/actions/runs/51939797269), run against `c14e75d...`, completed FAILURE. Failed job: `160587507039`, step “Wait for Streamlit deployment and verify live Git HEAD plus source bundle”.
+- Raw job result at 2026-12-26 11:25:12 UTC: app health was HTTP 200 / `ok`; anonymous public identity probe exhausted 19 attempts and returned `RUNTIME_PROBE_SCHEMA_TIMEOUT`.
+- The report recorded `production_head_before=c14e75d...`, but `production_head_after=NOT_READ`; `runtime_commit=NOT_PROVEN`; `runtime_commit_source=NOT_PROVEN`; public module SHA `NOT_PROVEN`; `source_bundle_complete=false`; source bundle SHA `NOT_PROVEN`; main-room UI revision `NOT_PROVEN`.
+- Interpretation: the health endpoint answered, but the required identity schema did not arrive. This does **not** prove the app process is down, and HTTP 200 does **not** prove deployed code identity. The `source_bundle_complete=false` value means the workflow did not obtain/validate the bundle; it is not proof that the live app's local bundle is incomplete. Root cause beyond the schema timeout is not established by this run.
+- Earlier owner-generated Runtime Identity report (PID 245) is bound only to parent SHA `fd72bbfa644878cff7debc47eb1597f51740c077`; never carry it forward to `c14e75d...`.
+
+### Safe resolution sequence — preserve the evidence boundary
+1. Obtain a fresh owner-generated **in-app Runtime Identity** report from the currently running AI Council app, explicitly showing checkout/runtime SHA `c14e75d23e097f4e6be099553153faf94ab570ce`, release identity/HOTFIX123 PASS, Runtime Match=True, complete source bundle and its SHA-256s.
+2. If the in-app report proves exact `c14e75d...`, record that as owner in-app attestation while leaving workflow #51939797269 as FAILURE / `RUNTIME_PROBE_SCHEMA_TIMEOUT`. These are different evidence channels; do not rewrite the failed workflow result.
+3. If the report shows an older SHA or an actual bundle mismatch, only then use the safe Streamlit app-level path: Streamlit Share → workspace `Mamoussa1966` → app `AI Council` → ⋮ → **Reboot**. This is an app refresh, not a server reboot. Obtain a new in-app report afterward. Do not reboot before checking the report.
+4. If no report can be obtained or it still fails identity/bundle checks, leave runtime identity `NOT_PROVEN` and diagnose the anonymous probe/schema contract. Do not weaken the validator, substitute health-only evidence, expose credentials, or change hosting/settings.
+5. After exact runtime identity is established, perform the missing short physical Android Chrome finger-drag check; record its result separately from Playwright browser automation.
+
+### Relevant open PRs and scope boundaries
+- PR #500, [remove only the gap below the council logo](https://github.com/Mamoussa1966/free-chat-app/pull/500), remains OPEN and is based on old Production SHA `d43fc95a08b875a2c3d5dad6b40c16d08aaecaaa`; GitHub reports `mergeable=false`; 2 files; no submitted reviews. Do not merge this stale candidate. Rebase/reconcile against current `c14e75d...`, inspect the final diff and rerun only relevant exact-head checks before any separate merge decision.
+- PR #440 remains OPEN, diagnostic-only browser composer telemetry, based on historical SHA `209acecbdb53b3fbdfc2dfef788d56467cdf7c7c`; no review submissions. It is not part of PR #508 and has no measured speed improvement claim.
+- Other open PRs were enumerated; no additional composer-resize duplicate was identified. Do not merge unrelated dependency, Android, security, telemetry or superseded work as part of this checkpoint.
+- PR #508 changed no provider/model/API/prompt, secrets, permissions, billing, hosting configuration, Cloudflare Worker, Android permission/signing, Supabase Auth/RLS/schema/data, database migration, encryption, backup, persistence, or Message→Request→Round/HOTFIX145 code. Strict $0, no Paid fallback and no Local Engine remain mandatory. Cloudflare G9 remains historically CLOSED; no fresh Cloudflare check was needed or performed for this UI-only change.
+
+### Current status
+- Composer source change: MERGED / Production source verified.
+- Exact-SHA CI and automated phone/voice tests: PASS.
+- Live app identity for `c14e75d...`: NOT PROVEN; public probe failed with schema timeout.
+- Physical Android finger-drag validation: NOT YET PROVEN.
+- Next action: owner in-app Runtime Identity report for exact `c14e75d...`; then, if needed, safe app-level Reboot and handset test.
+
 ## Fresh continuity checkpoint — 2026-12-26 (PR #493 runtime confirmed; PR #494 visual refresh)
 
 - Immutable owner-pinned Acceptance Baseline: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; baseline blob SHA `0c2958a4c6886a5a169c68c131cd087067b50284`. Do not re-anchor.

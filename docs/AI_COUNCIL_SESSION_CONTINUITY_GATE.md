@@ -190,3 +190,23 @@ The older Section 9 voice note required explicit Gemini participant selection an
 - Owner Runtime Identity available in Issue #79 is for prior SHA `2e231633913550af929c4fd8eda5b48faa7aa707`, not Android-only Production SHA `6ffb17c39b9f9854d758ed0d638dbb9fc470b554`; mark current identity NOT_VERIFIED until a fresh in-app report.
 - AI Council CI #51794981502 and Production Status Report #51795099813 were SUCCESS on base `6ffb17c...`. Open PR #440 is unrelated telemetry with no recorder-file overlap and no reviews/unresolved threads. Cloudflare G9 remains CLOSED.
 - No secrets, billing, hosting, Worker, Android permissions, Supabase Auth/RLS/schema/data or production configuration changes are part of this Streamlit-only update.
+
+
+## 2026-12-26 addendum — PR #508 and Runtime Identity schema timeout
+
+The latest verified record is [Issue #79 comment #8092022382](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8092022382). The owner-pinned Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284`; Production `gitops-v0.4-final` is `c14e75d23e097f4e6be099553153faf94ab570ce`.
+
+### Mandatory distinctions for future sessions
+- PR #508 is merged at the exact Production SHA. Exact-merge CI (1,732 passed / 3 skipped), mobile browser (3 passed), voice (5 passed), and HOTFIX164.15/.16/.17 are already successful. Do not rerun absent a relevant code/configuration change or concrete regression.
+- Runtime workflow #51939797269 is a separate FAILURE: health endpoint HTTP 200, anonymous identity probe 19 attempts, `RUNTIME_PROBE_SCHEMA_TIMEOUT`; runtime SHA and source bundle remain `NOT_PROVEN`, and Production HEAD after probe was `NOT_READ`. Do not conflate health with identity or call this a deployment PASS.
+- Prior PID 245 owner report proves only parent SHA `fd72bbfa644878cff7debc47eb1597f51740c077`, not `c14e75d...`.
+- Required next proof is a fresh owner-generated in-app Runtime Identity report tied to exact `c14e75d...`, with HOTFIX123/release identity, Runtime Match and complete source bundle hashes. If it reports an older SHA or mismatch, the owner may use the safe Streamlit app-level Reboot path (Streamlit Share → workspace Mamoussa1966 → AI Council → ⋮ → Reboot), then collect a new report. Never use a server reboot, hosting changes or validator weakening. If still unverifiable, retain `NOT_PROVEN`.
+- Browser automation run #51939797240 used Playwright `page.mouse` pointer events. It is not physical Android touch proof. A physical finger-drag check is still needed after exact live identity is established.
+- PR #500 remains open on stale base `d43fc95...`, GitHub `mergeable=false`, no review submissions; do not merge until rebased, fully re-reviewed and exact-head validated. PR #440 is separate diagnostic telemetry on historical base `209acec...`, with no reviews.
+- PR #508 had no submitted review; preserve owner-review-only governance and do not claim independent approval. No fresh Auth/RLS test was needed because its changes did not touch those paths.
+- This remains a UI-only $0 change. No paid API, paid fallback, Local Engine, provider call, Cloudflare/Worker, secrets, permissions, billing, hosting configuration, Supabase Auth/RLS/data/schema, encryption, backup or conversation lifecycle change was made.
+
+### Root-cause discipline
+The observed failure is precisely an anonymous public identity **schema timeout** after 19 attempts while health is HTTP 200. The available log does not prove why the schema response timed out. Do not invent a provider outage, deployment delay, stale app, broken process or incomplete live source bundle. The safe path is first inspect a fresh in-app identity report; only its exact SHA/bundle result determines whether a safe app-level Reboot is needed. Preserve the failed anonymous workflow as a failure even if an independent in-app attestation later passes.
+
+At every future continuation, repeat the gate's mandatory first steps: re-read the exact pinned Acceptance Baseline and blob SHA, all Issue #79 comments and newest timestamp, Production ref, all open PRs and relevant reviews/threads, exact-head CI, latest runtime evidence and Cloudflare evidence. Then reconcile against the newest Current State checkpoint. Never rely on personal memory as the authority.
