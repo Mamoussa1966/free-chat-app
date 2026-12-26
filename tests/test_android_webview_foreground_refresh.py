@@ -31,9 +31,12 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "[contenteditable=true]" in safe_probe
     assert "input[type=file]" in safe_probe
     assert "var composer=doc.querySelector('.st-key-council-composer-panel');" in safe_probe
-    assert "composer.querySelectorAll('textarea,input[type=text]" in safe_probe
-    assert "composer.querySelectorAll('input[type=file]')" in safe_probe
-    assert "composer.querySelectorAll('button')" in safe_probe
+    assert "var inComposer=!!composer;" in safe_probe
+    assert "frameElement.closest('.st-key-council-composer-panel')" in safe_probe
+    assert "var scope=composer||doc;" in safe_probe
+    assert "scope.querySelectorAll('textarea,input[type=text]" in safe_probe
+    assert "scope.querySelectorAll('input[type=file]')" in safe_probe
+    assert "scope.querySelectorAll('button')" in safe_probe
     assert "var actionable=!button.disabled&&button.getAttribute('aria-disabled')!=='true';" in safe_probe
     assert "if(!actionable){continue;}" in safe_probe
     assert "audio,video" in safe_probe
