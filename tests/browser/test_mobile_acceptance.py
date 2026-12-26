@@ -757,20 +757,37 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         ? ancestor
                         : document.scrollingElement;
                     const before = brandElement.getBoundingClientRect().top;
+                    const composerFrame = document.querySelector(".st-key-council-composer-panel");
+                    const actionRow = document.querySelector(".st-key-council-composer-actions");
+                    const frameRect = composerFrame?.getBoundingClientRect();
+                    const actionsRect = actionRow?.getBoundingClientRect();
+                    const frameStyle = composerFrame ? getComputedStyle(composerFrame) : null;
                     const target = Math.min(600, scroller.scrollHeight - scroller.clientHeight);
                     scroller.scrollTop = target;
                     return {
                         before,
                         after: brandElement.getBoundingClientRect().top,
                         scrollTop: scroller.scrollTop,
-                        maxScroll: scroller.scrollHeight - scroller.clientHeight
+                        maxScroll: scroller.scrollHeight - scroller.clientHeight,
+                        frameBottom: frameRect?.bottom || 0,
+                        frameBottomBorderWidth: parseFloat(frameStyle?.borderBottomWidth || "0"),
+                        actionRowTop: actionsRect?.top || 0,
+                        actionRowBottom: actionsRect?.bottom || 0,
+                        viewportHeight: window.innerHeight
                     };
                 }"""
             )
-            # Restore the established page layout; the original room content remains
-            # reachable through the existing page scroll instead of being compressed.
-            assert scroll_metrics["maxScroll"] > 1, scroll_metrics
-            assert scroll_metrics["scrollTop"] > 0, scroll_metrics
+            # When the shorter composer still leaves content below the fold,
+            # verify the fixed logo remains pinned during scroll. If the reduced
+            # layout fits the phone viewport, verify the frame border and action
+            # row are both fully visible rather than requiring artificial scroll.
+            if scroll_metrics["maxScroll"] > 1:
+                assert scroll_metrics["scrollTop"] > 0, scroll_metrics
+            else:
+                assert scroll_metrics["scrollTop"] == 0, scroll_metrics
+                assert scroll_metrics["frameBottomBorderWidth"] >= 1, scroll_metrics
+                assert scroll_metrics["actionRowTop"] > scroll_metrics["frameBottom"], scroll_metrics
+                assert scroll_metrics["actionRowBottom"] <= scroll_metrics["viewportHeight"] + 1, scroll_metrics
             assert abs(scroll_metrics["after"] - scroll_metrics["before"]) <= 1, scroll_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
