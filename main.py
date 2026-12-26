@@ -12573,11 +12573,6 @@ def run_app() -> None:
         and not (chat.get("messages") or [])
     ):
         st.success("محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.")
-    conversation_timeline_started = time.perf_counter()
-    with st.container(key="council-history-panel"):
-        _render_conversation_timeline(chat)
-    _startup_phase_record(st.session_state, "conversation_timeline_render", conversation_timeline_started)
-
 
     # Explicit per-message provider selection. Empty selection means user-only
     # message persistence; no provider is called unless the user selects it.
@@ -13079,6 +13074,13 @@ def run_app() -> None:
             unsafe_allow_html=True,
         )
     _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
+
+    # Place both the conversation timeline and reconciliation notice after the
+    # composer so neither displaces the message input on a phone viewport.
+    conversation_timeline_started = time.perf_counter()
+    with st.container(key="council-history-panel"):
+        _render_conversation_timeline(chat)
+    _startup_phase_record(st.session_state, "conversation_timeline_render", conversation_timeline_started)
 
     # Render round reconciliation diagnostics below the composer, never above it.
     round_repair = st.session_state.get("_canonical_round_status_repair")
