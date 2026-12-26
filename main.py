@@ -9388,15 +9388,52 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-attachment-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: 3.2rem 3rem minmax(0, 1fr) !important;
+            grid-template-columns: 3.75rem 3rem minmax(0, 1fr) !important;
             align-items: center !important;
             column-gap: .45rem !important;
             direction: ltr !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            overflow: visible !important;
+            box-sizing: border-box !important;
         }
         .st-key-council-composer-attachment-actions [data-testid="stColumn"] {
             min-width: 0 !important;
             width: 100% !important;
             direction: rtl !important;
+        }
+        /* Give the plus popover its own full icon-sized hit box. The previous
+           3.2rem grid cell was narrower than the padded native popover button. */
+        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child {
+            width: 3.75rem !important;
+            min-width: 3.75rem !important;
+            max-width: 3.75rem !important;
+            overflow: visible !important;
+        }
+        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 3.5rem !important;
+            min-width: 3.5rem !important;
+            max-width: 3.5rem !important;
+            height: 2.65rem !important;
+            min-height: 2.65rem !important;
+            max-height: 2.65rem !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            box-sizing: border-box !important;
+            font-size: 1.35rem !important;
+            line-height: 1 !important;
+            white-space: nowrap !important;
+        }
+        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button p,
+        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button [data-testid="stMarkdownContainer"] {
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 1 !important;
+            overflow: visible !important;
+            white-space: nowrap !important;
         }
         .st-key-council-composer-delete-voice-control {
             position: relative !important;
@@ -9538,7 +9575,7 @@ def _render_main_room_shell() -> None:
             min-height: 3.15rem !important;
             max-height: 3.15rem !important;
             box-sizing: border-box !important;
-            padding: .18rem .28rem !important;
+            padding: .06rem .24rem !important;
             border-color: rgba(147, 197, 253, .90) !important;
             background: linear-gradient(135deg,
                 #7c3aed 0%,
@@ -9567,13 +9604,14 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] {
             display: block !important;
-            margin: 0 0 .06rem !important;
-            font-size: .88rem !important;
+            margin: 0 0 .02rem !important;
+            font-size: 1rem !important;
             font-weight: 900 !important;
-            line-height: 1.1 !important;
+            line-height: 1.25 !important;
             letter-spacing: .005em !important;
             text-align: center !important;
             white-space: nowrap !important;
+            overflow: visible !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
         .st-key-council-composer-panel .st-key-council-composer-voice-button label,
@@ -9581,9 +9619,9 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-panel .st-key-council-composer-voice-button p {
             color: #eff6ff !important;
             text-shadow: 0 0 7px rgba(191, 219, 254, .92), 0 0 15px rgba(129, 140, 248, .72) !important;
-            font-size: .92rem !important;
+            font-size: 1rem !important;
             font-weight: 900 !important;
-            line-height: 1.05 !important;
+            line-height: 1.25 !important;
             text-align: center !important;
             white-space: nowrap !important;
         }
@@ -9601,15 +9639,16 @@ def _render_main_room_shell() -> None:
             min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
-            line-height: 1 !important;
+            line-height: 1.25 !important;
+            overflow: visible !important;
         }
         .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > div:not([data-testid="stWidgetLabel"]) {
             display: flex !important;
             align-items: center !important;
             gap: 0 !important;
-            height: 1.75rem !important;
-            min-height: 1.75rem !important;
-            max-height: 1.75rem !important;
+            height: 1.5rem !important;
+            min-height: 1.5rem !important;
+            max-height: 1.5rem !important;
             margin: 0 !important;
             padding: 0 !important;
         }
