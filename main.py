@@ -9429,10 +9429,10 @@ def _render_main_room_shell() -> None:
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 3.2rem !important;
-            min-width: 3.2rem !important;
-            height: 1.8rem !important;
-            min-height: 1.8rem !important;
+            width: 3.5rem !important;
+            min-width: 3.5rem !important;
+            height: 2.75rem !important;
+            min-height: 2.75rem !important;
             padding: 0 !important;
             border: 1px solid rgba(13, 148, 136, 0.46) !important;
             border-radius: 999px !important;

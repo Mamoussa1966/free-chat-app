@@ -66,6 +66,8 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert 'handle.addEventListener("pointerdown"' in source
     assert 'handle.addEventListener("pointermove"' in source
     assert "handle.setPointerCapture(event.pointerId)" in source
+    assert "width: 3.5rem !important;" in source
+    assert "height: 2.75rem !important;" in source
     assert "setTextareaHeight(currentHeight + 24)" in source
     assert 'aria-label", "اسحب لزيادة أو تقليل ارتفاع مربع الكتابة"' in source
     brand_start = shell.index(".st-key-council-brand {")
@@ -75,7 +77,8 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "min-height: 2.1rem !important;" not in shell
     assert "min-height: 3.4rem !important;" in shell
     assert "height: 3.4rem !important;" in shell
-    assert "top: -0.25rem !important;" in shell
+    assert "top: 0 !important;" in shell
+    assert "top: -0.25rem !important;" not in shell
     assert "overflow-y: hidden" not in shell
 
 
