@@ -958,6 +958,43 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # separate fail-closed guard, covered by the composer unit tests.
             composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
+
+            # Validate the visual contract in a real phone-sized browser:
+            # dark glossy titles, fresh cool backgrounds, and larger bold input text.
+            visual_metrics = page.evaluate(
+                """() => {
+                    const heading = document.querySelector('.st-key-council-room-intro h1');
+                    const textarea = document.querySelector('textarea[aria-label="💬 رسالة المجلس"]');
+                    const main = document.querySelector('[data-testid="stMain"]');
+                    const composerPanel = document.querySelector('.st-key-council-composer-panel');
+                    const expanderTitle = document.querySelector('.st-key-council-participant-panel [data-testid="stExpander"] summary');
+                    const style = element => element ? getComputedStyle(element) : null;
+                    const headingStyle = style(heading);
+                    const textareaStyle = style(textarea);
+                    const expanderStyle = style(expanderTitle);
+                    return {
+                        headingColor: headingStyle?.color || '',
+                        headingWeight: parseInt(headingStyle?.fontWeight || '0', 10),
+                        headingShadow: headingStyle?.textShadow || 'none',
+                        expanderColor: expanderStyle?.color || '',
+                        mainBackground: style(main)?.backgroundImage || '',
+                        composerBackground: style(composerPanel)?.backgroundImage || '',
+                        textareaFontSize: parseFloat(textareaStyle?.fontSize || '0'),
+                        textareaWeight: parseInt(textareaStyle?.fontWeight || '0', 10),
+                        textareaColor: textareaStyle?.color || '',
+                    };
+                }"""
+            )
+            assert visual_metrics["headingColor"] == "rgb(11, 18, 32)", visual_metrics
+            assert visual_metrics["headingWeight"] >= 900, visual_metrics
+            assert visual_metrics["headingShadow"] != "none", visual_metrics
+            assert visual_metrics["expanderColor"] == "rgb(11, 18, 32)", visual_metrics
+            assert "linear-gradient" in visual_metrics["mainBackground"], visual_metrics
+            assert "linear-gradient" in visual_metrics["composerBackground"], visual_metrics
+            assert visual_metrics["textareaFontSize"] >= 17, visual_metrics
+            assert visual_metrics["textareaWeight"] >= 700, visual_metrics
+            assert visual_metrics["textareaColor"] == "rgb(17, 24, 39)", visual_metrics
+
             delete_control = composer_panel.locator(
                 ".st-key-council-composer-delete-voice-control [data-testid='stBaseButton-secondary']"
             ).last
