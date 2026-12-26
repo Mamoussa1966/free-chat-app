@@ -667,7 +667,8 @@ def test_version_badge_is_in_the_first_room_frame_top_row_on_the_rtl_right():
     assert "color: #ecfdf5 !important;" in badge
     assert "font-size: 0.72rem;" in badge
     assert "white-space: nowrap;" in badge
-    mobile_start = source.index("@media (max-width: 768px) {", source.index("/* Keep the title informative but compact"))
+    mobile_anchor = source.index("/* Keep the title informative but compact")
+    mobile_start = source.rfind("@media (max-width: 768px) {", 0, mobile_anchor)
     mobile_end = source.index("}", source.index(".st-key-council-room-intro .council-version-badge {", mobile_start))
     mobile = source[mobile_start:mobile_end]
     assert ".st-key-council-room-intro .council-room-topline" in mobile
