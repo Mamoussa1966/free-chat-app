@@ -9267,9 +9267,9 @@ def _render_main_room_shell() -> None:
             box-sizing: border-box;
             direction: rtl;
             width: max-content;
-            height: calc(1.2em + 0.56rem + 2px);
-            min-height: calc(1.2em + 0.56rem + 2px);
-            padding: 0 10px;
+            height: auto;
+            min-height: 0;
+            padding: 0.28rem 0.7rem;
             border: 1px solid rgba(110, 231, 183, 0.88);
             border-radius: 999px;
             color: #ecfdf5 !important;
@@ -9831,11 +9831,11 @@ def _render_main_room_shell() -> None:
                 white-space: nowrap;
             }
             .st-key-council-room-intro .council-version-badge {
-                height: calc(1.2em + 0.24rem + 2px);
-                min-height: calc(1.2em + 0.24rem + 2px);
-                padding: 0 7px;
+                height: auto;
+                min-height: 0;
+                padding: 0.12rem 0.5rem;
                 font-size: 0.62rem;
-                line-height: 1.2;
+                line-height: normal;
             }
             .st-key-council-room-intro h1 {
                 margin: 0 !important;
