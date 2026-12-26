@@ -292,6 +292,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         badgeCenterX: (badgeRect.left + badgeRect.right) / 2,
                         frameCenterX: (frameRect.left + frameRect.right) / 2,
                         badgeCenterY: (badgeRect.top + badgeRect.bottom) / 2,
+                        badgeHeight: badgeRect.height,
+                        eyebrowHeight: eyebrowRect.height,
+                        rowHeight: rowRect.height,
+                        badgeBackgroundImage: window.getComputedStyle(badge).backgroundImage,
                         rowTop: rowRect.top,
                         eyebrowCenterY: (eyebrowRect.top + eyebrowRect.bottom) / 2,
                         badgeInsideFrame: badgeRect.left >= frameRect.left &&
@@ -314,6 +318,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert badge_placement["badgeInsideFrame"], badge_placement
             assert badge_placement["badgeOnRight"], badge_placement
             assert badge_placement["sameTopRow"], badge_placement
+            assert abs(badge_placement["badgeHeight"] - badge_placement["eyebrowHeight"]) <= 1, badge_placement
+            assert abs(badge_placement["rowHeight"] - badge_placement["eyebrowHeight"]) <= 1, badge_placement
+            assert "linear-gradient" in badge_placement["badgeBackgroundImage"], badge_placement
             assert badge_placement["oldLogoBadgeCount"] == 0, badge_placement
             print(f"COUNCIL_VERSION_BADGE_FIRST_FRAME_RIGHT=PASS {badge_placement}")
             spacer_clearance = page.evaluate(
