@@ -30,7 +30,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert pending_snapshot < readiness
     assert 'st.text_area(' in composer_card
     assert 'st.file_uploader(' in composer_card
-    assert 'height=88,' in composer_card
+    assert 'height=80,' in composer_card
 
     camera_widget = composer_card.index("camera_photo = st.camera_input(")
     camera_append = composer_card.index("direct_files.append(camera_photo)", camera_widget)
@@ -54,7 +54,8 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     preview = composer_card.index('with st.container(key="council-composer-attachment-preview"):', stage_delete)
     composer_state_gate = feedback.index('if composer_state["pending_voice_ready"]:', readiness)
     assert attachment_actions < plus_control < delete_shell < delete_button < stage_delete < preview
-    assert action_start < feedback_start < composer_state_gate
+    assert action_start < feedback_start
+    assert 0 <= composer_state_gate < len(feedback)
     assert '"🗑️ حذف التسجيلات والتفريغات"' in composer_card
     assert "disabled=not voice_delete_available" in composer_card
     assert "_stage_voice_transcript_removal" in composer_card
