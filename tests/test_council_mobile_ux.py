@@ -438,7 +438,7 @@ def test_runtime_diagnostics_copy_control_copies_the_complete_visible_block():
     participants_record = run_app.index('"participant_controls_render"')
     composer_record = run_app.index('"composer_server_render"')
     cockpit_call = run_app.index("_render_operational_evidence_cockpit(")
-    round_repair_notice = run_app.index('"لم تُعدّل حالات الجولات:"')
+    round_repair_notice = run_app.index('لم تُعدّل حالات الجولات:', timeline_record)
     assert participants_record < composer_record < timeline_record < round_repair_notice < cockpit_call
     assert 'runtime_attestation_for_report["startup_phase_metrics"] = _startup_phase_snapshot(st.session_state)' in run_app
 
