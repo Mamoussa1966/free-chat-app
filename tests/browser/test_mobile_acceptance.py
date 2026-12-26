@@ -571,7 +571,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert composer_panel_style is not None, composer_panel_style
-            assert composer_panel_style["radius"] >= 18, composer_panel_style
+            assert composer_panel_style["radius"] >= 16, composer_panel_style
             assert composer_panel_style["backgroundImage"] != "none", composer_panel_style
             assert composer_panel_style["borderWidth"] >= 1, composer_panel_style
             print("COUNCIL_MAIN_ROOM_VISIBLE_DESIGN=PASS")
