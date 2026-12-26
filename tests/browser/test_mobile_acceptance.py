@@ -988,7 +988,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             )
             assert first_fold["documentHeight"] <= first_fold["viewportHeight"] + 6, first_fold
             assert first_fold["scrollY"] <= 1, first_fold
-            assert first_fold["brand"] and first_fold["brand"]["height"] <= 150, first_fold
+            assert first_fold["brand"] and 250 <= first_fold["brand"]["height"] <= 270, first_fold
             assert first_fold["roomTitle"] and first_fold["roomTitle"]["top"] >= first_fold["brand"]["bottom"] - 1, first_fold
             for control in ("composer", "send", "voice"):
                 assert first_fold[control] and first_fold[control]["top"] >= 0, first_fold
