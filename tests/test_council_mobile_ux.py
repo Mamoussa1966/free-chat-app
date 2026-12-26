@@ -1095,7 +1095,8 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
     assert 'min-width: 8rem !important;' in source
     assert 'width: 8rem !important;' in source
-    assert "clamp(0.90rem, 3.7vw, 1rem)" in source
+    assert "clamp(1.02rem, 4.2vw, 1.08rem)" in source
+    assert "font-weight: 900 !important;" in source[source.index(".st-key-council-composer-panel [data-testid=\\\"stFormSubmitButton\\\"] button {"):source.index("/* Compact, colorful outer recorder tile.")]
     assert ".st-key-council-composer-voice-button" in source
     assert "linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%)" not in source
     assert 'aria-label="Record"]::after' not in source
@@ -1180,7 +1181,10 @@ def test_visual_theme_uses_dark_glossy_headings_fresh_surfaces_and_bold_composer
     composer_style_start = shell.index(".st-key-council-composer-panel textarea {")
     composer_style_end = shell.index("/* Keep the delete action", composer_style_start)
     composer_style = shell[composer_style_start:composer_style_end]
-    assert "font-size: 1.08rem !important;" in composer_style
+    assert "font-size: 1rem !important;" in composer_style
+    assert "font-size: 0.94rem !important;" in composer_style
+    assert "direction: rtl !important;" in composer_style
+    assert "text-align: right !important;" in composer_style
     assert "font-weight: 700 !important;" in composer_style
     assert "color: #111827 !important;" in composer_style
     assert "background: rgba(255, 255, 255, 0.98) !important;" in composer_style
