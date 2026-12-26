@@ -9831,7 +9831,7 @@ def _render_main_room_shell() -> None:
             }
             .st-key-council-room-intro {
                 margin: 0.08rem 0 0.12rem !important;
-                padding: 0.28rem 0.62rem !important;
+                padding: 0.5rem 0.62rem !important;
             }
             .st-key-council-participant-panel {
                 margin: 0 0 0.12rem !important;
