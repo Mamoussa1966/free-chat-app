@@ -9830,26 +9830,50 @@ def _render_main_room_shell() -> None:
                 padding-bottom: 0.2rem !important;
             }
             .st-key-council-room-intro {
-                margin: 0.08rem 0 0.12rem !important;
-                padding: 0.5rem 0.62rem !important;
+                margin: 0 !important;
+                padding: 0.5rem 0.62rem 0.25rem !important;
+                gap: 0 !important;
+                row-gap: 0 !important;
+            }
+            .st-key-council-room-intro .council-room-eyebrow {
+                margin: 0 !important;
+                padding: 0.08rem 0.45rem !important;
+                line-height: 1 !important;
+            }
+            .st-key-council-room-intro h1 {
+                font-size: 1.2rem !important;
+                line-height: 1.08 !important;
+            }
+            .st-key-council-room-intro [data-testid="stCaptionContainer"] {
+                font-size: 0.72rem !important;
+                line-height: 1.15 !important;
             }
             .st-key-council-participant-panel {
-                margin: 0 0 0.12rem !important;
-                padding: 0.02rem 0.35rem !important;
+                margin: 0 !important;
+                padding: 0 0.3rem !important;
             }
             .st-key-council-advanced-panel {
                 margin: 0 !important;
             }
+            .st-key-council-advanced-panel [data-testid="stExpander"] summary {
+                min-height: 2.1rem !important;
+                padding-top: 0.25rem !important;
+                padding-bottom: 0.25rem !important;
+            }
             .st-key-council-composer-panel {
-                margin: 0.08rem 0 0.12rem !important;
-                padding: 0.3rem 0.45rem !important;
+                margin: 0 !important;
+                padding: 0.2rem 0.4rem !important;
             }
             .st-key-council-composer-panel textarea {
-                height: 5.5rem !important;
-                min-height: 5.5rem !important;
+                height: 4.9rem !important;
+                min-height: 4.9rem !important;
+                line-height: 1.4 !important;
+            }
+            .st-key-council-composer-panel textarea::placeholder {
+                line-height: 1.25 !important;
             }
             .st-key-council-composer-attachment-actions {
-                margin: 0.08rem 0 0.1rem !important;
+                margin: 0 !important;
             }
             .st-key-council-composer-actions {
                 margin: 0 !important;
