@@ -59,7 +59,7 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
 def test_mobile_composer_hint_keeps_enter_after_typed_phrase_on_same_line():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     composer = source[source.index("typed_prompt = st.text_area("):source.index("active_voice_chat_id =", source.index("typed_prompt = st.text_area("))]
-    assert 'تابع الكتابة Enter\\\\nثم اضغط' in composer
+    assert 'تابع الكتابة Enter\\nثم اضغط' in composer
 
 def test_empty_mobile_composer_is_not_submittable():
     state = main._composer_submission_state("")
