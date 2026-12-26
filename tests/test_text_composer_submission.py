@@ -116,3 +116,31 @@ def test_production_run_app_has_one_send_action_and_routes_it_to_the_request_pat
     provider_work = source.index("with send_status_slot.container():", rotate_input)
     assert message_commit < rotate_input < provider_work
     assert source.count("st.session_state.input_nonce += 1") >= 3
+
+
+
+def test_composer_notice_is_rendered_below_the_editable_textarea():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    run_app_start = source.index("def run_app() -> None:")
+    run_app = source[run_app_start:]
+
+    composer_start = run_app.index('with st.container(key="council-composer-panel"):')
+    textarea_shell = run_app.index(
+        'with st.container(key="council-composer-textarea-shell"):',
+        composer_start,
+    )
+    textarea = run_app.index('typed_prompt = st.text_area(', textarea_shell)
+    notice_state = run_app.index('composer_notice = str(', composer_start)
+    notice_container = run_app.index(
+        'with st.container(key="council-composer-notice"):',
+        textarea,
+    )
+    notice_render = run_app.index('st.warning(composer_notice)', notice_container)
+    attachment_actions = run_app.index(
+        'with st.container(key="council-composer-attachment-actions"):',
+        notice_render,
+    )
+
+    assert composer_start < notice_state < textarea_shell < textarea
+    assert textarea < notice_container < notice_render < attachment_actions
+    assert 'st.session_state.pop("_council_composer_notice", "")' in run_app
