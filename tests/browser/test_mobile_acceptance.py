@@ -676,10 +676,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     };
                 }"""
             )
-            # Empty-room first fold now fits without page scrolling; the brand
-            # remains fixed at the viewport origin without requiring a scroll gesture.
-            assert scroll_metrics["maxScroll"] <= 1, scroll_metrics
-            assert scroll_metrics["scrollTop"] <= 1, scroll_metrics
+            # Restore the established page layout; the original room content remains
+            # reachable through the existing page scroll instead of being compressed.
+            assert scroll_metrics["maxScroll"] > 1, scroll_metrics
+            assert scroll_metrics["scrollTop"] > 0, scroll_metrics
             assert abs(scroll_metrics["after"] - scroll_metrics["before"]) <= 1, scroll_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
@@ -962,42 +962,6 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
 
-            # The first mobile viewport must contain the full main-room interface.
-            # Scroll is measured from the page origin, not after a locator auto-scroll.
-            page.evaluate("window.scrollTo(0, 0)")
-            page.wait_for_timeout(120)
-            first_fold = page.evaluate(
-                """() => {
-                    const rect = selector => {
-                        const element = document.querySelector(selector);
-                        if (!element) return null;
-                        const box = element.getBoundingClientRect();
-                        return {top: box.top, bottom: box.bottom, height: box.height};
-                    };
-                    return {
-                        viewportHeight: window.innerHeight,
-                        documentHeight: Math.max(
-                            document.documentElement.scrollHeight,
-                            document.body.scrollHeight
-                        ),
-                        scrollY: window.scrollY,
-                        brand: rect('.st-key-council-brand img'),
-                        roomTitle: rect('.st-key-council-room-intro'),
-                        composer: rect('.st-key-council-composer-panel'),
-                        send: rect('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button'),
-                        voice: rect('.st-key-council-composer-voice-button'),
-                    };
-                }"""
-            )
-            print(f"FIRST_FOLD_LAYOUT={first_fold}")
-            assert first_fold["documentHeight"] <= first_fold["viewportHeight"] + 6, first_fold
-            assert first_fold["scrollY"] <= 1, first_fold
-            assert first_fold["brand"] and 250 <= first_fold["brand"]["height"] <= 280, first_fold
-            assert first_fold["roomTitle"] and first_fold["roomTitle"]["top"] >= first_fold["brand"]["bottom"] - 1, first_fold
-            for control in ("composer", "send", "voice"):
-                assert first_fold[control] and first_fold[control]["top"] >= 0, first_fold
-                assert first_fold[control]["bottom"] <= first_fold["viewportHeight"] + 1, first_fold
-
             # Validate the visual contract in a real phone-sized browser:
             # dark glossy titles, fresh cool backgrounds, and larger bold input text.
             visual_metrics = page.evaluate(
@@ -1031,6 +995,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         placeholderContainsEnglishEnter: /\\bEnter\\b/.test(textarea?.placeholder || ''),
                         sendFontSize: parseFloat(sendStyle?.fontSize || '0'),
                         sendWeight: parseInt(sendStyle?.fontWeight || '0', 10),
+                        sendMinHeight: parseFloat(sendStyle?.minHeight || '0'),
+                        voiceHeight: parseFloat(style(document.querySelector('.st-key-council-composer-voice-button'))?.height || '0'),
                     };
                 }"""
             )
@@ -1050,6 +1016,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert not visual_metrics["placeholderContainsEnglishEnter"], visual_metrics
             assert visual_metrics["sendFontSize"] >= 16, visual_metrics
             assert visual_metrics["sendWeight"] >= 900, visual_metrics
+            assert visual_metrics["sendMinHeight"] >= 54, visual_metrics
+            assert visual_metrics["voiceHeight"] >= 54, visual_metrics
 
             delete_control = composer_panel.locator(
                 ".st-key-council-composer-delete-voice-control [data-testid='stBaseButton-secondary']"
