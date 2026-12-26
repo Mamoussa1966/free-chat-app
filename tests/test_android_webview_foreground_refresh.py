@@ -89,4 +89,4 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "WEBVIEW_FOREGROUND_REFRESH=PASS" in emulator
     assert "WEBVIEW_FRESH_NETWORK_LOAD=PASS" in emulator
 
-    assert "selected attachments" in source_checker.lower()
+    assert "selected composer attachments" in source_checker.lower()
