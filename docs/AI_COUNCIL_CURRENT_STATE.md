@@ -1,5 +1,21 @@
 # AI Council — Current State Snapshot
 
+## Fresh continuity checkpoint — 2026-12-26 (after PR #491)
+
+- Immutable owner-pinned Acceptance Baseline: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; baseline blob SHA re-read and verified as `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Latest Issue #79 comment at preflight: [#8080522444](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8080522444), created 2026-12-26T00:48:15Z.
+- Direct Production `gitops-v0.4-final` ref at preflight: `6ccaa93a0916ab43d3fd2cfc75ceda89c18000c7` (PR #491).
+- PR #490 merge: `649393f053ca89c5f5e24a3e741dd55ff2bc8044`; PR #491 merge: `6ccaa93a0916ab43d3fd2cfc75ceda89c18000c7`. Both are already in Production; do not recreate their attachment/timeline changes.
+- Exact post-merge checks on #491 Production SHA: AI Council CI #51871941631, mobile #51871941649, voice #51871941683, HOTFIX164.15 #51871941613, HOTFIX164.16 #51871941582, and HOTFIX164.17 #51871941562 all SUCCESS. Runtime Identity #51871941625 FAILED with `RUNTIME_PROBE_SCHEMA_TIMEOUT` after 19 attempts despite public health HTTP 200. Live Streamlit runtime identity/source bundle are NOT_PROVEN for this SHA; do not equate GitHub merge, health, or app CI with deployment identity.
+- Open PR inventory was re-read. PR #440 is stale-base/non-mergeable and telemetry-only, with no review submissions or inline review threads; its changes do not overlap the composer styling/notice block. Other open PRs are unrelated dependency, evidence, or historical work.
+- Cloudflare G9 remains CLOSED under the latest owner status comment; no new Cloudflare, traffic, or billing measurement is claimed.
+- Existing phone acceptance proves the recorder shell reduction is at least 50% against its recorded 118.453125 px pre-change reference. Preserve that accepted geometry and the native recorder/WaveSurfer/action/preview implementation.
+- The narrow follow-up in progress changes only composer feedback placement (below the editable text area) and outer recorder/delete presentation. It must preserve Gemini Free-only transcription, explicit Send-only Council dispatch, 8 MB cap, per-chat scoping, audio cleanup/persistence and Message→Request→Round.
+- Strict $0 remains. No Android APK/signing, Auth/session/recovery, RLS, Supabase production data/schema, provider allowlist, secret, Cloudflare, hosting or billing changes are in scope.
+
+---
+
+
 **Snapshot date:** 2026-12-23  
 **Repository:** `Mamoussa1966/free-chat-app`  
 **Production branch:** `gitops-v0.4-final`  
