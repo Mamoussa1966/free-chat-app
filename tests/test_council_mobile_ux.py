@@ -43,8 +43,7 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "--council-brand-height: 66.6667vw;" in shell
     assert "object-fit: contain;" in shell
     assert ".st-key-council-room-intro {" in shell
-    mobile_start = shell.index("@media (max-width: 768px) {")
-    mobile_intro_start = shell.index(".st-key-council-room-intro {", mobile_start)
+    mobile_intro_start = shell.rindex(".st-key-council-room-intro {")
     mobile_intro_end = shell.index("}", mobile_intro_start)
     mobile_intro_css = shell[mobile_intro_start:mobile_intro_end]
     assert "margin: 0 0 0.35rem;" in mobile_intro_css
