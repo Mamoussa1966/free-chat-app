@@ -273,7 +273,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             intro = page.locator(".st-key-council-room-intro")
             assert intro.is_visible()
             badge_placement = page.evaluate(
-                \"\"\"() => {
+                """() => {
                     const frame = document.querySelector(".st-key-council-room-intro");
                     const topLine = frame && frame.querySelector(".council-room-topline");
                     const badge = topLine && topLine.querySelector(".council-version-badge");
@@ -303,7 +303,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         sameTopRow: Math.abs(badgeRect.top - eyebrowRect.top) <= 4,
                         oldLogoBadgeCount: oldLogoBadge ? 1 : 0
                     };
-                }\"\"\"
+                }"""
             )
             assert badge_placement is not None, badge_placement
             assert badge_placement["badgeText"].startswith("الإصدار "), badge_placement
