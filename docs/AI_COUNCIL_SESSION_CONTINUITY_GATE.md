@@ -1,5 +1,13 @@
 # AI Council — Mandatory Session Continuity Gate
 
+## 2026-12-26 reconciliation after report v1.1 merge
+
+- PR #512 merged documentation-only at Production HEAD `648f9f0e826211d6ef01ecb7e5197df74fecad1b`; its report was authored against the prior `4c4dfc...` snapshot. Latest Issue #79 comment at this point is #8092991936.
+- The owner Runtime Identity PASS in Issue #79 comment #8092512365 proves exact SHA `4c4dfc5306b60a4f4840da98c9aefb2b7892905f` only. Do not reuse it as proof for current repository HEAD `648f9f0...`. Keep the historical attestation and anonymous probe failure distinct; current exact-HEAD Runtime Identity is `NOT_PROVEN` until a fresh in-app report/public probe confirms the exact SHA and complete source bundle.
+- The merged report and this continuation record are documentation-only. No app code, provider/API, secrets, permissions, billing, hosting, Cloudflare, Supabase/Auth/RLS, storage, or Message→Request→Round behavior changed.
+- Cloudflare's latest repository evidence remains the 2026-12-06 read-only snapshot; G9 remains closed with recorded residuals, while account-wide Free/zero-billing remains `PARTIAL_UNVERIFIED`. Do not repeat account-level reads or make configuration changes without a concrete reason and explicit scope.
+- PR #511 is being rebased/synchronized on top of `648f9f0...`. After its eventual merge, re-read Production HEAD and obtain a fresh in-app Runtime Identity attestation for the resulting exact SHA; merge/CI success alone is not deployment proof.
+
 **Status: REQUIRED before every project action or continuation.**  
 **Scope:** all AI Council engineering, review, testing, evidence, PR, merge and deployment work.
 

@@ -1,5 +1,12 @@
 # AI Council — Accuracy, Evidence and Independent Auditor Continuity
 
+## 2026-12-26 reconciliation after project report v1.1 merge
+
+- The repository Production branch `gitops-v0.4-final` advanced through documentation-only PR #512 to `648f9f0e826211d6ef01ecb7e5197df74fecad1b`. No Auditor, Crossref, provider, application, Auth/RLS, persistence, or conversation-lifecycle code was changed by that merge.
+- The latest owner-generated Runtime Identity PASS in Issue #79 comment #8092512365 is bound to the prior exact SHA `4c4dfc5306b60a4f4840da98c9aefb2b7892905f`; it is not an exact-HEAD proof for `648f9f0...`. Preserve the earlier PASS for its own SHA; current repository-head Runtime Identity remains `NOT_PROVEN` until a fresh in-app report/public probe confirms the exact SHA and complete source bundle.
+- PR #511 is a documentation-only continuity update being synchronized on top of `648f9f0...`; after its merge, obtain another exact-HEAD Runtime Identity proof. This checkpoint does not authorize application or hosting changes.
+- The latest Cloudflare account evidence remains the repository's 2026-12-06 read-only snapshot. G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; account-wide Free/zero-billing remains `PARTIAL_UNVERIFIED`. Do not state that billing is zero or repeat Cloudflare account reads without a concrete reason.
+
 **Snapshot date:** 2026-12-25 (Asia/Riyadh)  
 **Repository:** `Mamoussa1966/free-chat-app`  
 **Production branch:** `gitops-v0.4-final`  

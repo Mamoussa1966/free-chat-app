@@ -1,5 +1,14 @@
 # AI Council — Current State Snapshot
 
+## Reconciliation after project report v1.1 merge — 2026-12-26
+
+- PR #512 was squash-merged as documentation-only commit `648f9f0e826211d6ef01ecb7e5197df74fecad1b` on protected Production branch `gitops-v0.4-final`. It adds the Arabic project status/roadmap Markdown and a PDF SHA-256 sidecar; it does not change application source, provider configuration, secrets, billing, hosting, Cloudflare, Supabase/Auth/RLS, or conversation data.
+- The owner-generated Runtime Identity report in [Issue #79 comment #8092512365](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8092512365) remains a valid PASS for the exact earlier SHA `4c4dfc5306b60a4f4840da98c9aefb2b7892905f` only. It is not an exact-HEAD attestation for repository Production HEAD `648f9f0e826211d6ef01ecb7e5197df74fecad1b`. Therefore preserve the earlier PASS as historical evidence and classify Runtime Identity for `648f9f0...` as `NOT_PROVEN` pending a fresh app-generated report/public probe bound to that exact SHA and complete source bundle. CI success alone is not Runtime Identity proof.
+- Project report v1.1 was prepared against Production HEAD `4c4dfc...`; its SHA and runtime status are a dated snapshot, not a claim that it already described the later PR #512 merge commit. Its PDF checksum is recorded in the repository sidecar. The PDF/DOCX binaries are separately distributed artifacts and are not repository binaries in PR #512.
+- Latest Issue #79 report record at this checkpoint: [comment #8092991936](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8092991936).
+- Cloudflare evidence has not been refreshed by the documentation merge. The latest checked-in account-read-only evidence remains dated 2026-12-06; keep account-wide Free/zero-billing status `PARTIAL_UNVERIFIED` and G9 `CLOSED — PASS WITH RECORDED RESIDUALS`. Do not infer zero billing, run another account read, or alter Cloudflare without a specific new basis and authorization.
+- PR #511 is being synchronized on top of `648f9f0...`. Its eventual merge will create another repository HEAD; obtain a fresh exact-HEAD Runtime Identity report after that merge before claiming deployed identity. This documentation work does not authorize a Streamlit reboot or hosting change.
+
 ## Fresh continuity checkpoint — 2026-12-26 (owner Runtime Identity PASS for current Production HEAD)
 
 **Recorded:** 2026-12-26, Asia/Riyadh. This section supersedes the immediately preceding checkpoint's active `Runtime Identity: NOT PROVEN` status. The historical failure remains preserved as a historical failed attempt.
