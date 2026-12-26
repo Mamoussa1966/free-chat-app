@@ -6,49 +6,58 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     root = Path(__file__).resolve().parents[1]
     source = (root / "main.py").read_text(encoding="utf-8")
     composer_start = source.index('with st.container(key="council-composer-panel"):')
-    form_start = source.index("with st.form(", composer_start)
-    send_button = source.index("send_clicked = st.form_submit_button(", form_start)
-    form_end = source.index("            with voice_button_col:", send_button)
-    audio_input = source.index("composer_voice_audio = st.audio_input(", form_end)
-    cache_assignment = source.index("if composer_voice_audio is not None:", audio_input)
-    pending_snapshot = source.index('pending_voice_hint = st.session_state.get("pending_voice_recording")', cache_assignment)
-    readiness = source.index('composer_state = _composer_submission_state(', pending_snapshot)
-    assert composer_start < form_start < send_button < form_end < audio_input < cache_assignment < pending_snapshot < readiness
+    action_start = source.index('    with st.container(key="council-composer-actions"):', composer_start)
+    feedback_start = source.index('    with st.container(key="council-composer-feedback"):', action_start)
+    composer_end = source.index(
+        '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
+        feedback_start,
+    )
+    composer_card = source[composer_start:action_start]
+    actions = source[action_start:feedback_start]
+    feedback = source[feedback_start:composer_end]
 
-    assert 'st.text_area(' in source[composer_start:form_start]
-    assert 'st.file_uploader(' in source[composer_start:form_start]
-    camera_widget = source.index("camera_photo = st.camera_input(", composer_start)
-    camera_append = source.index("direct_files.append(camera_photo)", camera_widget)
-    folder_picker = source.index("folder_files = _render_attachment_picker()", camera_widget)
+    form_start = actions.index("with st.form(")
+    send_button = actions.index("send_clicked = st.form_submit_button(", form_start)
+    voice_column = actions.index("with voice_button_col:", send_button)
+    audio_input = actions.index("composer_voice_audio = st.audio_input(", voice_column)
+    capture = actions.index("if composer_voice_audio is not None:", audio_input)
+    cache_assignment = actions.index('st.session_state["pending_voice_recording"] = pending_capture', capture)
+    pending_snapshot = feedback.index('pending_voice_hint = st.session_state.get("pending_voice_recording")')
+    readiness = feedback.index('composer_state = _composer_submission_state(', pending_snapshot)
+
+    assert composer_start < action_start < feedback_start < composer_end
+    assert form_start < send_button < voice_column < audio_input < capture < cache_assignment
+    assert pending_snapshot < readiness
+    assert 'st.text_area(' in composer_card
+    assert 'st.file_uploader(' in composer_card
+    assert 'height=88,' in composer_card
+
+    camera_widget = composer_card.index("camera_photo = st.camera_input(")
+    camera_append = composer_card.index("direct_files.append(camera_photo)", camera_widget)
+    folder_picker = composer_card.index("folder_files = _render_attachment_picker()", camera_widget)
     assert camera_widget < camera_append < folder_picker
-    assert '"📷 التصوير باستخدام كاميرا الهاتف"' in source
-    assert 'disabled=False' in source[form_end:pending_snapshot]
-    assert 'st.session_state["pending_voice_recording"] = pending_capture' in source[cache_assignment:pending_snapshot]
-    automatic_transcription = source.index("_transcribe_voice_recording_with_gemini(", cache_assignment)
-    transcript_stage = source.index('_council_voice_transcript_to_insert', automatic_transcription)
-    assert cache_assignment < automatic_transcription < transcript_stage < pending_snapshot
+    assert '"📷 التصوير باستخدام كاميرا الهاتف"' in composer_card
+    assert 'disabled=False' in actions
+    assert 'st.session_state["pending_voice_recording"] = pending_capture' in actions
+    automatic_transcription = actions.index("_transcribe_voice_recording_with_gemini(", capture)
+    transcript_stage = actions.index("_council_voice_transcript_to_insert", automatic_transcription)
+    assert capture < automatic_transcription < transcript_stage < cache_assignment
     assert "voice_input_key" in source
     assert "voice_chat_scope" in source
     assert "fingerprint" in source
 
-    room_start = source.index("def _render_user_room(")
-    room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)
-    user_room = source[room_start:room_end]
-    assert "st.audio_input(" not in user_room
-    assert source.count("st.audio_input(") == 1
-    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
-    assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
-    attachment_actions = source.index('with st.container(key="council-composer-attachment-actions"):')
-    plus_control = source.index('with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):', attachment_actions)
-    delete_shell = source.index('with st.container(key="council-composer-delete-voice-control"):', plus_control)
-    delete_button = source.index('discard_voice_transcripts_clicked = st.button(', delete_shell)
-    stage_delete = source.index('_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)', delete_button)
-    preview = source.index('with st.container(key="council-composer-attachment-preview"):', stage_delete)
-    composer_state_gate = source.index('if composer_state["pending_voice_ready"]:', preview)
-    assert attachment_actions < plus_control < delete_shell < delete_button < stage_delete < preview < composer_state_gate
-    assert '"🗑️ حذف التسجيلات والتفريغات"' in source
-    assert "disabled=not voice_delete_available" in source
-    assert "_stage_voice_transcript_removal" in source
+    attachment_actions = composer_card.index('with st.container(key="council-composer-attachment-actions"):')
+    plus_control = composer_card.index('with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):', attachment_actions)
+    delete_shell = composer_card.index('with st.container(key="council-composer-delete-voice-control"):', plus_control)
+    delete_button = composer_card.index('discard_voice_transcripts_clicked = st.button(', delete_shell)
+    stage_delete = composer_card.index('_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)', delete_button)
+    preview = composer_card.index('with st.container(key="council-composer-attachment-preview"):', stage_delete)
+    composer_state_gate = feedback.index('if composer_state["pending_voice_ready"]:', readiness)
+    assert attachment_actions < plus_control < delete_shell < delete_button < stage_delete < preview < action_start
+    assert action_start < feedback_start < composer_state_gate
+    assert '"🗑️ حذف التسجيلات والتفريغات"' in composer_card
+    assert "disabled=not voice_delete_available" in composer_card
+    assert "_stage_voice_transcript_removal" in composer_card
     assert "linear-gradient(135deg, #e11d48 0%, #be123c 55%, #9f1239 100%)" in source
     assert "background: #800020 !important" not in source
     assert "opacity: .94 !important" in source
@@ -57,20 +66,20 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "width: 2.65rem !important" in source
     assert "font-size: 0 !important" in source
     assert 'content: "🗑"' in source
-    delete_icon_style = source[source.index(".st-key-council-composer-delete-voice-control button::after {"):source.index("}", source.index(".st-key-council-composer-delete-voice-control button::after {"))]
+    delete_icon_start = source.index(".st-key-council-composer-delete-voice-control button::after {")
+    delete_icon_style = source[delete_icon_start:source.index("}", delete_icon_start)]
     assert "position: absolute;" in delete_icon_style
     assert "_council_voice_transcripts_to_remove" in source
     assert "_remove_voice_transcripts_from_prompt(" in source
     assert "voice_transcript_segments" in source
-    assert 'حذف التسجيلات والتفريغات' in source
-    # Do not override Streamlit's native recorder, waveform, or action-button DOM.
+    assert "حذف التسجيلات والتفريغات" in source
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    voice_container_start = source.index('with st.container(key="council-composer-voice-button"):')
-    voice_container_end = source.index("                    # Stop finalizes native recording.", voice_container_start)
-    voice_container_source = source[voice_container_start:voice_container_end]
+    voice_container_start = actions.index('with st.container(key="council-composer-voice-button"):')
+    voice_container_end = actions.index("# Stop finalizes native recording.", voice_container_start)
+    voice_container_source = actions[voice_container_start:voice_container_end]
     assert "composer_voice_audio = st.audio_input(" in voice_container_source
     voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
@@ -93,14 +102,23 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "min-width: 8rem !important" in source
     assert '[data-testid="stWidgetLabel"]' in source
     assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
-    composer_end = source.index(
-        '_startup_phase_record(st.session_state, "composer_server_render", composer_server_started)',
-        readiness,
-    )
-    send_time_transcriber = source[source.index("if send_clicked and not voice_submission:", composer_end):source.index("if voice_submission:", composer_end)]
+
+    room_start = source.index("def _render_user_room(")
+    room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)
+    user_room = source[room_start:room_end]
+    assert "st.audio_input(" not in user_room
+    assert source.count("st.audio_input(") == 1
+    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
+    assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
+
+    send_time_start = source.index("if send_clicked and not voice_submission:", composer_end)
+    send_time_end = source.index("if voice_submission:", send_time_start)
+    send_time_transcriber = source[send_time_start:send_time_end]
     assert "_pending_voice_recording_for_send(" in send_time_transcriber
     assert "transcribe_audio_gemini(" not in send_time_transcriber
-    native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
+    native_audio_start = source.index("composer_voice_audio = st.audio_input(", action_start)
+    native_audio_end = source.index("if composer_voice_audio is not None:", native_audio_start)
+    native_audio_call = source[native_audio_start:native_audio_end]
     assert "width=" not in native_audio_call
 
 
