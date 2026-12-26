@@ -1,19 +1,17 @@
 # AI Council — Current State Snapshot
 
-## Fresh continuity checkpoint — 2026-12-26 (after PR #491)
+## Fresh continuity checkpoint — 2026-12-26 (after PR #492 and owner Runtime Identity confirmation)
 
-- Immutable owner-pinned Acceptance Baseline: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; baseline blob SHA re-read and verified as `0c2958a4c6886a5a169c68c131cd087067b50284`.
-- Latest Issue #79 comment at preflight: [#8080522444](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8080522444), created 2026-12-26T00:48:15Z.
-- Direct Production `gitops-v0.4-final` ref at preflight: `6ccaa93a0916ab43d3fd2cfc75ceda89c18000c7` (PR #491).
-- PR #490 merge: `649393f053ca89c5f5e24a3e741dd55ff2bc8044`; PR #491 merge: `6ccaa93a0916ab43d3fd2cfc75ceda89c18000c7`. Both are already in Production; do not recreate their attachment/timeline changes.
-- Exact post-merge checks on #491 Production SHA: AI Council CI #51871941631, mobile #51871941649, voice #51871941683, HOTFIX164.15 #51871941613, HOTFIX164.16 #51871941582, and HOTFIX164.17 #51871941562 all SUCCESS. Runtime Identity #51871941625 FAILED with `RUNTIME_PROBE_SCHEMA_TIMEOUT` after 19 attempts despite public health HTTP 200. Live Streamlit runtime identity/source bundle are NOT_PROVEN for this SHA; do not equate GitHub merge, health, or app CI with deployment identity.
-- Open PR inventory was re-read. PR #440 is stale-base/non-mergeable and telemetry-only, with no review submissions or inline review threads; its changes do not overlap the composer styling/notice block. Other open PRs are unrelated dependency, evidence, or historical work.
-- Cloudflare G9 remains CLOSED under the latest owner status comment; no new Cloudflare, traffic, or billing measurement is claimed.
-- Existing phone acceptance proves the recorder shell reduction is at least 50% against its recorded 118.453125 px pre-change reference. Preserve that accepted geometry and the native recorder/WaveSurfer/action/preview implementation.
-- The narrow follow-up in progress changes only composer feedback placement (below the editable text area) and outer recorder/delete presentation. It must preserve Gemini Free-only transcription, explicit Send-only Council dispatch, 8 MB cap, per-chat scoping, audio cleanup/persistence and Message→Request→Round.
-- Strict $0 remains. No Android APK/signing, Auth/session/recovery, RLS, Supabase production data/schema, provider allowlist, secret, Cloudflare, hosting or billing changes are in scope.
+- Immutable owner-pinned Acceptance Baseline: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; baseline blob SHA `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Latest Issue #79 comment reviewed before this follow-up: [#8080522444](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8080522444), created 2026-12-26T00:48:15Z. This thread is now supplemented by the owner's fresh runtime report in this checkpoint.
+- Production `gitops-v0.4-final` HEAD: `d43e9a03092c4951a4133750c489daba3daeb884` (PR #492, merged). Direct commit metadata and source tree were re-read.
+- PR #492 changed composer notice placement and outer recorder/delete presentation. Post-merge exact-SHA checks: AI Council CI #51874531267, mobile browser #51874531103, voice browser #51874531115, HOTFIX164.15 #51874531087, HOTFIX164.16 #51874531111, HOTFIX164.17 #51874531074, and Supabase RLS #51874071924 all SUCCESS. No need to repeat these unchanged checks for the current CSS-only follow-up.
+- **Owner-provided live Runtime Identity — PASS:** on 2026-12-26 04:20:47 AST / 01:20:47 UTC, PID 246 reports `git_rev_parse_HEAD=d43e9a03092c4951a4133750c489daba3daeb884`; HOTFIX123 Release Identity PASS; Runtime Match=True; public probe PASS with schema `ai-council-public-runtime-identity/v1`; `source_bundle_complete=true`; source contract `hotfix164.30-deployment-source-attestation/v1`. Module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; complete source-bundle SHA-256 `96b19a160ea71a96e6a755122fa3ac68536bea83af756fecdd962fb7170cece0`; public probe source-bundle SHA-256 `fbc94525de3d81263ee8029389649288891b03817ceddcfb14018d66095d9757`; public probe matches runtime attestation=True. Treat this as owner-provided in-app evidence, distinct from the earlier anonymous browser timeout.
+- The plus-button width/height CSS is scoped only to the Streamlit popover trigger (`[data-testid="stPopover"] > div > button`), not to nested file-uploader or camera buttons; attachment controls inside the popover retain their native sizing.
+- The focused UX follow-up addresses three measured source constraints: the plus popover was assigned a 3.2rem grid cell while the padded default button could overflow it; recorder label text used 0.92rem / 1.05 line-height; and the native audio control lane was constrained to 1.75rem. The fix widens the plus cell/button, keeps the recorder tile at 8rem × 3.15rem, makes the label 1rem / 1.25 line-height, and reduces only the white native control lane to 1.5rem. The original native `st.audio_input`, waveform, action button, capture, and playback implementation remain unmodified.
+- Preserve Gemini Free-only transcription, explicit Send-only Council dispatch, 8 MB cap, per-chat scoping, audio cleanup/persistence, attachment preview, and Message→Request→Round. No Android APK/signing, Auth/session/recovery, RLS, Supabase production data/schema, provider allowlist, secrets, Cloudflare, hosting, billing or permissions changes.
+- Strict $0 remains mandatory. No paid API/provider, paid fallback, Local Engine, dynamic model discovery, billing change, or paid runner top-up.
 
----
 
 
 **Snapshot date:** 2026-12-23  
