@@ -1096,7 +1096,9 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'min-width: 8rem !important;' in source
     assert 'width: 8rem !important;' in source
     assert "clamp(1.02rem, 4.2vw, 1.08rem)" in source
-    assert "font-weight: 900 !important;" in source[source.index(".st-key-council-composer-panel [data-testid=\\\"stFormSubmitButton\\\"] button {"):source.index("/* Compact, colorful outer recorder tile.")]
+    send_css_start = source.index('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {')
+    send_css_end = source.index("/* Compact, colorful outer recorder tile.", send_css_start)
+    assert "font-weight: 900 !important;" in source[send_css_start:send_css_end]
     assert ".st-key-council-composer-voice-button" in source
     assert "linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%)" not in source
     assert 'aria-label="Record"]::after' not in source
