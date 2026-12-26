@@ -346,3 +346,10 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - CI run #51873808554 stopped in mandatory `Enforce mandatory AI Council continuity preflight` before dependency installation, unit tests or release packaging. The only errors were that the required Runtime Identity/Cloudflare review and closed/superseded-experiment fields contained explanatory parenthetical text instead of the exact required value `YES`.
 - This was a preflight-format rejection, not an application test failure. No app regression result is inferred from that run. PR body was corrected so those two required values are exactly `YES`, with the evidence context moved to a separate paragraph.
 - Re-run all applicable exact-head CI, phone viewport, voice and RLS gates after updating the branch head. PR #492 is not approved for merge while any required check is pending or failed.
+
+## PR #492 — stale palette assertions corrected (2026-12-26)
+
+- On PR head `2727f07de5e1d1d5540c1ba43e02c083ff05c53a`, CI run #51873923206 passed continuity preflight, dependency installation and HOTFIX164.30 identity-contract verification, then the full regression runner reported 1,725 passed, 3 skipped and 2 failed.
+- Both failures were stale color expectations in `tests/test_council_mobile_ux.py` (`#064e3b` and `#d1fae5`), directly superseded by the requested violet/blue/cyan recorder palette. The composer behavior tests, including notice placement, passed. The dedicated virtual-microphone workflow #51873913906 succeeded.
+- Updated both source contracts to assert the new palette while retaining the exact 3.15rem height, 8rem width, native input and microphone label constraints. No production logic was changed in this correction.
+- Re-run complete CI and remaining browser/RLS checks on the new exact PR head before merge.
