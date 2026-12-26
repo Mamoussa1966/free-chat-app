@@ -12868,7 +12868,7 @@ def run_app() -> None:
             with delete_col:
                 with st.container(key="council-composer-delete-voice-control"):
                     discard_voice_transcripts_clicked = st.button(
-                        "🗑️",
+                        "🗑️ حذف التسجيلات والتفريغات",
                         key=f"discard_voice_transcripts_{voice_chat_scope}_{st.session_state.input_nonce}",
                         disabled=not voice_delete_available,
                         help="حذف التسجيلات والتفريغات الصوتية غير المرسلة لهذه المحادثة.",
