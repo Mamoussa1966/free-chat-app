@@ -965,7 +965,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 """() => {
                     const heading = document.querySelector('.st-key-council-room-intro h1');
                     const textarea = document.querySelector('textarea[aria-label="💬 رسالة المجلس"]');
-                    const main = document.querySelector('[data-testid="stMain"]');
+                    const main = document.querySelector('[data-testid="stAppViewContainer"]');
                     const composerPanel = document.querySelector('.st-key-council-composer-panel');
                     const expanderTitle = document.querySelector('.st-key-council-participant-panel [data-testid="stExpander"] summary');
                     const style = element => element ? getComputedStyle(element) : null;
