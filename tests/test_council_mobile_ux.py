@@ -659,8 +659,9 @@ def test_version_badge_is_in_the_first_room_frame_top_row_on_the_rtl_right():
     badge_end = source.index("}", badge_start)
     badge = source[badge_start:badge_end]
     assert "position: static !important;" in badge
-    assert "height: calc(1.2em + 0.56rem + 2px);" in badge
-    assert "min-height: calc(1.2em + 0.56rem + 2px);" in badge
+    assert "height: auto;" in badge
+    assert "min-height: 0;" in badge
+    assert "padding: 0.28rem 0.7rem;" in badge
     assert "border: 1px solid rgba(110, 231, 183, 0.88);" in badge
     assert "border-radius: 999px;" in badge
     assert "linear-gradient(135deg, #064e3b 0%, #047857 100%)" in badge
@@ -673,8 +674,10 @@ def test_version_badge_is_in_the_first_room_frame_top_row_on_the_rtl_right():
     mobile = source[mobile_start:mobile_end]
     assert ".st-key-council-room-intro .council-room-topline" in mobile
     assert "margin: 0 0 0.08rem;" in mobile
-    assert "height: calc(1.2em + 0.24rem + 2px);" in mobile
-    assert "min-height: calc(1.2em + 0.24rem + 2px);" in mobile
+    assert "height: auto;" in mobile
+    assert "min-height: 0;" in mobile
+    assert "padding: 0.12rem 0.5rem;" in mobile
+    assert "line-height: normal;" in mobile
     assert "font-size: 0.62rem;" in mobile
 
 
