@@ -979,6 +979,28 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert page.locator('[data-testid="stAudioInput"]').count() == 1
             voice_label = page.get_by_text("🎙️ تسجيل صوتي", exact=True)
             assert voice_label.is_visible()
+            voice_geometry = page.locator(
+                ".st-key-council-composer-voice-button [data-testid='stAudioInput']"
+            ).evaluate("""audio => {
+                const label = audio.querySelector(':scope > [data-testid="stWidgetLabel"]');
+                const labelText = label?.querySelector('p') || label;
+                const lane = Array.from(audio.children).find(child => child !== label);
+                const action = audio.querySelector('[data-testid="stAudioInputActionButton"]');
+                const rectHeight = element => element ? element.getBoundingClientRect().height : 0;
+                return {
+                    fontSize: labelText ? parseFloat(getComputedStyle(labelText).fontSize) : 0,
+                    lineHeight: labelText ? parseFloat(getComputedStyle(labelText).lineHeight) : 0,
+                    labelClientHeight: labelText?.clientHeight || 0,
+                    labelScrollHeight: labelText?.scrollHeight || 0,
+                    laneHeight: rectHeight(lane),
+                    actionHeight: rectHeight(action),
+                };
+            }""")
+            assert voice_geometry["fontSize"] >= 16, voice_geometry
+            assert voice_geometry["lineHeight"] >= 19, voice_geometry
+            assert voice_geometry["labelScrollHeight"] <= voice_geometry["labelClientHeight"] + 1, voice_geometry
+            assert 20 <= voice_geometry["laneHeight"] <= 26, voice_geometry
+            assert voice_geometry["actionHeight"] > 0, voice_geometry
             voice_box = page.locator(".st-key-council-composer-voice-button").bounding_box()
             send_box = page.locator(
                 '.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button'
@@ -988,6 +1010,17 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "voice_height": voice_box["height"], "send_height": send_box["height"]
             }
             plus_button = page.locator(".st-key-council-composer-panel").get_by_role("button", name="➕")
+            plus_geometry = plus_button.evaluate(
+                """element => ({
+                    width: element.getBoundingClientRect().width,
+                    height: element.getBoundingClientRect().height,
+                    clientWidth: element.clientWidth,
+                    scrollWidth: element.scrollWidth,
+                })"""
+            )
+            assert plus_geometry["width"] >= 52, plus_geometry
+            assert plus_geometry["height"] >= 38, plus_geometry
+            assert plus_geometry["scrollWidth"] <= plus_geometry["clientWidth"] + 1, plus_geometry
             plus_button.evaluate("element => element.click()")
             page.get_by_text("📎 إرفاق ملفات أو صور (اختياري)", exact=True).wait_for(state="visible")
             assert page.get_by_text("📷 التصوير باستخدام كاميرا الهاتف", exact=True).is_visible()
