@@ -49,7 +49,8 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '"🗑️ حذف التسجيلات والتفريغات"' in source
     assert "disabled=not voice_delete_available" in source
     assert "_stage_voice_transcript_removal" in source
-    assert "background: #800020 !important" in source
+    assert "linear-gradient(135deg, #e11d48 0%, #be123c 55%, #9f1239 100%)" in source
+    assert "background: #800020 !important" not in source
     assert "opacity: .94 !important" in source
     assert "background: #5b2b40 !important" in source
     assert "height: 2.35rem !important" in source
@@ -82,8 +83,9 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '<style>' not in voice_container_source
     assert "font-weight: 900 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
-    assert "color: #d1fae5 !important" in voice_style
-    assert "text-shadow: 0 0 7px rgba(110, 231, 183, .95), 0 0 15px rgba(16, 185, 129, .72) !important" in voice_style
+    assert "color: #eff6ff !important" in voice_style
+    assert "text-shadow: 0 0 7px rgba(191, 219, 254, .92), 0 0 15px rgba(129, 140, 248, .72) !important" in voice_style
+    assert "#7c3aed" in voice_style and "#2563eb" in voice_style and "#0891b2" in voice_style
     assert "grid-template-columns: minmax(0, 1fr) 8rem !important" in source
     assert "width: 8rem !important" in source
     assert "min-width: 8rem !important" in source
