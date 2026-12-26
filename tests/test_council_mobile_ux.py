@@ -644,11 +644,19 @@ def test_council_logo_has_zero_gap_and_streamlit_chrome_is_hidden_globally():
 
 
 
-def test_version_badge_matches_native_refresh_button_pill_style():
+def test_version_badge_is_in_the_first_room_frame_top_row_on_the_rtl_right():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    start = source.index(".st-key-council-brand .council-version-badge {")
-    end = source.index("}", start)
-    badge = source[start:end]
+    assert ".st-key-council-brand .council-version-badge" not in source
+    row_start = source.index(".st-key-council-room-intro .council-room-topline {")
+    row_end = source.index("}", row_start)
+    row = source[row_start:row_end]
+    assert "display: flex;" in row
+    assert "justify-content: space-between;" in row
+    assert "direction: rtl;" in row
+    badge_start = source.index(".st-key-council-room-intro .council-version-badge {")
+    badge_end = source.index("}", badge_start)
+    badge = source[badge_start:badge_end]
+    assert "position: static !important;" in badge
     assert "height: 36px;" in badge
     assert "min-height: 36px;" in badge
     assert "padding: 0 12px;" in badge

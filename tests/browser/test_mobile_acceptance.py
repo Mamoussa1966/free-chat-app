@@ -272,6 +272,50 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # source revision marker. Check the rendered styles at a real phone viewport.
             intro = page.locator(".st-key-council-room-intro")
             assert intro.is_visible()
+            badge_placement = page.evaluate(
+                """() => {
+                    const frame = document.querySelector(".st-key-council-room-intro");
+                    const topLine = frame && frame.querySelector(".council-room-topline");
+                    const badge = topLine && topLine.querySelector(".council-version-badge");
+                    const eyebrow = topLine && topLine.querySelector(".council-room-eyebrow");
+                    const oldLogoBadge = document.querySelector(
+                        ".st-key-council-brand .council-version-badge"
+                    );
+                    if (!frame || !topLine || !badge || !eyebrow) return null;
+                    const frameRect = frame.getBoundingClientRect();
+                    const rowRect = topLine.getBoundingClientRect();
+                    const badgeRect = badge.getBoundingClientRect();
+                    const eyebrowRect = eyebrow.getBoundingClientRect();
+                    return {
+                        badgeText: badge.textContent.trim(),
+                        badgePosition: window.getComputedStyle(badge).position,
+                        badgeCenterX: (badgeRect.left + badgeRect.right) / 2,
+                        frameCenterX: (frameRect.left + frameRect.right) / 2,
+                        badgeCenterY: (badgeRect.top + badgeRect.bottom) / 2,
+                        rowTop: rowRect.top,
+                        eyebrowCenterY: (eyebrowRect.top + eyebrowRect.bottom) / 2,
+                        badgeInsideFrame: badgeRect.left >= frameRect.left &&
+                            badgeRect.right <= frameRect.right &&
+                            badgeRect.top >= frameRect.top &&
+                            badgeRect.bottom <= frameRect.bottom,
+                        badgeOnRight: (badgeRect.left + badgeRect.right) / 2 >
+                            (frameRect.left + frameRect.right) / 2,
+                        sameTopRow: Math.abs(
+                            ((badgeRect.top + badgeRect.bottom) / 2) -
+                            ((eyebrowRect.top + eyebrowRect.bottom) / 2)
+                        ) <= 2,
+                        oldLogoBadgeCount: oldLogoBadge ? 1 : 0
+                    };
+                }"""
+            )
+            assert badge_placement is not None, badge_placement
+            assert badge_placement["badgeText"].startswith("الإصدار "), badge_placement
+            assert badge_placement["badgePosition"] == "static", badge_placement
+            assert badge_placement["badgeInsideFrame"], badge_placement
+            assert badge_placement["badgeOnRight"], badge_placement
+            assert badge_placement["sameTopRow"], badge_placement
+            assert badge_placement["oldLogoBadgeCount"] == 0, badge_placement
+            print(f"COUNCIL_VERSION_BADGE_FIRST_FRAME_RIGHT=PASS {badge_placement}")
             spacer_clearance = page.evaluate(
                 """() => {
                     const wrapper = document.querySelector(

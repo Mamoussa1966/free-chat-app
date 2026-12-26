@@ -57,7 +57,8 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "width: 2.65rem !important" in source
     assert "font-size: 0 !important" in source
     assert 'content: "🗑"' in source
-    assert "position: absolute !important" in source
+    delete_icon_style = source[source.index(".st-key-council-composer-delete-voice-control button::after {"):source.index("}", source.index(".st-key-council-composer-delete-voice-control button::after {"))]
+    assert "position: absolute;" in delete_icon_style
     assert "_council_voice_transcripts_to_remove" in source
     assert "_remove_voice_transcripts_from_prompt(" in source
     assert "voice_transcript_segments" in source

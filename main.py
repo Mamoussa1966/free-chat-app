@@ -9125,9 +9125,6 @@ def _optimized_council_brand_image(image_path: str) -> bytes:
 
 def _render_main_room_shell() -> None:
     """Render the owner's approved full-width AI Council brand artwork."""
-    # Read the Android release property on every Streamlit render.
-    # Avoid freezing this value in a long-lived module import.
-    android_app_version = _load_android_app_version()
     st.html(
         """<style>
         :root {
@@ -9249,13 +9246,22 @@ def _render_main_room_shell() -> None:
             filter: none !important;
         }
 
-        /* The release label overlays the original artwork; it never substitutes another logo. */
-        .st-key-council-brand .council-version-badge {
-            position: absolute !important;
-            right: clamp(0.75rem, 2.5vw, 1.5rem);
-            bottom: clamp(0.75rem, 2.5vw, 1.5rem);
-            z-index: 2;
+        /* Keep the release pill in the first room-card row, at the RTL right edge. */
+        .st-key-council-room-intro .council-room-topline {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            direction: rtl;
+            flex-wrap: wrap;
+            gap: 0.45rem 0.7rem;
+            width: 100%;
+            margin: 0 0 0.35rem;
+        }
+        .st-key-council-room-intro .council-version-badge {
+            position: static !important;
+            z-index: 1;
             display: inline-flex;
+            flex: 0 0 auto;
             align-items: center;
             justify-content: center;
             box-sizing: border-box;
@@ -9338,7 +9344,7 @@ def _render_main_room_shell() -> None:
             display: inline-flex;
             align-items: center;
             width: fit-content;
-            margin: 0 0 0.35rem;
+            margin: 0;
             padding: 0.28rem 0.7rem;
             border: 1px solid rgba(13, 148, 136, 0.20);
             border-radius: 999px;
@@ -9870,14 +9876,6 @@ def _render_main_room_shell() -> None:
         # Keep the original PNG for Android/share/app icon; serve a cached,
         # display-sized JPEG on the web to reduce initial image transfer.
         st.image(_optimized_council_brand_image(council_logo_path), width="stretch")
-        st.markdown(
-            (
-                f'<div class="council-version-badge" role="note" '
-                f'aria-label="إصدار AI Council {android_app_version}">'
-                f'الإصدار {android_app_version}</div>'
-            ),
-            unsafe_allow_html=True,
-        )
 
 
 def _active_chat_without_initialization() -> dict:
@@ -12642,8 +12640,18 @@ def run_app() -> None:
     _startup_phase_record(st.session_state, "room_shell_render", room_shell_started)
     room_title_started = time.perf_counter()
     with st.container(key="council-room-intro"):
+        # Resolve the Android release property at render time, then place its badge
+        # in the opening row of the first room frame (first RTL item = right edge).
+        android_app_version = _load_android_app_version()
         st.markdown(
-            '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>',
+            (
+                '<div class="council-room-topline">'
+                f'<div class="council-version-badge" role="note" '
+                f'aria-label="إصدار AI Council {android_app_version}">'
+                f'الإصدار {android_app_version}</div>'
+                '<div class="council-room-eyebrow">AI COUNCIL · مساحة عمل ذكية</div>'
+                '</div>'
+            ),
             unsafe_allow_html=True,
         )
         st.title("غرفة المجلس")
