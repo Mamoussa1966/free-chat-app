@@ -3592,8 +3592,8 @@ def _durable_round_checkpoint(
 ) -> bool:
     """Persist lifecycle checkpoints before dispatch, after each finished participant seat, and after each Round.
 
-    When durable Auth storage is disabled, the existing session-only mode is
-    unchanged. When it is enabled, provider execution is fail-closed until the
+    When durable Auth storage is disabled, the active session projection is
+    updated only. When enabled, provider execution is fail-closed until the
     owner-scoped Supabase save confirms the complete Message/Request/Round graph.
     """
     _, _, storage_enabled = get_supabase_config(st)
@@ -5795,6 +5795,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     round_results = _run_round(
                         participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
+                        on_seat_result=checkpoint_participant_result,
                     )
             else:
                 if enable_council_chairman:
