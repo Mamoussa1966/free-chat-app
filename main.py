@@ -9394,7 +9394,7 @@ def _render_main_room_shell() -> None:
                 #f8fbff;
             box-shadow: 0 7px 18px rgba(15, 23, 42, 0.065), inset 0 1px 0 rgba(255, 255, 255, 0.96);
         }
-        .st-key-council-composer-panel [data-testid="stForm"] {
+        .st-key-council-composer-actions [data-testid="stForm"] {
             padding: 0 !important;
             border: 0 !important;
             background: transparent !important;
@@ -12230,7 +12230,7 @@ def _render_global_shell_policy() -> None:
               const target = event.target;
               if (!target || typeof target.closest !== "function") return;
               const button = target.closest(
-                ".st-key-council-composer-panel [data-testid='stFormSubmitButton'] button"
+                ".st-key-council-composer-actions [data-testid='stFormSubmitButton'] button"
               );
               if (!button) return;
               const form = button.closest("form");
