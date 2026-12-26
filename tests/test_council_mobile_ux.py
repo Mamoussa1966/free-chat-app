@@ -6,6 +6,33 @@ from pathlib import Path
 import main
 
 
+def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    composer_start = source.index('typed_prompt = st.text_area(')
+    composer_end = source.index('active_voice_chat_id =', composer_start)
+    composer = source[composer_start:composer_end]
+    expected_placeholder = (
+        'placeholder="اكتب رسالتك هنا…\\n'
+        'لإضافة سطر جديد، ابدأ الكتابة في السطر التالي.\\n'
+        'وعند الانتهاء، اضغط «إرسال إلى المجلس»."'
+    )
+    assert expected_placeholder in composer
+    assert "Enter" not in composer
+
+    textarea_start = source.index(".st-key-council-composer-panel textarea {")
+    textarea_end = source.index("/* Keep the delete action inside the textarea footer", textarea_start)
+    textarea_css = source[textarea_start:textarea_end]
+    assert "font-size: 1rem !important;" in textarea_css
+    assert "font-size: 0.94rem !important;" in textarea_css
+    assert "line-height: 1.5 !important;" in textarea_css
+
+    send_start = source.index(".st-key-council-composer-panel [data-testid=\"stFormSubmitButton\"] button {")
+    send_end = source.index("/* Compact, colorful outer recorder tile.", send_start)
+    send_css = source[send_start:send_end]
+    assert "font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;" in send_css
+    assert "font-weight: 900 !important;" in send_css
+
+
 def test_empty_mobile_composer_is_not_submittable():
     state = main._composer_submission_state("")
     assert state["can_submit"] is False
