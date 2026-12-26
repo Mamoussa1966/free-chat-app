@@ -1130,3 +1130,5 @@ def test_composer_shows_selected_attachment_previews_and_places_delete_beside_pl
     assert 'st.caption(f"📎 المرفقات المحددة ({len(preview_files)}) — ستُرسل مع الرسالة")' in source
     assert 'st.image(attachment, caption=attachment_name, width=150)' in source
     assert 'grid-template-columns: 3.75rem 3rem minmax(0, 1fr) !important;' in source
+    assert '[data-testid="stPopover"] > div > button' in source
+    assert '.st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button {' not in source
