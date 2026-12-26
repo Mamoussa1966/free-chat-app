@@ -1080,6 +1080,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         mainBackground: style(main)?.backgroundImage || '',
                         composerBackground: style(composerPanel)?.backgroundImage || '',
                         composerHeight: composerRect?.height || 0,
+                        textareaHeight: textarea?.getBoundingClientRect().height || 0,
                         composerBottom: composerRect?.bottom || 0,
                         composerBottomBorderWidth: parseFloat(style(composerPanel)?.borderBottomWidth || '0'),
                         actionRowTop: actionsRect?.top || 0,
@@ -1111,7 +1112,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert visual_metrics["actionRowGap"] >= 4, visual_metrics
             assert visual_metrics["actionRowTop"] > visual_metrics["composerBottom"], visual_metrics
             assert visual_metrics["sendIsOutsideComposerFrame"], visual_metrics
-            assert 84 <= await composer.evaluate("element => element.getBoundingClientRect().height") <= 96
+            assert 84 <= visual_metrics["textareaHeight"] <= 96, visual_metrics
             assert 15.5 <= visual_metrics["textareaFontSize"] <= 16.5, visual_metrics
             assert visual_metrics["textareaWeight"] >= 700, visual_metrics
             assert visual_metrics["textareaColor"] == "rgb(17, 24, 39)", visual_metrics
