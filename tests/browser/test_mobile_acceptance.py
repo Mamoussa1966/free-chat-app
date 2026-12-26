@@ -989,6 +989,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     };
                 }"""
             )
+            print(f"FIRST_FOLD_LAYOUT={first_fold}")
             assert first_fold["documentHeight"] <= first_fold["viewportHeight"] + 6, first_fold
             assert first_fold["scrollY"] <= 1, first_fold
             assert first_fold["brand"] and 250 <= first_fold["brand"]["height"] <= 280, first_fold
