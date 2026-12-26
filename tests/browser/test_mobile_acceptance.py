@@ -1159,12 +1159,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "(element) => element.getBoundingClientRect().height"
             )
             resize_box = resize_handle.bounding_box()
-            assert resize_box and resize_box["width"] >= 44 and resize_box["height"] >= 24, resize_box
+            assert resize_box and resize_box["width"] >= 56 and resize_box["height"] >= 44, resize_box
             page.mouse.move(
                 resize_box["x"] + resize_box["width"] / 2,
                 resize_box["y"] + resize_box["height"] / 2,
             )
             page.mouse.down()
+            page.wait_for_function(
+                "() => document.querySelector('.council-composer-resize-handle')?.getAttribute('data-resize-active') === 'true'",
+                timeout=3_000,
+            )
             page.mouse.move(
                 resize_box["x"] + resize_box["width"] / 2,
                 resize_box["y"] + resize_box["height"] / 2 + 44,
@@ -1172,7 +1176,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             )
             page.mouse.up()
             page.wait_for_function(
-                '(minimum) => document.querySelector(\'textarea[aria-label="💬 رسالة المجلس"]\').getBoundingClientRect().height >= minimum',
+                '(minimum) => Number(window.__aiCouncilComposerResizeHeightPx) >= minimum && document.querySelector(\'textarea[aria-label="💬 رسالة المجلس"]\').getBoundingClientRect().height >= minimum',
                 arg=initial_textarea_height + 30,
                 timeout=5_000,
             )
@@ -1189,6 +1193,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 resize_box["y"] + resize_box["height"] / 2,
             )
             page.mouse.down()
+            page.wait_for_function(
+                "() => document.querySelector('.council-composer-resize-handle')?.getAttribute('data-resize-active') === 'true'",
+                timeout=3_000,
+            )
             page.mouse.move(
                 resize_box["x"] + resize_box["width"] / 2,
                 resize_box["y"] + resize_box["height"] / 2 - 32,

@@ -9443,6 +9443,7 @@ def _render_main_room_shell() -> None:
             line-height: 1 !important;
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12) !important;
             cursor: ns-resize !important;
+            pointer-events: auto !important;
             touch-action: none !important;
             user-select: none !important;
             -webkit-user-select: none !important;
@@ -9971,39 +9972,48 @@ def _render_main_room_shell() -> None:
             handle.setAttribute("aria-label", "اسحب لزيادة أو تقليل ارتفاع مربع الكتابة");
             handle.setAttribute("title", "اسحب لتكبير أو تصغير مربع الكتابة");
             handle.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown Home End");
+            handle.setAttribute("data-resize-active", "false");
+            handle.setAttribute("data-resize-height", String(Math.round(savedHeight)));
 
             let drag = null;
             const setTextareaHeight = (requestedHeight) => {
               applyHeight(widget.querySelector("textarea"), requestedHeight);
               const current = Number(host[heightKey]) || minHeight;
               handle.setAttribute("aria-valuenow", String(Math.round(current)));
+              handle.setAttribute("data-resize-height", String(Math.round(current)));
             };
 
+            const moveResize = (event) => {
+              if (!drag || drag.pointerId !== event.pointerId) return;
+              event.preventDefault();
+              setTextareaHeight(drag.startHeight + event.clientY - drag.startY);
+            };
+            const finishResize = (event) => {
+              if (drag && (!event || drag.pointerId === event.pointerId)) {
+                drag = null;
+                handle.classList.remove("is-dragging");
+                handle.setAttribute("data-resize-active", "false");
+                doc.removeEventListener("pointermove", moveResize, true);
+                doc.removeEventListener("pointerup", finishResize, true);
+                doc.removeEventListener("pointercancel", finishResize, true);
+              }
+            };
             handle.addEventListener("pointerdown", (event) => {
               const currentTextarea = widget.querySelector("textarea");
               if (!currentTextarea || event.button > 0) return;
               event.preventDefault();
+              event.stopPropagation();
               drag = {
                 pointerId: event.pointerId,
                 startY: event.clientY,
                 startHeight: currentTextarea.getBoundingClientRect().height
               };
               handle.classList.add("is-dragging");
-              try { handle.setPointerCapture(event.pointerId); } catch (_error) {}
+              handle.setAttribute("data-resize-active", "true");
+              doc.addEventListener("pointermove", moveResize, true);
+              doc.addEventListener("pointerup", finishResize, true);
+              doc.addEventListener("pointercancel", finishResize, true);
             });
-            handle.addEventListener("pointermove", (event) => {
-              if (!drag || drag.pointerId !== event.pointerId) return;
-              setTextareaHeight(drag.startHeight + event.clientY - drag.startY);
-            });
-            const finishResize = (event) => {
-              if (drag && (!event || drag.pointerId === event.pointerId)) {
-                drag = null;
-                handle.classList.remove("is-dragging");
-              }
-            };
-            handle.addEventListener("pointerup", finishResize);
-            handle.addEventListener("pointercancel", finishResize);
-            handle.addEventListener("lostpointercapture", finishResize);
             handle.addEventListener("keydown", (event) => {
               const currentTextarea = widget.querySelector("textarea");
               if (!currentTextarea) return;
