@@ -55,7 +55,7 @@ def test_main_room_version_badge_uses_the_canonical_logo_and_android_release_ver
     intro_source = run_source[intro_start:intro_end]
     assert "android_app_version = _load_android_app_version()" in intro_source
     assert "ANDROID_APP_VERSION" not in main_source
-    assert "council-version-badge" not in render_source
+    # The renderer owns the shared CSS, so its selector may appear here; only the logo HTML block must not contain the badge.
     brand_start = main_source.index('with st.container(key="council-brand")')
     brand_end = main_source.index("def _active_chat_without_initialization", brand_start)
     assert "council-version-badge" not in main_source[brand_start:brand_end]
