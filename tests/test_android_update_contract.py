@@ -927,7 +927,11 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
     assert "var frameDoc=window.frames[f].document" in safe_script
     assert "var doc=docs[d]" in safe_script
     assert "doc.querySelectorAll('audio,video')" in safe_script
-    assert "doc.querySelectorAll('input[type=file]')" in safe_script
+    assert "var composer=doc.querySelector('.st-key-council-composer-panel');" in safe_script
+    assert "frameElement.closest('.st-key-council-composer-panel')" in safe_script
+    assert "scope.querySelectorAll('input[type=file]')" in safe_script
+    assert "scope.querySelectorAll('button')" in safe_script
+    assert "var actionable=!button.disabled&&button.getAttribute('aria-disabled')!=='true';" in safe_script
     assert "delete recording before sending" in safe_script
 
     # Refresh may bypass the HTTP cache for one request, but never clears WebView

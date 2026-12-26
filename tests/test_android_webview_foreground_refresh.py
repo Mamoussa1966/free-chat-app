@@ -29,7 +29,15 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     )[0]
     assert "textarea" in safe_probe
     assert "[contenteditable=true]" in safe_probe
-    assert "input[type=file]" in safe_probe
+    assert "var composer=doc.querySelector('.st-key-council-composer-panel');" in safe_probe
+    assert "var inComposer=!!composer;" in safe_probe
+    assert "frameElement.closest('.st-key-council-composer-panel')" in safe_probe
+    assert "var scope=composer||doc;" in safe_probe
+    assert "scope.querySelectorAll('textarea,input[type=text]" in safe_probe
+    assert "scope.querySelectorAll('input[type=file]')" in safe_probe
+    assert "scope.querySelectorAll('button')" in safe_probe
+    assert "var actionable=!button.disabled&&button.getAttribute('aria-disabled')!=='true';" in safe_probe
+    assert "if(!actionable){continue;}" in safe_probe
     assert "audio,video" in safe_probe
     assert "srcObject" in safe_probe
     assert "إيقاف التسجيل" in safe_probe
@@ -50,7 +58,6 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "window.frames.length" in safe_probe
     assert "frameDoc=window.frames[f].document" in safe_probe
     assert "for(var d=0;d<docs.length;d++){var doc=docs[d]" in safe_probe
-    assert "doc.querySelectorAll('textarea,input[type=text]" in safe_probe
     assert "view.getComputedStyle" in safe_probe
     assert "field.getClientRects" in safe_probe
     assert "style.display==='none'" in safe_probe
@@ -82,4 +89,4 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "WEBVIEW_FOREGROUND_REFRESH=PASS" in emulator
     assert "WEBVIEW_FRESH_NETWORK_LOAD=PASS" in emulator
 
-    assert "selected attachments" in source_checker.lower()
+    assert "selected composer attachments" in source_checker.lower()
