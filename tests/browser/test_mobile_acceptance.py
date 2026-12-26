@@ -272,6 +272,34 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # source revision marker. Check the rendered styles at a real phone viewport.
             intro = page.locator(".st-key-council-room-intro")
             assert intro.is_visible()
+            spacer_clearance = page.evaluate(
+                """() => {
+                    const wrapper = document.querySelector(
+                        'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
+                    );
+                    const image = document.querySelector(".st-key-council-brand img");
+                    const intro = document.querySelector(".st-key-council-room-intro");
+                    if (!wrapper || !image || !intro) return null;
+                    const imageRect = image.getBoundingClientRect();
+                    const introRect = intro.getBoundingClientRect();
+                    const reserved = parseFloat(
+                        window.getComputedStyle(wrapper, "::before").height
+                    );
+                    return {
+                        imageHeight: imageRect.height,
+                        imageBottom: imageRect.bottom,
+                        reservedSpacerHeight: reserved,
+                        introTop: introRect.top,
+                        reservedExtra: reserved - imageRect.height,
+                        visibleClearance: introRect.top - imageRect.bottom
+                    };
+                }"""
+            )
+            assert spacer_clearance is not None, spacer_clearance
+            assert abs(spacer_clearance["reservedExtra"] - 10) <= 1, spacer_clearance
+            assert spacer_clearance["visibleClearance"] >= 9, spacer_clearance
+            assert spacer_clearance["visibleClearance"] <= 12, spacer_clearance
+            print(f"COUNCIL_MOBILE_LOGO_FRAME_CLEARANCE=PASS {spacer_clearance}")
             page.wait_for_function(
                 """() => {
                     const report = window.__aiCouncilStartupTelemetry;

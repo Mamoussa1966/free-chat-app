@@ -9176,6 +9176,14 @@ def _render_main_room_shell() -> None:
             height: var(--council-brand-height);
         }
 
+        /* The artwork stays fixed at its original dimensions. On phones, reserve
+           only 10px more flow space so the first frame clears the logo completely. */
+        @media (max-width: 768px) {
+            div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)::before {
+                height: calc(var(--council-brand-height) + 10px);
+            }
+        }
+
         /* Remove the empty Streamlit toolbar row from the vertical layout.
            Keep the sidebar toggle floating above the logo so advanced sections
            remain reachable while the brand artwork starts at y=0. */
