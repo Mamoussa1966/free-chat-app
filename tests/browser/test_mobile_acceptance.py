@@ -676,7 +676,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     };
                 }"""
             )
-            assert scroll_metrics["scrollTop"] > 0, scroll_metrics
+            # Empty-room first fold now fits without page scrolling; the brand
+            # remains fixed at the viewport origin without requiring a scroll gesture.
+            assert scroll_metrics["maxScroll"] <= 1, scroll_metrics
+            assert scroll_metrics["scrollTop"] <= 1, scroll_metrics
             assert abs(scroll_metrics["after"] - scroll_metrics["before"]) <= 1, scroll_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
