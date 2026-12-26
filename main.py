@@ -9410,7 +9410,7 @@ def _render_main_room_shell() -> None:
             max-width: 3.75rem !important;
             overflow: visible !important;
         }
-        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button {
+        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child [data-testid="stPopover"] > div > button {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
@@ -9427,8 +9427,8 @@ def _render_main_room_shell() -> None:
             line-height: 1 !important;
             white-space: nowrap !important;
         }
-        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button p,
-        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button [data-testid="stMarkdownContainer"] {
+        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child [data-testid="stPopover"] > div > button p,
+        .st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child [data-testid="stPopover"] > div > button [data-testid="stMarkdownContainer"] {
             margin: 0 !important;
             padding: 0 !important;
             line-height: 1 !important;
