@@ -301,7 +301,7 @@ def test_gemini_execution_identity_mismatch_classification_is_idempotent():
     assert providers._canonical_error_classification("execution_identity_mismatch") == "API_ERROR"
 
 
-def test_chairman_transport_enforces_absolute_deadline_and_closes_stream(monkeypatch):
+def test_provider_transport_enforces_absolute_deadline_and_closes_slow_stream(monkeypatch):
     import time
     import pytest
     import providers
