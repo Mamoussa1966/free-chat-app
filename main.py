@@ -9789,7 +9789,7 @@ def _render_main_room_shell() -> None:
         @media (max-width: 768px) {
             /* Keep the title informative but compact so the Send action stays in the first fold. */
             .st-key-council-room-intro {
-                margin: 0.2rem 0 0.35rem;
+                margin: 0 0 0.35rem;
                 padding: 0.48rem 0.8rem;
                 border-radius: 18px;
             }
