@@ -981,7 +981,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                             document.body.scrollHeight
                         ),
                         scrollY: window.scrollY,
-                        brand: rect('.st-key-council-brand'),
+                        brand: rect('.st-key-council-brand img'),
                         roomTitle: rect('.st-key-council-room-intro'),
                         composer: rect('.st-key-council-composer-panel'),
                         send: rect('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button'),
