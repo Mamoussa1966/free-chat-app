@@ -9822,6 +9822,66 @@ def _render_main_room_shell() -> None:
                 margin: 0.05rem 0 0.25rem;
             }
         }
+
+        /* Mobile first-fold layout: retain every control while reclaiming the
+           oversized artwork space. The original image remains intact and centered. */
+        @media (max-width: 768px) {
+            :root {
+                --council-brand-height: clamp(112px, 32vw, 144px);
+            }
+            .st-key-council-brand [data-testid="stImage"] {
+                height: var(--council-brand-height) !important;
+                overflow: hidden !important;
+            }
+            .st-key-council-brand [data-testid="stImage"] img {
+                width: 100% !important;
+                height: var(--council-brand-height) !important;
+                object-fit: contain !important;
+                object-position: center center !important;
+            }
+            .block-container {
+                padding-bottom: 0.2rem !important;
+            }
+            .st-key-council-room-intro {
+                margin: 0.08rem 0 0.12rem !important;
+                padding: 0.28rem 0.62rem !important;
+            }
+            .st-key-council-participant-panel {
+                margin: 0 0 0.12rem !important;
+                padding: 0.02rem 0.35rem !important;
+            }
+            .st-key-council-advanced-panel {
+                margin: 0 !important;
+            }
+            .st-key-council-composer-panel {
+                margin: 0.08rem 0 0.12rem !important;
+                padding: 0.3rem 0.45rem !important;
+            }
+            .st-key-council-composer-panel textarea {
+                height: 5.5rem !important;
+                min-height: 5.5rem !important;
+            }
+            .st-key-council-composer-attachment-actions {
+                margin: 0.08rem 0 0.1rem !important;
+            }
+            .st-key-council-composer-actions {
+                margin: 0 !important;
+            }
+            /* Grow both controls upward: the lower edge remains at its former
+               position, so neither button pushes the content below it downward. */
+            .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {
+                min-height: 3.4rem !important;
+                position: relative !important;
+                top: -0.25rem !important;
+            }
+            .st-key-council-composer-panel .st-key-council-composer-voice-button {
+                height: 3.4rem !important;
+                min-height: 3.4rem !important;
+                max-height: 3.4rem !important;
+                position: relative !important;
+                top: -0.25rem !important;
+            }
+        }
         </style>""",
         width="stretch",
     )
