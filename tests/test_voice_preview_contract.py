@@ -77,13 +77,13 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "height: 3.15rem !important" in voice_style
     assert "min-height: 3.15rem !important" in voice_style
     assert "gap: 0 !important" in voice_style
-    assert "font-size: .78rem !important" in voice_style
+    assert "font-size: .92rem !important" in voice_style
     assert "height: 1.75rem !important" in voice_style
     assert '<style>' not in voice_container_source
-    assert "font-weight: 800 !important" in voice_style
+    assert "font-weight: 900 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
-    assert "color: #007a4b !important" in voice_style
-    assert "text-shadow: 0 0 9px rgba(16, 185, 129, .32) !important" in voice_style
+    assert "color: #d1fae5 !important" in voice_style
+    assert "text-shadow: 0 0 7px rgba(110, 231, 183, .95), 0 0 15px rgba(16, 185, 129, .72) !important" in voice_style
     assert "grid-template-columns: minmax(0, 1fr) 8rem !important" in source
     assert "width: 8rem !important" in source
     assert "min-width: 8rem !important" in source
