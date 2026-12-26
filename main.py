@@ -9385,14 +9385,14 @@ def _render_main_room_shell() -> None:
             margin: 0.02rem 0 0.08rem;
         }
         .st-key-council-composer-panel {
-            margin: 0.12rem 0 0.35rem;
-            padding: 0.35rem 0.65rem;
-            border: 1px solid rgba(13, 148, 136, 0.32);
-            border-radius: 22px;
+            margin: 0.10rem 0 0.05rem;
+            padding: 0.26rem 0.55rem 0.30rem;
+            border: 1px solid rgba(13, 148, 136, 0.46);
+            border-radius: 18px;
             background:
-                linear-gradient(135deg, rgba(204, 251, 241, 0.90) 0%, rgba(219, 234, 254, 0.84) 58%, rgba(248, 251, 255, 0.98) 100%),
+                linear-gradient(135deg, rgba(204, 251, 241, 0.94) 0%, rgba(219, 234, 254, 0.90) 58%, rgba(248, 251, 255, 0.99) 100%),
                 #f8fbff;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.075), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+            box-shadow: 0 7px 18px rgba(15, 23, 42, 0.065), inset 0 1px 0 rgba(255, 255, 255, 0.96);
         }
         .st-key-council-composer-panel [data-testid="stForm"] {
             padding: 0 !important;
@@ -9400,8 +9400,8 @@ def _render_main_room_shell() -> None:
             background: transparent !important;
         }
         .st-key-council-composer-panel textarea {
-            min-height: 7rem;
-            border-radius: 15px !important;
+            min-height: 5.5rem !important;
+            border-radius: 13px !important;
             border-color: rgba(13, 148, 136, 0.34) !important;
             background: rgba(255, 255, 255, 0.98) !important;
             color: #111827 !important;
@@ -9542,7 +9542,8 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-actions {
             width: 100% !important;
             max-width: 100% !important;
-            margin: 0.15rem 0 0.3rem !important;
+            margin: 0.34rem 0 0.32rem !important;
+            padding: 0 0.02rem !important;
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
@@ -9575,11 +9576,11 @@ def _render_main_room_shell() -> None:
             min-width: 8rem !important;
             max-width: 8rem !important;
         }
-        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] {
+        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] {
             width: 100% !important;
             min-width: 0 !important;
         }
-        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {
+        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {
             width: 100% !important;
             min-width: 0 !important;
             min-height: 3.15rem !important;
@@ -9593,8 +9594,8 @@ def _render_main_room_shell() -> None:
             line-height: 1.35 !important;
             box-shadow: 0 6px 16px rgba(13, 148, 136, 0.22) !important;
         }
-        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button [data-testid="stMarkdownContainer"],
-        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button [data-testid="stMarkdownContainer"] p {
+        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button [data-testid="stMarkdownContainer"],
+        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button [data-testid="stMarkdownContainer"] p {
             width: max-content !important;
             max-width: none !important;
             white-space: nowrap !important;
@@ -9603,7 +9604,7 @@ def _render_main_room_shell() -> None:
         }
         /* Compact, colorful outer recorder tile. Native record/stop, WaveSurfer
            and playback controls remain Streamlit-owned and are not modified. */
-        .st-key-council-composer-panel .st-key-council-composer-voice-button {
+        .st-key-council-composer-actions .st-key-council-composer-voice-button {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
@@ -9629,7 +9630,7 @@ def _render_main_room_shell() -> None:
                 inset 0 1px 0 rgba(255, 255, 255, .36) !important;
             transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button:hover {
+        .st-key-council-composer-actions .st-key-council-composer-voice-button:hover {
             border-color: rgba(34, 211, 238, .96) !important;
             background: linear-gradient(135deg, #6d28d9 0%, #1d4ed8 52%, #0e7490 100%) !important;
             box-shadow:
@@ -9637,15 +9638,15 @@ def _render_main_room_shell() -> None:
                 inset 0 1px 0 rgba(255, 255, 255, .78) !important;
             transform: translateY(-1px);
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button:focus-within {
+        .st-key-council-composer-actions .st-key-council-composer-voice-button:focus-within {
             outline: 2px solid rgba(96, 165, 250, .95) !important;
             outline-offset: 2px !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stElementContainer"] {
+        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stElementContainer"] {
             margin: 0 !important;
             padding: 0 !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] {
+        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] {
             display: block !important;
             margin: 0 0 .02rem !important;
             font-size: 1rem !important;
@@ -9656,10 +9657,10 @@ def _render_main_room_shell() -> None:
             white-space: nowrap !important;
             overflow: visible !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
-        .st-key-council-composer-panel .st-key-council-composer-voice-button label,
-        .st-key-council-composer-panel .st-key-council-composer-voice-button label *,
-        .st-key-council-composer-panel .st-key-council-composer-voice-button p {
+        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
+        .st-key-council-composer-actions .st-key-council-composer-voice-button label,
+        .st-key-council-composer-actions .st-key-council-composer-voice-button label *,
+        .st-key-council-composer-actions .st-key-council-composer-voice-button p {
             color: #eff6ff !important;
             text-shadow: 0 0 7px rgba(191, 219, 254, .92), 0 0 15px rgba(129, 140, 248, .72) !important;
             font-size: 1rem !important;
@@ -9671,21 +9672,21 @@ def _render_main_room_shell() -> None:
         /* Keep the native audio widget intact while tightening only its outer
            label/control spacing. The 30px control lane still fits the native
            20px record/stop action, waveform and time readout. */
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
+        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
             display: flex !important;
             flex-direction: column !important;
             gap: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > [data-testid="stWidgetLabel"] {
+        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stAudioInput"] > [data-testid="stWidgetLabel"] {
             min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
             line-height: 1.25 !important;
             overflow: visible !important;
         }
-        .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stAudioInput"] > div:not([data-testid="stWidgetLabel"]) {
+        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stAudioInput"] > div:not([data-testid="stWidgetLabel"]) {
             display: flex !important;
             align-items: center !important;
             gap: 0 !important;
@@ -9696,7 +9697,7 @@ def _render_main_room_shell() -> None:
             padding: 0 !important;
         }
         @media (prefers-color-scheme: dark) {
-            .st-key-council-composer-panel .st-key-council-composer-voice-button {
+            .st-key-council-composer-actions .st-key-council-composer-voice-button {
                 border-color: rgba(129, 140, 248, .82) !important;
                 background: linear-gradient(135deg,
                     #6d28d9 0%,
@@ -9706,11 +9707,11 @@ def _render_main_room_shell() -> None:
                     0 7px 18px rgba(0, 0, 0, .28),
                     inset 0 1px 0 rgba(255, 255, 255, .10) !important;
             }
-            .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"],
-            .st-key-council-composer-panel .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
-            .st-key-council-composer-panel .st-key-council-composer-voice-button label,
-            .st-key-council-composer-panel .st-key-council-composer-voice-button label *,
-            .st-key-council-composer-panel .st-key-council-composer-voice-button p {
+            .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stWidgetLabel"],
+            .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stWidgetLabel"] *,
+            .st-key-council-composer-actions .st-key-council-composer-voice-button label,
+            .st-key-council-composer-actions .st-key-council-composer-voice-button label *,
+            .st-key-council-composer-actions .st-key-council-composer-voice-button p {
                 color: #ffffff !important;
                 text-shadow: 0 0 10px rgba(147, 197, 253, .55) !important;
             }
@@ -9781,14 +9782,14 @@ def _render_main_room_shell() -> None:
             text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) !important;
             line-height: 1.5 !important;
         }
-        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {
+        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {
             color: #ffffff !important;
             background: linear-gradient(118deg, #0f766e, #2563eb) !important;
             border: 0 !important;
             box-shadow: 0 6px 16px rgba(13, 148, 136, 0.22) !important;
             transition: filter 150ms ease, transform 150ms ease;
         }
-        .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button:hover {
+        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button:hover {
             filter: brightness(1.06) saturate(1.08);
             transform: translateY(-1px);
         }
@@ -9853,9 +9854,12 @@ def _render_main_room_shell() -> None:
                 border-radius: 14px;
             }
             .st-key-council-composer-panel {
-                margin: 0.35rem 0 0.65rem;
-                padding: 0.55rem;
-                border-radius: 18px;
+                margin: 0.18rem 0 0.05rem;
+                padding: 0.24rem 0.45rem 0.28rem;
+                border-radius: 16px;
+            }
+            .st-key-council-composer-actions {
+                margin-top: 0.34rem !important;
             }
             .st-key-council-advanced-panel {
                 margin: 0.05rem 0 0.25rem;
@@ -9865,12 +9869,12 @@ def _render_main_room_shell() -> None:
         /* Preserve the established mobile layout; only retain the owner-approved
            3.4rem Send/voice control height, extending upward from the top edge. */
         @media (max-width: 768px) {
-            .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {
+            .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {
                 min-height: 3.4rem !important;
                 position: relative !important;
                 top: -0.25rem !important;
             }
-            .st-key-council-composer-panel .st-key-council-composer-voice-button {
+            .st-key-council-composer-actions .st-key-council-composer-voice-button {
                 height: 3.4rem !important;
                 min-height: 3.4rem !important;
                 max-height: 3.4rem !important;
@@ -11969,7 +11973,7 @@ def _render_global_shell_policy() -> None:
                 capture("composer_textarea_widget_dom_inserted_after_navigation_ms", composerInputWidget);
                 const composerNativeTextarea = composerInputWidget?.querySelector("textarea");
                 capture("composer_native_textarea_dom_inserted_after_navigation_ms", composerNativeTextarea);
-                const composerSendButton = composerPanel?.querySelector("[data-testid='stFormSubmitButton'] button");
+                const composerSendButton = doc.querySelector(".st-key-council-composer-actions [data-testid='stFormSubmitButton'] button");
                 capture("composer_send_button_dom_inserted_after_navigation_ms", composerSendButton);
               };
 
@@ -12021,7 +12025,7 @@ def _render_global_shell_policy() -> None:
                 const composerPanel = doc.querySelector(".st-key-council-composer-panel");
                 const composerInputWidget = composerPanel?.querySelector("[data-testid='stTextArea']");
                 const composerNativeTextarea = composerInputWidget?.querySelector("textarea");
-                const composerSendButton = composerPanel?.querySelector("[data-testid='stFormSubmitButton'] button");
+                const composerSendButton = doc.querySelector(".st-key-council-composer-actions [data-testid='stFormSubmitButton'] button");
                 captureVisibleElement("composer_panel_status", "composer_panel_observed_after_navigation_ms", composerPanel);
                 captureVisibleElement("composer_textarea_status", "composer_textarea_observed_after_navigation_ms", composerInputWidget);
                 // Native input readiness is separate from the Streamlit widget wrapper.
@@ -12948,7 +12952,7 @@ def run_app() -> None:
             typed_prompt = st.text_area(
                 "💬 رسالة المجلس",
                 placeholder="اكتب رسالتك هنا…\nلإضافة سطر جديد، تابع الكتابة «Enter»\nثم اضغط «إرسال إلى المجلس».",
-                height=104,
+                height=88,
                 max_chars=MAX_PROMPT_CHARS,
                 help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
                 key=input_key,
@@ -13035,101 +13039,102 @@ def run_app() -> None:
                     else:
                         attachment_size = int(getattr(attachment, "size", 0) or 0)
                         st.caption(f"📄 {attachment_name} · {attachment_mime} · {attachment_size:,} bytes")
-        with st.container(key="council-composer-actions"):
-            send_button_col, voice_button_col = st.columns(
-                [1.2, 0.8],
-                gap="small",
-                vertical_alignment="center",
-                wrap=False,
-            )
-            with send_button_col:
-                # The existing explicit form submit is preserved as the sole Council dispatch action.
-                with st.form(
-                    key=f"council_message_form_{st.session_state.input_nonce}",
-                    clear_on_submit=False,
-                    enter_to_submit=False,
-                ):
-                    send_clicked = st.form_submit_button(
-                        "📨 إرسال إلى المجلس",
-                        type="primary",
-                        use_container_width=True,
-                        key=f"send_message_{st.session_state.input_nonce}",
-                        disabled=(
-                            (not selected_provider_keys and not save_without_ai)
-                            or (require_two_provider_test and len(selected_provider_keys) < 2)
-                        ),
-                    )
-            with voice_button_col:
-                with st.container(key="council-composer-voice-button"):
-                    composer_voice_audio = st.audio_input(
-                        "🎙️ تسجيل صوتي",
-                        sample_rate=16000,
-                        key=voice_input_key,
-                        disabled=False,
-                    )
-                    # Stop finalizes native recording. Gemini transcription is preparation only.
-                    if composer_voice_audio is not None:
-                        captured_audio_bytes = bytes(composer_voice_audio.getvalue())
-                        if captured_audio_bytes:
-                            captured_mime = str(getattr(composer_voice_audio, "type", None) or "audio/wav")
-                            captured_fingerprint = hashlib.sha256(captured_audio_bytes).hexdigest()
-                            existing_pending = st.session_state.get("pending_voice_recording")
-                            already_processed = (
-                                isinstance(existing_pending, dict)
-                                and str(existing_pending.get("chat_id") or "") == str(chat.get("id") or "")
-                                and str(existing_pending.get("fingerprint") or "") == captured_fingerprint
-                                and str(existing_pending.get("transcription_status") or "").upper() in {"SUCCESS", "FAILED"}
-                            )
-                            if not already_processed:
-                                pending_capture = {
-                                    "chat_id": str(chat.get("id") or ""),
-                                    "audio_bytes": captured_audio_bytes,
-                                    "mime": captured_mime,
-                                    "fingerprint": captured_fingerprint,
-                                    "transcription_status": "PENDING",
-                                    "transcript_text": "",
+    with st.container(key="council-composer-actions"):
+        send_button_col, voice_button_col = st.columns(
+            [1.2, 0.8],
+            gap="small",
+            vertical_alignment="center",
+            wrap=False,
+        )
+        with send_button_col:
+            # The existing explicit form submit is preserved as the sole Council dispatch action.
+            with st.form(
+                key=f"council_message_form_{st.session_state.input_nonce}",
+                clear_on_submit=False,
+                enter_to_submit=False,
+            ):
+                send_clicked = st.form_submit_button(
+                    "📨 إرسال إلى المجلس",
+                    type="primary",
+                    use_container_width=True,
+                    key=f"send_message_{st.session_state.input_nonce}",
+                    disabled=(
+                        (not selected_provider_keys and not save_without_ai)
+                        or (require_two_provider_test and len(selected_provider_keys) < 2)
+                    ),
+                )
+        with voice_button_col:
+            with st.container(key="council-composer-voice-button"):
+                composer_voice_audio = st.audio_input(
+                    "🎙️ تسجيل صوتي",
+                    sample_rate=16000,
+                    key=voice_input_key,
+                    disabled=False,
+                )
+                # Stop finalizes native recording. Gemini transcription is preparation only.
+                if composer_voice_audio is not None:
+                    captured_audio_bytes = bytes(composer_voice_audio.getvalue())
+                    if captured_audio_bytes:
+                        captured_mime = str(getattr(composer_voice_audio, "type", None) or "audio/wav")
+                        captured_fingerprint = hashlib.sha256(captured_audio_bytes).hexdigest()
+                        existing_pending = st.session_state.get("pending_voice_recording")
+                        already_processed = (
+                            isinstance(existing_pending, dict)
+                            and str(existing_pending.get("chat_id") or "") == str(chat.get("id") or "")
+                            and str(existing_pending.get("fingerprint") or "") == captured_fingerprint
+                            and str(existing_pending.get("transcription_status") or "").upper() in {"SUCCESS", "FAILED"}
+                        )
+                        if not already_processed:
+                            pending_capture = {
+                                "chat_id": str(chat.get("id") or ""),
+                                "audio_bytes": captured_audio_bytes,
+                                "mime": captured_mime,
+                                "fingerprint": captured_fingerprint,
+                                "transcription_status": "PENDING",
+                                "transcript_text": "",
+                            }
+                            if len(captured_audio_bytes) > MAX_VOICE_BYTES:
+                                transcription = {
+                                    "status": "FAILED",
+                                    "text": "",
+                                    "error": "class=audio_too_large; Audio exceeds the 8 MB safety cap.",
+                                    "seconds": 0.0,
+                                    "model": "",
                                 }
-                                if len(captured_audio_bytes) > MAX_VOICE_BYTES:
-                                    transcription = {
-                                        "status": "FAILED",
-                                        "text": "",
-                                        "error": "class=audio_too_large; Audio exceeds the 8 MB safety cap.",
-                                        "seconds": 0.0,
-                                        "model": "",
-                                    }
-                                else:
-                                    with st.spinner("Gemini يفرّغ التسجيل إلى نص…"):
-                                        transcription = _transcribe_voice_recording_with_gemini(
-                                            captured_audio_bytes,
-                                            captured_mime,
-                                            credentials,
-                                            model_candidates,
-                                        )
-                                pending_capture.update({
-                                    "transcription_status": transcription.get("status", "FAILED"),
-                                    "transcript_text": transcription.get("text", ""),
-                                    "transcription_model": transcription.get("model", ""),
-                                    "transcription_seconds": transcription.get("seconds", 0.0),
-                                })
-                                st.session_state["pending_voice_recording"] = pending_capture
-                                if pending_capture["transcription_status"] == "SUCCESS":
-                                    st.session_state.last_voice_error = ""
-                                    st.session_state.last_voice_transcription = {
-                                        "chat_id": str(chat.get("id") or ""),
-                                        "fingerprint": captured_fingerprint,
-                                        "text": pending_capture["transcript_text"],
-                                        "seconds": pending_capture["transcription_seconds"],
-                                        "model": pending_capture["transcription_model"],
-                                    }
-                                    st.session_state["_council_voice_transcript_to_insert"] = {
-                                        "chat_id": str(chat.get("id") or ""),
-                                        "fingerprint": captured_fingerprint,
-                                        "text": pending_capture["transcript_text"],
-                                    }
-                                else:
-                                    st.session_state.last_voice_transcription = {}
-                                    st.session_state.last_voice_error = str(transcription.get("error") or "class=transcription_failed")
-                                st.rerun()
+                            else:
+                                with st.spinner("Gemini يفرّغ التسجيل إلى نص…"):
+                                    transcription = _transcribe_voice_recording_with_gemini(
+                                        captured_audio_bytes,
+                                        captured_mime,
+                                        credentials,
+                                        model_candidates,
+                                    )
+                            pending_capture.update({
+                                "transcription_status": transcription.get("status", "FAILED"),
+                                "transcript_text": transcription.get("text", ""),
+                                "transcription_model": transcription.get("model", ""),
+                                "transcription_seconds": transcription.get("seconds", 0.0),
+                            })
+                            st.session_state["pending_voice_recording"] = pending_capture
+                            if pending_capture["transcription_status"] == "SUCCESS":
+                                st.session_state.last_voice_error = ""
+                                st.session_state.last_voice_transcription = {
+                                    "chat_id": str(chat.get("id") or ""),
+                                    "fingerprint": captured_fingerprint,
+                                    "text": pending_capture["transcript_text"],
+                                    "seconds": pending_capture["transcription_seconds"],
+                                    "model": pending_capture["transcription_model"],
+                                }
+                                st.session_state["_council_voice_transcript_to_insert"] = {
+                                    "chat_id": str(chat.get("id") or ""),
+                                    "fingerprint": captured_fingerprint,
+                                    "text": pending_capture["transcript_text"],
+                                }
+                            else:
+                                st.session_state.last_voice_transcription = {}
+                                st.session_state.last_voice_error = str(transcription.get("error") or "class=transcription_failed")
+                            st.rerun()
+    with st.container(key="council-composer-feedback"):
         pending_voice_hint = st.session_state.get("pending_voice_recording")
         composer_state = _composer_submission_state(
             typed_prompt,
