@@ -965,12 +965,15 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 """() => {
                     const heading = document.querySelector('.st-key-council-room-intro h1');
                     const textarea = document.querySelector('textarea[aria-label="💬 رسالة المجلس"]');
+                    const sendButton = document.querySelector('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button');
                     const main = document.querySelector('[data-testid="stAppViewContainer"]');
                     const composerPanel = document.querySelector('.st-key-council-composer-panel');
                     const expanderTitle = document.querySelector('.st-key-council-participant-panel [data-testid="stExpander"] summary');
                     const style = element => element ? getComputedStyle(element) : null;
                     const headingStyle = style(heading);
                     const textareaStyle = style(textarea);
+                    const placeholderStyle = textarea ? getComputedStyle(textarea, '::placeholder') : null;
+                    const sendStyle = style(sendButton);
                     const expanderStyle = style(expanderTitle);
                     return {
                         headingColor: headingStyle?.color || '',
@@ -982,6 +985,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         textareaFontSize: parseFloat(textareaStyle?.fontSize || '0'),
                         textareaWeight: parseInt(textareaStyle?.fontWeight || '0', 10),
                         textareaColor: textareaStyle?.color || '',
+                        placeholderFontSize: parseFloat(placeholderStyle?.fontSize || '0'),
+                        placeholderLineCount: (textarea?.placeholder || '').split('\\n').length,
+                        placeholderContainsEnglishEnter: /\\bEnter\\b/.test(textarea?.placeholder || ''),
+                        sendFontSize: parseFloat(sendStyle?.fontSize || '0'),
+                        sendWeight: parseInt(sendStyle?.fontWeight || '0', 10),
                     };
                 }"""
             )
@@ -991,9 +999,14 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert visual_metrics["expanderColor"] == "rgb(11, 18, 32)", visual_metrics
             assert "linear-gradient" in visual_metrics["mainBackground"], visual_metrics
             assert "linear-gradient" in visual_metrics["composerBackground"], visual_metrics
-            assert visual_metrics["textareaFontSize"] >= 17, visual_metrics
+            assert 15.5 <= visual_metrics["textareaFontSize"] <= 16.5, visual_metrics
             assert visual_metrics["textareaWeight"] >= 700, visual_metrics
             assert visual_metrics["textareaColor"] == "rgb(17, 24, 39)", visual_metrics
+            assert visual_metrics["placeholderFontSize"] < visual_metrics["textareaFontSize"], visual_metrics
+            assert visual_metrics["placeholderLineCount"] == 3, visual_metrics
+            assert not visual_metrics["placeholderContainsEnglishEnter"], visual_metrics
+            assert visual_metrics["sendFontSize"] >= 16, visual_metrics
+            assert visual_metrics["sendWeight"] >= 900, visual_metrics
 
             delete_control = composer_panel.locator(
                 ".st-key-council-composer-delete-voice-control [data-testid='stBaseButton-secondary']"
