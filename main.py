@@ -9385,14 +9385,14 @@ def _render_main_room_shell() -> None:
             margin: 0.02rem 0 0.08rem;
         }
         .st-key-council-composer-panel {
-            margin: 0.10rem 0 0.05rem;
-            padding: 0.18rem 0.55rem 0.20rem;
+            margin: 0.12rem 0 0.35rem;
+            padding: 0.35rem 0.65rem;
             border: 1px solid rgba(13, 148, 136, 0.46);
-            border-radius: 18px;
+            border-radius: 22px;
             background:
-                linear-gradient(135deg, rgba(204, 251, 241, 0.94) 0%, rgba(219, 234, 254, 0.90) 58%, rgba(248, 251, 255, 0.99) 100%),
+                linear-gradient(135deg, rgba(204, 251, 241, 0.96) 0%, rgba(219, 234, 254, 0.92) 58%, rgba(248, 251, 255, 0.99) 100%),
                 #f8fbff;
-            box-shadow: 0 7px 18px rgba(15, 23, 42, 0.065), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.075), inset 0 1px 0 rgba(255, 255, 255, 0.96);
         }
         .st-key-council-composer-actions [data-testid="stForm"] {
             padding: 0 !important;
@@ -9400,8 +9400,12 @@ def _render_main_room_shell() -> None:
             background: transparent !important;
         }
         .st-key-council-composer-panel textarea {
-            min-height: 5rem !important;
-            border-radius: 13px !important;
+            min-height: 7rem !important;
+            max-height: 24rem !important;
+            resize: none !important;
+            overflow-y: auto !important;
+            padding-bottom: 2rem !important;
+            border-radius: 15px !important;
             border-color: rgba(13, 148, 136, 0.34) !important;
             background: rgba(255, 255, 255, 0.98) !important;
             color: #111827 !important;
@@ -9412,6 +9416,44 @@ def _render_main_room_shell() -> None:
             font-weight: 700 !important;
             line-height: 1.6 !important;
             box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.045) !important;
+        }
+        .st-key-council-composer-textarea-shell [data-testid="stTextArea"] {
+            position: relative !important;
+        }
+        .council-composer-resize-handle {
+            position: absolute !important;
+            left: 0.6rem !important;
+            right: auto !important;
+            bottom: 1.45rem !important;
+            z-index: 9 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 3.2rem !important;
+            min-width: 3.2rem !important;
+            height: 1.8rem !important;
+            min-height: 1.8rem !important;
+            padding: 0 !important;
+            border: 1px solid rgba(13, 148, 136, 0.46) !important;
+            border-radius: 999px !important;
+            background: linear-gradient(135deg, rgba(204, 251, 241, 0.98), rgba(219, 234, 254, 0.98)) !important;
+            color: #0f766e !important;
+            font-size: 1.2rem !important;
+            font-weight: 900 !important;
+            line-height: 1 !important;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12) !important;
+            cursor: ns-resize !important;
+            touch-action: none !important;
+            user-select: none !important;
+            -webkit-user-select: none !important;
+        }
+        .council-composer-resize-handle:focus-visible {
+            outline: 2px solid #2563eb !important;
+            outline-offset: 2px !important;
+        }
+        .council-composer-resize-handle.is-dragging {
+            background: linear-gradient(135deg, #99f6e4, #bfdbfe) !important;
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25) !important;
         }
         .st-key-council-composer-panel textarea::placeholder {
             color: #64748b !important;
@@ -9542,7 +9584,7 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-actions {
             width: 100% !important;
             max-width: 100% !important;
-            margin: 0.34rem 0 0.32rem !important;
+            margin: 0.48rem 0 0.90rem !important;
             padding: 0 0.02rem !important;
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
@@ -9854,12 +9896,12 @@ def _render_main_room_shell() -> None:
                 border-radius: 14px;
             }
             .st-key-council-composer-panel {
-                margin: 0.10rem 0 0.02rem;
-                padding: 0.14rem 0.45rem 0.16rem;
-                border-radius: 16px;
+                margin: 0.35rem 0 0.65rem;
+                padding: 0.55rem;
+                border-radius: 18px;
             }
             .st-key-council-composer-actions {
-                margin-top: 0.34rem !important;
+                margin: 0.48rem 0 0.95rem !important;
             }
             .st-key-council-advanced-panel {
                 margin: 0.05rem 0 0.25rem;
@@ -9872,17 +9914,125 @@ def _render_main_room_shell() -> None:
             .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {
                 min-height: 3.4rem !important;
                 position: relative !important;
-                top: -0.25rem !important;
+                top: 0 !important;
             }
             .st-key-council-composer-actions .st-key-council-composer-voice-button {
                 height: 3.4rem !important;
                 min-height: 3.4rem !important;
                 max-height: 3.4rem !important;
                 position: relative !important;
-                top: -0.25rem !important;
+                top: 0 !important;
             }
         }
-        </style>""",
+        </style>
+        <script>
+        (() => {
+          const host = window;
+          const doc = host.document;
+          if (host.__aiCouncilComposerResizeInstalled) return;
+          host.__aiCouncilComposerResizeInstalled = true;
+          const minHeight = 112;
+          const maxHeight = 384;
+          const heightKey = "__aiCouncilComposerResizeHeightPx";
+
+          const installResizeHandle = () => {
+            const widget = doc.querySelector(
+              ".st-key-council-composer-textarea-shell [data-testid='stTextArea']"
+            );
+            const textarea = widget?.querySelector("textarea");
+            if (!widget || !textarea) return;
+
+            const clampHeight = (value) => Math.max(minHeight, Math.min(maxHeight, value));
+            let savedHeight = Number(host[heightKey]);
+            if (!Number.isFinite(savedHeight) || savedHeight < minHeight) {
+              savedHeight = clampHeight(textarea.getBoundingClientRect().height || minHeight);
+              host[heightKey] = savedHeight;
+            }
+            const applyHeight = (target, value) => {
+              if (!target) return;
+              const nextHeight = clampHeight(value);
+              target.style.setProperty("height", String(Math.round(nextHeight)) + "px", "important");
+              target.style.setProperty("min-height", String(minHeight) + "px", "important");
+              target.style.setProperty("max-height", String(maxHeight) + "px", "important");
+              host[heightKey] = nextHeight;
+            };
+            applyHeight(textarea, savedHeight);
+
+            let handle = widget.querySelector(".council-composer-resize-handle");
+            if (handle) {
+              handle.setAttribute("aria-valuenow", String(Math.round(savedHeight)));
+              return;
+            }
+
+            handle = doc.createElement("button");
+            handle.type = "button";
+            handle.className = "council-composer-resize-handle";
+            handle.textContent = "↕";
+            handle.setAttribute("aria-label", "اسحب لزيادة أو تقليل ارتفاع مربع الكتابة");
+            handle.setAttribute("title", "اسحب لتكبير أو تصغير مربع الكتابة");
+            handle.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown Home End");
+
+            let drag = null;
+            const setTextareaHeight = (requestedHeight) => {
+              applyHeight(widget.querySelector("textarea"), requestedHeight);
+              const current = Number(host[heightKey]) || minHeight;
+              handle.setAttribute("aria-valuenow", String(Math.round(current)));
+            };
+
+            handle.addEventListener("pointerdown", (event) => {
+              const currentTextarea = widget.querySelector("textarea");
+              if (!currentTextarea || event.button > 0) return;
+              event.preventDefault();
+              drag = {
+                pointerId: event.pointerId,
+                startY: event.clientY,
+                startHeight: currentTextarea.getBoundingClientRect().height
+              };
+              handle.classList.add("is-dragging");
+              try { handle.setPointerCapture(event.pointerId); } catch (_error) {}
+            });
+            handle.addEventListener("pointermove", (event) => {
+              if (!drag || drag.pointerId !== event.pointerId) return;
+              setTextareaHeight(drag.startHeight + event.clientY - drag.startY);
+            });
+            const finishResize = (event) => {
+              if (drag && (!event || drag.pointerId === event.pointerId)) {
+                drag = null;
+                handle.classList.remove("is-dragging");
+              }
+            };
+            handle.addEventListener("pointerup", finishResize);
+            handle.addEventListener("pointercancel", finishResize);
+            handle.addEventListener("lostpointercapture", finishResize);
+            handle.addEventListener("keydown", (event) => {
+              const currentTextarea = widget.querySelector("textarea");
+              if (!currentTextarea) return;
+              const currentHeight = currentTextarea.getBoundingClientRect().height;
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setTextareaHeight(currentHeight + 24);
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setTextareaHeight(currentHeight - 24);
+              } else if (event.key === "Home") {
+                event.preventDefault();
+                setTextareaHeight(minHeight);
+              } else if (event.key === "End") {
+                event.preventDefault();
+                setTextareaHeight(maxHeight);
+              }
+            });
+
+            widget.appendChild(handle);
+          };
+
+          installResizeHandle();
+          const observer = new host.MutationObserver(installResizeHandle);
+          observer.observe(doc.documentElement, {childList: true, subtree: true});
+          host.__aiCouncilComposerResizeObserver = observer;
+        })();
+        </script>""",
+        unsafe_allow_javascript=True,
         width="stretch",
     )
 
@@ -12952,7 +13102,7 @@ def run_app() -> None:
             typed_prompt = st.text_area(
                 "💬 رسالة المجلس",
                 placeholder="اكتب رسالتك هنا…\nلإضافة سطر جديد، تابع الكتابة «Enter»\nثم اضغط «إرسال إلى المجلس».",
-                height=80,
+                height=112,
                 max_chars=MAX_PROMPT_CHARS,
                 help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
                 key=input_key,

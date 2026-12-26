@@ -27,12 +27,15 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     assert "font-size: 1rem !important;" in textarea_css
     assert "font-size: 0.94rem !important;" in textarea_css
     assert "line-height: 1.5 !important;" in textarea_css
-    assert "min-height: 5rem !important;" in textarea_css
+    assert "min-height: 7rem !important;" in textarea_css
+    assert "max-height: 24rem !important;" in textarea_css
+    assert "resize: none !important;" in textarea_css
+    assert "touch-action: none !important;" in source
     frame_start = source.index(".st-key-council-composer-panel {")
     frame_end = source.index("}", frame_start)
     frame_css = source[frame_start:frame_end]
-    assert "padding: 0.18rem 0.55rem 0.20rem;" in frame_css
-    assert "border-radius: 18px;" in frame_css
+    assert "padding: 0.35rem 0.65rem;" in frame_css
+    assert "border-radius: 22px;" in frame_css
     assert "border: 1px solid rgba(13, 148, 136, 0.46);" in frame_css
 
     send_start = source.index(".st-key-council-composer-actions [data-testid=\"stFormSubmitButton\"] button {")
@@ -53,9 +56,18 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "margin: 0 0 0.35rem;" in shell
     assert "margin: 0 0 0.18rem;" in shell
     assert "padding: 0.48rem 0.8rem;" in shell
-    assert "margin: 0.10rem 0 0.02rem;" in shell
-    assert "padding: 0.14rem 0.45rem 0.16rem;" in shell
+    assert "margin: 0.35rem 0 0.65rem;" in shell
+    assert "padding: 0.55rem;" in shell
     assert "height: 4.9rem !important;" not in shell
+    assert 'with st.container(key="council-composer-actions"):' in source
+    assert source.index('with st.container(key="council-composer-panel"):') < source.index('with st.container(key="council-composer-actions"):')
+    assert "host.__aiCouncilComposerResizeInstalled = true;" in source
+    assert "host[heightKey] = nextHeight;" in source
+    assert 'handle.addEventListener("pointerdown"' in source
+    assert 'handle.addEventListener("pointermove"' in source
+    assert "handle.setPointerCapture(event.pointerId)" in source
+    assert "setTextareaHeight(currentHeight + 24)" in source
+    assert 'aria-label", "اسحب لزيادة أو تقليل ارتفاع مربع الكتابة"' in source
     assert "font-size: 1.2rem !important;" not in shell
     assert "min-height: 2.1rem !important;" not in shell
     assert "min-height: 3.4rem !important;" in shell
