@@ -1151,6 +1151,9 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             voice_style = voice_shell.evaluate("(element) => { const css = getComputedStyle(element); return {radius: css.borderTopLeftRadius, background: css.backgroundImage, border: css.borderTopStyle}; }")
             assert voice_style["radius"] == "16px", voice_style
             assert "linear-gradient" in voice_style["background"], voice_style
+            assert "rgb(124, 58, 237)" in voice_style["background"], voice_style
+            assert "rgb(37, 99, 235)" in voice_style["background"], voice_style
+            assert "rgb(8, 145, 178)" in voice_style["background"], voice_style
             assert voice_style["border"] == "solid", voice_style
             voice_button = voice_shell.locator(
                 '[data-testid="stAudioInputActionButton"][aria-label="Record"]'

@@ -1,5 +1,21 @@
 # AI Council — Current State Snapshot
 
+## Fresh continuity checkpoint — 2026-12-26 (after PR #491)
+
+- Immutable owner-pinned Acceptance Baseline: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; baseline blob SHA re-read and verified as `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Latest Issue #79 comment at preflight: [#8080522444](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8080522444), created 2026-12-26T00:48:15Z.
+- Direct Production `gitops-v0.4-final` ref at preflight: `6ccaa93a0916ab43d3fd2cfc75ceda89c18000c7` (PR #491).
+- PR #490 merge: `649393f053ca89c5f5e24a3e741dd55ff2bc8044`; PR #491 merge: `6ccaa93a0916ab43d3fd2cfc75ceda89c18000c7`. Both are already in Production; do not recreate their attachment/timeline changes.
+- Exact post-merge checks on #491 Production SHA: AI Council CI #51871941631, mobile #51871941649, voice #51871941683, HOTFIX164.15 #51871941613, HOTFIX164.16 #51871941582, and HOTFIX164.17 #51871941562 all SUCCESS. Runtime Identity #51871941625 FAILED with `RUNTIME_PROBE_SCHEMA_TIMEOUT` after 19 attempts despite public health HTTP 200. Live Streamlit runtime identity/source bundle are NOT_PROVEN for this SHA; do not equate GitHub merge, health, or app CI with deployment identity.
+- Open PR inventory was re-read. PR #440 is stale-base/non-mergeable and telemetry-only, with no review submissions or inline review threads; its changes do not overlap the composer styling/notice block. Other open PRs are unrelated dependency, evidence, or historical work.
+- Cloudflare G9 remains CLOSED under the latest owner status comment; no new Cloudflare, traffic, or billing measurement is claimed.
+- Existing phone acceptance proves the recorder shell reduction is at least 50% against its recorded 118.453125 px pre-change reference. Preserve that accepted geometry and the native recorder/WaveSurfer/action/preview implementation.
+- The narrow follow-up in progress changes only composer feedback placement (below the editable text area) and outer recorder/delete presentation. It must preserve Gemini Free-only transcription, explicit Send-only Council dispatch, 8 MB cap, per-chat scoping, audio cleanup/persistence and Message→Request→Round.
+- Strict $0 remains. No Android APK/signing, Auth/session/recovery, RLS, Supabase production data/schema, provider allowlist, secret, Cloudflare, hosting or billing changes are in scope.
+
+---
+
+
 **Snapshot date:** 2026-12-23  
 **Repository:** `Mamoussa1966/free-chat-app`  
 **Production branch:** `gitops-v0.4-final`  
@@ -323,3 +339,17 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Preserve 8 MB, active-chat binding, SHA-256 dedupe, explicit Send, 20,000-character boundary, Auth/session/recovery, RLS, encrypted session, backups/persistence and strict $0.
 - CI #51794981502 and Production Status Report #51795099813 SUCCESS on base SHA. Owner Runtime Identity report for `2e231633...` does not prove `6ffb17c...`; current runtime identity remains NOT_VERIFIED. Cloudflare G9 stays CLOSED.
 - Open PR #440 is unrelated browser telemetry and has no recorder source overlap; no reviews/unresolved threads.
+
+## PR #492 — continuity preflight correction (2026-12-26)
+
+- Candidate initially opened at `7df317dd0523d1c93a8e3abfff850a2160d0850e`.
+- CI run #51873808554 stopped in mandatory `Enforce mandatory AI Council continuity preflight` before dependency installation, unit tests or release packaging. The only errors were that the required Runtime Identity/Cloudflare review and closed/superseded-experiment fields contained explanatory parenthetical text instead of the exact required value `YES`.
+- This was a preflight-format rejection, not an application test failure. No app regression result is inferred from that run. PR body was corrected so those two required values are exactly `YES`, with the evidence context moved to a separate paragraph.
+- Re-run all applicable exact-head CI, phone viewport, voice and RLS gates after updating the branch head. PR #492 is not approved for merge while any required check is pending or failed.
+
+## PR #492 — stale palette assertions corrected (2026-12-26)
+
+- On PR head `2727f07de5e1d1d5540c1ba43e02c083ff05c53a`, CI run #51873923206 passed continuity preflight, dependency installation and HOTFIX164.30 identity-contract verification, then the full regression runner reported 1,725 passed, 3 skipped and 2 failed.
+- Both failures were stale color expectations in `tests/test_council_mobile_ux.py` (`#064e3b` and `#d1fae5`), directly superseded by the requested violet/blue/cyan recorder palette. The composer behavior tests, including notice placement, passed. The dedicated virtual-microphone workflow #51873913906 succeeded.
+- Updated both source contracts to assert the new palette while retaining the exact 3.15rem height, 8rem width, native input and microphone label constraints. No production logic was changed in this correction.
+- Re-run complete CI and remaining browser/RLS checks on the new exact PR head before merge.
