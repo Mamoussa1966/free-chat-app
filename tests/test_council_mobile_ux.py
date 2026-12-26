@@ -1225,7 +1225,6 @@ def test_visual_theme_uses_dark_glossy_headings_fresh_surfaces_and_bold_composer
     assert "background: rgba(255, 255, 255, 0.98) !important;" in composer_style
 
 
-
 def test_mobile_logo_spacer_adds_small_clearance_without_resizing_artwork():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     start = source.index("def _render_main_room_shell()")
