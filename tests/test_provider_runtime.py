@@ -224,7 +224,7 @@ def test_call_official_uses_absolute_deadline_for_normal_participant_transport(m
     source = inspect.getsource(providers.call_official)
     # All seven official HTTP adapters must use the caller-owned wall-clock
     # deadline when invoked by the Council orchestrator.
-    assert source.count("enforce_total_deadline=enforce_total_deadline") == 7
+    assert source.count('**({"enforce_total_deadline": True} if enforce_total_deadline else {})') == 7
 
     seat = next(s for s in providers.get_seats() if s.key == "deepseek")
     captured = {}
