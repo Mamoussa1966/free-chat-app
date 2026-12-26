@@ -3597,8 +3597,6 @@ def _durable_round_checkpoint(
     owner-scoped Supabase save confirms the complete Message/Request/Round graph.
     """
     _, _, storage_enabled = get_supabase_config(st)
-    if not storage_enabled:
-        return True
 
     request_record = _request_record(chat, request_id)
     if not isinstance(request_record, dict):
@@ -3611,6 +3609,11 @@ def _durable_round_checkpoint(
         request_record["results"] = copy.deepcopy(results)
     if rounds_executed is not None:
         request_record["rounds_executed"] = int(rounds_executed)
+
+    # Keep the active session projection current even when durable Auth storage
+    # is disabled. With storage enabled, the same state is then committed below.
+    if not storage_enabled:
+        return True
 
     canonical_upsert_request(chat, request_record, st.session_state)
     commit_canonical_record(chat, st.session_state)
