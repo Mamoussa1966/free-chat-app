@@ -9386,7 +9386,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-panel {
             margin: 0.10rem 0 0.05rem;
-            padding: 0.26rem 0.55rem 0.30rem;
+            padding: 0.18rem 0.55rem 0.20rem;
             border: 1px solid rgba(13, 148, 136, 0.46);
             border-radius: 18px;
             background:
@@ -9400,7 +9400,7 @@ def _render_main_room_shell() -> None:
             background: transparent !important;
         }
         .st-key-council-composer-panel textarea {
-            min-height: 5.5rem !important;
+            min-height: 5rem !important;
             border-radius: 13px !important;
             border-color: rgba(13, 148, 136, 0.34) !important;
             background: rgba(255, 255, 255, 0.98) !important;
@@ -9854,8 +9854,8 @@ def _render_main_room_shell() -> None:
                 border-radius: 14px;
             }
             .st-key-council-composer-panel {
-                margin: 0.18rem 0 0.05rem;
-                padding: 0.24rem 0.45rem 0.28rem;
+                margin: 0.10rem 0 0.02rem;
+                padding: 0.14rem 0.45rem 0.16rem;
                 border-radius: 16px;
             }
             .st-key-council-composer-actions {
@@ -12952,7 +12952,7 @@ def run_app() -> None:
             typed_prompt = st.text_area(
                 "💬 رسالة المجلس",
                 placeholder="اكتب رسالتك هنا…\nلإضافة سطر جديد، تابع الكتابة «Enter»\nثم اضغط «إرسال إلى المجلس».",
-                height=88,
+                height=80,
                 max_chars=MAX_PROMPT_CHARS,
                 help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
                 key=input_key,
