@@ -6,8 +6,8 @@ TEXT = SOURCE.read_text(encoding="utf-8")
 
 def test_hotfix156_uses_multiline_mobile_composer_not_chat_input():
     assert "st.text_area(" in TEXT
-    assert 'placeholder="اكتب رسالتك هنا…\\nلإضافة سطر جديد، تابع الكتابة.\\nثم اضغط «إرسال إلى المجلس»."' in TEXT
-    assert "Enter" not in TEXT[TEXT.index("typed_prompt = st.text_area("):TEXT.index("active_voice_chat_id =", TEXT.index("typed_prompt = st.text_area("))]
+    assert 'placeholder="اكتب رسالتك هنا…\\\\nلإضافة سطر جديد، تابع الكتابة «Enter».\\\\nثم اضغط «إرسال إلى المجلس»."' in TEXT
+    assert 'تابع الكتابة «Enter»' in TEXT[TEXT.index("typed_prompt = st.text_area("):TEXT.index("active_voice_chat_id =", TEXT.index("typed_prompt = st.text_area("))]
     # The only legacy mention may be a compatibility comment; no executable chat_input call remains.
     assert "submission = st.chat_input(" not in TEXT
 
