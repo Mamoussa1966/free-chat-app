@@ -3590,7 +3590,7 @@ def _durable_round_checkpoint(
     results: list[dict] | None = None,
     rounds_executed: int | None = None,
 ) -> bool:
-    """Persist a canonical lifecycle checkpoint before dispatch and after each finished Round.
+    """Persist lifecycle checkpoints before dispatch, after each finished participant seat, and after each Round.
 
     When durable Auth storage is disabled, the existing session-only mode is
     unchanged. When it is enabled, provider execution is fail-closed until the
