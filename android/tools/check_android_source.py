@@ -282,11 +282,20 @@ assert "window.frames.length" in source and "frameDoc=window.frames[f].document"
 assert "for(var d=0;d<docs.length;d++){var doc=docs[d]" in source, (
     "Foreground refresh must apply safety checks to every accessible document."
 )
-assert "doc.querySelectorAll('textarea,input[type=text]" in source, (
-    "Foreground refresh must protect unsubmitted text fields in the page and components."
+assert "doc.querySelector('.st-key-council-composer-panel')" in source, (
+    "Foreground refresh must identify the actual message composer."
 )
-assert "doc.querySelectorAll('input[type=file]')" in source, (
-    "Foreground refresh must protect selected attachments in the page and components."
+assert "scope.querySelectorAll('textarea,input[type=text]" in source, (
+    "Foreground refresh must protect unsubmitted text in the composer, not unrelated app fields."
+)
+assert "scope.querySelectorAll('input[type=file]')" in source, (
+    "Foreground refresh must protect selected composer attachments."
+)
+assert "scope.querySelectorAll('button')" in source, (
+    "Foreground refresh must inspect only composer recorder controls."
+)
+assert "var actionable=!button.disabled&&button.getAttribute('aria-disabled')!=='true';" in source, (
+    "Disabled recorder/delete controls must not be treated as pending user content."
 )
 assert "doc.querySelectorAll('audio,video')" in source, (
     "Foreground refresh must protect active media in the page and components."
