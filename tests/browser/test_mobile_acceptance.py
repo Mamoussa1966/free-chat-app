@@ -676,7 +676,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     };
                 }"""
             )
-            assert scroll_metrics["scrollTop"] > 0, scroll_metrics
+            # Empty-room first fold now fits without page scrolling; the brand
+            # remains fixed at the viewport origin without requiring a scroll gesture.
+            assert scroll_metrics["maxScroll"] <= 1, scroll_metrics
+            assert scroll_metrics["scrollTop"] <= 1, scroll_metrics
             assert abs(scroll_metrics["after"] - scroll_metrics["before"]) <= 1, scroll_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
@@ -959,18 +962,57 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
 
+            # The first mobile viewport must contain the full main-room interface.
+            # Scroll is measured from the page origin, not after a locator auto-scroll.
+            page.evaluate("window.scrollTo(0, 0)")
+            page.wait_for_timeout(120)
+            first_fold = page.evaluate(
+                """() => {
+                    const rect = selector => {
+                        const element = document.querySelector(selector);
+                        if (!element) return null;
+                        const box = element.getBoundingClientRect();
+                        return {top: box.top, bottom: box.bottom, height: box.height};
+                    };
+                    return {
+                        viewportHeight: window.innerHeight,
+                        documentHeight: Math.max(
+                            document.documentElement.scrollHeight,
+                            document.body.scrollHeight
+                        ),
+                        scrollY: window.scrollY,
+                        brand: rect('.st-key-council-brand img'),
+                        roomTitle: rect('.st-key-council-room-intro'),
+                        composer: rect('.st-key-council-composer-panel'),
+                        send: rect('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button'),
+                        voice: rect('.st-key-council-composer-voice-button'),
+                    };
+                }"""
+            )
+            print(f"FIRST_FOLD_LAYOUT={first_fold}")
+            assert first_fold["documentHeight"] <= first_fold["viewportHeight"] + 6, first_fold
+            assert first_fold["scrollY"] <= 1, first_fold
+            assert first_fold["brand"] and 250 <= first_fold["brand"]["height"] <= 280, first_fold
+            assert first_fold["roomTitle"] and first_fold["roomTitle"]["top"] >= first_fold["brand"]["bottom"] - 1, first_fold
+            for control in ("composer", "send", "voice"):
+                assert first_fold[control] and first_fold[control]["top"] >= 0, first_fold
+                assert first_fold[control]["bottom"] <= first_fold["viewportHeight"] + 1, first_fold
+
             # Validate the visual contract in a real phone-sized browser:
             # dark glossy titles, fresh cool backgrounds, and larger bold input text.
             visual_metrics = page.evaluate(
                 """() => {
                     const heading = document.querySelector('.st-key-council-room-intro h1');
                     const textarea = document.querySelector('textarea[aria-label="💬 رسالة المجلس"]');
+                    const sendButton = document.querySelector('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button');
                     const main = document.querySelector('[data-testid="stAppViewContainer"]');
                     const composerPanel = document.querySelector('.st-key-council-composer-panel');
                     const expanderTitle = document.querySelector('.st-key-council-participant-panel [data-testid="stExpander"] summary');
                     const style = element => element ? getComputedStyle(element) : null;
                     const headingStyle = style(heading);
                     const textareaStyle = style(textarea);
+                    const placeholderStyle = textarea ? getComputedStyle(textarea, '::placeholder') : null;
+                    const sendStyle = style(sendButton);
                     const expanderStyle = style(expanderTitle);
                     return {
                         headingColor: headingStyle?.color || '',
@@ -982,6 +1024,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         textareaFontSize: parseFloat(textareaStyle?.fontSize || '0'),
                         textareaWeight: parseInt(textareaStyle?.fontWeight || '0', 10),
                         textareaColor: textareaStyle?.color || '',
+                        textareaDirection: textareaStyle?.direction || '',
+                        textareaTextAlign: textareaStyle?.textAlign || '',
+                        placeholderFontSize: parseFloat(placeholderStyle?.fontSize || '0'),
+                        placeholderLineCount: (textarea?.placeholder || '').split('\\n').length,
+                        placeholderContainsEnglishEnter: /\\bEnter\\b/.test(textarea?.placeholder || ''),
+                        sendFontSize: parseFloat(sendStyle?.fontSize || '0'),
+                        sendWeight: parseInt(sendStyle?.fontWeight || '0', 10),
                     };
                 }"""
             )
@@ -991,9 +1040,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert visual_metrics["expanderColor"] == "rgb(11, 18, 32)", visual_metrics
             assert "linear-gradient" in visual_metrics["mainBackground"], visual_metrics
             assert "linear-gradient" in visual_metrics["composerBackground"], visual_metrics
-            assert visual_metrics["textareaFontSize"] >= 17, visual_metrics
+            assert 15.5 <= visual_metrics["textareaFontSize"] <= 16.5, visual_metrics
             assert visual_metrics["textareaWeight"] >= 700, visual_metrics
             assert visual_metrics["textareaColor"] == "rgb(17, 24, 39)", visual_metrics
+            assert visual_metrics["textareaDirection"] == "rtl", visual_metrics
+            assert visual_metrics["textareaTextAlign"] == "right", visual_metrics
+            assert visual_metrics["placeholderFontSize"] < visual_metrics["textareaFontSize"], visual_metrics
+            assert visual_metrics["placeholderLineCount"] == 3, visual_metrics
+            assert not visual_metrics["placeholderContainsEnglishEnter"], visual_metrics
+            assert visual_metrics["sendFontSize"] >= 16, visual_metrics
+            assert visual_metrics["sendWeight"] >= 900, visual_metrics
 
             delete_control = composer_panel.locator(
                 ".st-key-council-composer-delete-voice-control [data-testid='stBaseButton-secondary']"
@@ -1045,6 +1101,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert voice_box and send_box, {"voice": voice_box, "send": send_box}
             assert abs(voice_box["height"] - send_box["height"]) <= 3, {
                 "voice_height": voice_box["height"], "send_height": send_box["height"]
+            }
+            assert voice_box["height"] >= 54, voice_box
+            assert send_box["height"] >= 54, send_box
+            voice_bottom = voice_box["y"] + voice_box["height"]
+            send_bottom = send_box["y"] + send_box["height"]
+            assert abs(voice_bottom - send_bottom) <= 3, {
+                "voice_bottom": voice_bottom, "send_bottom": send_bottom
             }
             plus_button = page.locator(".st-key-council-composer-panel").get_by_role("button", name="➕")
             plus_geometry = plus_button.evaluate(

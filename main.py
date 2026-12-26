@@ -9378,15 +9378,18 @@ def _render_main_room_shell() -> None:
             background: rgba(255, 255, 255, 0.98) !important;
             color: #111827 !important;
             caret-color: #0f766e !important;
-            font-size: 1.08rem !important;
+            direction: rtl !important;
+            text-align: right !important;
+            font-size: 1rem !important;
             font-weight: 700 !important;
-            line-height: 1.65 !important;
+            line-height: 1.6 !important;
             box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.045) !important;
         }
         .st-key-council-composer-panel textarea::placeholder {
             color: #64748b !important;
-            font-size: 1.02rem !important;
+            font-size: 0.94rem !important;
             font-weight: 600 !important;
+            line-height: 1.5 !important;
             opacity: 1 !important;
         }
         /* Keep the delete action inside the textarea footer, beside Streamlit's
@@ -9554,8 +9557,8 @@ def _render_main_room_shell() -> None:
             min-height: 3.15rem !important;
             padding: 0.55rem 0.65rem !important;
             border-radius: 14px !important;
-            font-size: clamp(0.90rem, 3.7vw, 1rem) !important;
-            font-weight: 800 !important;
+            font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;
+            font-weight: 900 !important;
             white-space: nowrap !important;
             overflow: visible !important;
             text-overflow: clip !important;
@@ -9817,6 +9820,77 @@ def _render_main_room_shell() -> None:
             }
             .st-key-council-advanced-panel {
                 margin: 0.05rem 0 0.25rem;
+            }
+        }
+
+        /* Mobile first-fold layout: keep the original full-width artwork and
+           reclaim vertical space from widget spacing and the composer instead. */
+        @media (max-width: 768px) {
+            .block-container {
+                padding-bottom: 0.2rem !important;
+            }
+            .st-key-council-room-intro {
+                margin: 0 !important;
+                padding: 0.5rem 0.62rem 0.25rem !important;
+                gap: 0 !important;
+                row-gap: 0 !important;
+            }
+            .st-key-council-room-intro .council-room-eyebrow {
+                margin: 0 !important;
+                padding: 0.08rem 0.45rem !important;
+                line-height: 1 !important;
+            }
+            .st-key-council-room-intro h1 {
+                font-size: 1.2rem !important;
+                line-height: 1.08 !important;
+            }
+            .st-key-council-room-intro [data-testid="stCaptionContainer"] {
+                font-size: 0.72rem !important;
+                line-height: 1.15 !important;
+            }
+            .st-key-council-participant-panel {
+                margin: 0 !important;
+                padding: 0 0.3rem !important;
+            }
+            .st-key-council-advanced-panel {
+                margin: 0 !important;
+            }
+            .st-key-council-advanced-panel [data-testid="stExpander"] summary {
+                min-height: 2.1rem !important;
+                padding-top: 0.25rem !important;
+                padding-bottom: 0.25rem !important;
+            }
+            .st-key-council-composer-panel {
+                margin: 0 !important;
+                padding: 0.2rem 0.4rem !important;
+            }
+            .st-key-council-composer-panel textarea {
+                height: 4.9rem !important;
+                min-height: 4.9rem !important;
+                line-height: 1.4 !important;
+            }
+            .st-key-council-composer-panel textarea::placeholder {
+                line-height: 1.25 !important;
+            }
+            .st-key-council-composer-attachment-actions {
+                margin: 0 !important;
+            }
+            .st-key-council-composer-actions {
+                margin: 0 !important;
+            }
+            /* Grow both controls upward: the lower edge remains at its former
+               position, so neither button pushes the content below it downward. */
+            .st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {
+                min-height: 3.4rem !important;
+                position: relative !important;
+                top: -0.25rem !important;
+            }
+            .st-key-council-composer-panel .st-key-council-composer-voice-button {
+                height: 3.4rem !important;
+                min-height: 3.4rem !important;
+                max-height: 3.4rem !important;
+                position: relative !important;
+                top: -0.25rem !important;
             }
         }
         </style>""",
@@ -12886,7 +12960,7 @@ def run_app() -> None:
         with st.container(key="council-composer-textarea-shell"):
             typed_prompt = st.text_area(
                 "💬 رسالة المجلس",
-                placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
+                placeholder="اكتب رسالتك هنا…\nلإضافة سطر جديد، تابع الكتابة.\nثم اضغط «إرسال إلى المجلس».",
                 height=104,
                 max_chars=MAX_PROMPT_CHARS,
                 help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",

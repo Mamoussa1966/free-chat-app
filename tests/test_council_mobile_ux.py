@@ -6,6 +6,55 @@ from pathlib import Path
 import main
 
 
+def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    composer_start = source.index('typed_prompt = st.text_area(')
+    composer_end = source.index('active_voice_chat_id =', composer_start)
+    composer = source[composer_start:composer_end]
+    expected_placeholder = (
+        'placeholder="اكتب رسالتك هنا…\\n'
+        'لإضافة سطر جديد، تابع الكتابة.\\n'
+        'ثم اضغط «إرسال إلى المجلس»."'
+    )
+    assert expected_placeholder in composer
+    assert "Enter" not in composer
+
+    textarea_start = source.index(".st-key-council-composer-panel textarea {")
+    textarea_end = source.index("/* Keep the delete action inside the textarea footer", textarea_start)
+    textarea_css = source[textarea_start:textarea_end]
+    assert "direction: rtl !important;" in textarea_css
+    assert "text-align: right !important;" in textarea_css
+    assert "font-size: 1rem !important;" in textarea_css
+    assert "font-size: 0.94rem !important;" in textarea_css
+    assert "line-height: 1.5 !important;" in textarea_css
+
+    send_start = source.index(".st-key-council-composer-panel [data-testid=\"stFormSubmitButton\"] button {")
+    send_end = source.index("/* Compact, colorful outer recorder tile.", send_start)
+    send_css = source[send_start:send_end]
+    assert "font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;" in send_css
+    assert "font-weight: 900 !important;" in send_css
+
+
+def test_mobile_first_fold_keeps_all_composer_controls_visible_and_grows_buttons_upward():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_main_room_shell()")
+    shell_end = source.index("def _active_chat_without_initialization()", shell_start)
+    shell = source[shell_start:shell_end]
+    assert "--council-brand-height: 66.6667vw;" in shell
+    assert "object-fit: contain;" in shell
+    assert "overflow: hidden !important;" not in shell[shell.index("/* Mobile first-fold layout"):shell.index("</style>")]
+    assert ".st-key-council-composer-panel textarea {" in shell
+    assert "height: 4.9rem !important;" in shell
+    assert "min-height: 4.9rem !important;" in shell
+    assert "line-height: 1.25 !important;" in shell
+    assert "font-size: 1.2rem !important;" in shell
+    assert "min-height: 2.1rem !important;" in shell
+    assert "min-height: 3.4rem !important;" in shell
+    assert "height: 3.4rem !important;" in shell
+    assert "top: -0.25rem !important;" in shell
+    assert "overflow-y: hidden" not in shell
+
+
 def test_empty_mobile_composer_is_not_submittable():
     state = main._composer_submission_state("")
     assert state["can_submit"] is False
@@ -1066,7 +1115,10 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:first-child' in source
     assert 'min-width: 8rem !important;' in source
     assert 'width: 8rem !important;' in source
-    assert "clamp(0.90rem, 3.7vw, 1rem)" in source
+    assert "clamp(1.02rem, 4.2vw, 1.08rem)" in source
+    send_css_start = source.index('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button {')
+    send_css_end = source.index("/* Compact, colorful outer recorder tile.", send_css_start)
+    assert "font-weight: 900 !important;" in source[send_css_start:send_css_end]
     assert ".st-key-council-composer-voice-button" in source
     assert "linear-gradient(112deg, #7c3aed 0%, #2563eb 56%, #0f766e 100%)" not in source
     assert 'aria-label="Record"]::after' not in source
@@ -1151,7 +1203,10 @@ def test_visual_theme_uses_dark_glossy_headings_fresh_surfaces_and_bold_composer
     composer_style_start = shell.index(".st-key-council-composer-panel textarea {")
     composer_style_end = shell.index("/* Keep the delete action", composer_style_start)
     composer_style = shell[composer_style_start:composer_style_end]
-    assert "font-size: 1.08rem !important;" in composer_style
+    assert "font-size: 1rem !important;" in composer_style
+    assert "font-size: 0.94rem !important;" in composer_style
+    assert "direction: rtl !important;" in composer_style
+    assert "text-align: right !important;" in composer_style
     assert "font-weight: 700 !important;" in composer_style
     assert "color: #111827 !important;" in composer_style
     assert "background: rgba(255, 255, 255, 0.98) !important;" in composer_style
