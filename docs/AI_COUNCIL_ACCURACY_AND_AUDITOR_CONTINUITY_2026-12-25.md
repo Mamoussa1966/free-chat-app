@@ -237,3 +237,11 @@ This is a UI-only project-state update and does not change the Independent Audit
 - Strict $0, no Paid fallback, no Local Engine and all existing session/security/persistence invariants remain.
 
 See the mandatory procedural reconciliation in `docs/AI_COUNCIL_SESSION_CONTINUITY_GATE.md` and the current operational checkpoint in `docs/AI_COUNCIL_CURRENT_STATE.md`.
+
+## 2026-12-26 follow-up — documentation PR #509 and runtime SHA distinction
+
+- PR #509 merged documentation-only at Production commit `7d49b41a92dae13bf7cb86a09053fd679bb75193`; parent app-code commit remains `c14e75d23e097f4e6be099553153faf94ab570ce`.
+- This docs-only merge does not modify Auditor code, participant freedom, evidence retrieval, claim audit, Chairman adjudication, provider paths, Auth/RLS, or Message→Request→Round persistence.
+- PR #509 exact PR-event CI #51942487504 passed continuity preflight, frozen release identity, full regression/package, and ZIP/SHA checks. Its initial preflight-format failure #51942379849 is preserved as a field-label mismatch resolved by editing the PR body; it was not an application test failure.
+- Live Runtime Identity for app SHA `c14e75d...` remains NOT_PROVEN due anonymous public probe schema timeout in #51939797269. Do not confuse the repository docs HEAD `7d49b41...` with the runtime app commit. Require fresh owner in-app attestation for `c14e75d...`; prior PID 245 evidence applies only to parent `fd72bbf...`.
+- Latest continuity record: [Issue #79 comment #8092113469](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8092113469).
