@@ -959,6 +959,41 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]').last
             assert composer.is_visible()
 
+            # The first mobile viewport must contain the full main-room interface.
+            # Scroll is measured from the page origin, not after a locator auto-scroll.
+            page.evaluate("window.scrollTo(0, 0)")
+            page.wait_for_timeout(120)
+            first_fold = page.evaluate(
+                """() => {
+                    const rect = selector => {
+                        const element = document.querySelector(selector);
+                        if (!element) return null;
+                        const box = element.getBoundingClientRect();
+                        return {top: box.top, bottom: box.bottom, height: box.height};
+                    };
+                    return {
+                        viewportHeight: window.innerHeight,
+                        documentHeight: Math.max(
+                            document.documentElement.scrollHeight,
+                            document.body.scrollHeight
+                        ),
+                        scrollY: window.scrollY,
+                        brand: rect('.st-key-council-brand'),
+                        roomTitle: rect('.st-key-council-room-intro'),
+                        composer: rect('.st-key-council-composer-panel'),
+                        send: rect('.st-key-council-composer-panel [data-testid="stFormSubmitButton"] button'),
+                        voice: rect('.st-key-council-composer-voice-button'),
+                    };
+                }"""
+            )
+            assert first_fold["documentHeight"] <= first_fold["viewportHeight"] + 6, first_fold
+            assert first_fold["scrollY"] <= 1, first_fold
+            assert first_fold["brand"] and first_fold["brand"]["height"] <= 150, first_fold
+            assert first_fold["roomTitle"] and first_fold["roomTitle"]["top"] >= first_fold["brand"]["bottom"] - 1, first_fold
+            for control in ("composer", "send", "voice"):
+                assert first_fold[control] and first_fold[control]["top"] >= 0, first_fold
+                assert first_fold[control]["bottom"] <= first_fold["viewportHeight"] + 1, first_fold
+
             # Validate the visual contract in a real phone-sized browser:
             # dark glossy titles, fresh cool backgrounds, and larger bold input text.
             visual_metrics = page.evaluate(
