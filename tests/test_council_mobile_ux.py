@@ -1029,7 +1029,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     wrapper_style = source[voice_style_start:voice_style_end]
     assert "linear-gradient(135deg," in wrapper_style
     assert "#7c3aed" in wrapper_style and "#2563eb" in wrapper_style and "#0891b2" in wrapper_style
-    assert "font-size: .92rem !important" in wrapper_style
+    assert "font-size: 1rem !important" in wrapper_style
     assert "height: 3.15rem !important" in wrapper_style
     assert "min-height: 3.15rem !important" in wrapper_style
     assert "color: #eff6ff !important" in wrapper_style
@@ -1072,7 +1072,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'aria-label="Record"]::after' not in source
     assert 'aria-label="Stop recording"]::after' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    assert "font-size: .88rem !important" in source
+    assert "font-size: 1rem !important" in source
     assert "font-weight: 800 !important" in source
     assert "white-space: nowrap !important" in source
     assert 'key=f"discard_voice_transcripts_' in source
