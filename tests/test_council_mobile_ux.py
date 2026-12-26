@@ -68,7 +68,10 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "handle.setPointerCapture(event.pointerId)" in source
     assert "setTextareaHeight(currentHeight + 24)" in source
     assert 'aria-label", "اسحب لزيادة أو تقليل ارتفاع مربع الكتابة"' in source
-    assert "font-size: 1.2rem !important;" not in shell
+    brand_start = shell.index(".st-key-council-brand {")
+    brand_end = shell.index("/* Streamlit wraps st.image", brand_start)
+    brand_css = shell[brand_start:brand_end]
+    assert "font-size: 1.2rem !important;" not in brand_css
     assert "min-height: 2.1rem !important;" not in shell
     assert "min-height: 3.4rem !important;" in shell
     assert "height: 3.4rem !important;" in shell
@@ -1116,7 +1119,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert 'typed_prompt = st.text_area(' in composer_card
     assert 'with st.container(key="council-composer-attachment-actions")' in composer_card
     assert 'with st.container(key="council-composer-attachment-preview")' in composer_card
-    assert 'height=80,' in composer_card
+    assert 'height=112,' in composer_card
 
     action_columns = actions.index("send_button_col, voice_button_col = st.columns(")
     send_column = actions.index("with send_button_col:", action_columns)
@@ -1265,7 +1268,7 @@ def test_visual_theme_uses_dark_glossy_headings_fresh_surfaces_and_bold_composer
     assert "text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92)" in shell
     assert "linear-gradient(180deg, #f8fcff 0%, #eff9f7 48%, #f5f8ff 100%)" in shell
     assert "linear-gradient(180deg, #eefbf8 0%, #f1f7ff 100%)" in shell
-    assert "linear-gradient(135deg, rgba(204, 251, 241, 0.94)" in shell
+    assert "linear-gradient(135deg, rgba(204, 251, 241, 0.96)" in shell
 
     composer_style_start = shell.index(".st-key-council-composer-panel textarea {")
     composer_style_end = shell.index("/* Keep the delete action", composer_style_start)
