@@ -12208,7 +12208,7 @@ def _render_global_shell_policy() -> None:
               if (!marker || marker.getAttribute("data-pending") === "true") return;
               const currentRun = String(marker.getAttribute("data-run-token") || "");
               for (const form of doc.querySelectorAll(
-                ".st-key-council-composer-panel form[data-ai-council-submit-locked='true']"
+                ".st-key-council-composer-actions form[data-ai-council-submit-locked='true']"
               )) {
                 const lockedRun = String(form.getAttribute("data-ai-council-submit-run") || "");
                 if (!currentRun || !lockedRun || currentRun === lockedRun) continue;
