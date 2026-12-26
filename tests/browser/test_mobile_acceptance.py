@@ -967,8 +967,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "element => ({background: getComputedStyle(element).backgroundColor, height: element.getBoundingClientRect().height, width: element.getBoundingClientRect().width})"
             )
             assert delete_style["background"] == "rgb(91, 43, 64)", delete_style
-            assert delete_style["height"] <= 28, delete_style
-            assert delete_style["width"] <= 40, delete_style
+            assert 42 <= delete_style["height"] <= 48, delete_style
+            assert 46 <= delete_style["width"] <= 52, delete_style
             # There is one compact native microphone action inside the same
             # composer form. The former optional lower-page voice expander is gone.
             voice_action = page.locator(
