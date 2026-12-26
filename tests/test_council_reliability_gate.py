@@ -130,6 +130,7 @@ def test_reliability_gate_keeps_successes_when_another_provider_fails_and_roundt
     def fake_run_round(
         user_prompt, current_chat, round_no, credentials, attachments,
         model_candidates, current_user_message_id, deadline, rid, bridge_controls,
+        on_seat_result=None,
     ):
         round_calls.append((rid, round_no))
         results = []
@@ -143,6 +144,8 @@ def test_reliability_gate_keeps_successes_when_another_provider_fails_and_roundt
             else:
                 result = _not_configured(seat, rid, round_no)
             results.append(result)
+            if callable(on_seat_result):
+                on_seat_result(result)
         return results
 
     # A completed Request ID must be served from its result cache, not re-run.
