@@ -9388,7 +9388,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-attachment-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: 3.2rem 3.8rem minmax(0, 1fr) !important;
+            grid-template-columns: 3.2rem 3rem minmax(0, 1fr) !important;
             align-items: center !important;
             column-gap: .45rem !important;
             direction: ltr !important;
