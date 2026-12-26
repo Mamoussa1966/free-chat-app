@@ -13,11 +13,11 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     composer = source[composer_start:composer_end]
     expected_placeholder = (
         'placeholder="اكتب رسالتك هنا…\\n'
-        'لإضافة سطر جديد، تابع الكتابة.\\n'
+        'لإضافة سطر جديد، تابع الكتابة Enter\\n'
         'ثم اضغط «إرسال إلى المجلس»."'
     )
     assert expected_placeholder in composer
-    assert "Enter" not in composer
+    assert "تابع الكتابة Enter" in composer
 
     textarea_start = source.index(".st-key-council-composer-panel textarea {")
     textarea_end = source.index("/* Keep the delete action inside the textarea footer", textarea_start)
