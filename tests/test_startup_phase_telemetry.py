@@ -619,9 +619,9 @@ def test_runtime_copy_is_snapshotted_after_timeline_participant_and_composer_met
     run_start = source.index("def run_app() -> None:")
     run_app = source[run_start:]
     phase_markers = (
-        '"conversation_timeline_render"',
         '"participant_controls_render"',
         '"composer_server_render"',
+        '"conversation_timeline_render"',
     )
     phase_positions = [run_app.index(marker) for marker in phase_markers]
     cockpit_position = run_app.index("_render_operational_evidence_cockpit(")
