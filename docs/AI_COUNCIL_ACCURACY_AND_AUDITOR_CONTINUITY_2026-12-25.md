@@ -1,5 +1,12 @@
 # AI Council — Accuracy, Evidence and Independent Auditor Continuity
 
+## 2026-12-26 reconciliation after project report v1.1 merge
+
+- The repository Production branch `gitops-v0.4-final` advanced through documentation-only PR #512 to `648f9f0e826211d6ef01ecb7e5197df74fecad1b`. No Auditor, Crossref, provider, application, Auth/RLS, persistence, or conversation-lifecycle code was changed by that merge.
+- The latest owner-generated Runtime Identity PASS in Issue #79 comment #8092512365 is bound to the prior exact SHA `4c4dfc5306b60a4f4840da98c9aefb2b7892905f`; it is not an exact-HEAD proof for `648f9f0...`. Preserve the earlier PASS for its own SHA; current repository-head Runtime Identity remains `NOT_PROVEN` until a fresh in-app report/public probe confirms the exact SHA and complete source bundle.
+- PR #511 is a documentation-only continuity update being synchronized on top of `648f9f0...`; after its merge, obtain another exact-HEAD Runtime Identity proof. This checkpoint does not authorize application or hosting changes.
+- The latest Cloudflare account evidence remains the repository's 2026-12-06 read-only snapshot. G9 remains `CLOSED — PASS WITH RECORDED RESIDUALS`; account-wide Free/zero-billing remains `PARTIAL_UNVERIFIED`. Do not state that billing is zero or repeat Cloudflare account reads without a concrete reason.
+
 **Snapshot date:** 2026-12-25 (Asia/Riyadh)  
 **Repository:** `Mamoussa1966/free-chat-app`  
 **Production branch:** `gitops-v0.4-final`  
@@ -245,3 +252,12 @@ See the mandatory procedural reconciliation in `docs/AI_COUNCIL_SESSION_CONTINUI
 - PR #509 exact PR-event CI #51942487504 passed continuity preflight, frozen release identity, full regression/package, and ZIP/SHA checks. Its initial preflight-format failure #51942379849 is preserved as a field-label mismatch resolved by editing the PR body; it was not an application test failure.
 - Live Runtime Identity for app SHA `c14e75d...` remains NOT_PROVEN due anonymous public probe schema timeout in #51939797269. Do not confuse the repository docs HEAD `7d49b41...` with the runtime app commit. Require fresh owner in-app attestation for `c14e75d...`; prior PID 245 evidence applies only to parent `fd72bbf...`.
 - Latest continuity record: [Issue #79 comment #8092113469](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8092113469).
+
+
+## 2026-12-26 Runtime Identity reconciliation and performance boundary
+
+- Fresh owner in-app Runtime Identity for the exact current Production HEAD `4c4dfc5306b60a4f4840da98c9aefb2b7892905f` is PASS, recorded in Issue #79 comment #8092512365 and the Current State checkpoint. HOTFIX123/frozen provider identity PASS, Runtime Match=True, complete `hotfix164.30-deployment-source-attestation/v1` bundle, public runtime probe PASS/matches attestation.
+- Source bundle SHA-256: `d24c493ebca24ee6b8a4dd5781897521c97eb4628e8dd1170dfb612fd5952f62`; module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; public probe bundle SHA-256: `1a6b0df8607a36c2d29555ef4b6c9b29ca2bcc6732846aacecdd61b47c8b3f36`.
+- The prior anonymous workflow #51939797269 stays historical FAILURE / `RUNTIME_PROBE_SCHEMA_TIMEOUT`; the new report independently closes the active Runtime Identity evidence gap. No Auditor, source discovery, claim verification, participant prompt or Chairman behavior is changed by this record.
+- Performance remains a separate investigation: module import took 0.3661s, but module-ready→first app script was 948.751s and process-start→first script 1548.326s. Browser FCP was 2.876s; composer became visible 11.929s after navigation, with only 6ms from textarea DOM insertion to visibility and 5.5ms server render. Cause is NOT ESTABLISHED. These observations do not prove any Auditor or provider latency.
+- Preserve strict $0, no Paid fallback, no Local Engine, and all Auth/session/RLS/persistence/Message→Request→Round invariants. Any follow-up investigation should be read-only and scoped to process/host/browser lifecycle timing before any proposed change.
