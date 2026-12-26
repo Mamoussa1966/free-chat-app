@@ -1237,4 +1237,13 @@ def test_mobile_logo_spacer_adds_small_clearance_without_resizing_artwork():
     assert ".st-key-council-brand {" in shell
     assert "position: fixed !important;" in shell
     assert "top: 0 !important;" in shell
+    brand_start = shell.index(".st-key-council-brand {")
+    brand_end = shell.index("/* Streamlit wraps st.image", brand_start)
+    brand_css = shell[brand_start:brand_end]
+    assert "height: var(--council-brand-height) !important;" in brand_css
+    assert "min-height: var(--council-brand-height) !important;" in brand_css
+    assert "max-height: var(--council-brand-height) !important;" in brand_css
+    assert "overflow: hidden !important;" in brand_css
+    assert "background: transparent !important;" in brand_css
+    assert "background: var(--background-color, #fff);" not in brand_css
     assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in shell
