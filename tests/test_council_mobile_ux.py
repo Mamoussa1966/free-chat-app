@@ -258,7 +258,7 @@ def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a
     wrapper_style = source[voice_style_start:voice_style_end]
     assert "linear-gradient(135deg," in wrapper_style
     assert "#7c3aed" in wrapper_style and "#2563eb" in wrapper_style and "#0891b2" in wrapper_style
-    assert "font-size: .92rem !important" in wrapper_style
+    assert "font-size: 1rem !important" in wrapper_style
     assert "height: 3.15rem !important" in wrapper_style
     assert "min-height: 3.15rem !important" in wrapper_style
     assert "color: #eff6ff !important" in wrapper_style
@@ -1129,4 +1129,4 @@ def test_composer_shows_selected_attachment_previews_and_places_delete_beside_pl
     assert actions < plus < delete < preview < send_actions
     assert 'st.caption(f"📎 المرفقات المحددة ({len(preview_files)}) — ستُرسل مع الرسالة")' in source
     assert 'st.image(attachment, caption=attachment_name, width=150)' in source
-    assert 'grid-template-columns: 3.2rem 3rem minmax(0, 1fr) !important;' in source
+    assert 'grid-template-columns: 3.75rem 3rem minmax(0, 1fr) !important;' in source
