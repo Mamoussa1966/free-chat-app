@@ -6,18 +6,18 @@ from pathlib import Path
 import main
 
 
-def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent():
+def test_composer_placeholder_is_three_arabic_lines_with_enter_and_prominent_send_label():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     composer_start = source.index('typed_prompt = st.text_area(')
     composer_end = source.index('active_voice_chat_id =', composer_start)
     composer = source[composer_start:composer_end]
     expected_placeholder = (
         'placeholder="اكتب رسالتك هنا…\\n'
-        'لإضافة سطر جديد، تابع الكتابة.\\n'
+        'لإضافة سطر جديد، تابع الكتابة «Enter».\\n'
         'ثم اضغط «إرسال إلى المجلس»."'
     )
     assert expected_placeholder in composer
-    assert "Enter" not in composer
+    assert composer.count("تابع الكتابة «Enter»") == 1
 
     textarea_start = source.index(".st-key-council-composer-panel textarea {")
     textarea_end = source.index("/* Keep the delete action inside the textarea footer", textarea_start)
@@ -28,31 +28,25 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     assert "font-size: 0.94rem !important;" in textarea_css
     assert "line-height: 1.5 !important;" in textarea_css
 
-    send_start = source.index(".st-key-council-composer-panel [data-testid=\"stFormSubmitButton\"] button {")
+    send_start = source.index(".st-key-council-composer-panel [data-testid=\\"stFormSubmitButton\\"] button {")
     send_end = source.index("/* Compact, colorful outer recorder tile.", send_start)
     send_css = source[send_start:send_end]
     assert "font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;" in send_css
     assert "font-weight: 900 !important;" in send_css
 
 
-def test_mobile_first_fold_keeps_all_composer_controls_visible_and_grows_buttons_upward():
+def test_mobile_layout_restores_original_spacing_and_control_geometry():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     shell_start = source.index("def _render_main_room_shell()")
     shell_end = source.index("def _active_chat_without_initialization()", shell_start)
     shell = source[shell_start:shell_end]
-    assert "--council-brand-height: 66.6667vw;" in shell
-    assert "object-fit: contain;" in shell
-    assert "overflow: hidden !important;" not in shell[shell.index("/* Mobile first-fold layout"):shell.index("</style>")]
-    assert ".st-key-council-composer-panel textarea {" in shell
-    assert "height: 4.9rem !important;" in shell
-    assert "min-height: 4.9rem !important;" in shell
-    assert "line-height: 1.25 !important;" in shell
-    assert "font-size: 1.2rem !important;" in shell
-    assert "min-height: 2.1rem !important;" in shell
-    assert "min-height: 3.4rem !important;" in shell
-    assert "height: 3.4rem !important;" in shell
-    assert "top: -0.25rem !important;" in shell
-    assert "overflow-y: hidden" not in shell
+    assert "/* Mobile first-fold layout" not in shell
+    assert "margin: 0.35rem 0 0.65rem;" in shell
+    assert "padding: 0.55rem;" in shell
+    assert "min-height: 3.15rem !important;" in shell
+    assert "height: 3.15rem !important;" in shell
+    assert "height: 4.9rem !important;" not in shell
+    assert "top: -0.25rem !important;" not in shell
 
 
 def test_empty_mobile_composer_is_not_submittable():
