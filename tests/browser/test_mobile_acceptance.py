@@ -1008,7 +1008,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 delete_box["x"] - plus_box["x"] - plus_box["width"],
                 0,
             )
-            assert horizontal_gap <= 24, {"plus": plus_box, "delete": delete_box, "gap": horizontal_gap}
+            assert horizontal_gap <= 20, {"plus": plus_box, "delete": delete_box, "gap": horizontal_gap}
 
             # An additional character must be rejected by the widget boundary.
             composer.press("End")
