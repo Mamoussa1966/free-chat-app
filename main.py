@@ -9217,7 +9217,14 @@ def _render_main_room_shell() -> None:
             padding: 0 !important;
             border: 0;
             border-radius: 0;
-            background: var(--background-color, #fff);
+            /* Keep the fixed backing frame exactly equal to the artwork's 3:2
+               rendered box. A taller Streamlit wrapper can otherwise paint a
+               theme-white strip over the first room section. */
+            height: var(--council-brand-height) !important;
+            min-height: var(--council-brand-height) !important;
+            max-height: var(--council-brand-height) !important;
+            overflow: hidden !important;
+            background: transparent !important;
             z-index: 1000;
             isolation: isolate;
         }

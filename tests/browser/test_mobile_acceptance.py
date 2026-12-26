@@ -278,9 +278,12 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         'div[data-testid="stLayoutWrapper"]:has(> .st-key-council-brand)'
                     );
                     const image = document.querySelector(".st-key-council-brand img");
+                    const brand = document.querySelector(".st-key-council-brand");
                     const intro = document.querySelector(".st-key-council-room-intro");
-                    if (!wrapper || !image || !intro) return null;
+                    if (!wrapper || !image || !brand || !intro) return null;
                     const imageRect = image.getBoundingClientRect();
+                    const brandRect = brand.getBoundingClientRect();
+                    const brandStyle = window.getComputedStyle(brand);
                     const introRect = intro.getBoundingClientRect();
                     const reserved = parseFloat(
                         window.getComputedStyle(wrapper, "::before").height
@@ -288,6 +291,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     return {
                         imageHeight: imageRect.height,
                         imageBottom: imageRect.bottom,
+                        brandHeight: brandRect.height,
+                        brandBottom: brandRect.bottom,
+                        brandImageBottomDelta: brandRect.bottom - imageRect.bottom,
+                        brandBackground: brandStyle.backgroundColor,
+                        brandOverflow: brandStyle.overflow,
                         reservedSpacerHeight: reserved,
                         introTop: introRect.top,
                         reservedExtra: reserved - imageRect.height,
@@ -296,6 +304,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 }"""
             )
             assert spacer_clearance is not None, spacer_clearance
+            assert abs(spacer_clearance["brandHeight"] - spacer_clearance["imageHeight"]) <= 1, spacer_clearance
+            assert abs(spacer_clearance["brandImageBottomDelta"]) <= 1, spacer_clearance
+            assert spacer_clearance["brandBackground"] == "rgba(0, 0, 0, 0)", spacer_clearance
+            assert spacer_clearance["brandOverflow"] == "hidden", spacer_clearance
             assert abs(spacer_clearance["reservedExtra"] - 10) <= 1, spacer_clearance
             assert spacer_clearance["visibleClearance"] >= 9, spacer_clearance
             assert spacer_clearance["visibleClearance"] <= 12, spacer_clearance
