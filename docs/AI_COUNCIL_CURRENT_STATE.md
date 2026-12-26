@@ -1,5 +1,51 @@
 # AI Council — Current State Snapshot
 
+## Fresh continuity checkpoint — 2026-12-26 (owner Runtime Identity PASS for current Production HEAD)
+
+**Recorded:** 2026-12-26, Asia/Riyadh. This section supersedes the immediately preceding checkpoint's active `Runtime Identity: NOT PROVEN` status. The historical failure remains preserved as a historical failed attempt.
+
+### Baseline, Issue #79 and current Production
+- Immutable owner-pinned Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; do not re-anchor or edit it.
+- Immediately preceding Issue #79 checkpoint was comment #8092113469. New owner attestation and complete metrics were recorded in [Issue #79 comment #8092512365](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8092512365).
+- Protected Production branch `gitops-v0.4-final` directly re-read as `4c4dfc5306b60a4f4840da98c9aefb2b7892905f`.
+- The app-code PR #508 remains merged in the ancestry at `c14e75d23e097f4e6be099553153faf94ab570ce`; documentation PRs #509/#510 advanced the repository HEAD to `4c4dfc...`. The new owner report explicitly attests to the **current exact Production HEAD** `4c4dfc...`, so no app-SHA substitution is being made.
+
+### Fresh owner-generated Runtime Identity — PASS
+- Owner supplied the fresh in-app Runtime Identity report at 2026-12-26 14:37:15 AST / 11:37:15 UTC, Streamlit PID 245.
+- Runtime checkout commit, observed Git commit and Production HEAD all equal `4c4dfc5306b60a4f4840da98c9aefb2b7892905f`; observed source is `git_rev_parse_HEAD`; `observed_git_commit_from_git=true`.
+- HOTFIX123 Release Identity Gate: PASS. Frozen Provider: `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`. Runtime Match=True.
+- V26.3 Authoritative Conversation Persistence, Message→Request→Round chain and HOTFIX145 core are reported preserved.
+- Runtime source identity schema: `ai-council-runtime-source-identity/v1`. Source contract: `hotfix164.30-deployment-source-attestation/v1`. `source_bundle_complete=true`.
+- Module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Source bundle SHA-256: `d24c493ebca24ee6b8a4dd5781897521c97eb4628e8dd1170dfb612fd5952f62`.
+- Public probe: PASS; schema `ai-council-public-runtime-identity/v1`; `public_runtime_probe_matches_runtime_attestation=true`. Public module SHA is the same `a990f2af...`; public probe bundle SHA-256: `1a6b0df8607a36c2d29555ef4b6c9b29ca2bcc6732846aacecdd61b47c8b3f36`.
+- App runtime UI revision: `council-main-room-v4-20261216`.
+- This establishes a fresh, current-Production Runtime Identity PASS. It does not rewrite historical workflow #51939797269: that anonymous workflow remains FAILURE / `RUNTIME_PROBE_SCHEMA_TIMEOUT` after 19 attempts. The later owner in-app report plus matching public runtime probe is the separate successful evidence that resolves the previously open identity gate.
+
+### Startup/performance findings — separate issue, root cause not yet established
+- Streamlit process began 11:37:15 UTC. Main module import began 11:47:15.198 UTC (process→import start 599.203s).
+- Module import itself took only 0.3661s; module ready at 11:47:15.570 UTC.
+- First app script began at 12:03:04.321 UTC. Module-ready→first script entry was 948.751s; process-start→first app script was 1548.326s.
+- The report does not identify why the host/process waited so long before module import or first script execution. Do not attribute this delay to Python module import, composer rendering, Supabase, provider calls, Streamlit scheduling or a host outage without further evidence.
+- Browser startup telemetry v5: navigation→FCP 2.876s; app-shell marker 5.921s; room title 10.029s; composer panel 10.579s; native textarea 11.929s. Textarea DOM insertion 11.923s; insertion→visible 6ms. Send button 10.930s.
+- Composer server render 0.0055s. Sixteen long tasks totalled 2.255s (max 477ms); three overlapping the composer wait totalled 805ms (max overlap 348ms).
+- Observed resources: 89 script resources / 509,619 transfer bytes (longest 2,632.2ms); 4 stylesheet resources / 373,728 bytes (longest 1,206.3ms); one logo image / 205,915 transfer bytes (longest 643.5ms).
+- Treat these as one runtime/browser diagnostic sample, not a general performance benchmark. The 6ms insertion-to-visible delta says final layout was prompt after DOM insertion, but does not explain earlier time before insertion. The 948.751s module-ready→app-entry gap is the strongest process-start observation and needs a separately scoped, read-only investigation if performance work is authorized.
+
+### App script and Auth sequence
+- Five script runs were present in the report. Runs 1 and 3 were `AUTH_BLOCKED`; run 2 was `RERUN_OR_ABORT_UNCLASSIFIED` and shows saved-session refresh; run 4 completed `ROOM_COMPLETED`, with session valid, a first attestation mismatch followed by successful rebuild and Release Identity PASS; run 5 was `IN_PROGRESS` at report capture and showed `SESSION_VALID`, attestation `MATCH`, rebuild `CACHED`, and Release Identity PASS.
+- Preserve the intermediate attempts and statuses. The final owner attestation is PASS; do not relabel every intermediate attempt as PASS or erase the initial mismatch/rebuild.
+- Saved history status was `DEFERRED` until explicitly requested. This report does not indicate saved-history replay or extra Request/Round creation.
+
+### Current and remaining status
+- Production source HEAD: `4c4dfc...` (documentation-only merge on top of app-code commit `c14e75d...`).
+- Live Runtime Identity: **PASS** for exact Production SHA `4c4dfc...`.
+- Prior anonymous identity workflow #51939797269: historical FAILURE preserved, now superseded as the active proof gap by the fresh owner attestation.
+- PR #508 composer tests and exact-merge gates remain successful; do not repeat the 1,732-test, mobile, voice or HOTFIX164.15–.17 checks absent relevant source/configuration change or concrete regression.
+- Physical Android finger-drag validation remains not proven; Playwright `page.mouse` was not a real device finger test.
+- Startup delay is an open diagnostic observation, not a diagnosed root cause and not evidence that Runtime Identity failed.
+- Strict $0; no Paid fallback; no Local Engine. The report/recording made no provider calls, production writes, secrets, billing, hosting, permission, Cloudflare, Supabase Auth/RLS/data or conversation lifecycle changes.
+
 ## Fresh continuity checkpoint — 2026-12-26 (PR #508 merged; live identity probe unresolved)
 
 **Recorded:** 2026-12-26, Asia/Riyadh. This checkpoint supersedes older status statements below where they conflict; historical evidence remains preserved.
