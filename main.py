@@ -9221,9 +9221,16 @@ def _render_main_room_shell() -> None:
             z-index: 1000;
             isolation: isolate;
         }
+        /* Streamlit wraps st.image in an element container with its own
+           default bottom spacing. Remove that gap only inside the fixed logo. */
+        .st-key-council-brand [data-testid="stElementContainer"] {
+            margin-bottom: 0 !important;
+            padding-bottom: 0 !important;
+        }
         .st-key-council-brand [data-testid="stImage"] {
             width: 100% !important;
             margin: 0 !important;
+            padding-bottom: 0 !important;
         }
         .st-key-council-brand [data-testid="stImage"] img {
             display: block;
