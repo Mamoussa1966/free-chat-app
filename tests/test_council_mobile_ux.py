@@ -1027,12 +1027,12 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     wrapper_style = source[voice_style_start:voice_style_end]
     assert "linear-gradient(135deg," in wrapper_style
-    assert "rgba(16, 185, 129, .24)" in wrapper_style
-    assert "font-size: .78rem !important" in wrapper_style
+    assert "#064e3b" in wrapper_style
+    assert "font-size: .92rem !important" in wrapper_style
     assert "height: 3.15rem !important" in wrapper_style
     assert "min-height: 3.15rem !important" in wrapper_style
-    assert "color: #007a4b !important" in wrapper_style
-    assert "font-weight: 800 !important" in wrapper_style
+    assert "color: #d1fae5 !important" in wrapper_style
+    assert "font-weight: 900 !important" in wrapper_style
     assert "white-space: nowrap !important" in wrapper_style
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in composer
 
@@ -1071,7 +1071,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'aria-label="Record"]::after' not in source
     assert 'aria-label="Stop recording"]::after' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    assert "font-size: .68rem !important" in source
+    assert "font-size: .88rem !important" in source
     assert "font-weight: 800 !important" in source
     assert "white-space: nowrap !important" in source
     assert 'key=f"discard_voice_transcripts_' in source
