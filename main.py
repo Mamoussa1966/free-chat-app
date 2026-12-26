@@ -9302,7 +9302,7 @@ def _render_main_room_shell() -> None:
            It changes presentation only; Streamlit widgets retain their keys and behavior. */
         .st-key-council-room-intro {
             direction: rtl;
-            margin: 0.12rem 0 0.18rem;
+            margin: 0 0 0.18rem;
             padding: 0.35rem 0.8rem;
             border: 1px solid rgba(100, 116, 139, 0.22);
             border-radius: 22px;
@@ -9789,7 +9789,7 @@ def _render_main_room_shell() -> None:
         @media (max-width: 768px) {
             /* Keep the title informative but compact so the Send action stays in the first fold. */
             .st-key-council-room-intro {
-                margin: 0.2rem 0 0.35rem;
+                margin: 0 0 0.35rem;
                 padding: 0.48rem 0.8rem;
                 border-radius: 18px;
             }
