@@ -1132,3 +1132,26 @@ def test_composer_shows_selected_attachment_previews_and_places_delete_beside_pl
     assert 'grid-template-columns: 3.75rem 3rem minmax(0, 1fr) !important;' in source
     assert '[data-testid="stPopover"] > div > button' in source
     assert '.st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button {' not in source
+
+
+
+def test_visual_theme_uses_dark_glossy_headings_fresh_surfaces_and_bold_composer():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    shell = source[source.index("def _render_main_room_shell("):source.index("def _active_chat_without_initialization(")]
+
+    assert '[data-testid="stAppViewContainer"] h6' in shell
+    assert 'section[data-testid="stSidebar"] h6' in shell
+    assert "color: #0b1220 !important;" in shell
+    assert "font-weight: 900 !important;" in shell
+    assert "text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92)" in shell
+    assert "linear-gradient(180deg, #f8fcff 0%, #eff9f7 48%, #f5f8ff 100%)" in shell
+    assert "linear-gradient(180deg, #eefbf8 0%, #f1f7ff 100%)" in shell
+    assert "linear-gradient(135deg, rgba(204, 251, 241, 0.90)" in shell
+
+    composer_style_start = shell.index(".st-key-council-composer-panel textarea {")
+    composer_style_end = shell.index("/* Keep the delete action", composer_style_start)
+    composer_style = shell[composer_style_start:composer_style_end]
+    assert "font-size: 1.08rem !important;" in composer_style
+    assert "font-weight: 700 !important;" in composer_style
+    assert "color: #111827 !important;" in composer_style
+    assert "background: rgba(255, 255, 255, 0.98) !important;" in composer_style
