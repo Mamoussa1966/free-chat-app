@@ -9277,7 +9277,7 @@ def _render_main_room_shell() -> None:
             box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.12), 0 0 12px rgba(16, 185, 129, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.14);
             font-size: 0.72rem;
             font-weight: 700;
-            line-height: 1.2;
+            line-height: 1.5;
             white-space: nowrap;
             pointer-events: none;
         }
@@ -9835,7 +9835,7 @@ def _render_main_room_shell() -> None:
                 min-height: 0;
                 padding: 0.12rem 0.5rem;
                 font-size: 0.62rem;
-                line-height: normal;
+                line-height: 1.5;
             }
             .st-key-council-room-intro h1 {
                 margin: 0 !important;
