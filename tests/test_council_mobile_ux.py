@@ -65,8 +65,10 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "host[heightKey] = nextHeight;" in source
     assert 'handle.addEventListener("pointerdown"' in source
     assert 'handle.addEventListener("pointermove"' in source
+    assert 'doc.addEventListener("pointerdown", startResize, true)' in source
     assert 'doc.addEventListener("pointermove", moveResize, true)' in source
     assert 'doc.addEventListener("pointerup", finishResize, true)' in source
+    assert "const withinGrip =" in source
     assert "event.stopPropagation();" in source
     assert 'handle.setAttribute("data-resize-active", "true")' in source
     assert "width: 3.5rem !important;" in source

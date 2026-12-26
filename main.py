@@ -9998,9 +9998,14 @@ def _render_main_room_shell() -> None:
                 doc.removeEventListener("pointercancel", finishResize, true);
               }
             };
-            handle.addEventListener("pointerdown", (event) => {
+            const startResize = (event) => {
+              const rect = handle.getBoundingClientRect();
+              const withinGrip =
+                event.clientX >= rect.left && event.clientX <= rect.right &&
+                event.clientY >= rect.top && event.clientY <= rect.bottom;
+              if (!withinGrip || event.button > 0 || drag) return;
               const currentTextarea = widget.querySelector("textarea");
-              if (!currentTextarea || event.button > 0) return;
+              if (!currentTextarea) return;
               event.preventDefault();
               event.stopPropagation();
               drag = {
@@ -10013,7 +10018,8 @@ def _render_main_room_shell() -> None:
               doc.addEventListener("pointermove", moveResize, true);
               doc.addEventListener("pointerup", finishResize, true);
               doc.addEventListener("pointercancel", finishResize, true);
-            });
+            };
+            doc.addEventListener("pointerdown", startResize, true);
             handle.addEventListener("keydown", (event) => {
               const currentTextarea = widget.querySelector("textarea");
               if (!currentTextarea) return;
