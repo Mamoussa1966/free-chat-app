@@ -35,6 +35,22 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     assert "font-weight: 900 !important;" in send_css
 
 
+def test_mobile_first_fold_keeps_all_composer_controls_visible_and_grows_buttons_upward():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_main_room_shell()")
+    shell_end = source.index("def _active_chat_without_initialization()", shell_start)
+    shell = source[shell_start:shell_end]
+    assert "--council-brand-height: clamp(112px, 32vw, 144px);" in shell
+    assert "height: var(--council-brand-height) !important;" in shell
+    assert ".st-key-council-composer-panel textarea {" in shell
+    assert "height: 5.5rem !important;" in shell
+    assert "min-height: 5.5rem !important;" in shell
+    assert "min-height: 3.4rem !important;" in shell
+    assert "height: 3.4rem !important;" in shell
+    assert "top: -0.25rem !important;" in shell
+    assert "overflow-y: hidden" not in shell
+
+
 def test_empty_mobile_composer_is_not_submittable():
     state = main._composer_submission_state("")
     assert state["can_submit"] is False
