@@ -27,12 +27,15 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     assert "font-size: 1rem !important;" in textarea_css
     assert "font-size: 0.94rem !important;" in textarea_css
     assert "line-height: 1.5 !important;" in textarea_css
-    assert "min-height: 5rem !important;" in textarea_css
+    assert "min-height: 7rem !important;" in textarea_css
+    assert "max-height: 24rem !important;" in textarea_css
+    assert "resize: none !important;" in textarea_css
+    assert "touch-action: none !important;" in source
     frame_start = source.index(".st-key-council-composer-panel {")
     frame_end = source.index("}", frame_start)
     frame_css = source[frame_start:frame_end]
-    assert "padding: 0.18rem 0.55rem 0.20rem;" in frame_css
-    assert "border-radius: 18px;" in frame_css
+    assert "padding: 0.35rem 0.65rem;" in frame_css
+    assert "border-radius: 22px;" in frame_css
     assert "border: 1px solid rgba(13, 148, 136, 0.46);" in frame_css
 
     send_start = source.index(".st-key-council-composer-actions [data-testid=\"stFormSubmitButton\"] button {")
@@ -53,14 +56,32 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "margin: 0 0 0.35rem;" in shell
     assert "margin: 0 0 0.18rem;" in shell
     assert "padding: 0.48rem 0.8rem;" in shell
-    assert "margin: 0.10rem 0 0.02rem;" in shell
-    assert "padding: 0.14rem 0.45rem 0.16rem;" in shell
+    assert "margin: 0.35rem 0 0.65rem;" in shell
+    assert "padding: 0.55rem;" in shell
     assert "height: 4.9rem !important;" not in shell
-    assert "font-size: 1.2rem !important;" not in shell
+    assert 'with st.container(key="council-composer-actions"):' in source
+    assert source.index('with st.container(key="council-composer-panel"):') < source.index('with st.container(key="council-composer-actions"):')
+    assert "host.__aiCouncilComposerResizeInstalled = true;" in source
+    assert "host[heightKey] = nextHeight;" in source
+    assert 'doc.addEventListener("pointerdown", startResize, true)' in source
+    assert 'doc.addEventListener("pointermove", moveResize, true)' in source
+    assert 'doc.addEventListener("pointerup", finishResize, true)' in source
+    assert "const withinGrip =" in source
+    assert "event.stopPropagation();" in source
+    assert 'handle.setAttribute("data-resize-active", "true")' in source
+    assert "width: 3.5rem !important;" in source
+    assert "height: 2.75rem !important;" in source
+    assert "setTextareaHeight(currentHeight + 24)" in source
+    assert 'aria-label", "اسحب لزيادة أو تقليل ارتفاع مربع الكتابة"' in source
+    brand_start = shell.index(".st-key-council-brand {")
+    brand_end = shell.index("/* Streamlit wraps st.image", brand_start)
+    brand_css = shell[brand_start:brand_end]
+    assert "font-size: 1.2rem !important;" not in brand_css
     assert "min-height: 2.1rem !important;" not in shell
     assert "min-height: 3.4rem !important;" in shell
     assert "height: 3.4rem !important;" in shell
-    assert "top: -0.25rem !important;" in shell
+    assert "top: 0 !important;" in shell
+    assert "top: -0.25rem !important;" not in shell
     assert "overflow-y: hidden" not in shell
 
 
@@ -1104,7 +1125,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert 'typed_prompt = st.text_area(' in composer_card
     assert 'with st.container(key="council-composer-attachment-actions")' in composer_card
     assert 'with st.container(key="council-composer-attachment-preview")' in composer_card
-    assert 'height=80,' in composer_card
+    assert 'height=112,' in composer_card
 
     action_columns = actions.index("send_button_col, voice_button_col = st.columns(")
     send_column = actions.index("with send_button_col:", action_columns)
@@ -1253,7 +1274,7 @@ def test_visual_theme_uses_dark_glossy_headings_fresh_surfaces_and_bold_composer
     assert "text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92)" in shell
     assert "linear-gradient(180deg, #f8fcff 0%, #eff9f7 48%, #f5f8ff 100%)" in shell
     assert "linear-gradient(180deg, #eefbf8 0%, #f1f7ff 100%)" in shell
-    assert "linear-gradient(135deg, rgba(204, 251, 241, 0.94)" in shell
+    assert "linear-gradient(135deg, rgba(204, 251, 241, 0.96)" in shell
 
     composer_style_start = shell.index(".st-key-council-composer-panel textarea {")
     composer_style_end = shell.index("/* Keep the delete action", composer_style_start)

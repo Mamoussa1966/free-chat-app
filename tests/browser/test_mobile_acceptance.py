@@ -767,27 +767,25 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     return {
                         before,
                         after: brandElement.getBoundingClientRect().top,
+                        actionRowTopAfter: actionRow?.getBoundingClientRect().top || 0,
                         scrollTop: scroller.scrollTop,
                         maxScroll: scroller.scrollHeight - scroller.clientHeight,
                         frameBottom: frameRect?.bottom || 0,
                         frameBottomBorderWidth: parseFloat(frameStyle?.borderBottomWidth || "0"),
                         actionRowTop: actionsRect?.top || 0,
                         actionRowBottom: actionsRect?.bottom || 0,
+                        actionRowTopBefore: actionsRect?.top || 0,
                         viewportHeight: window.innerHeight
                     };
                 }"""
             )
-            # When the shorter composer still leaves content below the fold,
-            # verify the fixed logo remains pinned during scroll. If the reduced
-            # layout fits the phone viewport, verify the frame border and action
-            # row are both fully visible rather than requiring artificial scroll.
-            if scroll_metrics["maxScroll"] > 1:
-                assert scroll_metrics["scrollTop"] > 0, scroll_metrics
-            else:
-                assert scroll_metrics["scrollTop"] == 0, scroll_metrics
-                assert scroll_metrics["frameBottomBorderWidth"] >= 1, scroll_metrics
-                assert scroll_metrics["actionRowTop"] > scroll_metrics["frameBottom"], scroll_metrics
-                assert scroll_metrics["actionRowBottom"] <= scroll_metrics["viewportHeight"] + 1, scroll_metrics
+            # The room is a normal vertical page: the content and bottom action
+            # row move when scrolling, while the brand artwork remains pinned.
+            assert scroll_metrics["maxScroll"] > 1, scroll_metrics
+            assert scroll_metrics["scrollTop"] > 0, scroll_metrics
+            assert scroll_metrics["actionRowTopAfter"] < scroll_metrics["actionRowTopBefore"] - 1, scroll_metrics
+            assert scroll_metrics["frameBottomBorderWidth"] >= 1, scroll_metrics
+            assert scroll_metrics["actionRowTop"] > scroll_metrics["frameBottom"], scroll_metrics
             assert abs(scroll_metrics["after"] - scroll_metrics["before"]) <= 1, scroll_metrics
             page.evaluate("() => window.scrollTo(0, 0)")
             page.wait_for_function("window.scrollY === 0", timeout=10_000)
@@ -1103,6 +1101,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         actionRowTop: actionsRect?.top || 0,
                         actionRowGap: actionsRect && composerRect ? actionsRect.top - composerRect.bottom : -1,
                         sendIsOutsideComposerFrame: !!composerActions && !composerPanel?.contains(composerActions),
+                        resizeHandleVisible: !!document.querySelector(".council-composer-resize-handle")?.getClientRects().length,
+                        resizeHandleLabel: document.querySelector(".council-composer-resize-handle")?.getAttribute("aria-label") || "",
+                        textareaResizeMode: textareaStyle?.resize || "",
+                        textareaMinHeight: parseFloat(textareaStyle?.minHeight || "0"),
                         textareaFontSize: parseFloat(textareaStyle?.fontSize || '0'),
                         textareaWeight: parseInt(textareaStyle?.fontWeight || '0', 10),
                         textareaColor: textareaStyle?.color || '',
@@ -1124,12 +1126,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert visual_metrics["expanderColor"] == "rgb(11, 18, 32)", visual_metrics
             assert "linear-gradient" in visual_metrics["mainBackground"], visual_metrics
             assert "linear-gradient" in visual_metrics["composerBackground"], visual_metrics
-            assert 100 <= visual_metrics["composerHeight"] <= 185, visual_metrics
+            assert 150 <= visual_metrics["composerHeight"] <= 260, visual_metrics
             assert visual_metrics["composerBottomBorderWidth"] >= 1, visual_metrics
             assert visual_metrics["actionRowGap"] >= 4, visual_metrics
             assert visual_metrics["actionRowTop"] > visual_metrics["composerBottom"], visual_metrics
             assert visual_metrics["sendIsOutsideComposerFrame"], visual_metrics
-            assert 76 <= visual_metrics["textareaHeight"] <= 84, visual_metrics
+            assert 108 <= visual_metrics["textareaHeight"] <= 128, visual_metrics
+            assert visual_metrics["textareaMinHeight"] >= 112, visual_metrics
+            assert visual_metrics["textareaResizeMode"] == "none", visual_metrics
+            assert visual_metrics["resizeHandleVisible"], visual_metrics
+            assert visual_metrics["resizeHandleLabel"] == "اسحب لزيادة أو تقليل ارتفاع مربع الكتابة", visual_metrics
             assert 15.5 <= visual_metrics["textareaFontSize"] <= 16.5, visual_metrics
             assert visual_metrics["textareaWeight"] >= 700, visual_metrics
             assert visual_metrics["textareaColor"] == "rgb(17, 24, 39)", visual_metrics
@@ -1142,6 +1148,80 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert visual_metrics["sendWeight"] >= 900, visual_metrics
             assert visual_metrics["sendMinHeight"] >= 54, visual_metrics
             assert visual_metrics["voiceHeight"] >= 54, visual_metrics
+
+            # The touch-sized resize grip must enlarge and shrink the native
+            # textarea without replacing it or changing the Send/voice actions.
+            resize_handle = page.get_by_role(
+                "button", name="اسحب لزيادة أو تقليل ارتفاع مربع الكتابة"
+            )
+            resize_handle.wait_for(state="visible", timeout=10_000)
+            initial_textarea_height = composer.evaluate(
+                "(element) => element.getBoundingClientRect().height"
+            )
+            resize_box = resize_handle.bounding_box()
+            assert resize_box and resize_box["width"] >= 56 and resize_box["height"] >= 44, resize_box
+            page.mouse.move(
+                resize_box["x"] + resize_box["width"] / 2,
+                resize_box["y"] + resize_box["height"] / 2,
+            )
+            page.mouse.down()
+            page.wait_for_function(
+                "() => document.querySelector('.council-composer-resize-handle')?.getAttribute('data-resize-active') === 'true'",
+                timeout=3_000,
+            )
+            page.mouse.move(
+                resize_box["x"] + resize_box["width"] / 2,
+                resize_box["y"] + resize_box["height"] / 2 + 44,
+                steps=6,
+            )
+            page.mouse.up()
+            page.wait_for_function(
+                '(minimum) => Number(window.__aiCouncilComposerResizeHeightPx) >= minimum && document.querySelector(\'textarea[aria-label="💬 رسالة المجلس"]\').getBoundingClientRect().height >= minimum',
+                arg=initial_textarea_height + 30,
+                timeout=5_000,
+            )
+            expanded_textarea_height = composer.evaluate(
+                "(element) => element.getBoundingClientRect().height"
+            )
+            assert expanded_textarea_height >= initial_textarea_height + 30, {
+                "initial": initial_textarea_height, "expanded": expanded_textarea_height
+            }
+            resize_box = resize_handle.bounding_box()
+            assert resize_box
+            page.mouse.move(
+                resize_box["x"] + resize_box["width"] / 2,
+                resize_box["y"] + resize_box["height"] / 2,
+            )
+            page.mouse.down()
+            page.wait_for_function(
+                "() => document.querySelector('.council-composer-resize-handle')?.getAttribute('data-resize-active') === 'true'",
+                timeout=3_000,
+            )
+            page.mouse.move(
+                resize_box["x"] + resize_box["width"] / 2,
+                resize_box["y"] + resize_box["height"] / 2 - 32,
+                steps=5,
+            )
+            page.mouse.up()
+            page.wait_for_function(
+                '(maximum) => document.querySelector(\'textarea[aria-label="💬 رسالة المجلس"]\').getBoundingClientRect().height <= maximum',
+                arg=expanded_textarea_height - 15,
+                timeout=5_000,
+            )
+            collapsed_textarea_height = composer.evaluate(
+                "(element) => element.getBoundingClientRect().height"
+            )
+            assert collapsed_textarea_height < expanded_textarea_height - 15, {
+                "expanded": expanded_textarea_height, "collapsed": collapsed_textarea_height
+            }
+            assert collapsed_textarea_height >= 112, collapsed_textarea_height
+            # A normal Streamlit rerender keeps the owner's chosen height.
+            composer.fill("resize-state-check")
+            page.wait_for_function(
+                '(minimum) => document.querySelector(\'textarea[aria-label="💬 رسالة المجلس"]\').getBoundingClientRect().height >= minimum',
+                arg=collapsed_textarea_height - 2,
+                timeout=10_000,
+            )
 
             delete_control = composer_panel.locator(
                 ".st-key-council-composer-delete-voice-control [data-testid='stBaseButton-secondary']"

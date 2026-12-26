@@ -30,7 +30,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert pending_snapshot < readiness
     assert 'st.text_area(' in composer_card
     assert 'st.file_uploader(' in composer_card
-    assert 'height=80,' in composer_card
+    assert 'height=112,' in composer_card
 
     camera_widget = composer_card.index("camera_photo = st.camera_input(")
     camera_append = composer_card.index("direct_files.append(camera_photo)", camera_widget)
