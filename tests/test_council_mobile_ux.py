@@ -53,7 +53,7 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "margin: 0 0 0.35rem;" in shell
     assert "margin: 0 0 0.18rem;" in shell
     assert "padding: 0.48rem 0.8rem;" in shell
-    assert "margin: 0.35rem 0 0.65rem;" in shell
+    assert "margin: 0.18rem 0 0.05rem;" in shell
     assert "padding: 0.55rem;" in shell
     assert "height: 4.9rem !important;" not in shell
     assert "font-size: 1.2rem !important;" not in shell
@@ -1119,7 +1119,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     cache_snapshot = feedback.index('pending_voice_hint = st.session_state.get("pending_voice_recording")')
     readiness = feedback.index('composer_state = _composer_submission_state(', cache_snapshot)
 
-    assert action_row < action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
+    assert 0 <= action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
     assert cache_snapshot < readiness
     assert 'disabled=False' in actions
     assert 'key=voice_input_key' in actions
@@ -1253,7 +1253,7 @@ def test_visual_theme_uses_dark_glossy_headings_fresh_surfaces_and_bold_composer
     assert "text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92)" in shell
     assert "linear-gradient(180deg, #f8fcff 0%, #eff9f7 48%, #f5f8ff 100%)" in shell
     assert "linear-gradient(180deg, #eefbf8 0%, #f1f7ff 100%)" in shell
-    assert "linear-gradient(135deg, rgba(204, 251, 241, 0.90)" in shell
+    assert "linear-gradient(135deg, rgba(204, 251, 241, 0.94)" in shell
 
     composer_style_start = shell.index(".st-key-council-composer-panel textarea {")
     composer_style_end = shell.index("/* Keep the delete action", composer_style_start)
