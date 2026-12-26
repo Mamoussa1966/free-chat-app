@@ -54,7 +54,7 @@ def test_mobile_layout_restores_original_spacing_and_preserves_owner_approved_bu
     assert "margin: 0 0 0.18rem;" in shell
     assert "padding: 0.48rem 0.8rem;" in shell
     assert "margin: 0.18rem 0 0.05rem;" in shell
-    assert "padding: 0.55rem;" in shell
+    assert "padding: 0.24rem 0.45rem 0.28rem;" in shell
     assert "height: 4.9rem !important;" not in shell
     assert "font-size: 1.2rem !important;" not in shell
     assert "min-height: 2.1rem !important;" not in shell
