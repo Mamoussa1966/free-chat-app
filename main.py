@@ -9378,6 +9378,8 @@ def _render_main_room_shell() -> None:
             background: rgba(255, 255, 255, 0.98) !important;
             color: #111827 !important;
             caret-color: #0f766e !important;
+            direction: rtl !important;
+            text-align: right !important;
             font-size: 1rem !important;
             font-weight: 700 !important;
             line-height: 1.6 !important;
@@ -12887,7 +12889,7 @@ def run_app() -> None:
         with st.container(key="council-composer-textarea-shell"):
             typed_prompt = st.text_area(
                 "💬 رسالة المجلس",
-                placeholder="اكتب رسالتك هنا…\nلإضافة سطر جديد، ابدأ الكتابة في السطر التالي.\nوعند الانتهاء، اضغط «إرسال إلى المجلس».",
+                placeholder="اكتب رسالتك هنا…\nلإضافة سطر جديد، تابع الكتابة.\nثم اضغط «إرسال إلى المجلس».",
                 height=104,
                 max_chars=MAX_PROMPT_CHARS,
                 help="الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة.",
