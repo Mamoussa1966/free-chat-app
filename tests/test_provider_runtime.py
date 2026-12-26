@@ -216,6 +216,46 @@ def test_hotfix16430_post_records_http_503_without_claiming_success():
 
 
 
+
+def test_call_official_uses_absolute_deadline_for_normal_participant_transport(monkeypatch):
+    import inspect
+    import time
+
+    source = inspect.getsource(providers.call_official)
+    # All seven official HTTP adapters must use the caller-owned wall-clock
+    # deadline when invoked by the Council orchestrator.
+    assert source.count("enforce_total_deadline=enforce_total_deadline") == 7
+
+    seat = next(s for s in providers.get_seats() if s.key == "deepseek")
+    captured = {}
+
+    def fake_call_official(current_seat, prompt, model, credential, timeout, attachments=None, deadline=None, **kwargs):
+        captured.update({"seat": current_seat.key, "deadline": deadline, "timeout": timeout})
+        return {"text": "bounded participant response", "provider_reported_model": model}
+
+    monkeypatch.setattr(providers, "call_official", fake_call_official)
+    outer_deadline = time.monotonic() + 120.0
+    result = providers.call_seat(
+        seat,
+        "test prompt",
+        "",
+        1,
+        False,
+        "test-credential",
+        attachments=[],
+        model_candidates=("deepseek-v4-flash",),
+        deadline=outer_deadline,
+        request_id="absolute-deadline-participant",
+    )
+
+    assert result["status"] == "SUCCESS"
+    assert captured["seat"] == "deepseek"
+    assert captured["deadline"] is not None
+    assert captured["deadline"] <= outer_deadline
+    assert captured["timeout"] <= 50.0
+
+
+
 def test_provider_network_timeouts_are_finite_by_default(monkeypatch):
     import main
 
