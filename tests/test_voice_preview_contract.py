@@ -74,12 +74,13 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
     voice_style_end = source.index("/* Main-room typography:", voice_style_start)
     voice_style = source[voice_style_start:voice_style_end]
-    assert "padding: .18rem .28rem !important" in voice_style
+    assert "padding: .06rem .24rem !important" in voice_style
     assert "height: 3.15rem !important" in voice_style
     assert "min-height: 3.15rem !important" in voice_style
     assert "gap: 0 !important" in voice_style
-    assert "font-size: .92rem !important" in voice_style
-    assert "height: 1.75rem !important" in voice_style
+    assert "font-size: 1rem !important" in voice_style
+    assert "height: 1.5rem !important" in voice_style
+    assert "line-height: 1.25 !important" in voice_style
     assert '<style>' not in voice_container_source
     assert "font-weight: 900 !important" in voice_style
     assert "white-space: nowrap !important" in voice_style
