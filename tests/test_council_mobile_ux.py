@@ -617,6 +617,12 @@ def test_council_logo_has_zero_gap_and_streamlit_chrome_is_hidden_globally():
     assert "+ div[data-testid=\"stLayoutWrapper\"] h1" in css
     assert "margin-top: 0 !important;" in css
     assert "st-key-council-brand" in css
+    logo_element_spacing = css[css.index('.st-key-council-brand [data-testid="stElementContainer"] {'):css.index('.st-key-council-brand [data-testid="stImage"] {')]
+    assert "margin-bottom: 0 !important;" in logo_element_spacing
+    assert "padding-bottom: 0 !important;" in logo_element_spacing
+    logo_image_spacing = css[css.index('.st-key-council-brand [data-testid="stImage"] {'):css.index('.st-key-council-brand [data-testid="stImage"] img {')]
+    assert "margin: 0 !important;" in logo_image_spacing
+    assert "padding-bottom: 0 !important;" in logo_image_spacing
     assert "#MainMenu" in css
     assert "stSidebar" in css
 
