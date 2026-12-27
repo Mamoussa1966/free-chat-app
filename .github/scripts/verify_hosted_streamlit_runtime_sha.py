@@ -32,6 +32,7 @@ RETRY_INTERVAL_SECONDS = 15
 PROBE_TIMEOUT_CODES = frozenset({
     "RUNTIME_PROBE_NAVIGATION_TIMEOUT",
     "RUNTIME_PROBE_SCHEMA_TIMEOUT",
+    "RUNTIME_PROBE_SCHEMA_MISMATCH",
     "RUNTIME_PROBE_CODE_BLOCK_TIMEOUT",
     "RUNTIME_PROBE_JSON_INVALID",
     "RUNTIME_PROBE_PAYLOAD_INVALID",
@@ -103,14 +104,16 @@ def read_runtime_probe(page) -> dict:
         lambda: page.goto(PROBE_URL, wait_until="domcontentloaded", timeout=30_000),
         "RUNTIME_PROBE_NAVIGATION_TIMEOUT",
     )
+    # Streamlit renders st.code as a visible <pre>. Read that machine-readable
+    # payload first; matching text nested inside the code block is renderer-
+    # dependent and caused false schema timeouts even when the probe could render.
+    code_block = page.locator("pre").last
     _run_probe_step(
-        lambda: page.get_by_text(PROBE_SCHEMA, exact=False).wait_for(
-            state="visible", timeout=12_000
-        ),
-        "RUNTIME_PROBE_SCHEMA_TIMEOUT",
+        lambda: code_block.wait_for(state="visible", timeout=20_000),
+        "RUNTIME_PROBE_CODE_BLOCK_TIMEOUT",
     )
     code = _run_probe_step(
-        lambda: page.locator("pre").last.inner_text(timeout=5_000),
+        lambda: code_block.inner_text(timeout=5_000),
         "RUNTIME_PROBE_CODE_BLOCK_TIMEOUT",
     )
     try:
@@ -119,6 +122,8 @@ def read_runtime_probe(page) -> dict:
         raise RuntimeError("RUNTIME_PROBE_JSON_INVALID") from None
     if not isinstance(payload, dict):
         raise RuntimeError("RUNTIME_PROBE_PAYLOAD_INVALID")
+    if payload.get("schema") != PROBE_SCHEMA:
+        raise RuntimeError("RUNTIME_PROBE_SCHEMA_MISMATCH")
     return payload
 
 
