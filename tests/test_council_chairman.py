@@ -4901,15 +4901,25 @@ def test_live_chairman_submission_preflight_accepts_only_distinct_current_eligib
         assert reason
 
 
-def test_live_chairman_test_action_is_absent_from_the_production_submit_flow():
-    source = Path(main.__file__).read_text(encoding="utf-8")
-    run_app = source[source.index("def run_app()"):]
-    assert "live_chairman_test_clicked" not in source
-    assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
-    assert "_live_chairman_submission_preflight(" not in run_app
-    assert 'send_clicked = st.form_submit_button(' in run_app
+def test_live_chairman_test_action_uses_the_real_request_lifecycle_and_fail_closed_preflight():
+    source = Path("main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app("):]
+    button = run_app.index("live_chairman_test_clicked = st.form_submit_button(")
+    preflight = run_app.index("_live_chairman_submission_preflight(", button)
+    request_allocation = run_app.index("request_id =", preflight)
 
-
+    assert button < preflight < request_allocation
+    assert "LIVE_CHAIRMAN_SMOKE_TEST_PROMPT" in run_app
+    assert '"live_chairman_smoke_test": bool(live_chairman_test_clicked)' in run_app
+    assert "_live_chairman_smoke_final_save" in run_app
+    button_block = run_app[button:preflight]
+    assert "len(selected_provider_keys) < 2" in button_block
+    assert "not enable_council_chairman" in button_block
+    assert "not persistence_attempted" in button_block
+    assert "typed_prompt" in button_block
+    assert "direct_files or folder_files" in button_block
+    assert "_live_chairman_smoke_test_acceptance" in source
+    assert "زمن Chairman" in source
 def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_durable_checkpoint():
     request = {
         "request_id": "live-chairman-test-001",
