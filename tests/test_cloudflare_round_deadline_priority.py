@@ -63,24 +63,44 @@ def test_strict_live_bridge_still_dispatches_only_deepseek_then_gemini():
     assert [seat.key for seat in ordered] == ["deepseek", "gemini"]
 
 
-def test_zero_cost_providers_do_not_inherit_council_deadline():
-    deadline = 12345.0
+def test_all_selected_free_seats_receive_bounded_request_deadlines(monkeypatch):
+    now = {"value": 100.0}
+    monkeypatch.setattr(main.time, "monotonic", lambda: now["value"])
+    deadline = 700.0
 
-    # Cloudflare runs first in normal rounds. Gemini must retain enough budget
-    # to complete its own Free cascade even when Cloudflare uses the shared
-    # request budget; both adapters still enforce explicit per-attempt timeouts.
-    assert main._provider_execution_deadline(
-        _seat("cloudflare_workers_ai"), deadline
-    ) is None
-    assert main._provider_execution_deadline(_seat("gemini"), deadline) is None
-    # Groq runs after Gemini; it must not inherit a request deadline that a
-    # slow Gemini Free cascade may already have consumed.
-    assert main._provider_execution_deadline(_seat("groq_cloud"), deadline) is None
-    assert main._provider_execution_deadline(_seat("deepseek"), deadline) == deadline
-    assert main._provider_execution_deadline(_seat("chatgpt"), deadline) == deadline
-    assert main._provider_execution_deadline(_seat("cloudflare_workers_ai"), None) is None
-    assert main._provider_execution_deadline(_seat("gemini"), None) is None
+    cloudflare = main._provider_execution_deadline(
+        _seat("cloudflare_workers_ai"), deadline, remaining_selected_seats=2
+    )
+    assert cloudflare == 400.0
+
+    # The unused portion is reallocated after the first participant finishes.
+    now["value"] = 160.0
+    groq = main._provider_execution_deadline(
+        _seat("groq_cloud"), deadline, remaining_selected_seats=1
+    )
+    assert groq == deadline
+
+    # One selected participant can use the whole remaining Request budget,
+    # but never more than the existing finite per-seat budget.
+    now["value"] = 100.0
+    single = main._provider_execution_deadline(
+        _seat("gemini"), deadline, remaining_selected_seats=1
+    )
+    assert single == deadline
+
+    # Direct/legacy callers without a whole-Request deadline retain their
+    # existing finite provider-seat budget inside call_seat().
     assert main._provider_execution_deadline(_seat("groq_cloud"), None) is None
+
+
+def test_non_free_or_nonselected_seats_are_not_given_a_new_request_window(monkeypatch):
+    now = {"value": 500.0}
+    monkeypatch.setattr(main.time, "monotonic", lambda: now["value"])
+    deadline = 700.0
+    result = main._provider_execution_deadline(
+        _seat("chatgpt"), deadline, remaining_selected_seats=3
+    )
+    assert result == deadline - (200.0 - (200.0 / 3.0) * 2.0)
 
 
 def test_public_no_response_classification_is_not_downgraded_to_unknown():
