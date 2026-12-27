@@ -2997,6 +2997,9 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             # A selected seat blocked before provider dispatch is still an
             # authoritative unavailable source for any later selected target.
             bridge.record_handoff_source(seat, results[seat.key], output_validated=False)
+            # A locally rejected seat will not consume Request time. Remove it
+            # from the remaining-seat denominator before the next eligible call.
+            budgeted_seat_keys.discard(seat.key)
             publish_seat_result(seat.key)
             continue
         # FINAL CLOSURE P0: target execution is not independent of Bridge readiness.
@@ -3017,6 +3020,8 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 "execution_id": execution_id,
                 "execution_claim": f"{request_id}:{round_no}:{seat.key}",
             }
+            # A strict Bridge readiness rejection also performs no provider call.
+            budgeted_seat_keys.discard(seat.key)
             publish_seat_result(seat.key)
             continue
         execution_stage = "PRE_DISPATCH"
