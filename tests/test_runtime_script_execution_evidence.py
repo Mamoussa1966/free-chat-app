@@ -256,27 +256,30 @@ def test_hosted_runtime_probe_reports_navigation_timeout_without_page_details():
         raise AssertionError("Expected a navigation timeout to be classified.")
 
 
-def test_hosted_runtime_probe_reports_schema_timeout_without_page_details():
+def test_hosted_runtime_probe_reports_code_block_visibility_timeout_without_page_details():
     module = _load_hosted_runtime_probe_module()
     timeout_error = type("TimeoutError", (Exception,), {})
 
-    class Locator:
+    class LastLocator:
         def wait_for(self, *args, **kwargs):
             raise timeout_error("private page content")
+
+    class Locator:
+        last = LastLocator()
 
     class Page:
         def goto(self, *args, **kwargs):
             return None
 
-        def get_by_text(self, *args, **kwargs):
+        def locator(self, *args, **kwargs):
             return Locator()
 
     try:
         module.read_runtime_probe(Page())
     except RuntimeError as exc:
-        assert str(exc) == "RUNTIME_PROBE_SCHEMA_TIMEOUT"
+        assert str(exc) == "RUNTIME_PROBE_CODE_BLOCK_TIMEOUT"
     else:
-        raise AssertionError("Expected a schema visibility timeout to be classified.")
+        raise AssertionError("Expected a code-block visibility timeout to be classified.")
 
 
 def test_hosted_runtime_probe_reports_code_block_timeout_without_content():
@@ -284,6 +287,9 @@ def test_hosted_runtime_probe_reports_code_block_timeout_without_content():
     timeout_error = type("TimeoutError", (Exception,), {})
 
     class LastLocator:
+        def wait_for(self, *args, **kwargs):
+            return None
+
         def inner_text(self, *args, **kwargs):
             raise timeout_error("private response body")
 
@@ -315,6 +321,9 @@ def test_hosted_runtime_probe_rejects_invalid_json_with_fixed_code():
     module = _load_hosted_runtime_probe_module()
 
     class LastLocator:
+        def wait_for(self, *args, **kwargs):
+            return None
+
         def inner_text(self, *args, **kwargs):
             return "not-json"
 
@@ -356,6 +365,9 @@ def test_hosted_runtime_probe_returns_valid_public_payload():
     expected = {"schema": module.PROBE_SCHEMA, "result": "PASS"}
 
     class LastLocator:
+        def wait_for(self, *args, **kwargs):
+            return None
+
         def inner_text(self, *args, **kwargs):
             return json.dumps(expected)
 
@@ -382,6 +394,9 @@ def test_hosted_runtime_probe_rejects_non_object_json_payload():
     module = _load_hosted_runtime_probe_module()
 
     class LastLocator:
+        def wait_for(self, *args, **kwargs):
+            return None
+
         def inner_text(self, *args, **kwargs):
             return json.dumps(["not", "an", "object"])
 
