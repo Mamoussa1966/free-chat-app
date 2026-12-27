@@ -56,17 +56,19 @@ def test_chairman_prompt_and_output_template_follow_arabic_task_language():
     assert '"assumptions_and_method":"اشرح منهج المقارنة' in bundle["prompt"]
 
 
-def test_participant_answers_are_checkpointed_and_rendered_before_chairman_dispatch():
+def test_participant_answers_are_checkpointed_without_streamlit_render_before_chairman():
     source = Path(main.__file__).read_text(encoding="utf-8")
     run_council = source[source.index("def _run_council("):source.index("\ndef _run_hotfix141_abc_harness(")]
 
     checkpoint = run_council.index('phase="PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"')
-    render = run_council.index("_render_live_request_participant_checkpoint(", checkpoint)
-    chairman = run_council.index("chairman_result = _run_council_chairman(", render)
+    chairman = run_council.index("chairman_result = _run_council_chairman(", checkpoint)
     round_finish = run_council.index("finish_round(chat, runtime_round_id, \"COMPLETED\"", chairman)
     terminal_checkpoint = run_council.index('phase="ROUND_COMPLETED"', round_finish)
 
-    assert checkpoint < render < chairman < round_finish < terminal_checkpoint
+    # Streamlit rendering can raise StopException (a BaseException) and must not
+    # interrupt the provider orchestration after participant results are saved.
+    assert "_render_live_request_participant_checkpoint(" not in run_council
+    assert checkpoint < chairman < round_finish < terminal_checkpoint
     assert run_council.count("_run_council_chairman(") == 1
     assert main._single_pass_round_count(4) == 1
     assert 'record["council_chairman_dispatch_claimed"] = True' in run_council
