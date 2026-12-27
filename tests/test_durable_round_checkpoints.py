@@ -432,6 +432,7 @@ def test_round_stage_checkpoint_never_reenters_streamlit_session_state(monkeypat
     failed_request = snapshots[2]["requests"][0]
     assert failed_request["state"] == "FAILED"
     assert context["last_checkpoint"]["phase"] == "REQUEST_FAILED"
+    assert chat["request_records"][0]["durable_checkpoint_last"]["phase"] == "REQUEST_FAILED"
 
 
 def test_chairman_request_runs_one_shared_results_round(monkeypatch):
@@ -538,6 +539,7 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     assert request_record["council_collaboration_mode"] == "SHARED_RESULT_ROOM_WITH_CHAIRMAN"
     assert request_record["council_peer_review_requested"] is False
     assert request_record["council_peer_review_status"] == "NOT_REQUESTED_SINGLE_PASS"
+    assert request_record["durable_checkpoint_last"]["phase"] == "ROUND_COMPLETED"
     assert len(snapshots) == 5  # STARTED, one checkpoint per participant, pre-Chairman, terminal completion.
     started, first_saved, second_saved, participants_saved, completed = snapshots
     assert len(first_saved["requests"][0]["results"]) == 1
