@@ -13884,11 +13884,11 @@ def run_app() -> None:
         st.session_state.last_diagnostics = []
         try:
             with send_status_slot.container():
+                st.markdown(
+                    '<span id="ai-council-request-execution-in-progress" aria-hidden="true"></span>',
+                    unsafe_allow_html=True,
+                )
                 with st.spinner("جارٍ"):
-                    st.markdown(
-                        '<span id="ai-council-request-execution-in-progress" aria-hidden="true"></span>',
-                        unsafe_allow_html=True,
-                    )
                     if harness_abc:
                         # The outer request is only the user submission envelope. The harness
                         # mints three independent runtime Request IDs and executes them

@@ -71,8 +71,8 @@ public final class MainActivity extends Activity {
     private static final String REFRESH_POSITION_LEFT_KEY = "left_dp";
     private static final String REFRESH_POSITION_TOP_KEY = "top_dp";
     // Refresh only when there is no unsubmitted composer content, active media,
-    // pending capture or in-flight Council request. Sending clears the composer
-    // before providers finish, so an empty composer alone is NOT safe to reload.
+    // pending capture or active Council submission. The composer-level submission
+    // marker is emitted before provider dispatch; the spinner marker is a second signal.
     // Keep this ES5-compatible for the API 23 compatibility route.
     private static final String SAFE_WEBVIEW_REFRESH_SCRIPT =
             "(function(){"
@@ -84,7 +84,7 @@ public final class MainActivity extends Activity {
                     + "}catch(frameListError){}"
                     + "var hasDraft=false,hasFiles=false,hasMedia=false,pendingCapture=false,pendingExecution=false;"
                     + "for(var d=0;d<docs.length;d++){var doc=docs[d];var view=doc.defaultView||window;"
-                    + "if(doc.querySelector('#ai-council-request-execution-in-progress')){pendingExecution=true;break;}"
+                    + "if(doc.querySelector('#ai-council-submission-cycle[data-pending=true]')||doc.querySelector('#ai-council-request-execution-in-progress')){pendingExecution=true;break;}"
                     + "var composer=doc.querySelector('.st-key-council-composer-panel');"
                     + "var inComposer=!!composer;"
                     + "if(!inComposer){try{var frameElement=doc.defaultView&&doc.defaultView.frameElement;"
