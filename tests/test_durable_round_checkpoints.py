@@ -48,7 +48,7 @@ def _fake_result(seat, model: str, request_id: str, round_no: int) -> dict:
 def _install_durable_storage_stub(monkeypatch, *, save_result: bool):
     import main
 
-    session_state = SS()
+    session_state = session_state_factory()
     monkeypatch.setattr(main.st, "session_state", session_state, raising=False)
     monkeypatch.setattr(
         main,
@@ -349,6 +349,11 @@ def test_streamlit_interruption_uses_captured_storage_context_for_failure_checkp
     assert repository_snapshots[-1]["requests"][0]["state"] == "FAILED"
 
 
+    failed_record = snapshots[-1]["requests"][0]
+    assert failed_record["interruption_exception_type"] == "SimulatedStreamlitRerun"
+    assert failed_record["interrupted_after_durable_phase"] == "ROUND_EXECUTION_ENTERED"
+    assert failed_record["durable_checkpoint_last"]["phase"] == "REQUEST_FAILED"
+
 def test_round_stage_checkpoint_never_reenters_streamlit_session_state(monkeypatch):
     """A rerun-sensitive SessionState must not interrupt the first Round stage checkpoint."""
     import main as main_module
@@ -478,6 +483,8 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
             }
             generated.append(row)
             on_seat_result(row)
+            if not session_state.armed:
+                session_state.armed = True
         return generated
 
     def fake_chairman(user_prompt, all_results, *args, **kwargs):
@@ -555,6 +562,8 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     assert len(completed["rounds"]) == 1
     assert completed["rounds"][0]["round_id"] == started["rounds"][0]["round_id"]
     assert completed["rounds"][0]["status"] == "COMPLETED"
+
+    assert session_state.armed is True
 
 
 def test_real_round_preflight_keeps_shared_context_off_streamlit_session_state(monkeypatch):
