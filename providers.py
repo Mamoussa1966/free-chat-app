@@ -1246,7 +1246,12 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
     last: Optional[ProviderError] = None
     retry_budget = RETRIES if retries is None else max(0, int(retries))
     for attempt in range(retry_budget + 1):
-        request_timeout = _bounded_timeout(timeout, deadline)
+        transport_deadline = deadline
+        if enforce_total_deadline and deadline is None:
+            raise ProviderError("a total execution deadline is required", error_class="configuration")
+        # Preserve each provider's existing connect/read timeout. The caller-owned
+        # absolute seat deadline independently bounds total header + body time.
+        request_timeout = _bounded_timeout(timeout, transport_deadline if enforce_total_deadline else deadline)
         # Prepare the request once and send those exact body bytes. This lets the
         # audit hash the same body passed to the HTTP transport, rather than a
         # separately re-serialized Python dictionary.
@@ -1256,81 +1261,138 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
         response = None
         deadline_expired = threading.Event()
         deadline_response: dict[str, Any] = {"value": None}
+        response_lock = threading.Lock()
+        request_finished = threading.Event()
+        request_state: dict[str, Any] = {"error": None}
         deadline_timer = None
 
         def _expire_total_deadline() -> None:
             deadline_expired.set()
-            active_response = deadline_response.get("value")
+            with response_lock:
+                active_response = deadline_response.get("value")
             if active_response is not None:
                 try:
                     active_response.close()
                 except Exception:
                     pass
 
+        def _send_http_request() -> None:
+            try:
+                # Do not dispatch a provider request if the deadline expired
+                # while this worker was being scheduled.
+                if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
+                    raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+                candidate = requests.post(
+                    url,
+                    headers=dict(prepared_request.headers),
+                    data=prepared_body,
+                    **request_kwargs,
+                )
+                close_candidate = False
+                with response_lock:
+                    if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
+                        close_candidate = True
+                    else:
+                        deadline_response["value"] = candidate
+                if close_candidate:
+                    try:
+                        candidate.close()
+                    except Exception:
+                        pass
+            except Exception as exc:
+                with response_lock:
+                    request_state["error"] = exc
+            finally:
+                request_finished.set()
+
         try:
+            request_kwargs = {"timeout": request_timeout}
             if enforce_total_deadline:
-                if deadline is None:
-                    raise ProviderError("a total execution deadline is required", error_class="configuration")
-                remaining_before_request = _remaining(deadline)
+                request_kwargs["stream"] = True
+                remaining_before_request = _remaining(transport_deadline)
                 if remaining_before_request is None or remaining_before_request <= 0:
                     raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
                 deadline_timer = threading.Timer(remaining_before_request, _expire_total_deadline)
                 deadline_timer.daemon = True
                 deadline_timer.start()
 
-            # A caller-owned deadline is enforced as an absolute wall-clock bound.
-            # Stream into a private buffer under the watchdog; the adapter parses
-            # and exposes the response only after the complete body is received.
-            request_kwargs = {"timeout": request_timeout}
-            if enforce_total_deadline:
-                request_kwargs["stream"] = True
-            response = requests.post(
-                url, headers=dict(prepared_request.headers), data=prepared_body,
-                **request_kwargs,
-            )
-            if enforce_total_deadline:
-                deadline_response["value"] = response
-                if deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0:
+                # requests.post() blocks while waiting for response headers. A
+                # Timer cannot close a Response that does not exist yet, so run
+                # header acquisition in a daemon worker and wait only until the
+                # absolute attempt deadline. A late Response is closed by worker.
+                request_thread = threading.Thread(
+                    target=_send_http_request,
+                    name="ai-council-provider-http",
+                    daemon=True,
+                )
+                request_thread.start()
+                remaining_for_headers = _remaining(transport_deadline) or 0.0
+                if not request_finished.wait(max(0.0, remaining_for_headers)):
+                    _expire_total_deadline()
+                    _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="deadline_exceeded")
                     raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+                if request_state.get("error") is not None:
+                    raise request_state["error"]
+                with response_lock:
+                    response = deadline_response.get("value")
+                if (
+                    response is None
+                    or deadline_expired.is_set()
+                    or (_remaining(transport_deadline) or 0.0) <= 0.0
+                ):
+                    _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="deadline_exceeded")
+                    raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+
+                # Stream into a private buffer under the same watchdog; the
+                # adapter parses and exposes the body only after full receipt.
                 streamed_body = bytearray()
                 try:
                     for chunk in response.iter_content(chunk_size=4096):
-                        if deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0:
+                        if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
                             raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
                         if chunk:
                             streamed_body.extend(chunk)
                 except requests.RequestException as exc:
-                    if deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0:
+                    if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
                         raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded") from exc
                     raise
-                if deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0:
+                if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
                     raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
                 response._content = bytes(streamed_body)
                 response._content_consumed = True
+            else:
+                # Preserve the historical synchronous transport path for callers
+                # that do not opt into the absolute orchestrator deadline.
+                response = requests.post(
+                    url,
+                    headers=dict(prepared_request.headers),
+                    data=prepared_body,
+                    **request_kwargs,
+                )
         except ProviderError:
             raise
         except requests.Timeout as exc:
-            if enforce_total_deadline and (deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0):
+            if enforce_total_deadline and (deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0):
                 _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="deadline_exceeded")
                 raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded") from exc
             last = ProviderError("network timeout", error_class="timeout")
             _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="timeout")
-            if attempt < retry_budget and (_remaining(deadline) is None or (_remaining(deadline) or 0) > 0.2):
+            if attempt < retry_budget and (_remaining(transport_deadline) is None or (_remaining(transport_deadline) or 0) > 0.2):
                 delay = _retry_delay(None, attempt)
-                if deadline is not None:
-                    delay = min(delay, max(0.0, (_remaining(deadline) or 0) - 0.05))
+                if transport_deadline is not None:
+                    delay = min(delay, max(0.0, (_remaining(transport_deadline) or 0) - 0.05))
                 if delay > 0:
                     time.sleep(delay)
                 continue
             raise last from exc
         except requests.RequestException as exc:
-            if enforce_total_deadline and (deadline_expired.is_set() or (_remaining(deadline) or 0.0) <= 0.0):
+            if enforce_total_deadline and (deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0):
                 _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="deadline_exceeded")
                 raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded") from exc
             last = ProviderError(f"network error: {exc.__class__.__name__}", error_class="network")
             _mark_runtime_transport_attempt("NETWORK_ERROR", False, error_class="network")
-            if attempt < retry_budget and (_remaining(deadline) is None or (_remaining(deadline) or 0) > 0.2):
-                delay = min(_retry_delay(None, attempt), max(0.0, (_remaining(deadline) or 0) - 0.05)) if deadline is not None else _retry_delay(None, attempt)
+            if attempt < retry_budget and (_remaining(transport_deadline) is None or (_remaining(transport_deadline) or 0) > 0.2):
+                delay = min(_retry_delay(None, attempt), max(0.0, (_remaining(transport_deadline) or 0) - 0.05)) if transport_deadline is not None else _retry_delay(None, attempt)
                 if delay > 0:
                     time.sleep(delay)
                 continue

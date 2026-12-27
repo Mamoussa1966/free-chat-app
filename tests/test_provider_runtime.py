@@ -315,7 +315,7 @@ def test_provider_transport_enforces_absolute_deadline_and_closes_slow_stream(mo
 
         def iter_content(self, chunk_size=4096):
             yield b"{"
-            time.sleep(0.02)
+            time.sleep(0.2)
             if self.closed:
                 raise providers.requests.ConnectionError("watchdog closed the response")
             yield b"}"
@@ -338,7 +338,7 @@ def test_provider_transport_enforces_absolute_deadline_and_closes_slow_stream(mo
             {"Content-Type": "application/json"},
             {"model": "approved-free-model"},
             timeout=0.5,
-            deadline=started + 0.01,
+            deadline=started + 0.1,
             retries=0,
             enforce_total_deadline=True,
         )
@@ -347,3 +347,58 @@ def test_provider_transport_enforces_absolute_deadline_and_closes_slow_stream(mo
     assert observed.get("stream") is True
     assert response.closed is True
     assert time.monotonic() - started < 0.5
+
+
+def test_provider_transport_absolute_deadline_covers_waiting_for_response_headers(monkeypatch):
+    import threading
+    import time
+    import pytest
+    import providers
+
+    request_started = threading.Event()
+    release_request = threading.Event()
+    request_returned = threading.Event()
+    response_closed = threading.Event()
+
+    class FakeResponse:
+        status_code = 200
+        headers = {}
+
+        def close(self):
+            response_closed.set()
+
+    response = FakeResponse()
+    observed = {}
+
+    def fake_post(*args, **kwargs):
+        observed.update(kwargs)
+        request_started.set()
+        release_request.wait(timeout=2.0)
+        request_returned.set()
+        return response
+
+    monkeypatch.setattr(providers.requests, "post", fake_post)
+    started = time.monotonic()
+    try:
+        with pytest.raises(providers.ProviderError) as exc:
+            providers._post(
+                "https://example.invalid/v1/generate",
+                {"Content-Type": "application/json"},
+                {"model": "approved-free-model"},
+                timeout=1.0,
+                deadline=started + 0.5,
+                retries=0,
+                enforce_total_deadline=True,
+            )
+        elapsed = time.monotonic() - started
+        assert exc.value.error_class == "deadline_exceeded"
+        assert request_started.is_set()
+        assert observed.get("stream") is True
+        assert elapsed < 1.0
+    finally:
+        # Let the deliberately stalled mocked transport finish so the test can
+        # verify that a response arriving after timeout is closed by its worker.
+        release_request.set()
+
+    assert request_returned.wait(timeout=1.0)
+    assert response_closed.wait(timeout=1.0)
