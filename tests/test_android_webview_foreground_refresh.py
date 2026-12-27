@@ -40,6 +40,7 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "var actionable=!button.disabled&&button.getAttribute('aria-disabled')!=='true';" in safe_probe
     assert "pendingExecution=false" in safe_probe
     assert "#ai-council-request-execution-in-progress" in safe_probe
+    assert "#ai-council-submission-cycle[data-pending=true]" in safe_probe
     assert "pendingExecution=true" in safe_probe
     assert "if(!actionable){continue;}" in safe_probe
     assert "audio,video" in safe_probe
@@ -48,8 +49,20 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "حذف التسجيل قبل الإرسال" in safe_probe
     assert "activeEditor" not in safe_probe
     assert "return !(hasDraft||hasFiles||hasMedia||pendingCapture||pendingExecution);" in safe_probe
-    send_path = app_source.split('with st.spinner("جارٍ"):', 1)[1][:600]
-    assert 'id="ai-council-request-execution-in-progress"' in send_path
+    assert "id='ai-council-submission-cycle'" in app_source
+    assert "submission_pending_for_chat or send_clicked" in app_source
+    assert app_source.index("id='ai-council-submission-cycle'") < app_source.index(
+        'st.session_state["_council_submission_in_progress"] = {'
+    )
+    request_block = app_source.split("with send_status_slot.container():", 1)[1].split(
+        "except BaseException:", 1
+    )[0]
+    execution_marker_position = request_block.index(
+        'id="ai-council-request-execution-in-progress"'
+    )
+    spinner_position = request_block.index('with st.spinner("جارٍ"):')
+    council_call_position = request_block.index("results = _run_council(")
+    assert execution_marker_position < spinner_position < council_call_position
     assert "media[m].srcObject" in safe_probe
     assert "media[m].paused" in safe_probe
     assert "media[m].ended" in safe_probe
