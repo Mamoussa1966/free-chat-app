@@ -6156,9 +6156,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     record["council_chairman_status"] = "NOT_STARTED_CHECKPOINT_FAILED"
                     record["council_chairman_dispatch_claimed"] = False
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULTS_CHECKPOINT_NOT_CONFIRMED")
-                _render_live_request_participant_checkpoint(
-                    chat, request_id, model_candidates
-                )
+                # Do not render Streamlit UI from the synchronous orchestration path.
+                # The participant results are already durable and are rendered by
+                # the normal room pass after Chairman and terminal persistence.
                 # Persist the one-shot claim before entering the external Chairman call.
                 # An interrupted/uncertain claim is never replayed automatically.
                 # The Chairman is part of the final Round's execution window:

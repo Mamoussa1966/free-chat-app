@@ -458,6 +458,20 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     )
     monkeypatch.setattr(main, "get_seats", lambda: seats)
 
+    class SimulatedStreamlitStop(BaseException):
+        pass
+
+    def forbidden_mid_request_render(*_args, **_kwargs):
+        raise SimulatedStreamlitStop()
+
+    # If orchestration calls the participant checkpoint renderer, Streamlit's
+    # control exception would abort Chairman just as it did in production.
+    monkeypatch.setattr(
+        main,
+        "_render_live_request_participant_checkpoint",
+        forbidden_mid_request_render,
+    )
+
     round_calls = []
     chairman_inputs = []
 
