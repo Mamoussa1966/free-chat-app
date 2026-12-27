@@ -555,3 +555,72 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     assert len(completed["rounds"]) == 1
     assert completed["rounds"][0]["round_id"] == started["rounds"][0]["round_id"]
     assert completed["rounds"][0]["status"] == "COMPLETED"
+
+
+def test_real_round_preflight_keeps_shared_context_off_streamlit_session_state(monkeypatch):
+    """The real _run_round path must not touch SessionState after Round entry."""
+    from types import SimpleNamespace
+    import main as main_module
+
+    class SimulatedStreamlitRerun(BaseException):
+        pass
+
+    class StopBeforeProviderDispatch(BaseException):
+        pass
+
+    class GuardedSessionState(SS):
+        def __init__(self):
+            super().__init__()
+            object.__setattr__(self, "armed", False)
+
+        def __setattr__(self, key, value):
+            if key == "armed":
+                object.__setattr__(self, key, value)
+                return
+            if self.armed:
+                raise SimulatedStreamlitRerun()
+            self[key] = value
+
+    session_state = GuardedSessionState()
+    monkeypatch.setattr(main_module.st, "session_state", session_state, raising=False)
+    seat = SimpleNamespace(
+        key="groq_cloud",
+        name="Groq Cloud",
+        label="Groq",
+        room_slot=8,
+    )
+    monkeypatch.setattr(main_module, "get_seats", lambda: (seat,))
+    chat = _chat()
+    observed_stages = []
+
+    def observe_stage(event):
+        stage = str(event.get("stage") or "")
+        observed_stages.append(stage)
+        if stage == "ROUND_EXECUTION_ENTERED":
+            # Simulate a rerun-sensitive Streamlit proxy after the first
+            # acknowledged Round checkpoint. The actual _run_round must use
+            # only captured/plain Python state until the seat claim.
+            session_state.armed = True
+        elif stage == "SEAT_CLAIMED":
+            # Stop immediately before dispatch; this test never calls a provider.
+            raise StopBeforeProviderDispatch()
+
+    with pytest.raises(StopBeforeProviderDispatch):
+        main_module._run_round(
+            "shared context must not re-enter Streamlit during Round preflight",
+            chat,
+            1,
+            {"groq_cloud": "synthetic-credential"},
+            [],
+            {"groq_cloud": ("synthetic-free-model",)},
+            "message-1",
+            None,
+            "request-shared-context-guard",
+            selected_seat_keys=("groq_cloud",),
+            on_seat_stage=observe_stage,
+        )
+
+    assert observed_stages == ["ROUND_EXECUTION_ENTERED", "SEAT_CLAIMED"]
+    assert session_state.armed is True
+    assert isinstance(chat.get("platform_context_meta"), dict)
+    assert isinstance(chat.get("conversation_context"), dict)
