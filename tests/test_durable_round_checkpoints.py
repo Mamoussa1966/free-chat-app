@@ -270,6 +270,9 @@ def test_streamlit_interruption_uses_captured_storage_context_for_failure_checkp
     """A rerun-like BaseException must not make checkpoint cleanup re-enter Streamlit."""
     from types import SimpleNamespace
 
+    import main as main_module
+
+    original_capture_context = main_module._capture_durable_round_checkpoint_context
     main, session_state, _ = _install_durable_storage_stub(monkeypatch, save_result=True)
     chat = _chat()
     seat = next(item for item in main.get_seats() if item.key == "gemini")
@@ -300,7 +303,7 @@ def test_streamlit_interruption_uses_captured_storage_context_for_failure_checkp
         assert supabase_config == config
         return owner, CapturedRepository()
 
-    monkeypatch.setattr(main, "_capture_durable_round_checkpoint_context", main._capture_durable_round_checkpoint_context)
+    monkeypatch.setattr(main, "_capture_durable_round_checkpoint_context", original_capture_context)
     monkeypatch.setattr(main, "get_supabase_config", one_config_read)
     monkeypatch.setattr(main, "_supabase_identity_and_repository", captured_repository)
     monkeypatch.setattr(
