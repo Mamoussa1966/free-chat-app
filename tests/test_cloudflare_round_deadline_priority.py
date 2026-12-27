@@ -93,14 +93,24 @@ def test_all_selected_free_seats_receive_bounded_request_deadlines(monkeypatch):
     assert main._provider_execution_deadline(_seat("groq_cloud"), None) is None
 
 
-def test_non_free_or_nonselected_seats_are_not_given_a_new_request_window(monkeypatch):
-    now = {"value": 500.0}
+def test_per_seat_budget_and_request_deadline_are_both_enforced(monkeypatch):
+    now = {"value": 100.0}
     monkeypatch.setattr(main.time, "monotonic", lambda: now["value"])
-    deadline = 700.0
+    deadline = 1300.0
+
+    # Even a single selected seat is capped by the existing finite seat budget.
     result = main._provider_execution_deadline(
-        _seat("chatgpt"), deadline, remaining_selected_seats=3
+        _seat("cloudflare_workers_ai"), deadline, remaining_selected_seats=1
     )
-    assert result == deadline - (200.0 - (200.0 / 3.0) * 2.0)
+    assert result == now["value"] + main.PROVIDER_SEAT_BUDGET_SECONDS
+    assert result <= deadline
+
+    # A nearly exhausted Request never receives a fresh seat budget.
+    now["value"] = 1250.0
+    near_expiry = main._provider_execution_deadline(
+        _seat("groq_cloud"), deadline, remaining_selected_seats=2
+    )
+    assert near_expiry == deadline
 
 
 def test_public_no_response_classification_is_not_downgraded_to_unknown():
