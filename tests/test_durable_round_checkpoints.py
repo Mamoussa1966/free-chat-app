@@ -556,8 +556,12 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     assert request_record["council_peer_review_requested"] is False
     assert request_record["council_peer_review_status"] == "NOT_REQUESTED_SINGLE_PASS"
     assert request_record["durable_checkpoint_last"]["phase"] == "ROUND_COMPLETED"
-    assert len(snapshots) == 5  # STARTED, one checkpoint per participant, pre-Chairman, terminal completion.
-    started, first_saved, second_saved, participants_saved, completed = snapshots
+    assert len(snapshots) == 6  # STARTED, each participant, pre-Chairman, Chairman result, terminal completion.
+    started, first_saved, second_saved, participants_saved, chairman_saved, completed = snapshots
+    assert chairman_saved["requests"][0]["state"] == "RUNNING"
+    assert chairman_saved["requests"][0]["synthesis"]["chairman"]["status"] == "READY"
+    assert chairman_saved["requests"][0]["council_chairman_checkpoint"]["invocation_count"] == 1
+    assert chairman_saved["rounds"][0]["status"] == "STARTED"
     assert len(first_saved["requests"][0]["results"]) == 1
     assert len(second_saved["requests"][0]["results"]) == 2
     assert len(started["rounds"]) == 1

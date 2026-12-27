@@ -4635,6 +4635,40 @@ def _live_chairman_smoke_test_acceptance(
     }
 
 
+def _is_streamlit_stop_exception(exc: BaseException) -> bool:
+    """Identify Streamlit's stop control exception without swallowing reruns or other exits."""
+    return any(base.__name__ == "StopException" for base in type(exc).__mro__)
+
+
+def _saved_request_ui_recovery_snapshot(chat: dict, request_id: str) -> dict | None:
+    """Return only the exact Request's already-saved projection after a stopped Send script."""
+    target = str(request_id or "").strip()
+    records = chat.get("request_records") if isinstance(chat, dict) else None
+    if not target or not isinstance(records, list):
+        return None
+    record = next(
+        (
+            row for row in reversed(records)
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "").strip() == target
+        ),
+        None,
+    )
+    if not isinstance(record, dict):
+        return None
+    results = record.get("results")
+    synthesis = record.get("synthesis")
+    return {
+        "request_id": target,
+        "request_state": str(record.get("state") or "UNKNOWN").strip().upper(),
+        "results": copy.deepcopy(results) if isinstance(results, list) else [],
+        "synthesis": copy.deepcopy(synthesis) if isinstance(synthesis, dict) else {},
+        "chairman_requested": record.get("council_chairman_requested") is True,
+        "chairman_status": str(record.get("council_chairman_status") or "").strip().upper(),
+        "interruption_phase": str(record.get("interruption_execution_phase") or "").strip().upper(),
+    }
+
+
 def _render_latest_council_chairman(chat: dict) -> None:
     """Render only the latest saved Request's chairman result; no provider or storage I/O."""
     records = chat.get("request_records") if isinstance(chat, dict) else None
@@ -5794,8 +5828,10 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     canonical_request_for_round_base = next((r for r in (chat.get("conversation_record", {}).get("requests", []) if isinstance(chat.get("conversation_record"), dict) and isinstance(chat.get("conversation_record", {}).get("requests"), list) else []) if isinstance(r, dict) and str(r.get("request_id") or "") == request_id), {})
     round_base = int(request_row_for_round_base.get("canonical_round_base") or canonical_request_for_round_base.get("canonical_round_base") or _authoritative_round_base(chat))
     checkpoint_context = None
+    execution_phase = "ORCHESTRATOR_ENTERED"
     try:
         checkpoint_context = _capture_durable_round_checkpoint_context(session_state)
+        execution_phase = "DURABLE_CONTEXT_CAPTURED"
         lifecycle.record("REQUEST_START", round_id=0, status="RUNNING")
         lifecycle.record("ROUTING", round_id=0, status="ROUTED", metadata={"rounds": str(total_rounds), "conversation_round_base": str(round_base)})
         if collaboration_enabled:
@@ -5872,6 +5908,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             ):
                 raise RuntimeError("SUPABASE_ROUND_START_CHECKPOINT_NOT_CONFIRMED")
             lifecycle.record("PROVIDER_EXECUTION", round_id=round_no, status="STARTED")
+            execution_phase = "PARTICIPANTS_RUNNING"
             partial_round_results = []
 
             def checkpoint_participant_result(raw_result: dict) -> None:
@@ -6156,6 +6193,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     record["council_chairman_status"] = "NOT_STARTED_CHECKPOINT_FAILED"
                     record["council_chairman_dispatch_claimed"] = False
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULTS_CHECKPOINT_NOT_CONFIRMED")
+                execution_phase = "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"
                 # Do not render Streamlit UI from the synchronous orchestration path.
                 # The participant results are already durable and are rendered by
                 # the normal room pass after Chairman and terminal persistence.
@@ -6164,6 +6202,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # The Chairman is part of the final Round's execution window:
                 # run it before finish_round() and the durable terminal checkpoint.
                 lifecycle.record("COUNCIL_CHAIRMAN_START", round_id=round_no, status="STARTED")
+                execution_phase = "CHAIRMAN_DISPATCH"
                 # Chairman runs only after participant results exist. Give its
                 # one strict-schema call a fresh bounded window so slow Free
                 # cascades that intentionally do not inherit the request
@@ -6182,6 +6221,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     bridge_controls,
                     application_independent_audit=independent_auditor_result,
                 )
+                execution_phase = "CHAIRMAN_RETURNED"
                 independent_auditor_result = add_chairman_confidence_review(
                     independent_auditor_result,
                     chairman_result,
@@ -6200,31 +6240,42 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         "model": str(chairman_result.get("model") or ""),
                     },
                 )
+                # Persist the exact one-shot Chairman outcome before any Round
+                # finalization work. A later interruption must not erase a result
+                # that has already returned from the selected Free-tier provider.
+                record["synthesis"] = synthesize_council_results(all_results)
+                record["synthesis"]["chairman"] = copy.deepcopy(chairman_result)
+                record["synthesis"]["conversation_id"] = chat.get("conversation_id")
+                record["synthesis"]["session_id"] = chat.get("session_id")
+                if isinstance(independent_auditor_result, dict):
+                    record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
+                    record["synthesis"]["independent_auditor"] = copy.deepcopy(independent_auditor_result)
+                record["council_chairman_checkpoint"] = {
+                    "status": str(chairman_result.get("status") or "UNKNOWN"),
+                    "invocation_count": int(chairman_result.get("invocation_count") or 0),
+                    "round": int(round_no),
+                }
+                if not _durable_round_checkpoint(
+                    chat,
+                    request_id,
+                    phase="CHAIRMAN_RESULT_SAVED",
+                    checkpoint_context=checkpoint_context,
+                    results=all_results,
+                    rounds_executed=local_round_no,
+                ):
+                    raise RuntimeError("SUPABASE_CHAIRMAN_RESULT_CHECKPOINT_NOT_CONFIRMED")
+                execution_phase = "CHAIRMAN_RESULT_SAVED"
             keys = set(chat.get("result_keys", []))
             keys.update(f"{request_id}:{round_no}:{r.get('seat', '')}" for r in round_results)
             chat["result_keys"] = list(keys)[-MAX_CHAT_MESSAGES:]
             chat["messages"] = chat["messages"][-MAX_CHAT_MESSAGES:]
             success_count = sum(1 for r in round_results if str(r.get("status") or "").upper() == "SUCCESS")
             lifecycle.finish_round(round_no, success_count, len(round_results))
-            finish_round(chat, runtime_round_id, "COMPLETED", len(round_results), session_state)
+            execution_phase = "ROUND_FINALIZING"
+            finish_round(chat, runtime_round_id, "COMPLETED", len(round_results), None)
             round_row = next((x for x in reversed(chat.get("round_ledger", [])) if isinstance(x, dict) and x.get("round_id") == runtime_round_id), None)
             if round_row:
-                persist_identity(chat, session_state, round_row=round_row)
-            if chairman_result is not None and local_round_no == total_rounds:
-                # Include the optional synthesis in the same durable final-Round
-                # checkpoint. It remains nested under the existing RequestRecord.
-                checkpoint_record = _request_record(chat, request_id)
-                if isinstance(checkpoint_record, dict):
-                    checkpoint_record["synthesis"] = synthesize_council_results(all_results)
-                    checkpoint_record["synthesis"]["chairman"] = copy.deepcopy(chairman_result)
-                    if isinstance(independent_auditor_result, dict):
-                        checkpoint_record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
-                        checkpoint_record["synthesis"]["independent_auditor"] = copy.deepcopy(independent_auditor_result)
-                    checkpoint_record["council_chairman_checkpoint"] = {
-                        "status": str(chairman_result.get("status") or "UNKNOWN"),
-                        "invocation_count": int(chairman_result.get("invocation_count") or 0),
-                        "round": int(round_no),
-                    }
+                persist_identity(chat, None, round_row=round_row)
             # Persist the terminal Round, results and optional Chairman result
             # before beginning another Round. The Request remains RUNNING until
             # the entire request reaches its final commit.
@@ -6237,6 +6288,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 rounds_executed=local_round_no,
             ):
                 raise RuntimeError("SUPABASE_ROUND_COMPLETION_CHECKPOINT_NOT_CONFIRMED")
+            execution_phase = "ROUND_COMPLETED"
             lifecycle.record("RESPONSE_VALIDATION", round_id=round_no, status="PASS" if all(str(r.get("status") or "").upper() != "SUCCESS" or bool(r.get("content")) for r in round_results) else "FAIL")
             for r in round_results:
                 runtime_events = r.get("runtime_execution_events") or []
@@ -6282,6 +6334,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             failed_record = next((r for r in chat.get("request_records", []) if isinstance(r, dict) and str(r.get("request_id") or "") == request_id), None)
             if failed_record is not None:
                 failed_record["interruption_exception_class"] = type(exc).__name__[:80]
+                failed_record["interruption_execution_phase"] = str(execution_phase or "UNKNOWN")[:80]
                 last_confirmed_checkpoint = failed_record.get("durable_checkpoint_last")
                 last_confirmed_checkpoint = (
                     last_confirmed_checkpoint
@@ -6368,13 +6421,12 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             record["synthesis"]["provenance_count"] = sum(len(provenance_for_result(chat, current_user_message_id, int(r.get("round") or 1), r)) for r in all_results if isinstance(r, dict))
             # V26.3.10: mutate the canonical RequestRecord with authoritative
             # completion/metrics data, then commit the entire historical record.
-            canonical_upsert_request(chat, record, session_state)
+            canonical_upsert_request(chat, record, None)
             # Keep the V24 Bridge index in sync only from the completed canonical
             # RequestRecord. The helper validates identity bindings and only writes
             # a sanitized projection; it never creates runtime proof.
             if str(record.get("bridge_runtime_contract") or "") == "STRICT_LIVE":
                 rebuild_bridge_ledger_projection(chat, request_id)
-            session_state["last_synthesis"] = copy.deepcopy(record["synthesis"])
         # FINAL CLOSURE: generate the conversation audit only after the completed
         # RequestRecord has been persisted back into the canonical store.  This
         # preserves V26.3 Message->Request->Round semantics while making the
@@ -14040,14 +14092,46 @@ def run_app() -> None:
                                 free_evidence_topic if free_evidence_search_enabled else ""
                             ),
                         )
-        except BaseException:
+        except BaseException as exc:
             active_submission = st.session_state.get("_council_submission_in_progress")
             if (
                 isinstance(active_submission, dict)
                 and str(active_submission.get("request_id") or "") == str(request_id)
             ):
                 st.session_state.pop("_council_submission_in_progress", None)
-            raise
+            # st.stop() raises StopException and aborts the rest of the Streamlit
+            # script. Recover only from that control exception so the room can
+            # render outputs already persisted for this exact Request. Other
+            # control exits (including RerunException) must keep their semantics.
+            if not _is_streamlit_stop_exception(exc):
+                raise
+            recovery = _saved_request_ui_recovery_snapshot(chat, request_id)
+            results = copy.deepcopy(recovery.get("results") or []) if recovery else []
+            if recovery is not None:
+                st.session_state["last_synthesis"] = copy.deepcopy(recovery.get("synthesis") or {})
+                request_state = recovery.get("request_state") or "UNKNOWN"
+                if request_state == "COMPLETED":
+                    notice = (
+                        "اكتمل حفظ هذا الطلب، لكن Streamlit أوقف تحديث الصفحة. "
+                        "استعدنا النتيجة المحفوظة؛ لا حاجة إلى إعادة الإرسال."
+                    )
+                elif request_state == "FAILED":
+                    notice = (
+                        "توقف تنفيذ هذا الطلب قبل اكتماله. أعدنا عرض إجابات المشاركين التي تأكد حفظها فقط؛ "
+                        "حالة الطلب ما زالت FAILED، ولم نعد استدعاء أي نموذج. لا تعِد إرسال هذا الطلب."
+                    )
+                else:
+                    notice = (
+                        "توقف عرض الطلب. أعدنا تحميل ما هو محفوظ لهذا المعرّف فقط دون إعادة استدعاء المزوّدين. "
+                        f"الحالة الحالية: {request_state}."
+                    )
+            else:
+                st.session_state["last_synthesis"] = {}
+                notice = (
+                    "توقف عرض الطلب ولم نعثر على نتيجة محفوظة مؤكدة لهذا المعرّف. "
+                    "لم نعد إرسال الطلب أو استدعاء أي مزوّد."
+                )
+            st.session_state["_council_composer_notice"] = notice
 
         st.session_state.last_results = [_public_result(r) for r in results]
         # Preserve the UI diagnostics projection only after synchronous Round
@@ -14067,6 +14151,10 @@ def run_app() -> None:
                 and str(row.get("request_id") or "") == str(request_id)
             ),
             None,
+        )
+        st.session_state["last_synthesis"] = (
+            copy.deepcopy(completed_request.get("synthesis") or {})
+            if isinstance(completed_request, dict) else {}
         )
         durable_checkpoint = (
             completed_request.get("durable_checkpoint_last")

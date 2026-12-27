@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 import main
 from conversation_runtime import ensure_conversation_state
-from conversation_store import hydrate_canonical_record, load_canonical_snapshot
+from conversation_store import commit_canonical_record, hydrate_canonical_record, load_canonical_snapshot
 
 
 class SessionState(dict):
@@ -164,6 +164,11 @@ def test_reliability_gate_keeps_successes_when_another_provider_fails_and_roundt
             "reliability-gate-message-1",
             request_id,
         )
+        # _run_council now deliberately avoids the Streamlit SessionState proxy.
+        # The real Send/UI boundary publishes its in-memory canonical record to
+        # the session transport after the orchestrator returns; mirror that here
+        # before exercising the persisted snapshot/reopen path.
+        commit_canonical_record(chat, ss)
         message_count_after_first = len(chat["messages"])
         second = main._run_council(
             "reliability gate test", chat, 1,
