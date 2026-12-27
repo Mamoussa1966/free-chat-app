@@ -3649,17 +3649,18 @@ def _authoritative_round_base(chat: dict) -> int:
 def _capture_durable_round_checkpoint_context(session_state=None) -> dict:
     """Capture owner-bound storage dependencies once, before synchronous provider work.
 
-    The returned callback contains no Streamlit API calls. Round-stage/result
-    checkpoints and interruption cleanup can therefore complete without
-    re-entering Streamlit while a synchronous Request is running.
+    Streamlit is consulted only while this context is created. The callbacks
+    retained below use plain Python state and the captured owner-scoped
+    repository, so later stage/result/failure checkpoints never touch the
+    Streamlit SessionState proxy during a synchronous Request.
     """
     active_session_state = session_state if session_state is not None else st.session_state
     supabase_config = get_supabase_config(st)
     _, _, storage_enabled = supabase_config
     context = {
-        "session_state": active_session_state,
         "storage_enabled": bool(storage_enabled),
         "persist_chat": None,
+        "last_checkpoint": None,
     }
     if not storage_enabled:
         return context
@@ -3682,13 +3683,11 @@ def _capture_durable_round_checkpoint_context(session_state=None) -> dict:
             repository.save(snapshot)
         except Exception:
             # Never expose credentials, access tokens, or provider/database bodies.
-            active_session_state["_supabase_last_storage_error"] = (
-                "لم يتم تأكيد حفظ المحادثة في Supabase. بقيت المحادثة في الجلسة الحالية؛ "
-                "لا يُعرض الحفظ الدائم كأنه نجح."
+            context["storage_error"] = (
+                "لم يتم تأكيد حفظ المحادثة في Supabase. لا يُعرض الحفظ الدائم كأنه نجح."
             )
             return False
-        active_session_state.pop("_supabase_last_storage_error", None)
-        active_session_state["_supabase_history_loaded_subject"] = owner.subject
+        context.pop("storage_error", None)
         return True
 
     context["persist_chat"] = persist_chat
@@ -3704,18 +3703,18 @@ def _durable_round_checkpoint(
     rounds_executed: int | None = None,
     checkpoint_context: dict | None = None,
 ) -> bool:
-    """Persist a lifecycle checkpoint without re-entering Streamlit during execution.
+    """Persist lifecycle checkpoints without accessing Streamlit during execution.
 
     Durable storage is fail-closed: provider dispatch cannot proceed until the
-    owner-scoped repository confirms the full Message/Request/Round graph.
-    One authenticated context is captured and reused for all Request checkpoints.
+    captured owner-scoped repository confirms the complete canonical snapshot.
+    Canonical mutation is intentionally in-memory only; the repository callback
+    performs the external persistence using the identity captured before work.
     """
     context = (
         checkpoint_context
         if isinstance(checkpoint_context, dict)
         else _capture_durable_round_checkpoint_context()
     )
-    session_state = context.get("session_state")
     storage_enabled = bool(context.get("storage_enabled"))
 
     # The Request row is already present before the first Round. Avoid the
@@ -3729,10 +3728,9 @@ def _durable_round_checkpoint(
         None,
     )
     if not isinstance(request_record, dict):
-        if session_state is not None:
-            session_state["_supabase_last_storage_error"] = (
-                "تعذر تحديد Request canonical قبل حفظ نقطة الاستمرارية؛ أوقفنا التنفيذ."
-            )
+        context["storage_error"] = (
+            "تعذر تحديد Request canonical قبل حفظ نقطة الاستمرارية؛ أوقفنا التنفيذ."
+        )
         return False
 
     if results is not None:
@@ -3744,27 +3742,32 @@ def _durable_round_checkpoint(
         return True
 
     try:
-        if session_state is None:
-            raise ConversationRepositoryError("captured session state is unavailable")
-        canonical_upsert_request(chat, request_record, session_state)
-        commit_canonical_record(chat, session_state)
+        # canonical_upsert_request already commits the canonical in-memory
+        # record. Passing no SessionState prevents commit_canonical_record from
+        # re-entering Streamlit through the rerun-sensitive proxy.
+        canonical_upsert_request(chat, request_record, None)
         persist_chat = context.get("persist_chat")
         if not callable(persist_chat) or not persist_chat(chat):
             return False
     except Exception:
-        if session_state is not None:
-            session_state["_supabase_last_storage_error"] = (
-                "لم يتم تأكيد الحفظ الدائم للمحادثة؛ لم نعتبر نقطة الاستمرارية ناجحة."
-            )
+        context["storage_error"] = (
+            "لم يتم تأكيد الحفظ الدائم للمحادثة؛ لم نعتبر نقطة الاستمرارية ناجحة."
+        )
         return False
 
-    session_state["_supabase_last_durable_checkpoint"] = {
+    context.pop("storage_error", None)
+    last_checkpoint = {
         "conversation_id": str(chat.get("conversation_id") or ""),
         "request_id": str(request_id),
         "phase": str(phase),
         "confirmed": True,
         "confirmed_at": _now(),
     }
+    context["last_checkpoint"] = copy.deepcopy(last_checkpoint)
+    # Preserve the confirmed checkpoint on the in-memory Request projection.
+    # The outer Streamlit caller republishes it to SessionState only after the
+    # orchestrator has returned successfully.
+    request_record["durable_checkpoint_last"] = copy.deepcopy(last_checkpoint)
     return True
 
 
@@ -14033,6 +14036,29 @@ def run_app() -> None:
             raise
 
         st.session_state.last_results = [_public_result(r) for r in results]
+        # SessionState is touched again only after the synchronous orchestrator
+        # has returned. At this point ROUND_COMPLETED was durably acknowledged;
+        # publishing its marker here preserves the live-Chairman acceptance gate
+        # without re-entering Streamlit from participant/checkpoint callbacks.
+        completed_request = next(
+            (
+                row for row in chat.get("request_records", [])
+                if isinstance(row, dict)
+                and str(row.get("request_id") or "") == str(request_id)
+            ),
+            None,
+        )
+        durable_checkpoint = (
+            completed_request.get("durable_checkpoint_last")
+            if isinstance(completed_request, dict) else None
+        )
+        if (
+            isinstance(durable_checkpoint, dict)
+            and durable_checkpoint.get("confirmed") is True
+            and str(durable_checkpoint.get("request_id") or "") == str(request_id)
+            and str(durable_checkpoint.get("phase") or "").upper() == "ROUND_COMPLETED"
+        ):
+            st.session_state["_supabase_last_durable_checkpoint"] = copy.deepcopy(durable_checkpoint)
         # _run_council has finalized the RequestRecord and attached the optional
         # Chairman report. Render it after the final owner-scoped save below so the
         # live-test badge cannot claim PASS before the completed Request is durable.

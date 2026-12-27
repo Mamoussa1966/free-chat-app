@@ -346,7 +346,93 @@ def test_streamlit_interruption_uses_captured_storage_context_for_failure_checkp
     assert stage_request["participant_execution_stage_last"]["stage"] == "ROUND_EXECUTION_ENTERED"
     failed_request = repository_snapshots[2]["requests"][0]
     assert failed_request["state"] == "FAILED"
-    assert session_state["_supabase_last_durable_checkpoint"]["phase"] == "REQUEST_FAILED"
+    assert repository_snapshots[-1]["requests"][0]["state"] == "FAILED"
+
+
+def test_round_stage_checkpoint_never_reenters_streamlit_session_state(monkeypatch):
+    """A rerun-sensitive SessionState must not interrupt the first Round stage checkpoint."""
+    import main as main_module
+
+    class SimulatedStreamlitRerun(BaseException):
+        pass
+
+    class GuardedSessionState(SS):
+        armed = False
+
+        def _guard(self):
+            if self.armed:
+                raise SimulatedStreamlitRerun()
+
+        def __getitem__(self, key):
+            self._guard()
+            return super().__getitem__(key)
+
+        def __setitem__(self, key, value):
+            self._guard()
+            return super().__setitem__(key, value)
+
+        def setdefault(self, key, default=None):
+            self._guard()
+            return super().setdefault(key, default)
+
+        def pop(self, key, *default):
+            self._guard()
+            return super().pop(key, *default)
+
+        def get(self, key, default=None):
+            self._guard()
+            return super().get(key, default)
+
+    session_state = GuardedSessionState()
+    monkeypatch.setattr(main_module.st, "session_state", session_state, raising=False)
+    main = main_module
+    chat = _chat()
+    seat = next(item for item in main.get_seats() if item.key == "gemini")
+    snapshots = []
+    context = {"session_state": session_state, "storage_enabled": True, "persist_chat": None}
+
+    def save_checkpoint(chat_state):
+        snapshots.append(copy.deepcopy(chat_state["conversation_record"]))
+        if len(snapshots) == 1:
+            # Simulate Streamlit invalidating the active script context as soon
+            # as the Round STARTED checkpoint has been durably acknowledged.
+            session_state.armed = True
+        return True
+
+    context["persist_chat"] = save_checkpoint
+    monkeypatch.setattr(
+        main,
+        "_capture_durable_round_checkpoint_context",
+        lambda _session_state=None: context,
+    )
+
+    def interrupt_after_round_entry(*_args, **kwargs):
+        stage_callback = kwargs.get("on_seat_stage")
+        assert callable(stage_callback)
+        stage_callback({"seat": "ROUND", "stage": "ROUND_EXECUTION_ENTERED"})
+        raise SimulatedStreamlitRerun()
+
+    monkeypatch.setattr(main, "_run_round", interrupt_after_round_entry)
+
+    with pytest.raises(SimulatedStreamlitRerun):
+        main._run_council(
+            "guarded Streamlit stage checkpoint test",
+            chat,
+            1,
+            {seat.key: "synthetic-credential"},
+            [],
+            {seat.key: ("synthetic-free-model",)},
+            "message-1",
+            "request-1",
+        )
+
+    assert len(snapshots) == 3  # Round STARTED, round entry, Request FAILED.
+    stage_request = snapshots[1]["requests"][0]
+    assert stage_request["participant_execution_stage_last"]["stage"] == "ROUND_EXECUTION_ENTERED"
+    failed_request = snapshots[2]["requests"][0]
+    assert failed_request["state"] == "FAILED"
+    assert context["last_checkpoint"]["phase"] == "REQUEST_FAILED"
+    assert chat["request_records"][0]["durable_checkpoint_last"]["phase"] == "REQUEST_FAILED"
 
 
 def test_chairman_request_runs_one_shared_results_round(monkeypatch):
@@ -409,7 +495,7 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
         assert participant_checkpoint["requests"][0]["state"] == "RUNNING"
         assert len(participant_checkpoint["requests"][0]["results"]) == 2
         assert participant_checkpoint["rounds"][0]["status"] == "STARTED"
-        assert session_state["_supabase_last_durable_checkpoint"]["phase"] == "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"
+        assert participant_checkpoint["requests"][0]["results"]
         return {
             "status": "READY",
             "seat_key": "gemini",
@@ -453,6 +539,7 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     assert request_record["council_collaboration_mode"] == "SHARED_RESULT_ROOM_WITH_CHAIRMAN"
     assert request_record["council_peer_review_requested"] is False
     assert request_record["council_peer_review_status"] == "NOT_REQUESTED_SINGLE_PASS"
+    assert request_record["durable_checkpoint_last"]["phase"] == "ROUND_COMPLETED"
     assert len(snapshots) == 5  # STARTED, one checkpoint per participant, pre-Chairman, terminal completion.
     started, first_saved, second_saved, participants_saved, completed = snapshots
     assert len(first_saved["requests"][0]["results"]) == 1
