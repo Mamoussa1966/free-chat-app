@@ -79,7 +79,7 @@ def _fake_success(seat, round_no, request_id, model):
 
 def _run_test_round(
     monkeypatch, fake_call, on_seat_result=None, on_seat_stage=None, *, seats=None,
-    deadline=None, selected_seat_keys=None,
+    deadline=None, selected_seat_keys=None, enforce_zero_cost_model_policy=False,
 ):
     seats = list(seats) if seats is not None else _seats()
     monkeypatch.setattr(main, "get_seats", lambda: seats)
@@ -104,6 +104,7 @@ def _run_test_round(
         deadline,
         "request-test-12",
         selected_seat_keys=selected_seat_keys,
+        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
         on_seat_result=on_seat_result,
         on_seat_stage=on_seat_stage,
     )
@@ -188,7 +189,10 @@ def test_provider_dispatch_stages_bracket_each_single_seat_call(monkeypatch):
 
     results = _run_test_round(monkeypatch, fake_call, on_seat_stage=on_stage)
 
-    expected = []
+    expected = [
+        ("ROUND", "ROUND_EXECUTION_ENTERED"),
+        ("ROUND", "ROUND_PREFLIGHT_COMPLETED"),
+    ]
     for seat_key in ("deepseek", "cloudflare_workers_ai", "gemini"):
         expected.extend([
             (seat_key, "SEAT_CLAIMED"),
@@ -198,6 +202,51 @@ def test_provider_dispatch_stages_bracket_each_single_seat_call(monkeypatch):
     assert events == expected
     assert calls == ["deepseek", "cloudflare_workers_ai", "gemini"]
     assert len(results) == 3
+
+
+def test_zero_cost_gate_is_rechecked_once_after_durable_seat_claim(monkeypatch):
+    calls = []
+    events = []
+    eligibility_checks = []
+
+    def fake_call(
+        seat, user_prompt, shared_context, round_no, local_fallback,
+        credential, attachments=None, model_candidates=None, deadline=None, request_id="",
+    ):
+        calls.append(seat.key)
+        model = (model_candidates or ("test-model",))[0]
+        return _fake_success(seat, round_no, request_id, model)
+
+    def on_stage(event):
+        events.append((event["seat"], event["stage"]))
+
+    def approved_candidates(seat):
+        # The final zero-cost validation happens only after the seat claim
+        # checkpoint has been acknowledged by the observer.
+        assert events[-1] == ("cloudflare_workers_ai", "SEAT_CLAIMED")
+        eligibility_checks.append(seat.key)
+        return ("@cf/zai-org/glm-4.7-flash",)
+
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", approved_candidates)
+    results = _run_test_round(
+        monkeypatch,
+        fake_call,
+        on_seat_stage=on_stage,
+        selected_seat_keys=("cloudflare_workers_ai",),
+        enforce_zero_cost_model_policy=True,
+    )
+
+    assert events == [
+        ("ROUND", "ROUND_EXECUTION_ENTERED"),
+        ("ROUND", "ROUND_PREFLIGHT_COMPLETED"),
+        ("cloudflare_workers_ai", "SEAT_CLAIMED"),
+        ("cloudflare_workers_ai", "PROVIDER_CALL_STARTED"),
+        ("cloudflare_workers_ai", "PROVIDER_CALL_RETURNED"),
+    ]
+    assert eligibility_checks == ["cloudflare_workers_ai"]
+    assert calls == ["cloudflare_workers_ai"]
+    cloudflare = next(row for row in results if row["seat"] == "cloudflare_workers_ai")
+    assert cloudflare["status"] == "SUCCESS"
 
 
 def test_post_provider_handoff_exception_preserves_cloudflare_attempt_evidence(monkeypatch):
