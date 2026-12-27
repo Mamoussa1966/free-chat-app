@@ -2882,7 +2882,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         key = str(seat_key or "").strip()
         normalized_stage = str(stage or "").strip().upper()
         if not key or normalized_stage not in {
-            "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED", "SEAT_RESULT_READY"
+            "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED"
         }:
             return
         if callable(on_seat_stage):
@@ -3324,7 +3324,6 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             bridge.record_handoff_source(seat, failure, output_validated=False)
             results[seat.key] = failure
 
-        publish_seat_stage(seat.key, "SEAT_RESULT_READY")
         publish_seat_result(seat.key)
 
     for seat in seats:
@@ -5820,7 +5819,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 seat_key = str(raw_stage.get("seat") or raw_stage.get("seat_key") or "").strip()
                 stage = str(raw_stage.get("stage") or "").strip().upper()
                 if not seat_key or stage not in {
-                    "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED", "SEAT_RESULT_READY"
+                    "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED"
                 }:
                     return
                 event = {
