@@ -1355,8 +1355,25 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                     _expire_total_deadline()
                     _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="deadline_exceeded")
                     raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
-                if request_state.get("error") is not None:
-                    raise request_state["error"]
+                transport_error = request_state.get("error")
+                if transport_error is not None:
+                    # A body worker may observe the deadline/closed socket just
+                    # before the caller's bounded wait expires. Normalize that
+                    # race to the same timeout evidence as a caller-side timeout.
+                    if (
+                        enforce_total_deadline
+                        and (
+                            deadline_expired.is_set()
+                            or (_remaining(transport_deadline) or 0.0) <= 0.0
+                        )
+                    ):
+                        _mark_runtime_transport_attempt(
+                            "NETWORK_TIMEOUT", False, error_class="deadline_exceeded"
+                        )
+                        raise ProviderError(
+                            "execution deadline exceeded", error_class="deadline_exceeded"
+                        ) from transport_error
+                    raise transport_error
                 with response_lock:
                     response = deadline_response.get("value")
                 if (
