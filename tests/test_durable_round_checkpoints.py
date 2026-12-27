@@ -165,7 +165,7 @@ def test_failed_round_start_checkpoint_blocks_provider_execution(monkeypatch):
 
 
 def test_round_completion_checkpoint_failure_stops_before_a_following_round(monkeypatch):
-    main, _, snapshots = _install_durable_storage_stub(monkeypatch, save_result=True)
+    main, session_state, snapshots = _install_durable_storage_stub(monkeypatch, save_result=True)
     chat = _chat()
     seat = next(item for item in main.get_seats() if item.key == "gemini")
     calls = []
@@ -175,7 +175,15 @@ def test_round_completion_checkpoint_failure_stops_before_a_following_round(monk
         # The pre-dispatch checkpoint succeeds; the post-round checkpoint fails.
         return len(snapshots) == 1
 
-    monkeypatch.setattr(main, "_supabase_persist_completed_chat", save_first_only)
+    monkeypatch.setattr(
+        main,
+        "_capture_durable_round_checkpoint_context",
+        lambda _session_state=None: {
+            "session_state": session_state,
+            "storage_enabled": True,
+            "persist_chat": save_first_only,
+        },
+    )
 
     def fake_round(*args, **kwargs):
         calls.append(args[2])
