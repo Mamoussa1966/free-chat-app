@@ -77,8 +77,11 @@ def _fake_success(seat, round_no, request_id, model):
     }
 
 
-def _run_test_round(monkeypatch, fake_call, on_seat_result=None):
-    seats = _seats()
+def _run_test_round(
+    monkeypatch, fake_call, on_seat_result=None, *, seats=None,
+    deadline=None, selected_seat_keys=None,
+):
+    seats = list(seats) if seats is not None else _seats()
     monkeypatch.setattr(main, "get_seats", lambda: seats)
     monkeypatch.setattr(main, "_render_live_cascade_telemetry", lambda result: None)
     credentials = {seat.key: "TEST_CREDENTIAL" for seat in seats}
@@ -86,6 +89,7 @@ def _run_test_round(monkeypatch, fake_call, on_seat_result=None):
         "deepseek": ("deepseek-test-model",),
         "cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",),
         "gemini": ("gemini-test-model",),
+        "groq_cloud": ("openai/gpt-oss-120b",),
     }
     chat = {"messages": []}
     monkeypatch.setattr(main, "call_seat", fake_call)
@@ -97,8 +101,9 @@ def _run_test_round(monkeypatch, fake_call, on_seat_result=None):
         [],
         candidates,
         "message-test-12",
-        None,
+        deadline,
         "request-test-12",
+        selected_seat_keys=selected_seat_keys,
         on_seat_result=on_seat_result,
     )
     return results
@@ -283,3 +288,40 @@ def test_cloudflare_round_survives_historical_bridge_result_in_shared_context(mo
     main._assert_provider_boundary(
         "CF_ROUND_OK", provider_contexts["cloudflare_workers_ai"]
     )
+
+
+def test_selected_free_seats_share_one_request_deadline_and_reallocate_unused_time(monkeypatch):
+    now = {"value": 100.0}
+    monkeypatch.setattr(main.time, "monotonic", lambda: now["value"])
+    groq = SimpleNamespace(
+        key="groq_cloud", name="Groq Cloud", label="Groq Cloud",
+        room_slot=8, kind="chat_completions",
+    )
+    seats = _seats() + [groq]
+    captured_deadlines = {}
+
+    def fake_call(
+        seat, user_prompt, shared_context, round_no, local_fallback,
+        credential, attachments=None, model_candidates=None, deadline=None, request_id="",
+    ):
+        captured_deadlines[seat.key] = deadline
+        # Simulate Cloudflare finishing early. Its unused 240 seconds should
+        # remain available to Groq rather than being discarded.
+        if seat.key == "cloudflare_workers_ai":
+            now["value"] += 60.0
+        model = (model_candidates or ("test-model",))[0]
+        return _fake_success(seat, round_no, request_id, model)
+
+    results = _run_test_round(
+        monkeypatch,
+        fake_call,
+        seats=seats,
+        deadline=700.0,
+        selected_seat_keys=("cloudflare_workers_ai", "groq_cloud"),
+    )
+
+    assert [row["seat"] for row in results if row["status"] == "SUCCESS"] == [
+        "cloudflare_workers_ai", "groq_cloud"
+    ]
+    assert captured_deadlines["cloudflare_workers_ai"] == 400.0
+    assert captured_deadlines["groq_cloud"] == 700.0

@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 import streamlit as st
 
 from attachment_utils import normalize_uploaded_files, public_metadata
-from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS
+from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS, PROVIDER_SEAT_BUDGET_SECONDS
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
@@ -368,23 +368,33 @@ def _round_provider_execution_order(seats, strict_live_bridge: bool = False):
     return bridge_order
 
 
-def _provider_execution_deadline(seat, request_deadline: float | None) -> float | None:
-    """Keep both explicitly approved zero-cost providers independent of the Council deadline.
+def _provider_execution_deadline(
+    seat,
+    request_deadline: float | None,
+    remaining_selected_seats: int = 1,
+) -> float | None:
+    """Allocate the shared Request deadline across the still-selected seats.
 
-    Normal rounds dispatch Cloudflare before Gemini.  If Gemini inherits the
-    shared request deadline, a slow Cloudflare response can consume the budget
-    before Gemini starts or before its Free cascade reaches the next candidate.
-    All three currently dispatchable zero-cost providers therefore receive
-    an independent cascade budget. Groq Cloud is especially important here:
-    it runs after Gemini, so inheriting the whole-request deadline can suppress
-    its first attempt after a slow Gemini cascade. Its own finite seat budget
-    and per-attempt HTTP timeout remain enforced inside providers.call_seat.
-    This does not enable paid models or add retries.
+    Free participants keep their existing model cascades and per-attempt limits,
+    but no seat receives a fresh 600-second window after the Request deadline
+    has already started. The first seat gets an initial fair share of the
+    remaining Request budget; unused time is released to later selected seats.
+    This keeps total sequential participant time inside the one Request budget
+    without changing provider order, model selection, or the zero-cost policy.
     """
-    key = str(getattr(seat, "key", "") or "").lower()
-    if key in {"cloudflare_workers_ai", "gemini", "groq_cloud"}:
+    if request_deadline is None:
         return None
-    return request_deadline
+    now = time.monotonic()
+    remaining = max(0.0, float(request_deadline) - now)
+    if remaining <= 0.0:
+        return float(request_deadline)
+    try:
+        slots = max(1, min(int(remaining_selected_seats), 100))
+    except (TypeError, ValueError, OverflowError):
+        slots = 1
+    fair_share = remaining / slots
+    seat_budget = min(float(PROVIDER_SEAT_BUDGET_SECONDS), fair_share)
+    return min(float(request_deadline), now + max(0.0, seat_budget))
 
 
 def _round_model_candidates(seat_key: str, model_candidates: dict, strict_live_bridge: bool = False) -> tuple[str, ...]:
@@ -2893,6 +2903,22 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         if selected_seat_keys is None
         else {str(key).strip() for key in selected_seat_keys if str(key).strip()}
     )
+    # Only selected, configured, zero-cost-approved participant seats share
+    # the Request deadline. Unselected or locally blocked seats consume no
+    # execution budget. The set is immutable for this Round; remaining time is
+    # redistributed dynamically when an earlier provider finishes early.
+    budgeted_seat_keys = {
+        str(seat.key)
+        for seat in bridge_order
+        if (selected_set is None or seat.key in selected_set)
+        and credentials.get(seat.key)
+        and model_candidates.get(seat.key)
+        and (
+            not enforce_zero_cost_model_policy
+            or bool(get_model_candidates_for_dispatch(seat))
+        )
+    }
+    budgeted_seats_started: set[str] = set()
     # Keep the legacy source-inspection seam while executing the dependency
     # order selected above; the false branch is intentionally unreachable.
     for seat in SEATS if False else bridge_order:
@@ -3049,7 +3075,19 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 # application-owned dispatch decision immediately before transport.
                 bridge._record_bridge_event("TARGET_DISPATCH", seat=2, target_seat=2, provider="Gemini", status="ACCEPTED")
             provider_candidates = _round_model_candidates(seat.key, model_candidates, strict_live_bridge)
-            provider_deadline = _provider_execution_deadline(seat, deadline)
+            if seat.key in budgeted_seat_keys:
+                remaining_selected_seats = max(
+                    1,
+                    len(budgeted_seat_keys.difference(budgeted_seats_started)),
+                )
+                budgeted_seats_started.add(seat.key)
+            else:
+                remaining_selected_seats = 1
+            provider_deadline = _provider_execution_deadline(
+                seat,
+                deadline,
+                remaining_selected_seats=remaining_selected_seats,
+            )
             execution_stage = "PROVIDER_CALL"
             dispatch_accepted = True
             provider_result = call_seat(
