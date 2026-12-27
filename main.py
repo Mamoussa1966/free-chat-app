@@ -4789,7 +4789,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
         if size_parts:
             st.caption("حجم بيانات التوليف: " + " · ".join(size_parts))
         if isinstance(chairman.get("latency_ms"), int):
-            st.caption(f"زمن التنفيذ المسجل في محرك المزوّد: {chairman['latency_ms']} ms")
+            st.caption(f"زمن Chairman المسجل في محرك المزوّد: {chairman['latency_ms']} ms")
         if str(latest.get("council_collaboration_mode") or "") == "INDEPENDENT_THEN_PEER_REVIEW":
             expected_review = latest.get("council_peer_review_expected_seat_keys")
             completed_review = latest.get("council_peer_review_completed_seat_keys")
