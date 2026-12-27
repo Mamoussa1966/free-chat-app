@@ -1,3 +1,12 @@
+## PR #529 continuity-preflight correction — 2026-12-27
+
+- First PR-triggered AI Council CI run `#52164399684` on exact code head `b24e53e536faf47b8587fa27da9a35f6c608ebc2` failed at the mandatory continuity preflight only. The validator required three exact field labels (open PR/review/CI inventory, latest Runtime Identity/Cloudflare evidence, and post-merge production/runtime verification). It stopped before installing project dependencies, validating release identity or running any tests.
+- The PR body was corrected to include the exact required field names and values; the original run is retained as a preflight failure, not misclassified as a source/test regression.
+- A documentation-only synchronization commit will trigger a fresh pull_request run whose event head is paired with the corrected exact SHA in the PR body before the branch ref moves. Runtime source/tests are unchanged by this synchronization note.
+- No production branch, production conversation, provider inference/configuration, secret, billing, Cloudflare, hosting permission, Supabase Auth/RLS/schema, or user data was changed.
+
+---
+
 ## Current forensic checkpoint — 2026-12-27 (PR #529 guards terminal Request finalization)
 
 ### Production and runtime identity
