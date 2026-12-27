@@ -78,7 +78,7 @@ def _fake_success(seat, round_no, request_id, model):
 
 
 def _run_test_round(
-    monkeypatch, fake_call, on_seat_result=None, *, seats=None,
+    monkeypatch, fake_call, on_seat_result=None, on_seat_stage=None, *, seats=None,
     deadline=None, selected_seat_keys=None,
 ):
     seats = list(seats) if seats is not None else _seats()
@@ -105,6 +105,7 @@ def _run_test_round(
         "request-test-12",
         selected_seat_keys=selected_seat_keys,
         on_seat_result=on_seat_result,
+        on_seat_stage=on_seat_stage,
     )
     return results
 
@@ -157,6 +158,45 @@ def test_each_seat_result_is_published_before_the_next_provider_dispatch(monkeyp
 
     assert calls == ["deepseek", "cloudflare_workers_ai", "gemini"]
     assert checkpoints == calls
+    assert len(results) == 3
+
+
+
+
+def test_provider_dispatch_stages_bracket_each_single_seat_call(monkeypatch):
+    calls = []
+    events = []
+
+    def fake_call(
+        seat, user_prompt, shared_context, round_no, local_fallback,
+        credential, attachments=None, model_candidates=None, deadline=None, request_id="",
+    ):
+        calls.append(seat.key)
+        model = (model_candidates or ("test-model",))[0]
+        return _fake_success(seat, round_no, request_id, model)
+
+    def on_stage(event):
+        seat_key = event["seat"]
+        stage = event["stage"]
+        assert event["request_id"] == "request-test-12"
+        assert event["round"] == 12
+        if stage == "PROVIDER_CALL_STARTED":
+            assert calls.count(seat_key) == 0
+        elif stage == "PROVIDER_CALL_RETURNED":
+            assert calls and calls[-1] == seat_key
+        events.append((seat_key, stage))
+
+    results = _run_test_round(monkeypatch, fake_call, on_seat_stage=on_stage)
+
+    expected = []
+    for seat_key in ("deepseek", "cloudflare_workers_ai", "gemini"):
+        expected.extend([
+            (seat_key, "SEAT_CLAIMED"),
+            (seat_key, "PROVIDER_CALL_STARTED"),
+            (seat_key, "PROVIDER_CALL_RETURNED"),
+        ])
+    assert events == expected
+    assert calls == ["deepseek", "cloudflare_workers_ai", "gemini"]
     assert len(results) == 3
 
 

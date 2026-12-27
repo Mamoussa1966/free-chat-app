@@ -130,7 +130,7 @@ def test_reliability_gate_keeps_successes_when_another_provider_fails_and_roundt
     def fake_run_round(
         user_prompt, current_chat, round_no, credentials, attachments,
         model_candidates, current_user_message_id, deadline, rid, bridge_controls,
-        on_seat_result=None,
+        on_seat_result=None, on_seat_stage=None,
     ):
         round_calls.append((rid, round_no))
         results = []

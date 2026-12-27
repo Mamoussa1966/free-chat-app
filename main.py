@@ -2806,7 +2806,7 @@ def hotfix1634_bridge_boundary_self_test() -> dict:
 
 
 
-def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None) -> list[dict]:
+def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None, on_seat_stage=None) -> list[dict]:
     # HOTFIX125.4: a continuation may never reach the round/provider layer.  The
     # orchestrator gate normally catches this earlier; this invariant is defense-in-depth.
     for msg in chat.get("messages", []):
@@ -2877,6 +2877,21 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         if status in {"NOT_SELECTED", "NOT_REQUESTED_FOR_STRICT_BRIDGE_CLOSURE"}:
             return
         on_seat_result(copy.deepcopy(row))
+
+    def publish_seat_stage(seat_key: str, stage: str) -> None:
+        key = str(seat_key or "").strip()
+        normalized_stage = str(stage or "").strip().upper()
+        if not key or normalized_stage not in {
+            "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED"
+        }:
+            return
+        if callable(on_seat_stage):
+            on_seat_stage({
+                "seat": key,
+                "stage": normalized_stage,
+                "request_id": request_id,
+                "round": int(round_no),
+            })
 
     working_context = bridge.prompt_snapshot(None)
     # HOTFIX123: one logical seat execution claim per request/round. Free Cascade
@@ -3014,6 +3029,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             # The provider may perform multiple Free Cascade attempts, but all
             # attempts belong to this one execution claim.
             execution_ledger.assert_claimed(seat.key, execution_id)
+            publish_seat_stage(seat.key, "SEAT_CLAIMED")
             # HOTFIX164.1: the target-side READ is strictly post-provider. The
             # provider request must be dispatched and completed first; only then
             # may the application cross the COMMIT -> BARRIER -> READ boundary.
@@ -3090,12 +3106,14 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             )
             execution_stage = "PROVIDER_CALL"
             dispatch_accepted = True
+            publish_seat_stage(seat.key, "PROVIDER_CALL_STARTED")
             provider_result = call_seat(
                 seat, provider_user_prompt, provider_prompt, round_no, False,
                 credentials.get(seat.key), attachments, provider_candidates,
                 provider_deadline, request_id,
             )
             result = provider_result
+            publish_seat_stage(seat.key, "PROVIDER_CALL_RETURNED")
             execution_stage = "PROVIDER_RESULT_VALIDATION"
             result["dispatch_decision"] = "DISPATCH_ACCEPTED"
             result["dispatch_reason"] = "READY_FREE_MODEL"
@@ -5795,6 +5813,38 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULT_CHECKPOINT_NOT_CONFIRMED")
 
+            def checkpoint_participant_stage(raw_stage: dict) -> None:
+                if not isinstance(raw_stage, dict):
+                    return
+                seat_key = str(raw_stage.get("seat") or raw_stage.get("seat_key") or "").strip()
+                stage = str(raw_stage.get("stage") or "").strip().upper()
+                if not seat_key or stage not in {
+                    "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED"
+                }:
+                    return
+                event = {
+                    "seat_key": seat_key,
+                    "stage": stage,
+                    "round": int(round_no),
+                    "updated_at": _now(),
+                }
+                events = record.get("participant_execution_stage_events")
+                if not isinstance(events, list):
+                    events = []
+                events.append(event)
+                record["participant_execution_stage_events"] = events[-24:]
+                record["participant_execution_stage_last"] = copy.deepcopy(event)
+                record["participant_execution_stage_count"] = int(
+                    record.get("participant_execution_stage_count") or 0
+                ) + 1
+                if not _durable_round_checkpoint(
+                    chat,
+                    request_id,
+                    phase=f"PARTICIPANT_STAGE_{stage}",
+                    results=[*all_results, *partial_round_results],
+                ):
+                    raise RuntimeError("SUPABASE_PARTICIPANT_STAGE_CHECKPOINT_NOT_CONFIRMED")
+
             if collaboration_enabled:
                 round_results = _run_round(
                     round_user_prompt,
@@ -5812,6 +5862,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     independent_provider_context=False,
                     peer_review_context_by_seat=peer_review_context_by_seat,
                     on_seat_result=checkpoint_participant_result,
+                    on_seat_stage=checkpoint_participant_stage,
                 )
             elif normalized_selected_seat_keys is None:
                 if enable_council_chairman:
@@ -5821,6 +5872,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
                         on_seat_result=checkpoint_participant_result,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -5828,12 +5880,14 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=True,
                         on_seat_result=checkpoint_participant_result,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
                 else:
                     round_results = _run_round(
                         participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         on_seat_result=checkpoint_participant_result,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
             else:
                 if enable_council_chairman:
@@ -5844,6 +5898,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
                         on_seat_result=checkpoint_participant_result,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -5852,6 +5907,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=True,
                         on_seat_result=checkpoint_participant_result,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
                 else:
                     round_results = _run_round(
@@ -5859,6 +5915,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
                         on_seat_result=checkpoint_participant_result,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
             if participant_stage == "PEER_REVIEW_REVISION" and not peer_review_context_by_seat:
                 for skipped in round_results:

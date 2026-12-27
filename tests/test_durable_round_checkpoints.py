@@ -194,6 +194,70 @@ def test_round_completion_checkpoint_failure_stops_before_a_following_round(monk
     assert snapshots[2]["requests"][0]["state"] == "FAILED"
 
 
+
+
+def test_participant_dispatch_stages_are_durably_saved_before_and_after_provider_call(monkeypatch):
+    from types import SimpleNamespace
+
+    main, _, snapshots = _install_durable_storage_stub(monkeypatch, save_result=True)
+    chat = _chat()
+    seats = (
+        SimpleNamespace(key="cloudflare_workers_ai", name="Cloudflare Workers AI", label="Cloudflare", room_slot=9),
+        SimpleNamespace(key="groq_cloud", name="Groq Cloud", label="Groq", room_slot=8),
+    )
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+
+    def fake_round(*args, **kwargs):
+        stage_callback = kwargs.get("on_seat_stage")
+        result_callback = kwargs.get("on_seat_result")
+        assert callable(stage_callback) and callable(result_callback)
+        generated = []
+        for seat in seats:
+            stage_callback({"seat": seat.key, "stage": "SEAT_CLAIMED"})
+            stage_callback({"seat": seat.key, "stage": "PROVIDER_CALL_STARTED"})
+            stage_callback({"seat": seat.key, "stage": "PROVIDER_CALL_RETURNED"})
+            row = _fake_result(seat, f"{seat.key}-free-model", "request-1", 1)
+            generated.append(row)
+            result_callback(row)
+        return generated
+
+    monkeypatch.setattr(main, "_run_round", fake_round)
+    main._run_council(
+        "durable participant stage test",
+        chat,
+        1,
+        {"cloudflare_workers_ai": "synthetic-credential", "groq_cloud": "synthetic-credential"},
+        [],
+        {"cloudflare_workers_ai": ("cf-free-model",), "groq_cloud": ("groq-free-model",)},
+        "message-1",
+        "request-1",
+        selected_seat_keys=("cloudflare_workers_ai", "groq_cloud"),
+        enforce_zero_cost_model_policy=True,
+    )
+
+    stages = []
+    previous_stage_count = 0
+    for snapshot in snapshots:
+        request_snapshot = snapshot["requests"][0] if snapshot.get("requests") else {}
+        stage_count = int(request_snapshot.get("participant_execution_stage_count") or 0)
+        stage = request_snapshot.get("participant_execution_stage_last") or {}
+        if stage_count > previous_stage_count and stage:
+            stages.append(str(stage.get("seat_key")) + ":" + str(stage.get("stage")))
+            previous_stage_count = stage_count
+    assert stages == [
+        "cloudflare_workers_ai:SEAT_CLAIMED",
+        "cloudflare_workers_ai:PROVIDER_CALL_STARTED",
+        "cloudflare_workers_ai:PROVIDER_CALL_RETURNED",
+        "groq_cloud:SEAT_CLAIMED",
+        "groq_cloud:PROVIDER_CALL_STARTED",
+        "groq_cloud:PROVIDER_CALL_RETURNED",
+    ]
+    request_record = next(row for row in chat["request_records"] if row["request_id"] == "request-1")
+    assert request_record["participant_execution_stage_count"] == 6
+    assert len(request_record["results"]) == 2
+    assert request_record["state"] == "COMPLETED"
+
+
 def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     from types import SimpleNamespace
 
