@@ -976,10 +976,11 @@ def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     orchestrator = source[start:end]
     completed_cache = orchestrator.index('if record.get("state") == "COMPLETED" and isinstance(record.get("results"), list):')
     chairman_execution = orchestrator.index("_run_council_chairman(")
-    checkpoint_projection = orchestrator.index('checkpoint_record["synthesis"]["chairman"] = copy.deepcopy(chairman_result)')
+    chairman_result_checkpoint = orchestrator.index('phase="CHAIRMAN_RESULT_SAVED"')
+    checkpoint_projection = orchestrator.index('record["synthesis"]["chairman"] = copy.deepcopy(chairman_result)')
     final_round_checkpoint = orchestrator.index('phase="ROUND_COMPLETED"')
     assert completed_cache < chairman_execution
-    assert chairman_execution < checkpoint_projection < final_round_checkpoint
+    assert chairman_execution < checkpoint_projection < chairman_result_checkpoint < final_round_checkpoint
 
 
 def test_chairman_is_enabled_by_default_with_two_participants_and_a_reserved_engine():
