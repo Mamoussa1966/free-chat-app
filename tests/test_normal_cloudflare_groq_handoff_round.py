@@ -6,6 +6,15 @@ from types import SimpleNamespace
 
 import main
 
+class _UnexpectedRoundTelemetryRender(BaseException):
+    """A Streamlit render inside provider execution is forbidden."""
+
+
+def _forbid_round_telemetry(_result):
+    raise _UnexpectedRoundTelemetryRender()
+
+
+
 
 REQUEST_ID = "normal-handoff-round-request"
 SOURCE_TEXT = "X9K2M5P1Q8R4"
@@ -44,7 +53,7 @@ def _run_round(
     provider_contexts = []
     monkeypatch.setattr(main, "get_seats", lambda: seats)
     monkeypatch.setattr(main, "_dispatch_gate", lambda *args, **kwargs: (True, "READY_FREE_MODEL"))
-    monkeypatch.setattr(main, "_render_live_cascade_telemetry", lambda result: None)
+    monkeypatch.setattr(main, "_render_live_cascade_telemetry", _forbid_round_telemetry)
 
     def fake_call_seat(
         seat,
