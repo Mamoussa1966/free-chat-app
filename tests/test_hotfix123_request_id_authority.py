@@ -81,6 +81,9 @@ def test_orchestrator_cleanup_covers_streamlit_rerun_control_exceptions():
     start = source.index("def _run_council(")
     end = source.index("\ndef _run_hotfix141_abc_harness(", start)
     orchestrator = source[start:end]
-    cleanup = orchestrator.index("except BaseException:")
-    assert "failed_record[\"state\"] = \"FAILED\"" in orchestrator[cleanup:]
-    assert "_ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)" in orchestrator[cleanup:]
+    cleanup = orchestrator.index("except BaseException as exc:")
+    failure_handler = orchestrator[cleanup:]
+    assert 'failed_record["state"] = "FAILED"' in failure_handler
+    assert "_ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)" in failure_handler
+    assert 'failed_record["interruption_exception_class"] = type(exc).__name__[:80]' in failure_handler
+    assert 'failed_record["interruption_last_confirmed_phase"]' in failure_handler

@@ -2,6 +2,15 @@ from types import SimpleNamespace
 
 import main
 
+class _UnexpectedRoundTelemetryRender(BaseException):
+    """A Streamlit render inside provider execution is forbidden."""
+
+
+def _forbid_round_telemetry(_result):
+    raise _UnexpectedRoundTelemetryRender()
+
+
+
 
 def _seats():
     return [
@@ -83,7 +92,7 @@ def _run_test_round(
 ):
     seats = list(seats) if seats is not None else _seats()
     monkeypatch.setattr(main, "get_seats", lambda: seats)
-    monkeypatch.setattr(main, "_render_live_cascade_telemetry", lambda result: None)
+    monkeypatch.setattr(main, "_render_live_cascade_telemetry", _forbid_round_telemetry)
     credentials = {seat.key: "TEST_CREDENTIAL" for seat in seats}
     candidates = {
         "deepseek": ("deepseek-test-model",),
@@ -356,7 +365,7 @@ def test_provider_call_exception_reports_stage_without_fabricating_attempt(monke
 def test_cloudflare_round_survives_historical_bridge_result_in_shared_context(monkeypatch):
     seats = _seats()
     monkeypatch.setattr(main, "get_seats", lambda: seats)
-    monkeypatch.setattr(main, "_render_live_cascade_telemetry", lambda result: None)
+    monkeypatch.setattr(main, "_render_live_cascade_telemetry", _forbid_round_telemetry)
 
     calls = []
     provider_contexts = {}
@@ -468,3 +477,22 @@ def test_selected_free_seats_share_one_request_deadline_and_reallocate_unused_ti
     ]
     assert captured_deadlines["cloudflare_workers_ai"] == 400.0
     assert captured_deadlines["groq_cloud"] == 700.0
+
+
+def test_live_cascade_telemetry_is_deferred_until_final_persistence():
+    source = open(main.__file__, encoding="utf-8").read()
+    round_start = source.index("def _run_round(")
+    round_end = source.index("\ndef _authoritative_ui_projection(", round_start)
+    round_source = source[round_start:round_end]
+
+    assert "_render_live_cascade_telemetry(" not in round_source
+
+    run_app = source[source.index("def run_app() -> None:"):]
+    final_persist = run_app.index(
+        "final_persist_confirmed = _supabase_persist_completed_chat(chat)"
+    )
+    telemetry_render = run_app.index(
+        "_render_live_cascade_telemetry(provider_result)",
+        final_persist,
+    )
+    assert final_persist < telemetry_render
