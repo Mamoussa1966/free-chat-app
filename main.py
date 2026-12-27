@@ -3646,6 +3646,55 @@ def _authoritative_round_base(chat: dict) -> int:
 
     return max(used_ordinals, default=0) + 1
 
+def _capture_durable_round_checkpoint_context(session_state=None) -> dict:
+    """Capture owner-bound storage dependencies once, before synchronous provider work.
+
+    The returned callback contains no Streamlit API calls. Round-stage/result
+    checkpoints and interruption cleanup can therefore complete without
+    re-entering Streamlit while a synchronous Request is running.
+    """
+    active_session_state = session_state if session_state is not None else st.session_state
+    supabase_config = get_supabase_config(st)
+    _, _, storage_enabled = supabase_config
+    context = {
+        "session_state": active_session_state,
+        "storage_enabled": bool(storage_enabled),
+        "persist_chat": None,
+    }
+    if not storage_enabled:
+        return context
+
+    owner, repository = _supabase_identity_and_repository(
+        session_state=active_session_state,
+        supabase_config=supabase_config,
+    )
+    if owner is None or repository is None:
+        raise ConversationRepositoryError("Supabase repository is not available")
+
+    def persist_chat(chat: dict) -> bool:
+        try:
+            record = copy.deepcopy(chat.get("conversation_record") or {})
+            if not isinstance(record, dict) or not str(record.get("conversation_id") or "").strip():
+                raise ConversationRepositoryError("canonical conversation identity is missing")
+            record["_streamlit_state"] = _supabase_presentation_state(chat)
+            json.dumps(record, ensure_ascii=False, sort_keys=True, allow_nan=False)
+            snapshot = OwnedConversationSnapshot(owner, record)
+            repository.save(snapshot)
+        except Exception:
+            # Never expose credentials, access tokens, or provider/database bodies.
+            active_session_state["_supabase_last_storage_error"] = (
+                "لم يتم تأكيد حفظ المحادثة في Supabase. بقيت المحادثة في الجلسة الحالية؛ "
+                "لا يُعرض الحفظ الدائم كأنه نجح."
+            )
+            return False
+        active_session_state.pop("_supabase_last_storage_error", None)
+        active_session_state["_supabase_history_loaded_subject"] = owner.subject
+        return True
+
+    context["persist_chat"] = persist_chat
+    return context
+
+
 def _durable_round_checkpoint(
     chat: dict,
     request_id: str,
@@ -3653,20 +3702,37 @@ def _durable_round_checkpoint(
     phase: str,
     results: list[dict] | None = None,
     rounds_executed: int | None = None,
+    checkpoint_context: dict | None = None,
 ) -> bool:
-    """Persist lifecycle checkpoints before dispatch, after each finished participant seat, and after each Round.
+    """Persist a lifecycle checkpoint without re-entering Streamlit during execution.
 
-    When durable Auth storage is disabled, the active session projection is
-    updated only. When enabled, provider execution is fail-closed until the
-    owner-scoped Supabase save confirms the complete Message/Request/Round graph.
+    Durable storage is fail-closed: provider dispatch cannot proceed until the
+    owner-scoped repository confirms the full Message/Request/Round graph.
+    One authenticated context is captured and reused for all Request checkpoints.
     """
-    _, _, storage_enabled = get_supabase_config(st)
+    context = (
+        checkpoint_context
+        if isinstance(checkpoint_context, dict)
+        else _capture_durable_round_checkpoint_context()
+    )
+    session_state = context.get("session_state")
+    storage_enabled = bool(context.get("storage_enabled"))
 
-    request_record = _request_record(chat, request_id)
+    # The Request row is already present before the first Round. Avoid the
+    # history-hydrating _request_record() helper in the hot checkpoint path.
+    request_record = next(
+        (
+            row for row in chat.get("request_records", [])
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "").strip() == str(request_id or "").strip()
+        ),
+        None,
+    )
     if not isinstance(request_record, dict):
-        st.session_state["_supabase_last_storage_error"] = (
-            "تعذر تحديد Request canonical قبل حفظ نقطة الاستمرارية؛ أوقفنا التنفيذ."
-        )
+        if session_state is not None:
+            session_state["_supabase_last_storage_error"] = (
+                "تعذر تحديد Request canonical قبل حفظ نقطة الاستمرارية؛ أوقفنا التنفيذ."
+            )
         return False
 
     if results is not None:
@@ -3674,17 +3740,25 @@ def _durable_round_checkpoint(
     if rounds_executed is not None:
         request_record["rounds_executed"] = int(rounds_executed)
 
-    # Keep the active session projection current even when durable Auth storage
-    # is disabled. With storage enabled, the same state is then committed below.
     if not storage_enabled:
         return True
 
-    canonical_upsert_request(chat, request_record, st.session_state)
-    commit_canonical_record(chat, st.session_state)
-    if not _supabase_persist_completed_chat(chat):
+    try:
+        if session_state is None:
+            raise ConversationRepositoryError("captured session state is unavailable")
+        canonical_upsert_request(chat, request_record, session_state)
+        commit_canonical_record(chat, session_state)
+        persist_chat = context.get("persist_chat")
+        if not callable(persist_chat) or not persist_chat(chat):
+            return False
+    except Exception:
+        if session_state is not None:
+            session_state["_supabase_last_storage_error"] = (
+                "لم يتم تأكيد الحفظ الدائم للمحادثة؛ لم نعتبر نقطة الاستمرارية ناجحة."
+            )
         return False
 
-    st.session_state["_supabase_last_durable_checkpoint"] = {
+    session_state["_supabase_last_durable_checkpoint"] = {
         "conversation_id": str(chat.get("conversation_id") or ""),
         "request_id": str(request_id),
         "phase": str(phase),
@@ -3692,7 +3766,6 @@ def _durable_round_checkpoint(
         "confirmed_at": _now(),
     }
     return True
-
 
 
 # Only provider/model pairs with an implemented strict JSON Schema
@@ -5628,6 +5701,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             raise RuntimeError("Continuation request identity mismatch: no new Request ID is permitted")
         raise RuntimeError("Continuation is READ_ONLY: _run_council/provider execution is forbidden")
     _ensure_chat_identity_state(chat)
+    # Keep one reference for the entire synchronous orchestration. Checkpoint
+    # callbacks must not re-enter Streamlit's session-state API.
+    session_state = st.session_state
     with _ORCHESTRATOR_REQUEST_LOCK:
         for record in chat.get("request_records", []):
             if not isinstance(record, dict) or str(record.get("request_id") or "") != request_id:
@@ -5680,7 +5756,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     record["council_chairman_source_context_mode"] = (
         "ALL_CURRENT_REQUEST_RESULTS" if enable_council_chairman else "NOT_REQUESTED"
     )
-    canonical_upsert_request(chat, record, st.session_state)
+    canonical_upsert_request(chat, record, session_state)
     canonical_upsert_message(chat, {
         "message_id": current_user_message_id,
         "conversation_id": chat.get("conversation_id"),
@@ -5688,7 +5764,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
         "role": "user",
         "request_id": request_id,
         "created_at": record.get("created_at") or _now(),
-    }, st.session_state)
+    }, session_state)
     deadline = None
     configured_execution_timeout = _configured_execution_timeout_seconds()
     if configured_execution_timeout is not None:
@@ -5710,7 +5786,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     request_row_for_round_base = next((r for r in chat.get("request_records", []) if isinstance(r, dict) and str(r.get("request_id") or "") == request_id), {})
     canonical_request_for_round_base = next((r for r in (chat.get("conversation_record", {}).get("requests", []) if isinstance(chat.get("conversation_record"), dict) and isinstance(chat.get("conversation_record", {}).get("requests"), list) else []) if isinstance(r, dict) and str(r.get("request_id") or "") == request_id), {})
     round_base = int(request_row_for_round_base.get("canonical_round_base") or canonical_request_for_round_base.get("canonical_round_base") or _authoritative_round_base(chat))
+    checkpoint_context = None
     try:
+        checkpoint_context = _capture_durable_round_checkpoint_context(session_state)
         lifecycle.record("REQUEST_START", round_id=0, status="RUNNING")
         lifecycle.record("ROUTING", round_id=0, status="ROUTED", metadata={"rounds": str(total_rounds), "conversation_round_base": str(round_base)})
         if collaboration_enabled:
@@ -5756,7 +5834,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             round_no = round_base + local_round_no - 1
             round_registry.claim_round(round_no)
             lifecycle.start_round(round_no)
-            runtime_round_id = begin_round(chat, current_user_message_id, request_id, round_no, st.session_state)
+            runtime_round_id = begin_round(chat, current_user_message_id, request_id, round_no, session_state)
             round_row = next((x for x in reversed(chat.get("round_ledger", [])) if isinstance(x, dict) and x.get("round_id") == runtime_round_id), None)
             if round_row:
                 # prior lifecycle convergence: converge the already allocated identity into one
@@ -5770,10 +5848,10 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     "request_id": request_id,
                     "created_at": (request_row or {}).get("created_at") or _now(),
                 }
-                atomic = canonical_create_lifecycle(chat, message_row, request_row or {"request_id": request_id, "message_id": current_user_message_id}, round_row, st.session_state)
+                atomic = canonical_create_lifecycle(chat, message_row, request_row or {"request_id": request_id, "message_id": current_user_message_id}, round_row, session_state)
                 if not atomic.get("committed"):
                     raise RuntimeError("CANONICAL_ATOMIC_LIFECYCLE_COMMIT_FAILED")
-                persist_identity(chat, st.session_state, round_row=round_row)
+                persist_identity(chat, session_state, round_row=round_row)
             # V26.3.8 hard gate: provider dispatch cannot begin until the canonical
             # ConversationRecord contains the exact Message→Request→Round chain.
             assert_canonical_lifecycle_ready(chat, current_user_message_id, request_id, runtime_round_id)
@@ -5783,6 +5861,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 chat,
                 request_id,
                 phase="ROUND_STARTED_BEFORE_PROVIDER",
+                checkpoint_context=checkpoint_context,
             ):
                 raise RuntimeError("SUPABASE_ROUND_START_CHECKPOINT_NOT_CONFIRMED")
             lifecycle.record("PROVIDER_EXECUTION", round_id=round_no, status="STARTED")
@@ -5817,6 +5896,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     chat,
                     request_id,
                     phase="PARTICIPANT_RESULT_SAVED",
+                checkpoint_context=checkpoint_context,
                     results=[*all_results, *partial_round_results],
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULT_CHECKPOINT_NOT_CONFIRMED")
@@ -5853,6 +5933,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         stage if seat_key == "ROUND"
                         else f"PARTICIPANT_STAGE_{stage}"
                     ),
+                    checkpoint_context=checkpoint_context,
                     results=[*all_results, *partial_round_results],
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_STAGE_CHECKPOINT_NOT_CONFIRMED")
@@ -6061,6 +6142,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     chat,
                     request_id,
                     phase="PARTICIPANTS_SAVED_BEFORE_CHAIRMAN",
+                checkpoint_context=checkpoint_context,
                     results=all_results,
                     rounds_executed=local_round_no,
                 ):
@@ -6117,10 +6199,10 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             chat["messages"] = chat["messages"][-MAX_CHAT_MESSAGES:]
             success_count = sum(1 for r in round_results if str(r.get("status") or "").upper() == "SUCCESS")
             lifecycle.finish_round(round_no, success_count, len(round_results))
-            finish_round(chat, runtime_round_id, "COMPLETED", len(round_results), st.session_state)
+            finish_round(chat, runtime_round_id, "COMPLETED", len(round_results), session_state)
             round_row = next((x for x in reversed(chat.get("round_ledger", [])) if isinstance(x, dict) and x.get("round_id") == runtime_round_id), None)
             if round_row:
-                persist_identity(chat, st.session_state, round_row=round_row)
+                persist_identity(chat, session_state, round_row=round_row)
             if chairman_result is not None and local_round_no == total_rounds:
                 # Include the optional synthesis in the same durable final-Round
                 # checkpoint. It remains nested under the existing RequestRecord.
@@ -6143,6 +6225,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 chat,
                 request_id,
                 phase="ROUND_COMPLETED",
+                checkpoint_context=checkpoint_context,
                 results=all_results,
                 rounds_executed=local_round_no,
             ):
@@ -6194,7 +6277,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 if str(failed_record.get("council_chairman_status") or "") == "DISPATCH_CLAIMED":
                     failed_record["council_chairman_status"] = "INTERRUPTED_UNCONFIRMED"
             _ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)
-        if failed_record is not None:
+        if failed_record is not None and checkpoint_context is not None:
             # Best-effort terminal checkpoint: retain completed prior Rounds and
             # every per-seat result already acknowledged during the interrupted Round.
             # Deduplicate by canonical result identity if failure occurred while merging
@@ -6219,6 +6302,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     request_id,
                     phase="REQUEST_FAILED",
                     results=failed_results,
+                    checkpoint_context=checkpoint_context,
                 )
             except Exception:
                 pass
@@ -6267,13 +6351,13 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             record["synthesis"]["provenance_count"] = sum(len(provenance_for_result(chat, current_user_message_id, int(r.get("round") or 1), r)) for r in all_results if isinstance(r, dict))
             # V26.3.10: mutate the canonical RequestRecord with authoritative
             # completion/metrics data, then commit the entire historical record.
-            canonical_upsert_request(chat, record, st.session_state)
+            canonical_upsert_request(chat, record, session_state)
             # Keep the V24 Bridge index in sync only from the completed canonical
             # RequestRecord. The helper validates identity bindings and only writes
             # a sanitized projection; it never creates runtime proof.
             if str(record.get("bridge_runtime_contract") or "") == "STRICT_LIVE":
                 rebuild_bridge_ledger_projection(chat, request_id)
-            st.session_state["last_synthesis"] = copy.deepcopy(record["synthesis"])
+            session_state["last_synthesis"] = copy.deepcopy(record["synthesis"])
         # FINAL CLOSURE: generate the conversation audit only after the completed
         # RequestRecord has been persisted back into the canonical store.  This
         # preserves V26.3 Message->Request->Round semantics while making the
@@ -11253,12 +11337,14 @@ def _render_hotfix16419_read_only_page() -> None:
 
 
 
-def _supabase_identity_and_repository():
+def _supabase_identity_and_repository(*, session_state=None, supabase_config=None):
     """Build an owner-bound repository from the current verified Auth session."""
-    url, publishable_key, enabled = get_supabase_config(st)
+    config = supabase_config if supabase_config is not None else get_supabase_config(st)
+    url, publishable_key, enabled = config
     if not enabled:
         return None, None
-    auth_state = st.session_state.get(AUTH_SESSION_KEY)
+    active_session_state = session_state if session_state is not None else st.session_state
+    auth_state = active_session_state.get(AUTH_SESSION_KEY)
     if not (url and publishable_key and isinstance(auth_state, dict)):
         raise ConversationRepositoryError("Supabase Auth is enabled but no verified session is available")
     try:
