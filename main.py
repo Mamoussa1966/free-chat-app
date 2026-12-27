@@ -3234,8 +3234,6 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                         source_value = str((bridge._values.get("BRIDGE_RESULT") or {}).get("value") or "")
                         target_value = str((bridge._resolved_reads.get("BRIDGE_RESULT") or {}).get("value") or "")
                         bridge._record_bridge_event("MATCH", seat=2, target_seat=2, provider="Application", status="PASS" if source_value and source_value == target_value else "FAIL")
-            execution_stage = "PROVIDER_TELEMETRY_RENDER"
-            _render_live_cascade_telemetry(result)
             result["request_routed"] = result_request_routed
             result["model_candidates_configured"] = bool(model_candidates.get(seat.key))
             result["execution_id"] = execution_id
@@ -6273,15 +6271,25 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             },
         )
         lifecycle.finish(success=any_success)
-    except BaseException:
+    except BaseException as exc:
         # Streamlit rerun/stop control exceptions inherit BaseException rather
-        # than Exception. Treat an interrupted orchestration as an incomplete
-        # Request, never leave a durable RUNNING ghost or replay its providers.
+        # than Exception. Record only the safe exception class and the last
+        # acknowledged checkpoint; never persist an exception message or traceback.
+        # Treat an interrupted orchestration as incomplete and never replay providers.
         if lifecycle.state.value == "RUNNING":
             lifecycle.finish(success=False)
         with _ORCHESTRATOR_REQUEST_LOCK:
             failed_record = next((r for r in chat.get("request_records", []) if isinstance(r, dict) and str(r.get("request_id") or "") == request_id), None)
             if failed_record is not None:
+                failed_record["interruption_exception_class"] = type(exc).__name__[:80]
+                last_confirmed_checkpoint = failed_record.get("durable_checkpoint_last")
+                last_confirmed_checkpoint = (
+                    last_confirmed_checkpoint
+                    if isinstance(last_confirmed_checkpoint, dict) else {}
+                )
+                failed_record["interruption_last_confirmed_phase"] = str(
+                    last_confirmed_checkpoint.get("phase") or "NOT_CONFIRMED"
+                )[:80]
                 failed_record["state"] = "FAILED"
                 if str(failed_record.get("council_chairman_status") or "") == "DISPATCH_CLAIMED":
                     failed_record["council_chairman_status"] = "INTERRUPTED_UNCONFIRMED"
@@ -14122,6 +14130,18 @@ def run_app() -> None:
         commit_canonical_record(chat, st.session_state)
         # Durable storage is attempted only after the canonical request lifecycle completes.
         final_persist_confirmed = _supabase_persist_completed_chat(chat)
+        # Provider telemetry is presentation-only. Never call Streamlit while a
+        # participant seat is executing or before its result checkpoint is durable.
+        # Render it only after the complete Request and Round have returned and
+        # the final canonical conversation save has been attempted.
+        for provider_result in results or []:
+            if not isinstance(provider_result, dict):
+                continue
+            try:
+                _render_live_cascade_telemetry(provider_result)
+            except Exception:
+                # Diagnostics must never invalidate already completed provider output.
+                continue
         _render_latest_council_chairman(chat)
         _render_latest_council_independent_auditor(chat)
         authoritative_audit(chat, st.session_state)
