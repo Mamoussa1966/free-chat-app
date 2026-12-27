@@ -1247,20 +1247,10 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
     retry_budget = RETRIES if retries is None else max(0, int(retries))
     for attempt in range(retry_budget + 1):
         transport_deadline = deadline
-        if enforce_total_deadline:
-            if deadline is None:
-                raise ProviderError("a total execution deadline is required", error_class="configuration")
-            # The configured per-attempt timeout is also a wall-clock cap. requests'
-            # scalar timeout is only an inactivity timeout and can be extended by
-            # slow response headers or a trickling body.
-            if timeout is not None:
-                try:
-                    attempt_timeout = float(timeout)
-                except (TypeError, ValueError, OverflowError):
-                    raise ProviderError("invalid provider transport timeout", error_class="configuration")
-                if attempt_timeout <= 0:
-                    raise ProviderError("provider transport timeout must be positive", error_class="configuration")
-                transport_deadline = min(float(deadline), time.monotonic() + attempt_timeout)
+        if enforce_total_deadline and deadline is None:
+            raise ProviderError("a total execution deadline is required", error_class="configuration")
+        # Preserve each provider's existing connect/read timeout. The caller-owned
+        # absolute seat deadline independently bounds total header + body time.
         request_timeout = _bounded_timeout(timeout, transport_deadline if enforce_total_deadline else deadline)
         # Prepare the request once and send those exact body bytes. This lets the
         # audit hash the same body passed to the HTTP transport, rather than a
