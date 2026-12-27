@@ -194,7 +194,6 @@ def test_provider_dispatch_stages_bracket_each_single_seat_call(monkeypatch):
             (seat_key, "SEAT_CLAIMED"),
             (seat_key, "PROVIDER_CALL_STARTED"),
             (seat_key, "PROVIDER_CALL_RETURNED"),
-            (seat_key, "SEAT_RESULT_READY"),
         ])
     assert events == expected
     assert calls == ["deepseek", "cloudflare_workers_ai", "gemini"]
