@@ -2813,6 +2813,26 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         if isinstance(msg, dict) and str(msg.get("request_id") or "") == str(request_id):
             if str(msg.get("continuation_mode") or "").upper() == "READ_ONLY":
                 raise RuntimeError("HOTFIX125.4: provider/round execution forbidden for continuation")
+
+    def publish_seat_stage(seat_key: str, stage: str) -> None:
+        key = str(seat_key or "").strip()
+        normalized_stage = str(stage or "").strip().upper()
+        if not key or normalized_stage not in {
+            "ROUND_EXECUTION_ENTERED", "ROUND_PREFLIGHT_COMPLETED",
+            "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED",
+        }:
+            return
+        if callable(on_seat_stage):
+            on_seat_stage({
+                "seat": key,
+                "stage": normalized_stage,
+                "request_id": request_id,
+                "round": int(round_no),
+            })
+
+    # Persist round entry before local context/seat preflight, so an interrupted
+    # run is distinguishable from one that never entered _run_round().
+    publish_seat_stage("ROUND", "ROUND_EXECUTION_ENTERED")
     seats = get_seats()
     # HOTFIX125: Bridge execution is an explicit request-scoped mode.  A normal
     # Persistence/History request must not instantiate, fail, or render a Bridge audit.
@@ -2878,21 +2898,6 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             return
         on_seat_result(copy.deepcopy(row))
 
-    def publish_seat_stage(seat_key: str, stage: str) -> None:
-        key = str(seat_key or "").strip()
-        normalized_stage = str(stage or "").strip().upper()
-        if not key or normalized_stage not in {
-            "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED"
-        }:
-            return
-        if callable(on_seat_stage):
-            on_seat_stage({
-                "seat": key,
-                "stage": normalized_stage,
-                "request_id": request_id,
-                "round": int(round_no),
-            })
-
     working_context = bridge.prompt_snapshot(None)
     # HOTFIX123: one logical seat execution claim per request/round. Free Cascade
     # attempts remain inside call_seat() and therefore cannot create a second
@@ -2928,11 +2933,11 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         if (selected_set is None or seat.key in selected_set)
         and credentials.get(seat.key)
         and model_candidates.get(seat.key)
-        and (
-            not enforce_zero_cost_model_policy
-            or bool(get_model_candidates_for_dispatch(seat))
-        )
+        # Deadline allocation uses the already captured configured-candidate
+        # snapshot only. The authoritative fresh zero-cost allowlist remains
+        # revalidated immediately before dispatch below.
     }
+    publish_seat_stage("ROUND", "ROUND_PREFLIGHT_COMPLETED")
     budgeted_seats_started: set[str] = set()
     # Keep the legacy source-inspection seam while executing the dependency
     # order selected above; the false branch is intentionally unreachable.
@@ -2956,6 +2961,8 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             publish_seat_result(seat.key)
             continue
         execution_id = execution_ledger.claim(seat.key)
+        # Persist ownership before local credential/model-policy validation.
+        publish_seat_stage(seat.key, "SEAT_CLAIMED")
         if enforce_zero_cost_model_policy:
             approved_candidates = get_model_candidates_for_dispatch(seat)
             dispatch_ok, dispatch_reason = _dispatch_gate(
@@ -3029,7 +3036,6 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             # The provider may perform multiple Free Cascade attempts, but all
             # attempts belong to this one execution claim.
             execution_ledger.assert_claimed(seat.key, execution_id)
-            publish_seat_stage(seat.key, "SEAT_CLAIMED")
             # HOTFIX164.1: the target-side READ is strictly post-provider. The
             # provider request must be dispatched and completed first; only then
             # may the application cross the COMMIT -> BARRIER -> READ boundary.
@@ -5819,6 +5825,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 seat_key = str(raw_stage.get("seat") or raw_stage.get("seat_key") or "").strip()
                 stage = str(raw_stage.get("stage") or "").strip().upper()
                 if not seat_key or stage not in {
+                    "ROUND_EXECUTION_ENTERED", "ROUND_PREFLIGHT_COMPLETED",
                     "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED"
                 }:
                     return
@@ -5840,7 +5847,10 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 if not _durable_round_checkpoint(
                     chat,
                     request_id,
-                    phase=f"PARTICIPANT_STAGE_{stage}",
+                    phase=(
+                        stage if seat_key == "ROUND"
+                        else f"PARTICIPANT_STAGE_{stage}"
+                    ),
                     results=[*all_results, *partial_round_results],
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_STAGE_CHECKPOINT_NOT_CONFIRMED")
