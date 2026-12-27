@@ -61,7 +61,15 @@ def _install_durable_storage_stub(monkeypatch, *, save_result: bool):
         snapshots.append(copy.deepcopy(chat["conversation_record"]))
         return save_result
 
-    monkeypatch.setattr(main, "_supabase_persist_completed_chat", save_checkpoint)
+    monkeypatch.setattr(
+        main,
+        "_capture_durable_round_checkpoint_context",
+        lambda _session_state=None: {
+            "session_state": session_state,
+            "storage_enabled": True,
+            "persist_chat": save_checkpoint,
+        },
+    )
     monkeypatch.setattr(main, "_provider_identity_matches", lambda *args, **kwargs: True)
     return main, session_state, snapshots
 
@@ -256,6 +264,80 @@ def test_participant_dispatch_stages_are_durably_saved_before_and_after_provider
     assert request_record["participant_execution_stage_count"] == 6
     assert len(request_record["results"]) == 2
     assert request_record["state"] == "COMPLETED"
+
+
+def test_streamlit_interruption_uses_captured_storage_context_for_failure_checkpoint(monkeypatch):
+    """A rerun-like BaseException must not make checkpoint cleanup re-enter Streamlit."""
+    from types import SimpleNamespace
+
+    main, session_state, _ = _install_durable_storage_stub(monkeypatch, save_result=True)
+    chat = _chat()
+    seat = next(item for item in main.get_seats() if item.key == "gemini")
+    repository_snapshots = []
+    config_reads = []
+
+    class SimulatedStreamlitRerun(BaseException):
+        pass
+
+    class CapturedRepository:
+        def save(self, snapshot):
+            repository_snapshots.append(copy.deepcopy(snapshot.canonical_record))
+
+    owner = main.AccountIdentity(
+        "https://example.supabase.co/auth/v1",
+        "00000000-0000-0000-0000-00000000000a",
+    )
+    config = ("https://example.supabase.co", "sb_publishable_test", True)
+
+    def one_config_read(_st):
+        config_reads.append(True)
+        if len(config_reads) > 1:
+            raise AssertionError("Streamlit/Supabase config was re-read during the Request")
+        return config
+
+    def captured_repository(*, session_state, supabase_config):
+        assert session_state is main.st.session_state
+        assert supabase_config == config
+        return owner, CapturedRepository()
+
+    monkeypatch.setattr(main, "_capture_durable_round_checkpoint_context", main._capture_durable_round_checkpoint_context)
+    monkeypatch.setattr(main, "get_supabase_config", one_config_read)
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", captured_repository)
+    monkeypatch.setattr(
+        main,
+        "_supabase_persist_completed_chat",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            AssertionError("legacy Streamlit persistence helper must not be called")
+        ),
+    )
+
+    def interrupt_after_round_entry(*_args, **kwargs):
+        stage_callback = kwargs.get("on_seat_stage")
+        assert callable(stage_callback)
+        stage_callback({"seat": "ROUND", "stage": "ROUND_EXECUTION_ENTERED"})
+        raise SimulatedStreamlitRerun()
+
+    monkeypatch.setattr(main, "_run_round", interrupt_after_round_entry)
+
+    with pytest.raises(SimulatedStreamlitRerun):
+        main._run_council(
+            "captured checkpoint context interruption test",
+            chat,
+            1,
+            {seat.key: "synthetic-credential"},
+            [],
+            {seat.key: ("synthetic-free-model",)},
+            "message-1",
+            "request-1",
+        )
+
+    assert len(config_reads) == 1
+    assert len(repository_snapshots) == 3  # Round STARTED, round entry, Request FAILED.
+    stage_request = repository_snapshots[1]["requests"][0]
+    assert stage_request["participant_execution_stage_last"]["stage"] == "ROUND_EXECUTION_ENTERED"
+    failed_request = repository_snapshots[2]["requests"][0]
+    assert failed_request["state"] == "FAILED"
+    assert session_state["_supabase_last_durable_checkpoint"]["phase"] == "REQUEST_FAILED"
 
 
 def test_chairman_request_runs_one_shared_results_round(monkeypatch):
