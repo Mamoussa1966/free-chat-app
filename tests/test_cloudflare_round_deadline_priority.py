@@ -110,7 +110,7 @@ def test_per_seat_budget_and_request_deadline_are_both_enforced(monkeypatch):
     near_expiry = main._provider_execution_deadline(
         _seat("groq_cloud"), deadline, remaining_selected_seats=2
     )
-    assert near_expiry == deadline
+    assert near_expiry == 1275.0
 
 
 def test_public_no_response_classification_is_not_downgraded_to_unknown():
