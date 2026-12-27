@@ -10,6 +10,7 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     source_checker = (
         ROOT / "android/tools/check_android_source.py"
     ).read_text(encoding="utf-8")
+    app_source = (ROOT / "main.py").read_text(encoding="utf-8")
     emulator = (
         ROOT / "android/tools/verify_emulator.sh"
     ).read_text(encoding="utf-8")
@@ -37,13 +38,18 @@ def test_webview_refreshes_hosted_ui_after_background_without_discarding_user_wo
     assert "scope.querySelectorAll('input[type=file]')" in safe_probe
     assert "scope.querySelectorAll('button')" in safe_probe
     assert "var actionable=!button.disabled&&button.getAttribute('aria-disabled')!=='true';" in safe_probe
+    assert "pendingExecution=false" in safe_probe
+    assert "#ai-council-request-execution-in-progress" in safe_probe
+    assert "pendingExecution=true" in safe_probe
     assert "if(!actionable){continue;}" in safe_probe
     assert "audio,video" in safe_probe
     assert "srcObject" in safe_probe
     assert "إيقاف التسجيل" in safe_probe
     assert "حذف التسجيل قبل الإرسال" in safe_probe
     assert "activeEditor" not in safe_probe
-    assert "return !(hasDraft||hasFiles||hasMedia||pendingCapture);" in safe_probe
+    assert "return !(hasDraft||hasFiles||hasMedia||pendingCapture||pendingExecution);" in safe_probe
+    send_path = app_source.split('with st.spinner("جارٍ"):', 1)[1][:600]
+    assert 'id="ai-council-request-execution-in-progress"' in send_path
     assert "media[m].srcObject" in safe_probe
     assert "media[m].paused" in safe_probe
     assert "media[m].ended" in safe_probe

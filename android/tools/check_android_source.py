@@ -177,6 +177,7 @@ required_source_fragments = [
     'PROCESS_INSTANCE_ID',
     'WEBVIEW_REFRESH_AFTER_BACKGROUND_MS',
     'SAFE_WEBVIEW_REFRESH_SCRIPT',
+    '#ai-council-request-execution-in-progress',
     'SystemClock.elapsedRealtime()',
     'maybeRefreshWebViewAfterForeground(backgroundDurationMs)',
     'WebSettings.LOAD_NO_CACHE',

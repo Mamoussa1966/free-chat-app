@@ -923,6 +923,8 @@ def test_user_initiated_hosted_ui_refresh_preserves_user_state_and_verifies_revi
         "private static final String SAFE_WEBVIEW_REFRESH_SCRIPT", 1
     )[1].split("private static final String UI_REVISION_SCRIPT", 1)[0]
     assert "var docs=[document]" in safe_script
+    assert "#ai-council-request-execution-in-progress" in safe_script
+    assert "pendingExecution" in safe_script
     assert "window.frames.length" in safe_script
     assert "var frameDoc=window.frames[f].document" in safe_script
     assert "var doc=docs[d]" in safe_script

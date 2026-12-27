@@ -70,9 +70,9 @@ public final class MainActivity extends Activity {
     private static final String REFRESH_POSITION_CUSTOM_KEY = "has_custom_position";
     private static final String REFRESH_POSITION_LEFT_KEY = "left_dp";
     private static final String REFRESH_POSITION_TOP_KEY = "top_dp";
-    // Refresh only when the WebView has no unsubmitted text, selected files,
-    // pending voice preview, live media stream or active playback. An empty focused
-    // composer is safe to reload; its focus alone is not unsent user content.
+    // Refresh only when there is no unsubmitted composer content, active media,
+    // pending capture or in-flight Council request. Sending clears the composer
+    // before providers finish, so an empty composer alone is NOT safe to reload.
     // Keep this ES5-compatible for the API 23 compatibility route.
     private static final String SAFE_WEBVIEW_REFRESH_SCRIPT =
             "(function(){"
@@ -82,8 +82,9 @@ public final class MainActivity extends Activity {
                     + "try{for(var f=0;f<window.frames.length&&f<32;f++){"
                     + "try{var frameDoc=window.frames[f].document;if(frameDoc){docs.push(frameDoc);}}catch(frameError){}}"
                     + "}catch(frameListError){}"
-                    + "var hasDraft=false,hasFiles=false,hasMedia=false,pendingCapture=false;"
+                    + "var hasDraft=false,hasFiles=false,hasMedia=false,pendingCapture=false,pendingExecution=false;"
                     + "for(var d=0;d<docs.length;d++){var doc=docs[d];var view=doc.defaultView||window;"
+                    + "if(doc.querySelector('#ai-council-request-execution-in-progress')){pendingExecution=true;break;}"
                     + "var composer=doc.querySelector('.st-key-council-composer-panel');"
                     + "var inComposer=!!composer;"
                     + "if(!inComposer){try{var frameElement=doc.defaultView&&doc.defaultView.frameElement;"
@@ -122,8 +123,8 @@ public final class MainActivity extends Activity {
                     + "for(var m=0;m<media.length;m++){"
                     + "if(media[m].srcObject||(!media[m].paused&&!media[m].ended)){"
                     + "hasMedia=true;break;}}"
-                    + "if(hasDraft||hasFiles||hasMedia||pendingCapture){break;}}"
-                    + "return !(hasDraft||hasFiles||hasMedia||pendingCapture);"
+                    + "if(hasDraft||hasFiles||hasMedia||pendingCapture||pendingExecution){break;}}"
+                    + "return !(hasDraft||hasFiles||hasMedia||pendingCapture||pendingExecution);"
                     + "})()";
     // The marker is a public, non-sensitive frontend revision, not an account or runtime secret.
     // Both the previous and freshly loaded page are inspected read-only; no JS bridge is exposed.
@@ -600,7 +601,7 @@ public final class MainActivity extends Activity {
             }
             if (!"true".equals(safetyResult)) {
                 Log.i(WEBVIEW_COMPAT_TAG,
-                        "WEBVIEW_USER_REFRESH=BLOCKED reason=unsent_user_content_or_active_media");
+                        "WEBVIEW_USER_REFRESH=BLOCKED reason=unsent_user_content_or_active_media_or_request_in_progress");
                 Toast.makeText(this, R.string.web_ui_refresh_blocked, Toast.LENGTH_LONG).show();
                 restoreRefreshButton();
                 return;
@@ -706,7 +707,7 @@ public final class MainActivity extends Activity {
             }
             if (!"true".equals(result)) {
                 Log.i(WEBVIEW_COMPAT_TAG,
-                        "WEBVIEW_FOREGROUND_REFRESH=SKIPPED reason=unsent_user_content_or_active_media");
+                        "WEBVIEW_FOREGROUND_REFRESH=SKIPPED reason=unsent_user_content_or_active_media_or_request_in_progress");
                 return;
             }
             Log.i(WEBVIEW_COMPAT_TAG, "WEBVIEW_FOREGROUND_REFRESH=STARTED");
