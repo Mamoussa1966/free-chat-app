@@ -121,15 +121,57 @@ def test_round_started_is_durably_acknowledged_before_provider_dispatch(monkeypa
 
     assert len(provider_call_snapshots) == 1
     assert len(results) == 1
-    assert len(snapshots) == 2
+    assert len(snapshots) == 3
     completed_round = snapshots[1]
+    completed_request = snapshots[2]
     assert completed_round["requests"][0]["state"] == "RUNNING"
     assert completed_round["requests"][0]["rounds_executed"] == 1
     assert len(completed_round["requests"][0]["results"]) == 1
     assert completed_round["rounds"][0]["status"] == "COMPLETED"
     assert completed_round["rounds"][0]["result_count"] == 1
     assert completed_round["rounds"][0]["finished_at"]
+    assert completed_request["requests"][0]["state"] == "COMPLETED"
+    assert completed_request["requests"][0]["results"][0]["content"] == "synthetic result"
     assert chat["conversation_record"]["requests"][0]["state"] == "COMPLETED"
+
+
+def test_request_finalization_failure_persists_failed_request_and_preserves_completed_round(monkeypatch):
+    main, _, snapshots = _install_durable_storage_stub(monkeypatch, save_result=True)
+    chat = _chat()
+    seat = next(item for item in main.get_seats() if item.key == "gemini")
+
+    def fake_round(user_prompt, chat_state, round_no, *args, **kwargs):
+        return [_fake_result(seat, "synthetic-free-model", "request-1", round_no)]
+
+    def fail_metrics(*_args, **_kwargs):
+        raise RuntimeError("simulated request finalization metrics failure")
+
+    monkeypatch.setattr(main, "_run_round", fake_round)
+    monkeypatch.setattr(main, "_authoritative_request_metrics", fail_metrics)
+
+    with pytest.raises(RuntimeError, match="simulated request finalization metrics failure"):
+        main._run_council(
+            "request finalization failure test",
+            chat,
+            1,
+            {seat.key: "synthetic-credential"},
+            [],
+            {seat.key: ("synthetic-free-model",)},
+            "message-1",
+            "request-1",
+            selected_seat_keys=(seat.key,),
+            enforce_zero_cost_model_policy=True,
+        )
+
+    failed = next(row for row in chat["request_records"] if row.get("request_id") == "request-1")
+    assert failed["state"] == "FAILED"
+    assert failed["interruption_execution_phase"] == "REQUEST_FINALIZATION:REQUEST_METRICS"
+    assert failed["interruption_last_confirmed_phase"] == "ROUND_COMPLETED"
+    assert failed["results"][0]["content"] == "synthetic result"
+    assert failed["request_finalization_checkpoint_confirmed"] is True
+    assert snapshots[-1]["requests"][0]["state"] == "FAILED"
+    assert snapshots[-1]["requests"][0]["results"][0]["content"] == "synthetic result"
+    assert snapshots[-1]["rounds"][0]["status"] == "COMPLETED"
 
 
 def test_failed_round_start_checkpoint_blocks_provider_execution(monkeypatch):
@@ -498,6 +540,9 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
 
     def fake_chairman(user_prompt, all_results, *args, **kwargs):
         chairman_inputs.extend(copy.deepcopy(all_results))
+        # Simulate a runtime-index replacement while Chairman runs externally.
+        # The orchestrator must resolve the immutable Request ID afterward.
+        chat["request_records"] = copy.deepcopy(chat["request_records"])
         # Participant results must be durably saved while the same Round remains
         # STARTED, before the synchronous Chairman provider call begins.
         assert len(snapshots) == 4
@@ -555,9 +600,10 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     assert request_record["council_collaboration_mode"] == "SHARED_RESULT_ROOM_WITH_CHAIRMAN"
     assert request_record["council_peer_review_requested"] is False
     assert request_record["council_peer_review_status"] == "NOT_REQUESTED_SINGLE_PASS"
-    assert request_record["durable_checkpoint_last"]["phase"] == "ROUND_COMPLETED"
-    assert len(snapshots) == 6  # STARTED, each participant, pre-Chairman, Chairman result, terminal completion.
-    started, first_saved, second_saved, participants_saved, chairman_saved, completed = snapshots
+    assert request_record["durable_checkpoint_last"]["phase"] == "REQUEST_COMPLETED"
+    assert request_record["request_finalization_checkpoint_confirmed"] is True
+    assert len(snapshots) == 7  # STARTED, each participant, pre-Chairman, Chairman, Round and Request completion.
+    started, first_saved, second_saved, participants_saved, chairman_saved, round_completed, request_completed = snapshots
     assert chairman_saved["requests"][0]["state"] == "RUNNING"
     assert chairman_saved["requests"][0]["synthesis"]["chairman"]["status"] == "READY"
     assert chairman_saved["requests"][0]["council_chairman_checkpoint"]["invocation_count"] == 1
@@ -572,9 +618,15 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
     assert participants_saved["rounds"][0]["status"] == "STARTED"
     assert len(participants_saved["requests"][0]["results"]) == 2
     assert participants_saved["requests"][0]["state"] == "RUNNING"
-    assert len(completed["rounds"]) == 1
-    assert completed["rounds"][0]["round_id"] == started["rounds"][0]["round_id"]
-    assert completed["rounds"][0]["status"] == "COMPLETED"
+    assert len(round_completed["rounds"]) == 1
+    assert round_completed["rounds"][0]["round_id"] == started["rounds"][0]["round_id"]
+    assert round_completed["rounds"][0]["status"] == "COMPLETED"
+    assert round_completed["requests"][0]["state"] == "RUNNING"
+    assert request_completed["requests"][0]["state"] == "COMPLETED"
+    assert request_completed["requests"][0]["synthesis"]["chairman"]["status"] == "READY"
+    assert request_completed["requests"][0]["request_metrics"]["council_chairman"]["invocation_count"] == 1
+    assert request_completed["rounds"][0]["status"] == "COMPLETED"
+    assert request_record["state"] == "COMPLETED"
 
 
 def test_real_round_preflight_keeps_shared_context_off_streamlit_session_state(monkeypatch):

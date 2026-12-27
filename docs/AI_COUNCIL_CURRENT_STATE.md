@@ -1,3 +1,33 @@
+## Current forensic checkpoint — 2026-12-27 (PR #529 guards terminal Request finalization)
+
+### Production and runtime identity
+- Immutable acceptance baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`. Do not modify or re-anchor it.
+- Production `gitops-v0.4-final` is `bf4792062b7a146e9a7bbfef3ae79c55f7d2d881`, PR #528 merge. It was directly confirmed after merge.
+- Owner-provided live Runtime Identity matches that exact SHA: HOTFIX123 Release Identity PASS, Runtime Match=True, public runtime probe PASS, source bundle complete, Auth ALLOWED, saved session SESSION_VALID. Module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; source bundle SHA-256 `88359337f1b3f60ec5901c276671c0761821738aad4b9ce8d8d4d35913f90fa1`; public probe bundle SHA-256 `e5ecb86d2cdf26a075c82cd7fb64de01ebaf50b4c21368769a459ebc54f450a9`.
+- Post-merge gates on PR #528 Production SHA: AI Council CI 1,754 passed / 3 skipped; HOTFIX164.15/.16/.17 PASS; mobile phone viewport/Auth restore and voice PASS.
+
+### New production Request — read-only evidence
+- Request `decc27b464ad45a0a96d08185c6c410e`; Message `ee7396e4dfbd4f83830cc225f3421ba8`; conversation `49ee2e1afa3e42ea9fecad93f072ab43`.
+- Canonical Supabase state observed: Request `RUNNING`, Round 1 `COMPLETED`, `result_count=8`; last durable checkpoint marker `CHAIRMAN_RESULT_SAVED`. The canonical Request and its `_streamlit_state.request_records` projection contain no Chairman synthesis/status/invocation metadata. Chairman outcome is therefore `NOT_PROVEN`; do not infer provider success/rejection.
+- Groq Cloud `openai/gpt-oss-120b`: `SUCCESS`, approximately 6.55 seconds, non-empty output saved.
+- Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash`: `NO_RESPONSE`, approximately 57.5 seconds, `deadline_exceeded / NETWORK_TIMEOUT`, no HTTP response and no saved output. No automatic retry.
+- Supabase PostgREST read/write logs for the request window showed successful 200/201 responses; no REST storage failure was identified. The request was inspected read-only and was not edited, resumed or replayed. Older failed Request IDs `a891f070bc0347c7a678864e41f0373b`, `c363412e3a8f462c816974946408a19e`, and `28a0897b6ad6442ba33a9c1574d9abec` remain immutable.
+
+### Source defect and PR #529 remediation
+- At Production source SHA `bf479206...`, the `_run_council()` exception guard covered provider execution and Round completion, but the Request finalization block (audit snapshot, authoritative metrics, synthesis, provenance, canonical Request upsert and conversation audit) executed after that guard. An exception in this block could escape without transitioning the exact Request from `RUNNING`, despite its Round already being `COMPLETED`.
+- The exact throwing statement for Request `decc27...` is not proven. This patch closes the source-proven unguarded finalization boundary rather than attributing the incident to an unobserved line.
+- Candidate branch `fix/council-final-request-commit-20261227` (PR #529): re-resolve the active Request projection by immutable Request ID before/after Chairman; guard all post-Round Request finalization; set `COMPLETED` only after local finalization data is built; and require an owner-scoped `REQUEST_COMPLETED` durable checkpoint before returning to the UI.
+- If terminal finalization fails, the candidate records exact safe exception class/phase, sets that Request to `FAILED`, preserves already-saved participant results and any returned Chairman result, and attempts a `REQUEST_FINALIZATION_FAILED` checkpoint. The Send handler recovers only an exact Request explicitly marked with this finalization phase; unrelated exceptions and Streamlit rerun control flow are not swallowed. No provider replay or automatic retry is added.
+- Regression tests simulate a request-record projection replacement during the Chairman call, assert distinct Round and Request completion checkpoints, and force a post-Round metrics failure to prove a FAILED Request is durably saved while the Round and participant result remain intact.
+
+### Safety and acceptance boundary
+- Strict $0 / Free-only / no Paid fallback / no Local Engine. No provider inference was made during this investigation or patch creation.
+- No secrets, provider configuration, billing, Cloudflare, hosting permissions, Supabase Auth/RLS/schema or production conversation data changed. Failed Requests were not mutated.
+- Preserve recovery-first Auth, encrypted session restore/account switching, RLS and immutable Message→Request→Round identity.
+- Exact-head CI, full review, post-merge Production SHA and owner-provided live Runtime Identity are required before functional retest. Functional acceptance remains NOT_PROVEN until one new ordinary user Send request completes with durable participant results, a valid single Chairman outcome (or explicit blocked status if insufficient participant sources), Request `COMPLETED`, Round `COMPLETED`, and normal room rendering.
+
+---
+
 ## Exact-head CI reconciliation — PR #528 iteration 1
 
 - Initial code head `b3b5a68306c124a879d59dd428cf5261f3e5b117`: mandatory continuity preflight PASS; frozen release identity PASS; regression suite reported 1,751 passed / 3 failed / 3 skipped. This head was not eligible to merge.

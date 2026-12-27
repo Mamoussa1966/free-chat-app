@@ -150,7 +150,9 @@ def test_send_handler_recovers_only_streamlit_stop_and_keeps_other_baseexception
     handler = source[send_start:send_end]
 
     assert "except BaseException as exc:" in handler
-    assert "if not _is_streamlit_stop_exception(exc):" in handler
+    assert "is_streamlit_stop = _is_streamlit_stop_exception(exc)" in handler
+    assert "isinstance(exc, Exception)" in handler
+    assert "REQUEST_FINALIZATION:" in handler
     assert "raise" in handler
     assert "_saved_request_ui_recovery_snapshot(chat, request_id)" in handler
     assert 'st.session_state["_council_composer_notice"] = notice' in handler

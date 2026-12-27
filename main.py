@@ -3599,6 +3599,70 @@ def _request_record(chat: dict, request_id: str) -> dict | None:
     return next((r for r in chat.get("request_records", []) if isinstance(r, dict) and str(r.get("request_id") or "").strip() == rid), None)
 
 
+def _resolve_request_record_current(
+    chat: dict,
+    request_id: str,
+    fallback: dict | None = None,
+) -> dict | None:
+    """Resolve the live Request projection after callbacks/reruns may replace its list."""
+    rid = str(request_id or "").strip()
+    if not rid or not isinstance(chat, dict):
+        return None
+    records = chat.get("request_records")
+    if not isinstance(records, list):
+        records = []
+        chat["request_records"] = records
+    current = next(
+        (
+            row for row in reversed(records)
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "").strip() == rid
+        ),
+        None,
+    )
+    if isinstance(current, dict):
+        return current
+
+    canonical = chat.get("conversation_record")
+    canonical_rows = canonical.get("requests") if isinstance(canonical, dict) else None
+    canonical_row = next(
+        (
+            row for row in reversed(canonical_rows or [])
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "").strip() == rid
+        ),
+        None,
+    )
+    if isinstance(canonical_row, dict):
+        restored = copy.deepcopy(canonical_row)
+        if isinstance(fallback, dict) and str(fallback.get("request_id") or "").strip() == rid:
+            immutable = {
+                "request_id", "message_id", "conversation_id", "session_id",
+                "canonical_request_ordinal", "canonical_round_base",
+            }
+            for key, value in fallback.items():
+                if value in (None, "", [], {}):
+                    continue
+                if key in immutable:
+                    if restored.get(key) in (None, ""):
+                        restored[key] = copy.deepcopy(value)
+                    elif str(restored.get(key)) != str(value):
+                        restored["identity_conflict"] = True
+                    continue
+                if key == "state" and str(restored.get("state") or "").upper() in {"COMPLETED", "FAILED", "CANCELLED"}:
+                    if str(value or "").upper() not in {"COMPLETED", "FAILED", "CANCELLED"}:
+                        continue
+                restored[key] = copy.deepcopy(value)
+        records.append(restored)
+        return records[-1]
+
+    if isinstance(fallback, dict) and str(fallback.get("request_id") or "").strip() == rid:
+        restored = copy.deepcopy(fallback)
+        records.append(restored)
+        return records[-1]
+    return None
+
+
 def _authoritative_round_base(chat: dict) -> int:
     """Return the next unused conversation-global Round ordinal.
 
@@ -4666,6 +4730,8 @@ def _saved_request_ui_recovery_snapshot(chat: dict, request_id: str) -> dict | N
         "chairman_requested": record.get("council_chairman_requested") is True,
         "chairman_status": str(record.get("council_chairman_status") or "").strip().upper(),
         "interruption_phase": str(record.get("interruption_execution_phase") or "").strip().upper(),
+        "interruption_last_confirmed_phase": str(record.get("interruption_last_confirmed_phase") or "").strip().upper(),
+        "finalization_checkpoint_confirmed": record.get("request_finalization_checkpoint_confirmed") is True,
     }
 
 
@@ -6176,6 +6242,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
 
             if enable_council_chairman and local_round_no == total_rounds:
+                record = _resolve_request_record_current(chat, request_id, record)
+                if not isinstance(record, dict):
+                    raise RuntimeError("CANONICAL_REQUEST_RECORD_MISSING_BEFORE_CHAIRMAN")
                 # Preserve and expose participant answers before the potentially slow Chairman call.
                 # The single Request/Round is still open; this checkpoint is an intermediate
                 # application-owned snapshot, not a terminal Request or a second Round.
@@ -6221,6 +6290,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     bridge_controls,
                     application_independent_audit=independent_auditor_result,
                 )
+                record = _resolve_request_record_current(chat, request_id, record)
+                if not isinstance(record, dict):
+                    raise RuntimeError("CANONICAL_REQUEST_RECORD_MISSING_AFTER_CHAIRMAN")
                 execution_phase = "CHAIRMAN_RETURNED"
                 independent_auditor_result = add_chairman_confidence_review(
                     independent_auditor_result,
@@ -6377,36 +6449,28 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             except Exception:
                 pass
         raise
-    chat["audit_events"] = lifecycle.audit_snapshot()[-500:]
-    with _ORCHESTRATOR_REQUEST_LOCK:
-        record = next((r for r in chat.get("request_records", []) if isinstance(r, dict) and str(r.get("request_id") or "") == request_id), None)
-        if record is not None:
-            record["state"] = "COMPLETED"
-            record["rounds_executed"] = total_rounds
-            record["results"] = copy.deepcopy(all_results)
-            # HOTFIX164.4: Bridge Runtime Evidence is a separate application-owned
-            # runtime store. It is intentionally not copied into any provider result.
-            runtime_store = chat.get("bridge_runtime_evidence_store", {})
-            runtime_evidence = runtime_store.get(str(request_id)) if isinstance(runtime_store, dict) else None
-            if isinstance(runtime_evidence, dict) and str(runtime_evidence.get("request_id") or "") == str(request_id):
-                # HOTFIX164.24: persist the same application-owned, sanitized Bridge
-                # evidence inside the canonical RequestRecord before canonical_upsert_request.
-                # The sidecar remains the primary runtime store; this canonical copy
-                # prevents evidence from disappearing when runtime indexes are rebuilt.
-                chat.setdefault("bridge_runtime_evidence_store", {})[str(request_id)] = copy.deepcopy(runtime_evidence)
-                record["bridge_runtime_evidence"] = copy.deepcopy(runtime_evidence)
-            # HOTFIX123: persist authoritative counters on the request record itself.
-            # These counters are derived from lifecycle/audit data and persisted result
-            # telemetry, never from provider-generated prose.
-            record["request_metrics"] = _authoritative_request_metrics(
+    request_finalization_phase = "REQUEST_AUDIT_SNAPSHOT"
+    request_terminal_checkpoint_confirmed = False
+    try:
+        chat["audit_events"] = lifecycle.audit_snapshot()[-500:]
+        request_finalization_phase = "REQUEST_RECORD_RESOLUTION"
+        with _ORCHESTRATOR_REQUEST_LOCK:
+            record = _resolve_request_record_current(chat, request_id, record)
+            if not isinstance(record, dict):
+                raise RuntimeError("CANONICAL_REQUEST_RECORD_MISSING_AT_FINALIZATION")
+
+            # Build derived fields before changing the terminal Request state.
+            request_finalization_phase = "REQUEST_METRICS"
+            request_metrics = _authoritative_request_metrics(
                 request_id, all_results, chat.get("audit_events", []),
                 chat.get("bridge_runtime_evidence_store", {}),
                 bool(record.get("bridge_runtime_contract") == "STRICT_LIVE"),
             )
-            record["synthesis"] = synthesize_council_results(all_results)
+            request_finalization_phase = "REQUEST_SYNTHESIS"
+            request_synthesis = synthesize_council_results(all_results)
             if chairman_result is not None:
-                record["synthesis"]["chairman"] = copy.deepcopy(chairman_result)
-                record["request_metrics"]["council_chairman"] = {
+                request_synthesis["chairman"] = copy.deepcopy(chairman_result)
+                request_metrics["council_chairman"] = {
                     "requested": True,
                     "invocation_count": int(chairman_result.get("invocation_count") or 0),
                     "status": str(chairman_result.get("status") or "UNKNOWN"),
@@ -6415,26 +6479,115 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 }
             if isinstance(independent_auditor_result, dict):
                 record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
-                record["synthesis"]["independent_auditor"] = copy.deepcopy(independent_auditor_result)
-            record["synthesis"]["conversation_id"] = chat.get("conversation_id")
-            record["synthesis"]["session_id"] = chat.get("session_id")
-            record["synthesis"]["provenance_count"] = sum(len(provenance_for_result(chat, current_user_message_id, int(r.get("round") or 1), r)) for r in all_results if isinstance(r, dict))
-            # V26.3.10: mutate the canonical RequestRecord with authoritative
-            # completion/metrics data, then commit the entire historical record.
+                request_synthesis["independent_auditor"] = copy.deepcopy(independent_auditor_result)
+            request_synthesis["conversation_id"] = chat.get("conversation_id")
+            request_synthesis["session_id"] = chat.get("session_id")
+            request_finalization_phase = "REQUEST_PROVENANCE"
+            request_synthesis["provenance_count"] = sum(
+                len(provenance_for_result(
+                    chat, current_user_message_id, int(result.get("round") or 1), result
+                ))
+                for result in all_results if isinstance(result, dict)
+            )
+
+            # Preserve app-owned Bridge evidence separately from provider results.
+            runtime_store = chat.get("bridge_runtime_evidence_store", {})
+            runtime_evidence = runtime_store.get(str(request_id)) if isinstance(runtime_store, dict) else None
+            if isinstance(runtime_evidence, dict) and str(runtime_evidence.get("request_id") or "") == str(request_id):
+                chat.setdefault("bridge_runtime_evidence_store", {})[str(request_id)] = copy.deepcopy(runtime_evidence)
+                record["bridge_runtime_evidence"] = copy.deepcopy(runtime_evidence)
+
+            record["rounds_executed"] = total_rounds
+            record["results"] = copy.deepcopy(all_results)
+            record["request_metrics"] = request_metrics
+            record["synthesis"] = request_synthesis
+            # State becomes terminal only after all local finalization data exists.
+            record["state"] = "COMPLETED"
+            request_finalization_phase = "REQUEST_CANONICAL_UPSERT"
             canonical_upsert_request(chat, record, None)
-            # Keep the V24 Bridge index in sync only from the completed canonical
-            # RequestRecord. The helper validates identity bindings and only writes
-            # a sanitized projection; it never creates runtime proof.
+
             if str(record.get("bridge_runtime_contract") or "") == "STRICT_LIVE":
+                request_finalization_phase = "BRIDGE_PROJECTION"
                 rebuild_bridge_ledger_projection(chat, request_id)
-        # FINAL CLOSURE: generate the conversation audit only after the completed
-        # RequestRecord has been persisted back into the canonical store.  This
-        # preserves V26.3 Message->Request->Round semantics while making the
-        # canonical bridge evidence (BRIDGE_ID + lifecycle + trace) observable
-        # from the authoritative RequestRecord results.
-        chat["conversation_runtime_audit"] = conversation_audit(chat)
-        _ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)
-    return all_results
+
+            request_finalization_phase = "CONVERSATION_AUDIT"
+            chat["conversation_runtime_audit"] = conversation_audit(chat)
+
+            # A completed Round is not a completed Request. Persist the terminal
+            # Request on the same owner-scoped repository before returning to UI.
+            request_finalization_phase = "REQUEST_COMPLETION_CHECKPOINT"
+            if not _durable_round_checkpoint(
+                chat,
+                request_id,
+                phase="REQUEST_COMPLETED",
+                checkpoint_context=checkpoint_context,
+                results=all_results,
+                rounds_executed=total_rounds,
+            ):
+                raise RuntimeError("SUPABASE_REQUEST_COMPLETION_CHECKPOINT_NOT_CONFIRMED")
+            request_terminal_checkpoint_confirmed = True
+            record = _resolve_request_record_current(chat, request_id, record)
+            if isinstance(record, dict):
+                record["request_finalization_checkpoint_confirmed"] = True
+            _ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)
+        return all_results
+    except BaseException as exc:
+        failed_record = None
+        if not request_terminal_checkpoint_confirmed:
+            try:
+                with _ORCHESTRATOR_REQUEST_LOCK:
+                    failed_record = _resolve_request_record_current(chat, request_id, record)
+                    if isinstance(failed_record, dict):
+                        failed_record["state"] = "FAILED"
+                        failed_record["rounds_executed"] = total_rounds
+                        failed_record["results"] = copy.deepcopy(all_results)
+                        failed_record["interruption_exception_class"] = type(exc).__name__[:80]
+                        failed_record["interruption_execution_phase"] = (
+                            f"REQUEST_FINALIZATION:{request_finalization_phase}"
+                        )[:80]
+                        last_checkpoint = (
+                            checkpoint_context.get("last_checkpoint")
+                            if isinstance(checkpoint_context, dict) else None
+                        )
+                        if not isinstance(last_checkpoint, dict):
+                            last_checkpoint = failed_record.get("durable_checkpoint_last")
+                        failed_record["interruption_last_confirmed_phase"] = str(
+                            (last_checkpoint or {}).get("phase") or "NOT_CONFIRMED"
+                        )[:80]
+                        if chairman_result is not None:
+                            synthesis = failed_record.get("synthesis")
+                            if not isinstance(synthesis, dict):
+                                try:
+                                    synthesis = synthesize_council_results(all_results)
+                                except BaseException:
+                                    synthesis = {}
+                            synthesis["chairman"] = copy.deepcopy(chairman_result)
+                            synthesis["conversation_id"] = chat.get("conversation_id")
+                            synthesis["session_id"] = chat.get("session_id")
+                            failed_record["synthesis"] = synthesis
+                        failed_record.pop("request_finalization_checkpoint_confirmed", None)
+                    _ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)
+            except BaseException:
+                _ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)
+            if isinstance(failed_record, dict):
+                try:
+                    failure_checkpoint_saved = _durable_round_checkpoint(
+                        chat,
+                        request_id,
+                        phase="REQUEST_FINALIZATION_FAILED",
+                        checkpoint_context=checkpoint_context,
+                        results=all_results,
+                        rounds_executed=total_rounds,
+                    )
+                    failed_record["request_finalization_checkpoint_confirmed"] = bool(
+                        failure_checkpoint_saved
+                    )
+                except BaseException:
+                    failed_record["request_finalization_checkpoint_confirmed"] = False
+        else:
+            _ACTIVE_ORCHESTRATOR_REQUESTS.discard(request_id)
+        raise
+
 
 
 def _run_hotfix141_abc_harness(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, base_user_message_id: str, selected_seat_keys: tuple[str, ...] | None = None) -> list[dict]:
@@ -14099,18 +14252,38 @@ def run_app() -> None:
                 and str(active_submission.get("request_id") or "") == str(request_id)
             ):
                 st.session_state.pop("_council_submission_in_progress", None)
-            # st.stop() raises StopException and aborts the rest of the Streamlit
-            # script. Recover only from that control exception so the room can
-            # render outputs already persisted for this exact Request. Other
-            # control exits (including RerunException) must keep their semantics.
-            if not _is_streamlit_stop_exception(exc):
+            # Recover only Streamlit StopException, or an ordinary Exception
+            # already classified and recorded by the exact Request's guarded
+            # terminal-finalization path. RerunException and other control exits
+            # retain their original Streamlit/Python semantics.
+            is_streamlit_stop = _is_streamlit_stop_exception(exc)
+            if not is_streamlit_stop and not isinstance(exc, Exception):
                 raise
             recovery = _saved_request_ui_recovery_snapshot(chat, request_id)
+            finalization_failure = bool(
+                isinstance(exc, Exception)
+                and recovery is not None
+                and recovery.get("request_state") == "FAILED"
+                and str(recovery.get("interruption_phase") or "").startswith("REQUEST_FINALIZATION:")
+            )
+            if not is_streamlit_stop and not finalization_failure:
+                raise
             results = copy.deepcopy(recovery.get("results") or []) if recovery else []
             if recovery is not None:
                 st.session_state["last_synthesis"] = copy.deepcopy(recovery.get("synthesis") or {})
                 request_state = recovery.get("request_state") or "UNKNOWN"
-                if request_state == "COMPLETED":
+                if finalization_failure:
+                    if recovery.get("finalization_checkpoint_confirmed") is True:
+                        notice = (
+                            "تعذر إكمال الإغلاق النهائي لهذا الطلب، وسُجلت حالته FAILED مع الاحتفاظ "
+                            "بالإجابات التي حُفظت بالفعل. لم نعد استدعاء أي نموذج؛ لا تعِد إرسال الطلب."
+                        )
+                    else:
+                        notice = (
+                            "تعذر إكمال الإغلاق النهائي، ولم يتأكد حفظ نقطة الفشل النهائية. "
+                            "نعرض فقط النتائج المحفوظة لهذا الطلب؛ لا تعِد إرساله ولا نعيد استدعاء النماذج."
+                        )
+                elif request_state == "COMPLETED":
                     notice = (
                         "اكتمل حفظ هذا الطلب، لكن Streamlit أوقف تحديث الصفحة. "
                         "استعدنا النتيجة المحفوظة؛ لا حاجة إلى إعادة الإرسال."
