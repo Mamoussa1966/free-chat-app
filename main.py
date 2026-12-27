@@ -2818,8 +2818,8 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         key = str(seat_key or "").strip()
         normalized_stage = str(stage or "").strip().upper()
         if not key or normalized_stage not in {
-            "ROUND_EXECUTION_ENTERED", "ROUND_PREFLIGHT_COMPLETED",
-            "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED",
+            "ROUND_EXECUTION_ENTERED", "SEAT_CLAIMED",
+            "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED",
         }:
             return
         if callable(on_seat_stage):
@@ -2923,21 +2923,18 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         if selected_seat_keys is None
         else {str(key).strip() for key in selected_seat_keys if str(key).strip()}
     )
-    # Only selected, configured, zero-cost-approved participant seats share
-    # the Request deadline. Unselected or locally blocked seats consume no
-    # execution budget. The set is immutable for this Round; remaining time is
-    # redistributed dynamically when an earlier provider finishes early.
+    # Only selected seats with captured credentials and configured candidates
+    # share the Request deadline. Final zero-cost eligibility is revalidated
+    # separately at the dispatch gate; remaining time is redistributed dynamically.
     budgeted_seat_keys = {
         str(seat.key)
         for seat in bridge_order
         if (selected_set is None or seat.key in selected_set)
         and credentials.get(seat.key)
         and model_candidates.get(seat.key)
-        # Deadline allocation uses the already captured configured-candidate
-        # snapshot only. The authoritative fresh zero-cost allowlist remains
-        # revalidated immediately before dispatch below.
+        # This denominator uses the captured candidate snapshot only. The
+        # authoritative fresh zero-cost allowlist is revalidated before dispatch.
     }
-    publish_seat_stage("ROUND", "ROUND_PREFLIGHT_COMPLETED")
     budgeted_seats_started: set[str] = set()
     # Keep the legacy source-inspection seam while executing the dependency
     # order selected above; the false branch is intentionally unreachable.
@@ -5825,8 +5822,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 seat_key = str(raw_stage.get("seat") or raw_stage.get("seat_key") or "").strip()
                 stage = str(raw_stage.get("stage") or "").strip().upper()
                 if not seat_key or stage not in {
-                    "ROUND_EXECUTION_ENTERED", "ROUND_PREFLIGHT_COMPLETED",
-                    "SEAT_CLAIMED", "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED"
+                    "ROUND_EXECUTION_ENTERED", "SEAT_CLAIMED",
+                    "PROVIDER_CALL_STARTED", "PROVIDER_CALL_RETURNED"
                 }:
                     return
                 event = {
