@@ -247,6 +247,62 @@ def test_zero_cost_gate_is_rechecked_once_after_durable_seat_claim(monkeypatch):
     assert cloudflare["status"] == "SUCCESS"
 
 
+def test_dispatch_rejected_seat_releases_its_request_deadline_share(monkeypatch):
+    calls = []
+    events = []
+    eligibility_checks = []
+    deadline_allocations = []
+
+    def fake_call(
+        seat, user_prompt, shared_context, round_no, local_fallback,
+        credential, attachments=None, model_candidates=None, deadline=None, request_id="",
+    ):
+        calls.append(seat.key)
+        model = (model_candidates or ("test-model",))[0]
+        return _fake_success(seat, round_no, request_id, model)
+
+    def on_stage(event):
+        events.append((event["seat"], event["stage"]))
+
+    def approved_candidates(seat):
+        assert events[-1] == (seat.key, "SEAT_CLAIMED")
+        eligibility_checks.append(seat.key)
+        if seat.key == "cloudflare_workers_ai":
+            return ()
+        return ("gemini-test-model",)
+
+    def capture_deadline(seat, request_deadline, remaining_selected_seats=None):
+        deadline_allocations.append((seat.key, remaining_selected_seats))
+        return request_deadline
+
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", approved_candidates)
+    monkeypatch.setattr(main, "_provider_execution_deadline", capture_deadline)
+
+    results = _run_test_round(
+        monkeypatch,
+        fake_call,
+        on_seat_stage=on_stage,
+        selected_seat_keys=("cloudflare_workers_ai", "gemini"),
+        deadline=500.0,
+        enforce_zero_cost_model_policy=True,
+    )
+
+    assert eligibility_checks == ["cloudflare_workers_ai", "gemini"]
+    assert calls == ["gemini"]
+    assert deadline_allocations == [("gemini", 1)]
+    assert events == [
+        ("ROUND", "ROUND_EXECUTION_ENTERED"),
+        ("cloudflare_workers_ai", "SEAT_CLAIMED"),
+        ("gemini", "SEAT_CLAIMED"),
+        ("gemini", "PROVIDER_CALL_STARTED"),
+        ("gemini", "PROVIDER_CALL_RETURNED"),
+    ]
+    rejected = next(row for row in results if row["seat"] == "cloudflare_workers_ai")
+    assert rejected["status"] == "NOT_CONFIGURED"
+    accepted = next(row for row in results if row["seat"] == "gemini")
+    assert accepted["status"] == "SUCCESS"
+
+
 def test_post_provider_handoff_exception_preserves_cloudflare_attempt_evidence(monkeypatch):
     def fake_call(
         seat, user_prompt, shared_context, round_no, local_fallback,
