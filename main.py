@@ -5896,7 +5896,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     chat,
                     request_id,
                     phase="PARTICIPANT_RESULT_SAVED",
-                checkpoint_context=checkpoint_context,
+                    checkpoint_context=checkpoint_context,
                     results=[*all_results, *partial_round_results],
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULT_CHECKPOINT_NOT_CONFIRMED")
@@ -6142,7 +6142,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     chat,
                     request_id,
                     phase="PARTICIPANTS_SAVED_BEFORE_CHAIRMAN",
-                checkpoint_context=checkpoint_context,
+                    checkpoint_context=checkpoint_context,
                     results=all_results,
                     rounds_executed=local_round_no,
                 ):
