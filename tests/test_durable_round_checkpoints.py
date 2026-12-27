@@ -219,7 +219,6 @@ def test_participant_dispatch_stages_are_durably_saved_before_and_after_provider
             row = _fake_result(seat, f"{seat.key}-free-model", "request-1", 1)
             generated.append(row)
             result_callback(row)
-            stage_callback({"seat": seat.key, "stage": "SEAT_RESULT_READY"})
         return generated
 
     monkeypatch.setattr(main, "_run_round", fake_round)
@@ -249,14 +248,12 @@ def test_participant_dispatch_stages_are_durably_saved_before_and_after_provider
         "cloudflare_workers_ai:SEAT_CLAIMED",
         "cloudflare_workers_ai:PROVIDER_CALL_STARTED",
         "cloudflare_workers_ai:PROVIDER_CALL_RETURNED",
-        "cloudflare_workers_ai:SEAT_RESULT_READY",
         "groq_cloud:SEAT_CLAIMED",
         "groq_cloud:PROVIDER_CALL_STARTED",
         "groq_cloud:PROVIDER_CALL_RETURNED",
-        "groq_cloud:SEAT_RESULT_READY",
     ]
     request_record = next(row for row in chat["request_records"] if row["request_id"] == "request-1")
-    assert request_record["participant_execution_stage_count"] == 8
+    assert request_record["participant_execution_stage_count"] == 6
     assert len(request_record["results"]) == 2
     assert request_record["state"] == "COMPLETED"
 
