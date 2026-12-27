@@ -236,13 +236,15 @@ def test_participant_dispatch_stages_are_durably_saved_before_and_after_provider
         enforce_zero_cost_model_policy=True,
     )
 
-    stages = [
-        (snapshot["requests"][0].get("participant_execution_stage_last") or {}).get("seat_key")
-        + ":"
-        + (snapshot["requests"][0].get("participant_execution_stage_last") or {}).get("stage")
-        for snapshot in snapshots
-        if snapshot.get("requests") and snapshot["requests"][0].get("participant_execution_stage_last")
-    ]
+    stages = []
+    previous_stage_count = 0
+    for snapshot in snapshots:
+        request_snapshot = snapshot["requests"][0] if snapshot.get("requests") else {}
+        stage_count = int(request_snapshot.get("participant_execution_stage_count") or 0)
+        stage = request_snapshot.get("participant_execution_stage_last") or {}
+        if stage_count > previous_stage_count and stage:
+            stages.append(str(stage.get("seat_key")) + ":" + str(stage.get("stage")))
+            previous_stage_count = stage_count
     assert stages == [
         "cloudflare_workers_ai:SEAT_CLAIMED",
         "cloudflare_workers_ai:PROVIDER_CALL_STARTED",
