@@ -191,7 +191,6 @@ def test_provider_dispatch_stages_bracket_each_single_seat_call(monkeypatch):
 
     expected = [
         ("ROUND", "ROUND_EXECUTION_ENTERED"),
-        ("ROUND", "ROUND_PREFLIGHT_COMPLETED"),
     ]
     for seat_key in ("deepseek", "cloudflare_workers_ai", "gemini"):
         expected.extend([
@@ -238,7 +237,6 @@ def test_zero_cost_gate_is_rechecked_once_after_durable_seat_claim(monkeypatch):
 
     assert events == [
         ("ROUND", "ROUND_EXECUTION_ENTERED"),
-        ("ROUND", "ROUND_PREFLIGHT_COMPLETED"),
         ("cloudflare_workers_ai", "SEAT_CLAIMED"),
         ("cloudflare_workers_ai", "PROVIDER_CALL_STARTED"),
         ("cloudflare_workers_ai", "PROVIDER_CALL_RETURNED"),
