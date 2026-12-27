@@ -1,3 +1,15 @@
+## Exact-head CI reconciliation — PR #528 iteration 1
+
+- Initial code head `b3b5a68306c124a879d59dd428cf5261f3e5b117`: mandatory continuity preflight PASS; frozen release identity PASS; regression suite reported 1,751 passed / 3 failed / 3 skipped. This head was not eligible to merge.
+- The three failures were caused by stale test assumptions after the deliberate architectural split:
+  1. The Chairman result now has an explicit `CHAIRMAN_RESULT_SAVED` checkpoint before Round completion, so the source-order test must assert that point rather than expect a later `checkpoint_record` assignment.
+  2. The new durable Chairman checkpoint adds one expected storage snapshot. The integration test now asserts that Chairman result/checkpoint was saved while the same Round remained STARTED.
+  3. The SessionState-free orchestrator updates the in-memory canonical record and the owner-scoped storage callback. The actual Streamlit Send boundary publishes that canonical record into the SessionState transport after the orchestrator returns. The reliability round-trip test now models this outer commit explicitly before reading the transport snapshot.
+- No production behavior was weakened to make tests pass; no assertions were removed. The changes update the expected checkpoint order/count and reproduce the real outer persistence boundary.
+- Corrected candidate head: `31efb8d56ea702516c0d5792876745d6d72d055a`, one commit ahead of `b3b5a68306c124a879d59dd428cf5261f3e5b117`; exact-head CI must run again on this SHA. PR #528 remains open and unmerged.
+
+---
+
 ## Fresh forensic checkpoint — 2026-12-27 (PR #528 fixes post-provider Streamlit boundary and Send recovery)
 
 ### Immutable governance, Issue #79 and Production
