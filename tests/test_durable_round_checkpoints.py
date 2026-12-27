@@ -346,6 +346,8 @@ def test_streamlit_interruption_uses_captured_storage_context_for_failure_checkp
     assert stage_request["participant_execution_stage_last"]["stage"] == "ROUND_EXECUTION_ENTERED"
     failed_request = repository_snapshots[2]["requests"][0]
     assert failed_request["state"] == "FAILED"
+    assert failed_request["interruption_exception_class"] == "SimulatedStreamlitRerun"
+    assert failed_request["interruption_last_confirmed_phase"] == "ROUND_EXECUTION_ENTERED"
     assert repository_snapshots[-1]["requests"][0]["state"] == "FAILED"
 
 
