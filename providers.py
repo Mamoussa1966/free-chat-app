@@ -1277,6 +1277,7 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                     pass
 
         def _send_http_request() -> None:
+            candidate = None
             try:
                 # Do not dispatch a provider request if the deadline expired
                 # while this worker was being scheduled.
@@ -1299,7 +1300,30 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                         candidate.close()
                     except Exception:
                         pass
+                    return
+
+                # Header acquisition and body streaming must stay in the same
+                # daemon worker. Closing a Response from the deadline timer does
+                # not reliably interrupt a caller blocked inside iter_content().
+                # The orchestrator therefore waits for the complete transport
+                # only until the absolute deadline; a stalled body cannot pin the
+                # Streamlit request thread after the provider's allotted window.
+                streamed_body = bytearray()
+                for chunk in candidate.iter_content(chunk_size=4096):
+                    if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
+                        raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+                    if chunk:
+                        streamed_body.extend(chunk)
+                if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
+                    raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+                candidate._content = bytes(streamed_body)
+                candidate._content_consumed = True
             except Exception as exc:
+                if candidate is not None:
+                    try:
+                        candidate.close()
+                    except Exception:
+                        pass
                 with response_lock:
                     request_state["error"] = exc
             finally:
@@ -1326,13 +1350,30 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                     daemon=True,
                 )
                 request_thread.start()
-                remaining_for_headers = _remaining(transport_deadline) or 0.0
-                if not request_finished.wait(max(0.0, remaining_for_headers)):
+                remaining_for_response = _remaining(transport_deadline) or 0.0
+                if not request_finished.wait(max(0.0, remaining_for_response)):
                     _expire_total_deadline()
                     _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="deadline_exceeded")
                     raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
-                if request_state.get("error") is not None:
-                    raise request_state["error"]
+                transport_error = request_state.get("error")
+                if transport_error is not None:
+                    # A body worker may observe the deadline/closed socket just
+                    # before the caller's bounded wait expires. Normalize that
+                    # race to the same timeout evidence as a caller-side timeout.
+                    if (
+                        enforce_total_deadline
+                        and (
+                            deadline_expired.is_set()
+                            or (_remaining(transport_deadline) or 0.0) <= 0.0
+                        )
+                    ):
+                        _mark_runtime_transport_attempt(
+                            "NETWORK_TIMEOUT", False, error_class="deadline_exceeded"
+                        )
+                        raise ProviderError(
+                            "execution deadline exceeded", error_class="deadline_exceeded"
+                        ) from transport_error
+                    raise transport_error
                 with response_lock:
                     response = deadline_response.get("value")
                 if (
@@ -1342,24 +1383,6 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
                 ):
                     _mark_runtime_transport_attempt("NETWORK_TIMEOUT", False, error_class="deadline_exceeded")
                     raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
-
-                # Stream into a private buffer under the same watchdog; the
-                # adapter parses and exposes the body only after full receipt.
-                streamed_body = bytearray()
-                try:
-                    for chunk in response.iter_content(chunk_size=4096):
-                        if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
-                            raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
-                        if chunk:
-                            streamed_body.extend(chunk)
-                except requests.RequestException as exc:
-                    if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
-                        raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded") from exc
-                    raise
-                if deadline_expired.is_set() or (_remaining(transport_deadline) or 0.0) <= 0.0:
-                    raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
-                response._content = bytes(streamed_body)
-                response._content_consumed = True
             else:
                 # Preserve the historical synchronous transport path for callers
                 # that do not opt into the absolute orchestrator deadline.
