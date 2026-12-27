@@ -494,7 +494,7 @@ def test_chairman_request_runs_one_shared_results_round(monkeypatch):
         assert participant_checkpoint["requests"][0]["state"] == "RUNNING"
         assert len(participant_checkpoint["requests"][0]["results"]) == 2
         assert participant_checkpoint["rounds"][0]["status"] == "STARTED"
-        assert participants_checkpoint["requests"][0]["results"]
+        assert participant_checkpoint["requests"][0]["results"]
         return {
             "status": "READY",
             "seat_key": "gemini",
