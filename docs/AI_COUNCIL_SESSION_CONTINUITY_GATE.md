@@ -1,3 +1,38 @@
+## Fresh forensic checkpoint — 2026-12-27 (PR #528 fixes post-provider Streamlit boundary and Send recovery)
+
+### Immutable governance, Issue #79 and Production
+- Owner-pinned Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; do not re-anchor or edit it.
+- Latest Issue #79 continuity record is comment [#8127765106](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8127765106), updated with the new incident and exact-SHA Runtime Identity evidence.
+- Protected Production `gitops-v0.4-final` was directly re-read at `f62884cc09e34f51dcf1a18470d16821cd1b42b4`.
+- PR #527 is merged at that exact Production SHA. Exact-head AI Council CI passed 1,750 tests / 3 skipped; mobile UI/Auth restore/account switching, voice, isolated Supabase RLS/two-account tests and HOTFIX164.17 post-merge gate passed.
+- Owner supplied live Runtime Identity for exact SHA `f62884cc09e34f51dcf1a18470d16821cd1b42b4`: HOTFIX123 PASS; Runtime Match=True; public runtime probe PASS; complete source bundle; module SHA `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; source bundle SHA `57ac9fc84508ebc1008b8ba762c2374aaf72c491932681aa267ee566c1935280`; public probe bundle SHA `425fdf4b598dc4381d36cf14371f2093bf41da388dcdc98eb7180f431bcd60c5`; saved session SESSION_VALID; Supabase Auth ALLOWED.
+- Anonymous post-merge Runtime Identity workflow #52155038701 failed with `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT` after 15 anonymous browser attempts while app health remained HTTP 200. It did not report a SHA mismatch. The owner-provided exact-SHA in-app report above is the active Runtime Identity proof; do not repeat the anonymous probe just to get another PASS.
+- Latest repository Cloudflare account-read-only evidence remains 2026-12-06; G9 remains CLOSED with recorded residuals, and account-wide Free/zero-billing remains PARTIAL_UNVERIFIED. No Cloudflare or billing changes are authorized.
+
+### New exact production incident — Request `28a0897b6ad6442ba33a9c1574d9abec`
+- Read-only canonical Supabase record: Request FAILED; Round 1 COMPLETED; Message `03a072500b484bcfb51f676f6ea67b16`; Round ID `834d91e88c6a41cba63cb8e62cf7058d:28a0897b6ad6442ba33a9c1574d9abec:r1`.
+- Last confirmed checkpoint `PARTICIPANTS_SAVED_BEFORE_CHAIRMAN`; exception `StopException`.
+- Groq Cloud `openai/gpt-oss-120b`: SUCCESS, 5.389s, 7,843 characters saved, execution ID `671fe4428fa1832a61a5adab`.
+- Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash`: SUCCESS, 20.667s, 5,676 characters saved, execution ID `eaac74c407b89552b14e2e07`.
+- Gemini Chairman was requested, but canonical Chairman result/status/invocation count/checkpoint are absent. Outcome is NOT_PROVEN. Do not imply Chairman success or provider rejection.
+- The user's page displayed RUNNING/STARTED even though the canonical store contained FAILED/COMPLETED. The failed Request was inspected read-only and was not replayed, mutated or repaired. The prior failed Requests `a891f070bc0347c7a678864e41f0373b` and `c363412e3a8f462c816974946408a19e` also remain immutable.
+
+### Root-cause investigation and scoped remediation
+- PR #527 removed the mid-orchestration Streamlit renderer from `_run_council()`, but the post-provider completion path still passed the captured Streamlit SessionState proxy into `finish_round(...)` and `persist_identity(...)`. Those functions commit the canonical conversation through `commit_canonical_record(chat, session_state)`. This is a remaining unsafe Streamlit control-flow boundary inside synchronous orchestration, after the participant checkpoint. The exact throwing statement for the new Request remains NOT_PROVEN; the patch removes the remaining boundary rather than assuming which proxy operation threw.
+- PR #528 candidate branch: `fix/council-stop-boundary-and-ui-recovery-20261227`, based directly on Production `f62884cc09e34f51dcf1a18470d16821cd1b42b4`.
+- The candidate keeps post-provider Round mutations pure by passing no SessionState to `finish_round` and `persist_identity`; the captured owner-scoped durable checkpoint callback remains the external storage writer.
+- It saves the Chairman result and its source-constrained synthesis at `CHAIRMAN_RESULT_SAVED` before Round finalization; adds a safe internal execution phase to interruption metadata; and changes the Send handler to recover only Streamlit `StopException` by displaying the exact Request's persisted results. It does not swallow `RerunException` or other BaseException exits and performs no automatic provider retry.
+- Regression coverage checks the post-provider no-SessionState boundary, Chairman-result checkpoint ordering, exact-Request-only recovery and narrow exception classification.
+- Relevant open PRs inspected: #440 (composer telemetry), #342 (saved Cloudflare transport diagnostics), and #500 (mobile logo spacing). Their changed hunks do not overlap this orchestration/Send-handler fix. All have no review submissions or unresolved threads. Exact-head CI runs #440 `51181603181`, #342 `50337682551`, and #500 `51907714062` report SUCCESS; an earlier cancelled/failed attempt on #440/#500 is not the latest successful validation.
+- PR #527 is the immediate merged predecessor, not a duplicate candidate. No unrelated PR is merged or retargeted by this remediation.
+
+### Safety and acceptance boundary
+- Strict $0 / Free-only / no Paid fallback / no Local Engine. No provider model/configuration, credentials, secrets, billing, Cloudflare, hosting permissions, Supabase Auth/RLS/schema or production conversation data changes.
+- Preserve recovery-first Auth, encrypted session restore/account switching, RLS, immutable failed Requests and the complete Message→Request→Round chain.
+- Functional acceptance remains NOT_PROVEN until the candidate passes exact-head CI, is merged, receives owner-generated Runtime Identity for the new exact Production SHA, and one new ordinary user Send request confirms both selected participant outputs, exactly one Gemini Chairman invocation, Request/Round COMPLETED and a normal refreshed room. No failed historical Request is eligible for replay.
+
+---
+
 ## Fresh continuation checkpoint — 2026-12-27
 
 This section supersedes older rolling Production, runtime, and Chairman failure pointers below where they conflict. The immutable Acceptance Baseline remains unchanged.

@@ -76,6 +76,86 @@ def test_participant_answers_are_checkpointed_without_streamlit_render_before_ch
     assert "SUPABASE_PARTICIPANT_RESULTS_CHECKPOINT_NOT_CONFIRMED" in run_council
 
 
+def test_post_provider_orchestration_does_not_use_streamlit_session_state():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    run_council = source[source.index("def _run_council("):source.index("\ndef _run_hotfix141_abc_harness(")]
+    post_participant = run_council[run_council.index('phase="PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"'):]
+
+    assert 'finish_round(chat, runtime_round_id, "COMPLETED", len(round_results), None)' in post_participant
+    assert "persist_identity(chat, None, round_row=round_row)" in post_participant
+    assert 'canonical_upsert_request(chat, record, None)' in run_council
+    assert 'canonical_upsert_request(chat, record, session_state)' not in post_participant
+    assert 'session_state["last_synthesis"]' not in run_council
+    chairman_saved = post_participant.index('phase="CHAIRMAN_RESULT_SAVED"')
+    chairman_call = post_participant.index("chairman_result = _run_council_chairman(")
+    round_finish = post_participant.index('finish_round(chat, runtime_round_id, "COMPLETED"')
+    assert chairman_call < chairman_saved < round_finish
+
+
+def test_streamlit_stop_exception_classifier_does_not_swallow_rerun_or_other_exits():
+    class StopException(BaseException):
+        pass
+
+    class RerunException(BaseException):
+        pass
+
+    assert main._is_streamlit_stop_exception(StopException())
+    assert not main._is_streamlit_stop_exception(RerunException())
+    assert not main._is_streamlit_stop_exception(RuntimeError("ordinary error"))
+
+
+def test_streamlit_stop_recovery_uses_only_exact_request_saved_results():
+    chat = {
+        "request_records": [
+            {
+                "request_id": "older-request",
+                "state": "COMPLETED",
+                "results": [{"seat": "gemini", "content": "OLD RESULT"}],
+                "synthesis": {"chairman": {"status": "READY"}},
+            },
+            {
+                "request_id": "current-request",
+                "state": "FAILED",
+                "council_chairman_requested": True,
+                "council_chairman_status": "INTERRUPTED_UNCONFIRMED",
+                "results": [
+                    {"seat": "groq_cloud", "status": "SUCCESS", "content": "SAVED GROQ"},
+                    {"seat": "cloudflare_workers_ai", "status": "SUCCESS", "content": "SAVED CLOUDFLARE"},
+                ],
+                "synthesis": {},
+                "interruption_execution_phase": "ROUND_FINALIZING",
+            },
+        ]
+    }
+
+    snapshot = main._saved_request_ui_recovery_snapshot(chat, "current-request")
+
+    assert snapshot is not None
+    assert snapshot["request_id"] == "current-request"
+    assert snapshot["request_state"] == "FAILED"
+    assert [row["seat"] for row in snapshot["results"]] == ["groq_cloud", "cloudflare_workers_ai"]
+    assert snapshot["chairman_requested"] is True
+    assert snapshot["chairman_status"] == "INTERRUPTED_UNCONFIRMED"
+    assert snapshot["interruption_phase"] == "ROUND_FINALIZING"
+    assert snapshot["synthesis"] == {}
+    snapshot["results"][0]["content"] = "MODIFIED COPY"
+    assert chat["request_records"][1]["results"][0]["content"] == "SAVED GROQ"
+    assert main._saved_request_ui_recovery_snapshot(chat, "missing-request") is None
+
+
+def test_send_handler_recovers_only_streamlit_stop_and_keeps_other_baseexceptions_visible():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    send_start = source.index('        try:\n            with send_status_slot.container():')
+    send_end = source.index("        st.session_state.last_results = [_public_result(r) for r in results]", send_start)
+    handler = source[send_start:send_end]
+
+    assert "except BaseException as exc:" in handler
+    assert "if not _is_streamlit_stop_exception(exc):" in handler
+    assert "raise" in handler
+    assert "_saved_request_ui_recovery_snapshot(chat, request_id)" in handler
+    assert 'st.session_state["_council_composer_notice"] = notice' in handler
+
+
 def test_live_participant_checkpoint_renders_only_selected_seats_for_exact_request(monkeypatch):
     seats = [
         SimpleNamespace(key="groq_cloud", name="Groq Cloud"),
