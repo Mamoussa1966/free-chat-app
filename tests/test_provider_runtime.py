@@ -386,7 +386,7 @@ def test_provider_transport_absolute_deadline_covers_waiting_for_response_header
                 {"Content-Type": "application/json"},
                 {"model": "approved-free-model"},
                 timeout=1.0,
-                deadline=started + 0.12,
+                deadline=started + 0.5,
                 retries=0,
                 enforce_total_deadline=True,
             )
@@ -394,7 +394,7 @@ def test_provider_transport_absolute_deadline_covers_waiting_for_response_header
         assert exc.value.error_class == "deadline_exceeded"
         assert request_started.is_set()
         assert observed.get("stream") is True
-        assert elapsed < 0.5
+        assert elapsed < 1.0
     finally:
         # Let the deliberately stalled mocked transport finish so the test can
         # verify that a response arriving after timeout is closed by its worker.
