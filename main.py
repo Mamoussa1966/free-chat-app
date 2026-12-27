@@ -3756,13 +3756,18 @@ def _durable_round_checkpoint(
         return False
 
     context.pop("storage_error", None)
-    context["last_checkpoint"] = {
+    last_checkpoint = {
         "conversation_id": str(chat.get("conversation_id") or ""),
         "request_id": str(request_id),
         "phase": str(phase),
         "confirmed": True,
         "confirmed_at": _now(),
     }
+    context["last_checkpoint"] = copy.deepcopy(last_checkpoint)
+    # Preserve the confirmed checkpoint on the in-memory Request projection.
+    # The outer Streamlit caller republishes it to SessionState only after the
+    # orchestrator has returned successfully.
+    request_record["durable_checkpoint_last"] = copy.deepcopy(last_checkpoint)
     return True
 
 
@@ -14031,6 +14036,29 @@ def run_app() -> None:
             raise
 
         st.session_state.last_results = [_public_result(r) for r in results]
+        # SessionState is touched again only after the synchronous orchestrator
+        # has returned. At this point ROUND_COMPLETED was durably acknowledged;
+        # publishing its marker here preserves the live-Chairman acceptance gate
+        # without re-entering Streamlit from participant/checkpoint callbacks.
+        completed_request = next(
+            (
+                row for row in chat.get("request_records", [])
+                if isinstance(row, dict)
+                and str(row.get("request_id") or "") == str(request_id)
+            ),
+            None,
+        )
+        durable_checkpoint = (
+            completed_request.get("durable_checkpoint_last")
+            if isinstance(completed_request, dict) else None
+        )
+        if (
+            isinstance(durable_checkpoint, dict)
+            and durable_checkpoint.get("confirmed") is True
+            and str(durable_checkpoint.get("request_id") or "") == str(request_id)
+            and str(durable_checkpoint.get("phase") or "").upper() == "ROUND_COMPLETED"
+        ):
+            st.session_state["_supabase_last_durable_checkpoint"] = copy.deepcopy(durable_checkpoint)
         # _run_council has finalized the RequestRecord and attached the optional
         # Chairman report. Render it after the final owner-scoped save below so the
         # live-test badge cannot claim PASS before the completed Request is durable.
