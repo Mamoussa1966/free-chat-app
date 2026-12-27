@@ -1,3 +1,40 @@
+## Fresh forensic checkpoint — 2026-12-27 (PR #527 isolates Chairman StopException)
+
+### Immutable governance and Production
+- Owner-pinned Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; do not re-anchor or edit it.
+- Latest pre-change Issue #79 forensic record: comment #8127733732. It records the exact failed Request evidence and the candidate fix.
+- Protected Production `gitops-v0.4-final` was directly re-read at `d46e4b1ccc6467105c77f749a9f0c0dcf3d586a3`.
+- PR #526 is merged at that exact Production SHA. Exact PR-head CI passed 1,750 tests / 3 skipped; post-merge AI Council CI, mobile, voice and HOTFIX164.15–164.17 passed.
+- Owner supplied fresh in-app Runtime Identity for exact Production SHA `d46e4b1ccc6467105c77f749a9f0c0dcf3d586a3`: HOTFIX123 PASS, Runtime Match=True, public runtime probe PASS, complete source bundle, module SHA `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`, source bundle SHA `1eb61a22223edf12eea76eb88ae35aec62c4a92db6674b2e5f3995d03c5ba744`, public probe bundle SHA `ecda07cb8fcf936d79e35439cdfc114641c2f578c827913802dca4c110dd802c`. This is the active owner-attested runtime identity; do not repeat the anonymous CI probe merely to obtain another PASS.
+- Latest checked-in Cloudflare account-read-only evidence remains 2026-12-06; G9 remains CLOSED with recorded residuals and account-wide Free/zero-billing remains PARTIAL_UNVERIFIED. No account-wide billing claim or Cloudflare change is authorized.
+
+### Exact failed Request and root cause
+- Request `c363412e3a8f462c816974946408a19e`, conversation `8eadbef8da4746d4bf5fad5a29ec77ce`, Message `a483988e62fa44d1858f3e2c533fc1f7`, Round 1.
+- Canonical Request state FAILED; Round 1 STARTED.
+- Groq Cloud `openai/gpt-oss-120b` returned SUCCESS / HTTP 200 in 6.875s; output persisted (9,545 chars).
+- Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash` returned SUCCESS / HTTP 200 in 29.231s; output persisted (5,667 chars).
+- Durable participant checkpoint confirmed at `PARTICIPANTS_SAVED_BEFORE_CHAIRMAN`; Chairman Gemini was NOT_EXECUTED with no execution ID or output.
+- Safe interruption metadata: exception class `StopException`; last confirmed phase `PARTICIPANTS_SAVED_BEFORE_CHAIRMAN`.
+- Production source showed `_run_council()` invoking `_render_live_request_participant_checkpoint()` after the participant checkpoint and before `_run_council_chairman()`. That renderer calls Streamlit UI APIs inside synchronous orchestration. This exact call boundary matches the persisted StopException.
+- PR #526 moved provider telemetry rendering out of participant execution but did not remove this second Streamlit render call. The earlier preflight-only diagnosis for this Request is superseded by the source-and-storage-confirmed root cause above.
+- The failed Request was not replayed, rewritten or mutated.
+
+### PR #527 — candidate fix, not merged
+- PR #527, `fix/council: remove Streamlit render from Chairman execution path`, branch `fix/chairman-stop-exception-after-participant-checkpoint-20261227`.
+- Initial code/test head `1ccda07bcbea12cd5558116e7dcdb962ba219be0`, based exactly on Production `d46e4b1...`.
+- Removes the mid-orchestration participant renderer; preserves the durable participant checkpoint and one-shot Chairman claim. Participant answers are displayed by the normal room renderer after the synchronous Request returns.
+- Updates the prior test that incorrectly required UI rendering before Chairman and adds a regression guard that makes the renderer raise a simulated Streamlit BaseException if called; the one-pass Chairman test must still reach one Chairman invocation.
+- First PR CI attempt failed at mandatory continuity preflight because the PR body lacked the required marker and fields; it did not install dependencies or execute regression tests. PR body has since been corrected. A fresh PR synchronize event is required to validate the current body and exact head.
+- PR #527 remains OPEN / NOT MERGEABLE UNTIL REQUIRED EXACT-HEAD CI PASSES. No merge or deployment is claimed.
+- Current open PRs were enumerated. PRs #500, #440, #342 and older unrelated dependency/docs/Android work remain separate; do not merge or retarget them as part of this Chairman fix. PR #526 is the immediately preceding merged fix, not a duplicate candidate.
+
+### Safety and acceptance boundary
+- Strict $0, Free-only, no Paid fallback, no Local Engine. No provider configuration, keys, secrets, billing, Cloudflare settings, hosting permissions, Supabase Auth/RLS/schema or production conversation data changed.
+- Preserve recovery-first Auth, encrypted session restore, account switching, RLS, backup/restore, and Message→Request→Round.
+- Functional acceptance is NOT PROVEN until a new ordinary user Request, after PR #527 passes CI and is deployed with fresh exact-SHA Runtime Identity, durably completes both selected participant outputs, exactly one Gemini Chairman invocation, and Request/Round COMPLETED. Do not replay either failed Request `a891f070bc0347c7a678864e41f0373b` or `c363412e3a8f462c816974946408a19e`.
+- Latest browser startup observation for Production `d46e4b1...`: navigation→composer visible 6.6307s; this is a single observation, not a general performance benchmark. Startup module-ready→first app script 33.534s remains a separate process-start metric, not this Chairman failure.
+
+
 # AI Council — Current State Snapshot
 
 ## Reconciliation after project report v1.1 merge — 2026-12-26

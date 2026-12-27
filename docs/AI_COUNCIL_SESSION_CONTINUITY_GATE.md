@@ -1,3 +1,20 @@
+## Fresh continuation checkpoint — 2026-12-27
+
+This section supersedes older rolling Production, runtime, and Chairman failure pointers below where they conflict. The immutable Acceptance Baseline remains unchanged.
+
+- Baseline: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Latest forensic Issue #79 record before this docs update: comment #8127733732.
+- Direct Production HEAD: `d46e4b1ccc6467105c77f749a9f0c0dcf3d586a3`. PR #526 is merged there.
+- Fresh owner Runtime Identity for that exact SHA is PASS: HOTFIX123 PASS, Runtime Match=True, public probe PASS, complete source bundle; source bundle SHA `1eb61a22223edf12eea76eb88ae35aec62c4a92db6674b2e5f3995d03c5ba744`. Do not repeat the failed anonymous CI probe solely for a second PASS.
+- Latest Cloudflare read-only repository evidence remains dated 2026-12-06; G9 CLOSED with recorded residuals; account-wide Free/zero-billing PARTIAL_UNVERIFIED. Do not infer billing state or change Cloudflare.
+- Request `c363412e3a8f462c816974946408a19e` is canonically FAILED after Groq and Cloudflare both succeeded and were durably saved. Last checkpoint `PARTICIPANTS_SAVED_BEFORE_CHAIRMAN`; exception `StopException`; Gemini Chairman NOT_EXECUTED.
+- Confirmed unsafe source ordering: `_run_council()` called Streamlit renderer `_render_live_request_participant_checkpoint()` after the participant checkpoint and before the one Chairman call. PR #526 had removed provider telemetry rendering but missed this second Streamlit render call.
+- PR #527 is the scoped candidate fix. It removes that renderer from synchronous orchestration and adds static/dynamic regression coverage. Initial CI failed only because its PR body lacked the mandatory continuity preflight. The PR body is now populated; require a fresh synchronize event and exact-head CI before merge.
+- PR #527 is not merged. Do not claim deployment. Do not replay or mutate the failed Request.
+- Strict $0, Free-only, no Paid fallback, no Local Engine; preserve Auth/session/recovery, RLS, persisted data and Message→Request→Round. No secrets, provider config, billing, Cloudflare, hosting permissions or production data changed.
+- Functional live acceptance remains NOT_PROVEN until post-merge exact-SHA Runtime Identity and one new ordinary user Request prove both participant outputs, exactly one Gemini Chairman result, and completed Request/Round.
+
+
 # AI Council — Mandatory Session Continuity Gate
 
 ## 2026-12-26 reconciliation after report v1.1 merge
