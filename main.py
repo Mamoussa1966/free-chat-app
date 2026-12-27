@@ -5872,7 +5872,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
                         on_seat_result=checkpoint_participant_result,
-                    on_seat_stage=checkpoint_participant_stage,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -5880,14 +5880,14 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=True,
                         on_seat_result=checkpoint_participant_result,
-                    on_seat_stage=checkpoint_participant_stage,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
                 else:
                     round_results = _run_round(
                         participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         on_seat_result=checkpoint_participant_result,
-                    on_seat_stage=checkpoint_participant_stage,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
             else:
                 if enable_council_chairman:
@@ -5898,7 +5898,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
                         on_seat_result=checkpoint_participant_result,
-                    on_seat_stage=checkpoint_participant_stage,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -5907,7 +5907,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=True,
                         on_seat_result=checkpoint_participant_result,
-                    on_seat_stage=checkpoint_participant_stage,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
                 else:
                     round_results = _run_round(
@@ -5915,7 +5915,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
                         on_seat_result=checkpoint_participant_result,
-                    on_seat_stage=checkpoint_participant_stage,
+                        on_seat_stage=checkpoint_participant_stage,
                     )
             if participant_stage == "PEER_REVIEW_REVISION" and not peer_review_context_by_seat:
                 for skipped in round_results:
