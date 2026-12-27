@@ -89,6 +89,7 @@ def _run_test_round(
         "deepseek": ("deepseek-test-model",),
         "cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",),
         "gemini": ("gemini-test-model",),
+        "groq_cloud": ("openai/gpt-oss-120b",),
     }
     chat = {"messages": []}
     monkeypatch.setattr(main, "call_seat", fake_call)
