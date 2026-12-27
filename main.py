@@ -2233,6 +2233,7 @@ def _shared_context(
     max_chars: int = 90_000,
     *,
     include_assistant_outputs: bool = True,
+    publish_to_session_state: bool = True,
 ) -> str:
     lines: list[str] = []
     for item in chat.get("messages", [])[-MAX_CHAT_MESSAGES:]:
@@ -2253,10 +2254,14 @@ def _shared_context(
     text, meta = compact_context([{"role": "context", "content": "\n\n".join(lines)}], max_chars=max_chars)
     chat["platform_context_meta"] = meta
     update_context_meta(chat, meta, meta.get("digest", ""))
-    try:
-        st.session_state.platform_context_meta = meta
-    except Exception:
-        pass
+    # A Council Request must not touch Streamlit SessionState while the
+    # synchronous Round is executing. Publish this presentation-only projection
+    # only from an outer UI caller after orchestration has returned.
+    if publish_to_session_state:
+        try:
+            st.session_state.platform_context_meta = meta
+        except Exception:
+            pass
     return text
 
 
@@ -2849,6 +2854,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 chat,
                 exclude_message_id=current_user_message_id,
                 include_assistant_outputs=not independent_provider_context,
+                publish_to_session_state=False,
             )
         ),
         max_chars=90_000,
@@ -14036,6 +14042,12 @@ def run_app() -> None:
             raise
 
         st.session_state.last_results = [_public_result(r) for r in results]
+        # Preserve the UI diagnostics projection only after synchronous Round
+        # execution has returned; the shared-context builder itself stays pure
+        # with respect to Streamlit during provider dispatch.
+        context_meta = chat.get("platform_context_meta")
+        if isinstance(context_meta, dict):
+            st.session_state["platform_context_meta"] = copy.deepcopy(context_meta)
         # SessionState is touched again only after the synchronous orchestrator
         # has returned. At this point ROUND_COMPLETED was durably acknowledged;
         # publishing its marker here preserves the live-Chairman acceptance gate
