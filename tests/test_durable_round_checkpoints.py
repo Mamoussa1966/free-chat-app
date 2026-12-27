@@ -268,8 +268,6 @@ def test_participant_dispatch_stages_are_durably_saved_before_and_after_provider
 
 def test_streamlit_interruption_uses_captured_storage_context_for_failure_checkpoint(monkeypatch):
     """A rerun-like BaseException must not make checkpoint cleanup re-enter Streamlit."""
-    from types import SimpleNamespace
-
     import main as main_module
 
     original_capture_context = main_module._capture_durable_round_checkpoint_context
