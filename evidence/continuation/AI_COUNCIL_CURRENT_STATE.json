@@ -2003,7 +2003,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 7903041367,
+  "latest_issue_79_comment_id": 8140730435,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3617,7 +3617,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 7900649741,
+  "latest_issue_comment_id": 8140730435,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5193,7 +5193,7 @@
     "runtime_workflow_run_id": 50180140653,
     "runtime_workflow_result": "FAILURE_TIMEOUT_19_ATTEMPTS_HEALTH_200_IDENTITY_NOT_PROVEN"
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7900649741",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8140730435",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -7096,7 +7096,9 @@
     "workflows_dispatched_or_rerun": false,
     "tests_repeated": false,
     "provider_calls": 0,
-    "paid_operations": 0
+    "paid_operations": 0,
+    "issue_79_comment_id": 8140730435,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8140730435"
   },
   "closed_topic_registry": {
     "status": "AUTHORITATIVE_OWNER_OVERRIDE_ACTIVE",
@@ -11182,6 +11184,14 @@
     "workflows_dispatched_or_rerun": false,
     "provider_api_calls": 0,
     "paid_operations": 0,
-    "do_not_repeat_successful_tests": true
+    "do_not_repeat_successful_tests": true,
+    "issue_79_comment_id": 8140730435,
+    "issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8140730435"
+  },
+  "latest_issue_comment_after_weekly_report_sync": {
+    "id": 8140730435,
+    "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8140730435",
+    "created_at_utc": "2026-12-28T05:51:00Z",
+    "report_version": "1.2"
   }
 }
