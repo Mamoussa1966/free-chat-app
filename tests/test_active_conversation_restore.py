@@ -57,6 +57,7 @@ def test_explicit_new_chat_cancels_startup_restore(monkeypatch):
     assert state["_council_initial_chat_restore_pending"] is False
     assert state["active_chat_id"] == created["id"]
     assert state["active_chat_id"] != state["chats"][1]["id"]
+    assert state["_new_chat_toast_pending_id"] == created["id"]
 
     # The immediate rerun after the explicit action must not restore the latest
     # saved conversation over the newly selected empty room.
@@ -356,3 +357,28 @@ def test_explicitly_selected_saved_conversation_restores_exact_id_not_latest(mon
     assert restored["messages"][0]["content"] == "المحادثة المختارة"
     assert state["last_results"] == []
 
+
+
+def test_new_chat_confirmation_uses_one_five_second_toast_only_for_explicit_creation(monkeypatch):
+    chat = {"id": "new-empty-chat", "messages": []}
+    state = {"_new_chat_toast_pending_id": chat["id"]}
+    calls = []
+    monkeypatch.setattr(
+        main,
+        "st",
+        SimpleNamespace(toast=lambda *args, **kwargs: calls.append((args, kwargs))),
+    )
+
+    assert main._render_new_chat_created_toast(chat, state) is True
+    assert calls == [((
+        "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
+    ), {"icon": "✅", "duration": 5})]
+    assert "_new_chat_toast_pending_id" not in state
+
+    # A normal rerun cannot re-create the toast or restart its five-second timer.
+    assert main._render_new_chat_created_toast(chat, state) is False
+    # Reopening an encrypted active empty draft does not announce a new click.
+    assert main._render_new_chat_created_toast(
+        chat, {"_new_chat_notice_id": chat["id"]}
+    ) is False
+    assert len(calls) == 1
