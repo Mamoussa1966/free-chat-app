@@ -290,3 +290,18 @@ The earlier Phase 1/Phase 2 sections describe the historical design in which a c
 - The post-request sidecar is bounded to one worker and four queued/active jobs; it is started by UI finalization only after the completed Request's final-save attempt. Findings are additive and advisory.
 - Sidecar reports are currently process-local only. Do not write them through a full-snapshot upsert from a stale background copy; that could overwrite newer conversation state. Durable report storage remains a separate owner-scoped, concurrency-safe/RLS-gated task.
 - The owner acceptance contract and current implementation status are tracked in Issue #79 comments `8165723599` and the follow-up entry added for this branch.
+
+
+---
+
+## 2026-12-29 — PR #547 merged: Auditor separation is now in Production source
+
+The 2026-12-29 owner direction supersedes prior architecture sections that allowed compact Auditor findings into Chairman context. PR #547 merged at Production SHA `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`.
+
+- `_run_council` performs no Independent Auditor report generation or Crossref discovery. The Chairman prompt receives no Auditor payload, argument or Auditor instructions.
+- The Auditor runs only after the final owner-scoped persistence is confirmed and Request is COMPLETED, in a bounded independent background sidecar (one worker, maximum four queued/active). If final persistence is not confirmed, sidecar state is `DEFERRED_PERSISTENCE` and it does not run.
+- Auditor findings cannot constrain participants or Chairman, delay answer visibility, mutate Request/Round or participant/Chairman bytes, or introduce extra model calls/rounds.
+- Exact PR-head suite was 1,807 passed / 3 skipped with ZIP/SHA verification; Mobile/Auth restore/account switch, Voice and RLS passed. Merge-SHA CI/Mobile/Voice/HOTFIX164.15/16/17 all passed.
+- Live runtime source attestation remains pending in run #52402189040. Do not claim deployed runtime identity until exact merge SHA and source bundle match.
+- The report is process-local only; it is not durable through restart. Any future persistence must use a separate concurrency-safe owner-scoped write with RLS coverage, never a stale full-conversation snapshot.
+- See Issue #79 comment #8166981165 for exact evidence, public health/CSS observation, and Cloudflare caveat.
