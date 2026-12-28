@@ -427,3 +427,87 @@ def test_material_claim_ledger_has_a_dedicated_saved_room_rendering():
     assert "سجل الادعاءات الفنية" in renderer
     assert "تجاوز سقف الاستخراج" in renderer
     assert "NO_SOURCE_ATTACHED" in renderer or "NOT_VERIFIED" in renderer
+
+
+
+def test_material_claim_ledger_balances_claim_types_under_numeric_pressure():
+    numeric_rows = " ".join(f"Thickness {value} µm." for value in range(1, 31))
+    content = (
+        numeric_rows
+        + " NiSO4·6H2O and H2SO4 as free Ni2+ concentration. "
+        + "Pirani Equation: J = I/A. ASTM B733 is referenced. "
+        + "Uneven flow causes lower mass transfer in the centre."
+    )
+    report = build_independent_auditor_report(
+        "Review the technical statements without adjudicating them.",
+        [_result(content)],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    ledger = report["material_claim_ledger"]
+    by_type = {}
+    for item in ledger["claims"]:
+        by_type[item["claim_type"]] = by_type.get(item["claim_type"], 0) + 1
+
+    assert by_type["NUMERIC_THRESHOLD"] == 6
+    assert by_type["CHEMICAL_FORMULA_OR_SPECIES"] >= 1
+    assert by_type["EQUATION_OR_NAMED_RELATION"] >= 1
+    assert by_type["STANDARD_OR_TEST_METHOD"] >= 1
+    assert by_type["CAUSAL_OR_PROCESS_ASSERTION"] >= 1
+    assert by_type["UNIT_OR_BASIS"] >= 1
+    assert len(ledger["claims"]) <= 24
+    assert ledger["omitted_claim_count"] > 0
+
+
+def test_material_claim_ledger_covers_owner_supplied_electroplating_request_excerpt_fixture():
+    import json
+    from pathlib import Path
+
+    fixture_path = (
+        Path(__file__).parent
+        / "fixtures"
+        / "material_claims_electroplating_request_9f493c08.json"
+    )
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    rows = [
+        _result(
+            item["content"],
+            seat=item["seat"],
+            name=item["provider"],
+            request_id=fixture["request_id"],
+            round_no=fixture["round"],
+        )
+        for item in fixture["responses"]
+    ]
+    report = build_independent_auditor_report(
+        "Review the existing nickel electroplating answer excerpts.",
+        rows,
+        request_id=fixture["request_id"],
+        round_no=fixture["round"],
+    )
+    ledger = report["material_claim_ledger"]
+    claim_types = {item["claim_type"] for item in ledger["claims"]}
+    all_matches = " ".join(item["matched_text"] for item in ledger["claims"])
+
+    assert fixture["request_id"] == "9f493c08787c498b8bec7016812c7e41"
+    assert ledger["source_response_count"] == 2
+    assert {
+        "NUMERIC_THRESHOLD",
+        "UNIT_OR_BASIS",
+        "CHEMICAL_FORMULA_OR_SPECIES",
+        "EQUATION_OR_NAMED_RELATION",
+        "STANDARD_OR_TEST_METHOD",
+        "CAUSAL_OR_PROCESS_ASSERTION",
+    }.issubset(claim_types)
+    assert "4000" in all_matches
+    assert "Pirani" in all_matches
+    assert "ASTM" in all_matches
+    assert all(
+        item["request_id"] == fixture["request_id"]
+        and item["round"] == fixture["round"]
+        and len(item["response_sha256"]) == 64
+        for item in ledger["claims"]
+    )
+    assert ledger["network_requests"] == 0
+    assert ledger["additional_model_calls"] == 0
+    assert report["participant_outputs_modified"] is False
