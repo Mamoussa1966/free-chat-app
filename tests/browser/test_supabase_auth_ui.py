@@ -840,6 +840,16 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                 },
                 timeout=20_000,
             )
+            # Browser storage may change just before its component acknowledgement
+            # reaches Python. Wait until the app releases its Auth gate, otherwise
+            # the logout click can race that acknowledgement rerun and be dropped.
+            page.get_by_text(
+                "جارٍ حفظ اختيار المحادثة داخل الجلسة المشفّرة لهذا المتصفح",
+                exact=False,
+            ).wait_for(state="hidden", timeout=20_000)
+            page.get_by_role(
+                "button", name="تسجيل الخروج من التخزين السحابي", exact=True
+            ).wait_for(state="visible", timeout=10_000)
             _sign_out(page)
 
             # Switching to B must not inherit A's local draft or account identity.
