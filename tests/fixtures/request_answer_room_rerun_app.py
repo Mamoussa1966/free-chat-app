@@ -6,6 +6,7 @@ calls _run_council, a provider, Supabase, or any external service.
 from __future__ import annotations
 
 import streamlit as st
+from types import SimpleNamespace
 import main
 
 
@@ -126,9 +127,14 @@ display_chat, projection_request_id = main._request_answer_room_display_chat(
     st.session_state["_answer_room_fixture_chat"],
     st.session_state,
 )
+# Isolate answer-room presentation from live provider configuration.
+main.get_seats = lambda: [
+    SimpleNamespace(key="groq_cloud", name="Groq Cloud", label="Groq Cloud")
+]
+main.provider_zero_cost_policy_block_reason = lambda seat: ""
 main._render_agent_rooms(
     display_chat,
-    {},
+    {"groq_cloud": ("synthetic-free-model",)},
     {},
     render_user_room=False,
     render_request_rooms=True,
