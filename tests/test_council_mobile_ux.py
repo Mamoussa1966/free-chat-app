@@ -1287,6 +1287,10 @@ def test_composer_new_chat_button_duplicates_sidebar_action_and_cancels_restore(
     assert "_start_new_chat_session_state(st.session_state)" in composer
     assert "st.rerun()" in composer
     assert "ينشئ غرفة فارغة بمعرّفات مستقلة" in composer
+    # The new action is intentionally vivid and visibly distinct from the attachment plus.
+    assert "background: linear-gradient(112deg, #7c3aed 0%, #2563eb 52%, #06b6d4 100%)" in source
+    assert "color: #ffffff !important;" in source
+    assert ".st-key-council-composer-new-chat-control button:focus-visible" in source
 
 
 def test_new_chat_action_preserves_the_existing_sidebar_button():
