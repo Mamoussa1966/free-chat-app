@@ -11875,27 +11875,31 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
     if not is_supabase_auth_active(st):
         return "SKIPPED"
 
+    selection = state.get(ACTIVE_CONVERSATION_KEY)
+    local_active = _active_chat_without_initialization()
+    auth_state = state.get(AUTH_SESSION_KEY)
+    selected_conversation_id = str(
+        selection.get("conversation_id") or ""
+    ).strip() if isinstance(selection, dict) else ""
+    selected_session_id = str(
+        selection.get("session_id") or ""
+    ).strip() if isinstance(selection, dict) else ""
+    selected_pointer_matches_verified_session = bool(
+        isinstance(selection, dict)
+        and isinstance(auth_state, dict)
+        and str(selection.get("user_id") or "") == str(auth_state.get("user_id") or "")
+        and selected_conversation_id == str(local_active.get("conversation_id") or "")
+        and selected_session_id == str(local_active.get("session_id") or "")
+    )
     explicitly_selected = False
-    selected_conversation_id = ""
-    selected_session_id = ""
     try:
         owner, repository = _supabase_identity_and_repository()
         if owner is None or repository is None:
             raise ConversationRepositoryError("authenticated owner repository is unavailable")
 
-        selection = state.get(ACTIVE_CONVERSATION_KEY)
-        local_active = _active_chat_without_initialization()
-        selected_conversation_id = str(
-            selection.get("conversation_id") or ""
-        ).strip() if isinstance(selection, dict) else ""
-        selected_session_id = str(
-            selection.get("session_id") or ""
-        ).strip() if isinstance(selection, dict) else ""
-        explicitly_selected = (
-            isinstance(selection, dict)
+        explicitly_selected = bool(
+            selected_pointer_matches_verified_session
             and str(selection.get("user_id") or "") == str(owner.subject)
-            and selected_conversation_id == str(local_active.get("conversation_id") or "")
-            and selected_session_id == str(local_active.get("session_id") or "")
         )
 
         if explicitly_selected:
@@ -11994,7 +11998,7 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
         # workspace. Never let Send continue against its empty reconstructed shell
         # after the exact owner-scoped restore failed or returned an incomplete view.
         if (
-            explicitly_selected
+            (explicitly_selected or selected_pointer_matches_verified_session)
             and selected_conversation_id
             and str(local_active.get("conversation_id") or "") == selected_conversation_id
             and str(local_active.get("session_id") or "") == selected_session_id
