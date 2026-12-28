@@ -7738,7 +7738,10 @@ def _phase6_source_excerpt_for_display(report: Any) -> dict | None:
         end = int(integrity.get("source_char_end"))
     except (TypeError, ValueError):
         return None
-    if start < 0 or end <= start:
+    if start < 0 or end <= start or end - start != len(excerpt):
+        return None
+    excerpt_sha256 = str(integrity.get("excerpt_sha256") or "").lower()
+    if excerpt_sha256 != hashlib.sha256(excerpt.encode("utf-8")).hexdigest():
         return None
     return {
         "text": excerpt,
