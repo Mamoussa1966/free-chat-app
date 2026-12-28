@@ -4851,10 +4851,9 @@ def _capture_request_answer_room_projection(
         record["results"] = []
     result_rows = list(record["results"])
     result_keys = {
-        str(row.get("result_key") or "").strip()
-        or (
+        (
             str(row.get("request_id") or target).strip(),
-            str(row.get("seat") or "").strip(),
+            str(row.get("seat") or row.get("seat_key") or "").strip(),
             str(row.get("round") or "").strip(),
         )
         for row in result_rows if isinstance(row, dict)
@@ -4867,9 +4866,9 @@ def _capture_request_answer_room_projection(
         if row_request_id != target:
             continue
         row["request_id"] = target
-        key = str(row.get("result_key") or "").strip() or (
+        key = (
             target,
-            str(row.get("seat") or "").strip(),
+            str(row.get("seat") or row.get("seat_key") or "").strip(),
             str(row.get("round") or "").strip(),
         )
         if key not in result_keys:
@@ -4999,10 +4998,9 @@ def _request_answer_room_display_chat(chat: dict, session_state) -> tuple[dict, 
         current_results = current.get("results")
         current_results = list(current_results) if isinstance(current_results, list) else []
         known_result_keys = {
-            str(row.get("result_key") or "").strip()
-            or (
+            (
                 request_id,
-                str(row.get("seat") or "").strip(),
+                str(row.get("seat") or row.get("seat_key") or "").strip(),
                 str(row.get("round") or "").strip(),
             )
             for row in current_results if isinstance(row, dict)
@@ -5011,9 +5009,9 @@ def _request_answer_room_display_chat(chat: dict, session_state) -> tuple[dict, 
             if not isinstance(raw, dict) or str(raw.get("request_id") or request_id).strip() != request_id:
                 continue
             row = copy.deepcopy(raw)
-            key = str(row.get("result_key") or "").strip() or (
+            key = (
                 request_id,
-                str(row.get("seat") or "").strip(),
+                str(row.get("seat") or row.get("seat_key") or "").strip(),
                 str(row.get("round") or "").strip(),
             )
             existing_index = next(
@@ -5021,13 +5019,10 @@ def _request_answer_room_display_chat(chat: dict, session_state) -> tuple[dict, 
                     index for index, existing in enumerate(current_results)
                     if isinstance(existing, dict)
                     and (
-                        str(existing.get("result_key") or "").strip() == key
-                        if isinstance(key, str) else (
-                            str(existing.get("request_id") or request_id).strip() == request_id
-                            and str(existing.get("seat") or "").strip() == key[1]
-                            and str(existing.get("round") or "").strip() == key[2]
-                        )
-                    )
+                        str(existing.get("request_id") or request_id).strip(),
+                        str(existing.get("seat") or existing.get("seat_key") or "").strip(),
+                        str(existing.get("round") or "").strip(),
+                    ) == key
                 ),
                 None,
             )
