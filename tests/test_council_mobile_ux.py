@@ -1288,11 +1288,19 @@ def test_composer_new_chat_button_duplicates_sidebar_action_and_cancels_restore(
     assert "st.rerun()" in composer
     assert "_persist_active_chat_selection(new_chat)" in composer
     assert "حفظ اختيارها المشفّر لهذا الحساب على هذا المتصفح" in composer
-    # The new action is intentionally vivid and visibly distinct from the attachment plus.
+    assert "use_container_width=False" in composer
+    # The button is deliberately content-sized and centered, not stretched
+    # across the whole composer column. Keep the bright gradient identity.
+    assert "width: 7.35rem !important;" in source
+    assert "height: 2.2rem !important;" in source
+    assert "max-width: 100% !important;" in source
     assert "background: linear-gradient(112deg, #f97316 0%, #db2777 48%, #6d28d9 100%)" in source
     assert ".st-key-council-composer-new-chat-control button::before" not in source
     assert "color: #ffffff !important;" in source
     assert ".st-key-council-composer-new-chat-control button:focus-visible" in source
+    assert "_render_new_chat_created_toast(chat, st.session_state)" in source
+    assert 'duration=5' in source
+    assert 'st.success("محادثة جديدة مستقلة وجاهزة.' not in source
 
 
 def test_new_chat_action_preserves_the_existing_sidebar_button():
