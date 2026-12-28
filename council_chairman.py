@@ -563,7 +563,7 @@ def build_council_chairman_prompt(
         "Use the seat, response hash and character offsets to locate the original participant statement, "
         "then independently inspect its units, basis, equation, standard scope and process context. "
         "Do not call an extracted value false, unsupported or incorrect solely because no source is attached; "
-        "do not present it as verified either. Preserve participant text and disagreement.\\n\\n"
+        "do not present it as verified either. Preserve participant text and disagreement.\n\n"
         "CHAIRMAN DECISION AUTHORITY: Exercise independent editorial and technical judgment. Do not "
         "defer to majority opinion, provider confidence, presentation quality or apparent consensus. "
         "Treat each technical claim as a hypothesis to challenge. Inspect named standards and their "
