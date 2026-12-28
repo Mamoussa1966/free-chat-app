@@ -830,3 +830,12 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Updated regression assertions in `tests/test_council_mobile_ux.py` for the green default/hover/focus palette and compact width. Updated `tests/browser/test_mobile_acceptance.py` to inspect the computed rendered green gradient, white text and 108–116px button-width interval on the phone viewport.
 - This is a candidate branch only. Exact-head CI and mobile acceptance are required before any merge. No merge, deployment, Streamlit restart, provider call, Supabase mutation, secret/permission change, billing change or Cloudflare operation occurred.
 - Latest Cloudflare account-wide evidence remains `PARTIAL_UNVERIFIED` (latest checkpoint 2026-12-06, retained in Issue #79 comment `8143275579`). No account-wide Free-tier, zero-billing or actual Workers AI usage claim is made; strict $0 / no Paid fallback / no Local Engine remains in force.
+
+
+## 2026-12-28 — Compact composer delete-icon polish candidate
+
+- Exact Production base: `d73c6d29cbbfead2b6dd1e406510c77bd2bb9f8f` on protected `gitops-v0.4-final`; the owner-supplied PID 246 Runtime Identity report confirms this same checkout, HOTFIX123 Release Identity PASS, Runtime Match=True, public runtime probe PASS and a complete source bundle.
+- Candidate branch: `ux/compact-composer-trash-icon-20261228`. Scope is limited to the composer-only control `.st-key-council-composer-delete-voice-control`: replace the emoji glyph with a small white outline SVG trash-can, reduce the button to 2.2rem × 2.2rem, use a restrained red gradient, and remove box shadows, glow, hover lift and focus halo. The disabled-state background remains unchanged.
+- The control's Streamlit key, callback, disabled condition, tooltip and deletion function `_stage_voice_transcript_removal(...)` are unchanged. Sidebar conversation deletion, typed message text, attachment selection, voice capture and Message→Request→Round behavior are not modified.
+- Unit coverage asserts the scoped CSS and unchanged delete callback. The 390×844 mobile browser check asserts the rendered 16px SVG icon, compact 38px maximum bounds, and absence of box-shadow/outline. Exact-head CI and phone viewport acceptance are required before merge.
+- This is candidate-only; no Production source, conversation data, Auth/session, RLS, Supabase, provider, secret, hosting, Cloudflare or billing settings were changed. Strict $0 / no Paid fallback / no Local Engine continues; Cloudflare account-wide status remains PARTIAL_UNVERIFIED.
