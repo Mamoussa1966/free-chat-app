@@ -1259,13 +1259,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 ".st-key-council-composer-delete-voice-control [data-testid='stBaseButton-secondary']"
             ).last
             delete_control.wait_for(state="visible", timeout=10_000)
-            assert delete_control.is_disabled()
+            assert composer.input_value() == "resize-state-check"
+            # Clear remains enabled while the textarea draft exists only in
+            # browser state; the click itself triggers the server rerun.
+            assert delete_control.is_enabled(), "The composer clear control must stay available for an unsynced draft."
             delete_style = delete_control.evaluate(
                 """element => {
                     const style = getComputedStyle(element);
                     const icon = getComputedStyle(element, "::after");
                     return {
-                        background: style.backgroundColor,
+                        backgroundImage: style.backgroundImage,
                         height: element.getBoundingClientRect().height,
                         width: element.getBoundingClientRect().width,
                         boxShadow: style.boxShadow,
@@ -1275,13 +1278,23 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     };
                 }"""
             )
-            assert delete_style["background"] == "rgb(91, 43, 64)", delete_style
+            assert "linear-gradient" in delete_style["backgroundImage"], delete_style
             assert delete_style["height"] <= 38, delete_style
             assert delete_style["width"] <= 38, delete_style
             assert delete_style["boxShadow"] == "none", delete_style
             assert delete_style["outlineStyle"] == "none", delete_style
             assert "data:image/svg+xml" in delete_style["iconImage"], delete_style
             assert delete_style["iconSize"] == "16px 16px", delete_style
+
+            # The trash button clears manually typed text, not just voice text.
+            # The message is never sent, and the composer remains available.
+            delete_control.click()
+            page.wait_for_function(
+                '() => document.querySelector(\'textarea[aria-label="💬 رسالة المجلس"]\')?.value === ""',
+                timeout=10_000,
+            )
+            assert composer.input_value() == ""
+            assert delete_control.is_enabled(), "The clear control remains available even when the textarea is empty."
             # There is one compact native microphone action inside the same
             # composer form. The former optional lower-page voice expander is gone.
             voice_action = page.locator(
@@ -1769,7 +1782,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             pending_notice.wait_for(state="visible", timeout=12_000)
             assert composer_actions.locator('[data-testid="stAudioInput"]').count() == 1
-            discard = composer_panel.get_by_role("button", name="🗑️ حذف التسجيلات والتفريغات")
+            discard = composer_panel.get_by_role("button", name="🗑️ مسح النص · حذف التسجيلات والتفريغات")
             discard.wait_for(state="visible", timeout=10_000)
             # Restore the original discard capability without adding a second Send.
             discard.click()

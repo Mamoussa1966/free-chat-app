@@ -846,3 +846,43 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Updated that test to assert the new composer-only 2.2rem icon, SVG data URI and no-glow CSS while retaining the existing transcript deletion behavior checks. The exact updated PR head must pass the complete regression/package job and mobile browser acceptance before merge.
 
 - A follow-up syntax validation found an escaping error in the refreshed test assertion itself (`tests/test_voice_preview_contract.py:77`); corrected the assertion to use a single-quoted Python literal around the SVG URL. This was a test-source syntax issue, not an application defect. The latest PR head and exact-head CI must be refreshed again before review/merge.
+
+
+## 2026-12-28 — Composer trash now clears all unsent text (candidate)
+
+- Exact Production base: `gitops-v0.4-final` at `3c71f91631249f7d43b1da3161c4fe86eef86a60`. The owner's in-app Runtime Identity report (PID 248; 2026-12-28 12:21 AST / 09:21 UTC) confirms the same `git_rev_parse_HEAD`, HOTFIX123 Release Identity PASS, Runtime Match=True, public runtime probe PASS, and complete HOTFIX164.30 source bundle. The report is preserved in Issue #79 comment `8145977637`.
+- Root cause: the trash button was disabled unless voice transcript state existed; when clicked it only staged voice transcript removal. Typed manual text alone therefore could neither enable nor be cleared by the button.
+- Candidate branch: `fix/composer-clear-all-text-20261228`. The control's action is now “مسح النص”, enabled when the textarea contains any text or active-chat unsent voice transcript state exists. Clicking it rotates a dedicated `composer_text_nonce` in the textarea widget key, forcing the textarea to remount empty. This clears manually typed text and any inserted voice transcript as one operation without sending the message.
+- The separate `input_nonce` is unchanged by text clearing; attachment uploader, camera capture, send form and their widget keys are therefore preserved. Existing voice state is cleared only when present, using the existing `_stage_voice_transcript_removal(...)` path. The voice-specific accessible button label remains present only when voice cleanup is pending, preserving Android safe-refresh protection; otherwise its accessible label is simply “مسح النص”.
+- Tests updated: source-level UI contract; nonce-isolation test proving only the textarea key rotates; existing voice cleanup behavior contract; Android safe-refresh label contract; and a real 390×844 Playwright interaction that types manual text, taps the trash icon, and asserts the textarea becomes empty without sending.
+- No changes to provider dispatch, Message→Request→Round, saved history, New Chat, sending, attachment handling, Supabase/auth/session/encryption/recovery/RLS, conversation data, Cloudflare configuration, secrets, billing, hosting permissions or Android native permission flows. Strict $0 / no Paid fallback / no Local Engine remains. Cloudflare account-wide status is still PARTIAL_UNVERIFIED (last recorded report #48074721689 on 2026-12-08); no additional Cloudflare/account/billing query or change was performed.
+- Exact-head AI Council CI, phone viewport/Auth, Voice and the usual guarded RLS/release checks must pass before merge. After merge, verify Production HEAD and obtain a fresh owner Runtime Identity for the exact merge SHA.
+
+
+### PR #541 validation diagnostics — 2026-12-28
+- First exact source-head AI Council CI #52267751443 reached 1,787 passed / 3 skipped / 2 failed. Both failures were stale source-contract expectations for the replaced trash-button key/voice-only label and for a dynamic accessible label passed through `clear_button_label`. No runtime, persistence, dispatch or security test failed. These test expectations were updated.
+- The first PR-event preflight #52267896704 failed closed because the PR body had two noncanonical field labels. The body is being synchronized to the exact branch head with the required exact labels before the next final exact-head CI event.
+- Diagnostic details and corrections are recorded in Issue #79 comment `8146051999`. Only test assertions and PR metadata were changed to address these failures; the application implementation remains the clear-all textarea behavior described above.
+
+
+### Voice-browser contract refresh — 2026-12-28
+- Voice browser run #52268214479 on the prior PR head correctly found two stale expected labels in `tests/browser/test_virtual_microphone.py` and the isolated native voice harness `tests/browser/voice_audio_smoke_app.py` still exposed the previous accessible name. These tests now target the conditional voice-pending name `🗑️ مسح النص · حذف التسجيلات والتفريغات`.
+- The isolated transcript-delete harness `tests/browser/voice_composer_delete_smoke_app.py` now uses a dedicated text widget nonce; a single click performs the existing voice cleanup and remounts the textarea empty, removing both manual text and all inserted voice transcripts. It asserts no Council message was sent and that the clear control is disabled once empty.
+- The Android safe-refresh marker in MainActivity remains unchanged and is still found in the conditional voice-pending label. Manual-only drafts use the simple accessible name `🗑️ مسح النص`.
+- Issue #79 diagnostic/update comment: `8146051999` covers the preceding stale contract failures; this voice-browser update is recorded in the subsequent Issue #79 comment.
+
+
+### Phone UI acceptance synchronization correction — 2026-12-28
+- Phone run #52269266255 showed the new manual-text test asserted the button enabled immediately after a textarea fill, before the Streamlit rerun had updated its server-rendered disabled property. The browser test now confirms the typed text value and waits for the server-rendered button to become enabled before tapping it. This tests the real post-rerun state rather than a client/server timing race.
+- The same phone run exposed a stale voice-recorder selector expecting the old voice-only accessible label; it now expects `🗑️ مسح النص · حذف التسجيلات والتفريغات` while an unsent voice preview is pending. Production code was not modified in this test-only correction.
+- Issue #79 records this update in a new comment.
+
+
+## 2026-12-28 — Always-available composer clear control (final root-cause correction)
+
+- The phone viewport screenshot from run #52269686920 proved the textarea visibly held `resize-state-check` while the clear button remained disabled. Streamlit can keep typed textarea edits in browser state until a widget event synchronizes them with the server. A server-side disabled condition based on `typed_prompt` therefore cannot safely govern a button needed to clear an unsynchronized draft.
+- The composer trash button is now always enabled. Pressing it rotates only `composer_text_nonce`, remounting the text area with an empty value. It does not depend on the server having received the current typed text. When the active chat has unsent voice state, the existing `_stage_voice_transcript_removal(...)` helper continues to clear that voice media/transcript state before the widget key rotates.
+- Clicking the button clears manual text, inserted voice transcripts, or mixed content without sending a message. Empty-field clicks are harmless and keep the clear control available. Attachment uploader, camera, independent `input_nonce`, send form, send button and voice recorder keys remain unchanged.
+- The phone browser test now types unsynchronized text, confirms the button is enabled, taps it, verifies an empty textarea, and verifies the button remains available on an empty field. The voice test harness verifies mixed manual text plus transcript content is fully cleared with no Council send.
+- Prior AI Council CI #52269802375 passed 1,789 tests / 3 skipped with package SHA verification, but the later phone screenshot revealed the enablement gap. That run is diagnostic/superseded for this behavior. Voice #52269686943 and local RLS #52269687586 passed on the previous candidate, but exact-head revalidation is required after the latest main.py change.
+- Root-cause correction is recorded in Issue #79 comment (new comment follows).

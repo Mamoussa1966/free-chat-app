@@ -49,15 +49,20 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     attachment_actions = composer_card.index('with st.container(key="council-composer-attachment-actions"):')
     plus_control = composer_card.index('with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):', attachment_actions)
     delete_shell = composer_card.index('with st.container(key="council-composer-delete-voice-control"):', plus_control)
-    delete_button = composer_card.index('discard_voice_transcripts_clicked = st.button(', delete_shell)
+    delete_button = composer_card.index('clear_composer_clicked = st.button(', delete_shell)
     stage_delete = composer_card.index('_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)', delete_button)
     preview = composer_card.index('with st.container(key="council-composer-attachment-preview"):', stage_delete)
     composer_state_gate = feedback.index('if composer_state["pending_voice_ready"]:', readiness)
     assert attachment_actions < plus_control < delete_shell < delete_button < stage_delete < preview
     assert action_start < feedback_start
     assert 0 <= composer_state_gate < len(feedback)
-    assert '"🗑️ حذف التسجيلات والتفريغات"' in composer_card
-    assert "disabled=not voice_delete_available" in composer_card
+    assert '"🗑️ مسح النص"' in composer_card
+    assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in composer_card
+    assert 'if voice_delete_available else "🗑️ مسح النص"' in composer_card
+    assert "disabled=False" in composer_card
+    assert "textarea contains client-side" in composer_card
+    assert "if voice_delete_available:" in composer_card
+    assert "_advance_composer_text_nonce(st.session_state)" in composer_card
     assert "_stage_voice_transcript_removal" in composer_card
     assert "background: #800020 !important" not in source
     assert "opacity: .94 !important" in source
@@ -80,7 +85,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "_council_voice_transcripts_to_remove" in source
     assert "_remove_voice_transcripts_from_prompt(" in source
     assert "voice_transcript_segments" in source
-    assert "حذف التسجيلات والتفريغات" in source
+    assert "مسح جميع النصوص في مربع الرسالة" in source
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
@@ -191,3 +196,19 @@ def test_android_safe_refresh_keeps_native_recording_and_audio_preview_safe():
     assert "label.indexOf('حذف التسجيلات والتفريغات')" in activity
     assert "label.indexOf('play')" in activity
     assert "label.indexOf('pause')" in activity
+
+
+
+def test_composer_clear_button_contract_includes_manual_text_and_voice_transcripts():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    button_start = source.index('clear_composer_clicked = st.button(')
+    button_end = source.index('preview_files = [', button_start)
+    button = source[button_start:button_end]
+    assert "clear_button_label" in button
+    assert '"🗑️ مسح النص"' in source
+    assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in source
+    assert "disabled=False" in button
+    assert "مسح جميع النصوص في مربع الرسالة" in button
+    assert "لا يحذف المرفقات المختارة" in button
+    assert "_advance_composer_text_nonce(st.session_state)" in button
+    assert "_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)" in button
