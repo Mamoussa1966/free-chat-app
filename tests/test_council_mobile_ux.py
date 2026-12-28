@@ -1451,8 +1451,9 @@ def test_composer_clear_rotates_only_the_textarea_widget_key():
     assert 'f"{st.session_state.composer_text_nonce}"' in source
     assert 'file_key = f"council_message_files_{st.session_state.input_nonce}"' in source
     assert "def _advance_composer_text_nonce(session_state: Any) -> int:" in source
-    assert 'disabled=not composer_clear_available' in source
-    assert 'composer_clear_available = bool(typed_prompt or voice_delete_available)' in source
+    assert "clear_composer_clicked = st.button(" in source
+    assert "disabled=False" in source
+    assert "textarea contains client-side" in source
     assert '_advance_composer_text_nonce(st.session_state)' in source
     assert 'if voice_delete_available:' in source
     assert '_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)' in source
