@@ -4143,6 +4143,8 @@ def _start_independent_auditor_sidecar(
     chat: dict,
     request_id: str,
     results: list[dict],
+    *,
+    final_persist_confirmed: bool,
 ) -> bool:
     """Schedule one bounded best-effort audit after the UI's final Request save."""
     request_key = str(request_id or "").strip()
@@ -4161,6 +4163,23 @@ def _start_independent_auditor_sidecar(
     conversation_id = str(chat.get("conversation_id") or "").strip()
     session_id = str(chat.get("session_id") or "").strip()
     if not conversation_id or not session_id:
+        return False
+
+    if final_persist_confirmed is not True:
+        # No Auditor work starts until the final owner-scoped canonical save is
+        # confirmed. This only defers the optional sidecar; it never changes
+        # the already-completed Request or its visible answers.
+        with _BACKGROUND_REQUEST_JOBS_LOCK:
+            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+            if isinstance(job, dict) and (
+                str(job.get("conversation_id") or "") == conversation_id
+                and str(job.get("session_id") or "") == session_id
+                and str(job.get("status") or "").upper() == "COMPLETED"
+            ):
+                job["independent_auditor_status"] = "DEFERRED_PERSISTENCE"
+                job["independent_auditor_report"] = None
+                job["independent_auditor_error_class"] = ""
+                job["updated_at"] = time.time()
         return False
 
     with _BACKGROUND_REQUEST_JOBS_LOCK:
@@ -6563,9 +6582,13 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
                 st.subheader("🧭 المراجع المستقل — Independent Auditor")
                 st.caption("تعذر إكمال التدقيق الإضافي. هذا لا يؤثر في الطلب المكتمل أو إجابات النماذج.")
         elif audit_status == "DEFERRED_CAPACITY":
-            with st.container(border=True, key="independent-auditor-deferred"):
+            with st.container(border=True, key="independent-auditor-deferred-capacity"):
                 st.subheader("🧭 المراجع المستقل — Independent Auditor")
                 st.caption("لم يبدأ التدقيق بسبب حد الموارد الجانبية؛ إجابات المجلس وChairman مكتملة وغير متأثرة.")
+        elif audit_status == "DEFERRED_PERSISTENCE":
+            with st.container(border=True, key="independent-auditor-deferred-persistence"):
+                st.subheader("🧭 المراجع المستقل — Independent Auditor")
+                st.caption("لم يبدأ التدقيق لأن تأكيد الحفظ النهائي لم يكتمل. الطلب وإجابات المجلس وChairman محفوظة في حالة الجلسة الحالية دون إعادة تنفيذ.")
         return
 
     status = str(report.get("status") or "UNKNOWN")
@@ -13842,7 +13865,12 @@ def _finalize_background_request_ui(
             continue
     _render_latest_council_chairman(chat)
     try:
-        _start_independent_auditor_sidecar(chat, request_id, results)
+        _start_independent_auditor_sidecar(
+            chat,
+            request_id,
+            results,
+            final_persist_confirmed=final_persist_confirmed is True,
+        )
     except BaseException:
         # The Auditor is optional side work; it can never undo the saved answer room.
         pass
