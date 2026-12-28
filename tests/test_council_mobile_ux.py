@@ -868,6 +868,12 @@ def test_request_scoped_room_keeps_history_but_never_shows_unselected_or_stale_a
                 "selected_seat_keys": ["cloudflare_workers_ai"],
                 "results": [],
             },
+            {
+                "request_id": "request-3",
+                "state": "FAILED",
+                "selected_seat_keys": ["chatgpt"],
+                "results": [],
+            },
         ],
     }
     rendered = []
@@ -891,6 +897,8 @@ def test_request_scoped_room_keeps_history_but_never_shows_unselected_or_stale_a
     assert rendered == [("gemini", "request-1"), ("groq_cloud", "request-1")]
     assert not any(seat_key == "cloudflare_workers_ai" for seat_key, _ in rendered)
     assert not any(seat_key == "chatgpt" for seat_key, _ in rendered)
+    assert any("الطلب قيد التنفيذ؛ لم تُعرض نتيجة هذا المشارك في هذه اللقطة بعد." in value for value in messages)
+    assert any("لا تُعد إرسال السؤال." in value for value in messages)
     assert any("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب" in value for value in messages)
     assert any("لن تُعرض إجابات طلب سابق" in value for value in messages)
 
