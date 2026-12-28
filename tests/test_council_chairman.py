@@ -5056,5 +5056,6 @@ def test_independent_auditor_is_scheduled_only_after_request_finalization_and_ou
     finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
     finalizer = source[finalizer_start:finalizer_end]
     assert finalizer.index("_supabase_persist_completed_chat(chat)") < finalizer.index(
-        "_start_independent_auditor_sidecar(chat, request_id, results)"
+        "_start_independent_auditor_sidecar("
     )
+    assert "final_persist_confirmed=final_persist_confirmed is True" in finalizer
