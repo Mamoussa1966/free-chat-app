@@ -7282,6 +7282,22 @@ def _render_phase6_sidebar(chat: dict) -> None:
     )
 
 
+def _logout_supabase_user_from_sidebar() -> None:
+    """Revoke Auth and schedule encrypted browser cleanup before the next app run."""
+    st.session_state.pop("_council_backup_json", None)
+    st.session_state.pop("_council_backup_count", None)
+    st.session_state.pop("_council_backup_truncated", None)
+    # Rotate the uploader widget key so files selected under the prior account
+    # cannot be silently reused after the next account signs in.
+    st.session_state["_council_restore_uploader_nonce"] = int(
+        st.session_state.get("_council_restore_uploader_nonce", 0)
+    ) + 1
+    st.session_state.pop("_council_restore_summary", None)
+    # This retains server-side token revocation, session clearing and the
+    # clear-ID acknowledgement required before another saved session is read.
+    logout_supabase_user(st)
+
+
 def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> int:
     seats = get_seats()
     with st.sidebar:
@@ -7289,16 +7305,15 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
         if is_supabase_auth_active(st):
             auth_state = st.session_state.get(AUTH_SESSION_KEY) or {}
             st.caption(f"🔐 الحساب: {str(auth_state.get('email') or auth_state.get('user_id') or 'مستخدم مصادق عليه')}")
-            if st.button("تسجيل الخروج من التخزين السحابي", key="supabase_auth_logout", use_container_width=True):
-                st.session_state.pop("_council_backup_json", None)
-                st.session_state.pop("_council_backup_count", None)
-                st.session_state.pop("_council_backup_truncated", None)
-                # Rotate the uploader widget key on logout so a file selected
-                # under the previous account cannot be silently reused later.
-                st.session_state["_council_restore_uploader_nonce"] = int(st.session_state.get("_council_restore_uploader_nonce", 0)) + 1
-                st.session_state.pop("_council_restore_summary", None)
-                logout_supabase_user(st)
-                st.rerun()
+            st.button(
+                "تسجيل الخروج من التخزين السحابي",
+                key="supabase_auth_logout",
+                use_container_width=True,
+                # Run before the next app script reaches its early Auth gate.
+                # This prevents a pending browser-session component rerun from
+                # swallowing the logout event before the sidebar is rendered.
+                on_click=_logout_supabase_user_from_sidebar,
+            )
         if st.session_state.get("_supabase_last_storage_error"):
             st.warning(str(st.session_state.get("_supabase_last_storage_error")))
         st.caption("المقاعد: ChatGPT 1 · Gemini 2 · Claude 3 · Grok 4 · Kimi 5 · أنت 6 · DeepSeek 7 · وكلاء إضافيون من 8")
