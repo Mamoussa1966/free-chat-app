@@ -495,3 +495,30 @@ def test_selected_active_restore_rejects_partial_presentation_when_canonical_his
     assert main._restore_latest_saved_conversation_on_new_session() == "FAILED"
     assert state["_council_active_restore_blocked_conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
 
+
+
+
+def test_repository_setup_failure_blocks_verified_active_pointer_until_retry(monkeypatch):
+    state = {
+        main.AUTH_SESSION_KEY: {"user_id": ACTIVE_POINTER_USER_ID},
+        main.ACTIVE_CONVERSATION_KEY: _active_pointer(),
+        "_council_initial_chat_restore_pending": True,
+        "chats": [main._new_chat(
+            conversation_id=ACTIVE_POINTER_CONVERSATION_ID,
+            session_id=ACTIVE_POINTER_SESSION_ID,
+        )],
+        "active_chat_id": ACTIVE_POINTER_CONVERSATION_ID,
+    }
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+
+    def unavailable_repository():
+        raise main.ConversationRepositoryError("repository temporarily unavailable")
+
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", unavailable_repository)
+
+    assert main._restore_latest_saved_conversation_on_new_session() == "FAILED"
+    assert state["_council_active_restore_blocked_conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert state["chats"][0]["messages"] == []
+
