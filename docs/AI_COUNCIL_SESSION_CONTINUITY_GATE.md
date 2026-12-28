@@ -610,3 +610,38 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - The phone browser test now types unsynchronized text, confirms the button is enabled, taps it, verifies an empty textarea, and verifies the button remains available on an empty field. The voice test harness verifies mixed manual text plus transcript content is fully cleared with no Council send.
 - Prior AI Council CI #52269802375 passed 1,789 tests / 3 skipped with package SHA verification, but the later phone screenshot revealed the enablement gap. That run is diagnostic/superseded for this behavior. Voice #52269686943 and local RLS #52269687586 passed on the previous candidate, but exact-head revalidation is required after the latest main.py change.
 - Root-cause correction is recorded in Issue #79 comment (new comment follows).
+
+
+## 2026-12-28 — PR #541 composer Clear All merge and live deployment boundary
+
+### Accepted change
+- PR #541 `fix(chat): make composer trash clear all unsent text` was squash-merged to protected Production branch `gitops-v0.4-final` under explicit owner authorization, with exact expected candidate head `c7568eebf318eb49f8ea8578c95704e7eae88903`.
+- Merge commit and directly re-read Production HEAD: `7a2779d5c0d3fe62a65197d0bf0f87a74c8e0f7b`.
+- The composer trash button is always enabled to remain clickable even while Streamlit's textarea value is still client-side and not synchronized into the current server rerun. Its click rotates only `composer_text_nonce`, remounting the textarea empty. If unsent voice state exists, the existing voice-removal staging helper runs first. This clears typed text, voice-inserted transcript text, or mixed content without sending a message. Attachments/camera state and independent input/voice widget keys remain intact.
+
+### Exact-head pre-merge acceptance — candidate `c7568eebf318eb49f8ea8578c95704e7eae88903`
+- AI Council CI #52270910500 PASS: continuity preflight PASS, HOTFIX164.30 release identity PASS, 1,789 passed / 3 skipped, release ZIP/SHA sidecar round-trip PASS. Candidate ZIP SHA-256 `1d2cbe316564daf376b8092f5ce43134647f639370213442eaf42dd6a67911e9`.
+- Mobile UI/Auth #52270854703 PASS: phone viewport and Auth login, encrypted restore, account switching.
+- Voice #52270854741 PASS: 5 passed.
+- Supabase local RLS/two-account isolation #52270854771 PASS; isolated local Supabase stack stopped.
+- Public app-shell Runtime Identity #52270854831 PASS; Production-vs-PR exact-SHA inner check was correctly skipped while the candidate remained unmerged.
+
+### Post-merge Production acceptance — exact merge commit `7a2779d5c0d3fe62a65197d0bf0f87a74c8e0f7b`
+- AI Council CI #52272717419 PASS: 1,789 passed / 3 skipped, HOTFIX164.30 release identity and ZIP/SHA verification pass. Candidate ZIP SHA-256 `0e9be38b346a266d745c510453948ac1850c8ddef8169fb2dd337c912cf4a966`; uploaded artifact SHA-256 `e99d16c55ede24693007d35c6bdb1fb1ae2b5ee7f9a10ad1146a55737c023768`.
+- HOTFIX164.15 regression/final closure #52272717418 PASS.
+- HOTFIX164.16 bridge runtime evidence closure #52272717417 PASS.
+- HOTFIX164.17 per-request bridge runtime proof #52272717476 PASS.
+- Voice #52272717433 PASS (5 passed).
+- Mobile phone viewport #52272717405 PASS (3 passed). Its Auth subjob was skipped for push event design; exact-head PR Auth test above passed.
+- RLS/two-account isolation exact candidate run above passed. No Production RLS, Auth, schema or data change is part of this PR.
+
+### Live deployment identity — not yet proven
+- Post-merge live Runtime Identity workflow #52272717483 / job #161653410386 is IN_PROGRESS in `Wait for Streamlit deployment and verify live Git HEAD plus source bundle`.
+- Target evidence required: app checkout/observed Git HEAD exactly `7a2779d5c0d3fe62a65197d0bf0f87a74c8e0f7b`; source `git_rev_parse_HEAD`; public runtime probe PASS; `council-main-room-v4-20261216`; complete source bundle and module SHA-256 values; Production HEAD unchanged across the probe.
+- The supplied owner PID 248 report proves the previous base SHA `3c71f91631249f7d43b1da3161c4fe86eef86a60`, not this merge SHA. Do not call live deployment proven until the merge SHA is confirmed by this workflow or a fresh owner in-app Runtime Identity report.
+
+### Governance and cost boundary
+- Strict $0: no paid APIs/providers, Paid fallback, Local Engine, secrets, billing, permission, hosting, Cloudflare configuration/traffic, Supabase Production schema/data/Auth/RLS, or conversation content changes.
+- Cloudflare account-wide snapshot remains PARTIAL_UNVERIFIED (latest recorded 2026-12-06). No account-wide billing/usage read or zero-cost inference was made.
+- Latest Issue #79 comment recording merge and post-merge evidence: `8146876236`.
+- This is an evidence-only branch based on merge commit; no further Production commit was made for this record.
