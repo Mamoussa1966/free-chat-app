@@ -1266,7 +1266,7 @@ def test_composer_shows_selected_attachment_previews_and_places_delete_beside_pl
     assert actions < plus < new_chat < delete < preview < send_actions
     assert 'st.caption(f"📎 المرفقات المحددة ({len(preview_files)}) — ستُرسل مع الرسالة")' in source
     assert 'st.image(attachment, caption=attachment_name, width=150)' in source
-    assert 'grid-template-columns: 3.75rem minmax(8.8rem, 1fr) 2.65rem minmax(0, 1fr) !important;' in source
+    assert 'grid-template-columns: 3.75rem minmax(7.6rem, 1fr) 2.65rem minmax(0, 1fr) !important;' in source
     assert '[data-testid="stPopover"] > div > button' in source
     assert '.st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button {' not in source
 
@@ -1283,12 +1283,14 @@ def test_composer_new_chat_button_duplicates_sidebar_action_and_cancels_restore(
     assert 'key="create_independent_conversation"' in sidebar
     assert 'key="composer_create_independent_conversation"' in composer
     assert 'key="council-composer-new-chat-control"' in composer
-    assert 'if st.button(\n                        "🆕 محادثة جديدة مستقلة"' in composer
+    assert 'if st.button(\n                        "محادثة جديدة"' in composer
     assert "_start_new_chat_session_state(st.session_state)" in composer
     assert "st.rerun()" in composer
-    assert "ينشئ غرفة فارغة بمعرّفات مستقلة" in composer
+    assert "_persist_active_chat_selection(new_chat)" in composer
+    assert "حفظ اختيارها المشفّر لهذا الحساب على هذا المتصفح" in composer
     # The new action is intentionally vivid and visibly distinct from the attachment plus.
-    assert "background: linear-gradient(112deg, #7c3aed 0%, #2563eb 52%, #06b6d4 100%)" in source
+    assert "background: linear-gradient(112deg, #f97316 0%, #db2777 48%, #6d28d9 100%)" in source
+    assert 'content: "✦";' in source
     assert "color: #ffffff !important;" in source
     assert ".st-key-council-composer-new-chat-control button:focus-visible" in source
 
