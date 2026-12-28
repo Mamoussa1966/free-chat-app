@@ -13849,6 +13849,18 @@ def _finalize_background_request_ui(
     except BaseException:
         # The Auditor is optional side work; it can never undo the saved answer room.
         pass
+    audit_job = _background_request_job_snapshot(
+        request_id,
+        str(chat.get("conversation_id") or ""),
+        str(chat.get("session_id") or ""),
+    )
+    audit_state = str((audit_job or {}).get("independent_auditor_status") or "NOT_SCHEDULED")
+    if audit_state in {"QUEUED", "RUNNING"}:
+        st.session_state["_council_auditor_watch_request"] = {
+            "request_id": str(request_id),
+            "conversation_id": str(chat.get("conversation_id") or ""),
+            "session_id": str(chat.get("session_id") or ""),
+        }
     try:
         _render_latest_council_independent_auditor(chat)
     except Exception:
@@ -13970,6 +13982,38 @@ def _render_active_background_request_fragment(
                 render_request_rooms=True,
             )
             _render_latest_council_chairman(chat)
+        st.rerun(scope="app")
+
+
+@st.fragment(run_every=1.0)
+def _render_independent_auditor_watch_fragment(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    chat: dict,
+) -> None:
+    """Refresh only the optional Auditor panel until its sidecar reaches a terminal state."""
+    job = _background_request_job_snapshot(request_id, conversation_id, session_id)
+    if job is None:
+        st.caption("تعذر استعادة تقرير التدقيق الجانبي من ذاكرة عملية التشغيل الحالية؛ الطلب وإجاباته محفوظة.")
+        st.session_state.pop("_council_auditor_watch_request", None)
+        st.rerun(scope="app")
+        return
+    try:
+        _render_latest_council_independent_auditor(chat)
+    except Exception:
+        # Auditor UI failures never affect the already-rendered answer room.
+        st.caption("تعذر تحديث لوحة التدقيق؛ نتائج المجلس وChairman لم تتأثر.")
+    audit_status = str(job.get("independent_auditor_status") or "NOT_SCHEDULED").upper()
+    if audit_status in {"COMPLETED_PROCESS_LOCAL", "NOT_AVAILABLE", "DEFERRED_CAPACITY"}:
+        watch = st.session_state.get("_council_auditor_watch_request")
+        if isinstance(watch, dict) and (
+            str(watch.get("request_id") or "") == str(request_id)
+            and str(watch.get("conversation_id") or "") == str(conversation_id)
+            and str(watch.get("session_id") or "") == str(session_id)
+        ):
+            st.session_state.pop("_council_auditor_watch_request", None)
+        # Stop the one-second fragment poll after the terminal sidecar state.
         st.rerun(scope="app")
 
 
@@ -15577,9 +15621,24 @@ def run_app() -> None:
                 render_user_room=False,
                 render_request_rooms=True,
             )
+    audit_watch = st.session_state.get("_council_auditor_watch_request")
+    audit_watch_matches = bool(
+        isinstance(audit_watch, dict)
+        and str(audit_watch.get("conversation_id") or "") == str(chat.get("conversation_id") or "")
+        and str(audit_watch.get("session_id") or "") == str(chat.get("session_id") or "")
+        and str(audit_watch.get("request_id") or "").strip()
+    )
     if not send_clicked and not active_background_matches:
         _render_latest_council_chairman(answer_room_chat)
-        _render_latest_council_independent_auditor(answer_room_chat)
+        if audit_watch_matches:
+            _render_independent_auditor_watch_fragment(
+                str(audit_watch.get("request_id") or ""),
+                str(chat.get("conversation_id") or ""),
+                str(chat.get("session_id") or ""),
+                answer_room_chat,
+            )
+        else:
+            _render_latest_council_independent_auditor(answer_room_chat)
         if pending_answer_room_request_id:
             _clear_request_answer_room_projection(
                 st.session_state,
