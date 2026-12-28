@@ -277,3 +277,16 @@ See the mandatory procedural reconciliation in `docs/AI_COUNCIL_SESSION_CONTINUI
 
 - Follow-up quality gate within PR #536: the per-source 24-row budget is now split across claim types (6 numeric, 4 units/basis, 4 chemistry, 3 equations, 3 standards/methods, 4 causal/process) so numeric-heavy answers cannot starve the other categories. Numeric rows retain their unit in extracted metadata/dimensions rather than consuming a duplicate unit row.
 - A static excerpt fixture now covers the owner-supplied completed electroplating Request `9f493c08787c498b8bec7016812c7e41`. It intentionally contains verbatim excerpts, not full canonical saved responses; its test-computed SHA-256 values are hashes of those excerpts only and are not misrepresented as the original provider-response hashes.
+
+ 
+---
+
+## 2026-12-29 — Owner direction supersedes prior Chairman advisory-Auditor coupling
+
+The earlier Phase 1/Phase 2 sections describe the historical design in which a compact Auditor report could be supplied to the one Chairman call. That design is superseded by the owner's explicit 2026-12-29 direction: **Chairman must not receive or depend on Independent Auditor output**. Chairman works from the user task and the ordinary participant results only. The Auditor remains a separate, post-finalization, best-effort sidecar and has no ability to gate, delay, rewrite or suppress answers.
+
+- The specific Production coupling was confirmed at `main.py`: the synchronous audit and optional Crossref lookup occurred before the durable participant checkpoint and before Chairman; an exception could enter the orchestrator failure handler. The report was also injected into the Chairman prompt.
+- Isolated branch `fix/independent-auditor-post-request-isolation-20261229` removes that call path and removes the Auditor-specific payload/instructions from `council_chairman.py`.
+- The post-request sidecar is bounded to one worker and four queued/active jobs; it is started by UI finalization only after the completed Request's final-save attempt. Findings are additive and advisory.
+- Sidecar reports are currently process-local only. Do not write them through a full-snapshot upsert from a stale background copy; that could overwrite newer conversation state. Durable report storage remains a separate owner-scoped, concurrency-safe/RLS-gated task.
+- The owner acceptance contract and current implementation status are tracked in Issue #79 comments `8165723599` and the follow-up entry added for this branch.
