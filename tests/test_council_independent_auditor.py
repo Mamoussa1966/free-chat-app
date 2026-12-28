@@ -302,3 +302,104 @@ def test_chairman_audit_context_exposes_crossref_candidates_as_metadata_only():
     assert discovery["network_requests"] == 1
     assert discovery["results"][0]["doi"] == "10.1234/example.2026"
     assert context["additional_model_calls"] == 0
+
+
+def test_material_claim_ledger_extracts_bounded_typed_candidates_without_adjudicating_them():
+    text = (
+        "Wire-to-Wall Ratio ≥ 3:1. Local Reynolds number Re > 4000; "
+        "centre velocity below 70% of edge velocity and bath temperature spread ±3 °C. "
+        "Current density 3–5 A/dm²; nickel concentration 250 g/L as free Ni²+ concentration. "
+        "NiSO₄·6H₂O and chloride Cl⁻ are present in the stated chemistry. "
+        "The Pirani Equation is cited: J = I/A. ASTM B733 and XRF are referenced. "
+        "Uneven flow causes lower mass transfer in the centre."
+    )
+    row = _result(text, seat="groq_cloud", name="Groq Cloud")
+    report = build_independent_auditor_report(
+        "Review this nickel electroplating diagnosis.",
+        [row],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+
+    ledger = report["material_claim_ledger"]
+    claim_types = {item["claim_type"] for item in ledger["claims"]}
+    assert {
+        "NUMERIC_THRESHOLD",
+        "UNIT_OR_BASIS",
+        "CHEMICAL_FORMULA_OR_SPECIES",
+        "EQUATION_OR_NAMED_RELATION",
+        "STANDARD_OR_TEST_METHOD",
+        "CAUSAL_OR_PROCESS_ASSERTION",
+    }.issubset(claim_types)
+    assert ledger["schema"] == "ai-council-material-claim-ledger/v1"
+    assert ledger["claim_count"] == len(ledger["claims"])
+    assert any(
+        item["extracted_value"].get("value") == "4000"
+        and item["extracted_value"].get("operator") == ">"
+        for item in ledger["claims"] if item["claim_type"] == "NUMERIC_THRESHOLD"
+    )
+    assert any(
+        item["extracted_value"].get("ratio_denominator") == "1"
+        for item in ledger["claims"] if item["claim_type"] == "NUMERIC_THRESHOLD"
+    )
+    assert all(item["verification_status"] == "NOT_VERIFIED" for item in ledger["claims"])
+    assert all(item["review_status"] == "REQUIRES_SOURCE_REVIEW" for item in ledger["claims"])
+    assert all(item["evidence_status"] == "NO_SOURCE_ATTACHED" for item in ledger["claims"])
+    assert ledger["network_requests"] == 0
+    assert ledger["additional_model_calls"] == 0
+    assert report["participant_outputs_modified"] is False
+
+
+def test_material_claim_ledger_is_request_round_and_response_hash_scoped():
+    rows = [
+        _result("ASTM B733 and Re > 4000.", request_id="another-request"),
+        _result("NiSO4·6H2O 240–300 g/L.", round_no=2, seat="cloudflare_workers_ai"),
+        _result("H2SO4 concentration 15–20 wt%.", round_no=1),
+    ]
+    report = build_independent_auditor_report(
+        "Check the saved Request only.",
+        rows,
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    ledger = report["material_claim_ledger"]
+    assert ledger["request_id"] == REQUEST_ID
+    assert ledger["round"] == 1
+    assert ledger["source_response_count"] == 1
+    assert ledger["claim_count"] > 0
+    assert all(item["request_id"] == REQUEST_ID and item["round"] == 1 for item in ledger["claims"])
+    assert all(len(item["response_sha256"]) == 64 for item in ledger["claims"])
+
+
+def test_material_claim_ledger_does_not_turn_absent_sources_into_false_claims():
+    report = build_independent_auditor_report(
+        "Check the standard.",
+        [_result("ASTM B733 applies to this process.")],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    ledger = report["material_claim_ledger"]
+    assert ledger["claim_count"] > 0
+    assert ledger["verification_status"] == "NOT_VERIFIED"
+    assert ledger["review_status"] == "REQUIRES_SOURCE_REVIEW"
+    assert ledger["evidence_status"] == "NO_SOURCE_ATTACHED"
+    assert not any(
+        item.get("severity") == "MATERIAL" and "ASTM" in str(item)
+        for item in report["findings"]
+    )
+
+
+def test_chairman_context_contains_compact_material_claim_metadata_only():
+    report = build_independent_auditor_report(
+        "Check nickel chemistry.",
+        [_result("NiSO4·6H2O 240–300 g/L as Ni2+ concentration.")],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    context = chairman_audit_context(report)
+    ledger = context["material_claim_ledger"]
+    assert ledger["claim_count"] > 0
+    assert ledger["network_requests"] == 0
+    assert ledger["additional_model_calls"] == 0
+    assert all(item["verification_status"] == "NOT_VERIFIED" for item in ledger["claims"])
+    assert "NiSO4·6H2O 240–300 g/L as Ni2+ concentration." not in str(context)
