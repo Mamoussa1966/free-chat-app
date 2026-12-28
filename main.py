@@ -14100,8 +14100,12 @@ def run_app() -> None:
                         st.rerun()
             with delete_col:
                 with st.container(key="council-composer-delete-voice-control"):
+                    clear_button_label = (
+                        "🗑️ مسح النص · حذف التسجيلات والتفريغات"
+                        if voice_delete_available else "🗑️ مسح النص"
+                    )
                     clear_composer_clicked = st.button(
-                        "🗑️ مسح النص",
+                        clear_button_label,
                         key=(
                             f"clear_composer_text_{voice_chat_scope}_"
                             f"{st.session_state.input_nonce}_{st.session_state.composer_text_nonce}"
