@@ -4264,7 +4264,6 @@ def _execute_background_council_request(
     selected_seat_keys: tuple[str, ...],
     enable_council_chairman: bool,
     chairman_seat_key: str,
-    free_evidence_topic: str,
 ) -> None:
     """Run the existing single-pass orchestrator off the Streamlit script thread."""
     results: list[dict] = []
@@ -4284,7 +4283,6 @@ def _execute_background_council_request(
             enforce_zero_cost_model_policy=True,
             enable_council_chairman=enable_council_chairman,
             chairman_seat_key=chairman_seat_key,
-            free_evidence_topic=free_evidence_topic,
             session_state_override=worker_session_state,
             checkpoint_context_override=checkpoint_context,
         )
@@ -4446,7 +4444,6 @@ def _start_background_council_request(
             "selected_seat_keys": tuple(selected_seat_keys or ()),
             "enable_council_chairman": bool(enable_council_chairman),
             "chairman_seat_key": str(chairman_seat_key or ""),
-            "free_evidence_topic": str(free_evidence_topic or ""),
         },
         name=f"ai-council-request-{request_key[:8]}",
         daemon=True,
@@ -6771,7 +6768,7 @@ def _single_pass_round_count(requested_rounds: int | None = None) -> int:
     return 1
 
 
-def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", free_evidence_topic: str = "", session_state_override=None, checkpoint_context_override: dict | None = None) -> list[dict]:
+def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", session_state_override=None, checkpoint_context_override: dict | None = None) -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
     # request is returned from its immutable in-chat result cache.
@@ -16041,9 +16038,6 @@ def run_app() -> None:
                             enforce_zero_cost_model_policy=True,
                             enable_council_chairman=enable_council_chairman,
                             chairman_seat_key=chairman_seat_key,
-                            free_evidence_topic=(
-                                free_evidence_topic if free_evidence_search_enabled else ""
-                            ),
                         )
         except BaseException as exc:
             active_submission = st.session_state.get("_council_submission_in_progress")
