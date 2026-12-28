@@ -1475,3 +1475,68 @@ def test_advance_composer_text_nonce_preserves_other_composer_widget_nonces():
     file_key = f"council_message_files_{state['input_nonce']}"
     assert old_text_key != new_text_key
     assert file_key == "council_message_files_12"
+
+
+
+def test_send_run_defers_stale_rooms_and_renders_completed_request_before_optional_telemetry():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+    initial_rooms = run_app.index("voice_submission = _render_agent_rooms(")
+    assert "render_user_room=not send_clicked" in run_app[initial_rooms:initial_rooms + 500]
+    assert "render_request_rooms=not send_clicked" in run_app[initial_rooms:initial_rooms + 500]
+
+    final_save = run_app.index("final_persist_confirmed = _supabase_persist_completed_chat(chat)")
+    immediate_rooms = run_app.index("_render_agent_rooms(", final_save)
+    optional_telemetry = run_app.index("for provider_result in results or []:", immediate_rooms)
+    assert final_save < immediate_rooms < optional_telemetry
+    assert "render_user_room=False" in run_app[immediate_rooms:optional_telemetry]
+    assert "render_request_rooms=True" in run_app[immediate_rooms:optional_telemetry]
+    assert "st.rerun()" in run_app[optional_telemetry:]
+
+
+def test_agent_rooms_can_defer_old_request_cards_during_the_send_run(monkeypatch):
+    from types import SimpleNamespace
+
+    user_room_calls = []
+    monkeypatch.setattr(
+        main,
+        "_render_user_room",
+        lambda *args, **kwargs: user_room_calls.append((args, kwargs)) or None,
+    )
+    rendered_request_ui = []
+    monkeypatch.setattr(main.st, "subheader", lambda *args, **kwargs: rendered_request_ui.append("subheader"))
+
+    result = main._render_agent_rooms(
+        {"messages": [], "request_records": []},
+        {},
+        {},
+        render_user_room=True,
+        render_request_rooms=False,
+    )
+
+    assert result is None
+    assert len(user_room_calls) == 1
+    assert rendered_request_ui == []
+
+    # The post-dispatch call can render the same request projection without
+    # re-rendering the user-message area a second time.
+    user_room_calls.clear()
+    main._render_agent_rooms(
+        {"messages": [], "request_records": []},
+        {},
+        {},
+        render_user_room=False,
+        render_request_rooms=True,
+    )
+    assert user_room_calls == []
+
+
+def test_active_restore_failure_is_visible_and_disables_send_until_retry():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+    assert '"إعادة استعادة المحادثة النشطة"' in run_app
+    assert 'active_restore_blocked_id == str(chat.get("conversation_id") or "")' in run_app
+    assert "active_restore_blocked" in run_app[run_app.index("key=f\"send_message_"):run_app.index("key=f\"send_message_") + 500]
+    assert "if send_clicked and active_restore_blocked:" in run_app
+    assert "لم ننشئ Message أو Request أو Round ولم نستدعِ أي نموذج." in run_app
+
