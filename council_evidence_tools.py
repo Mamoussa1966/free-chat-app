@@ -572,7 +572,163 @@ def build_cross_round_comparison(results: Any, *, max_statements_per_provider: i
     }
 
 
-def build_request_history_index(chat: Any, *, max_entries: int = 50) -> list[dict[str, Any]]:
+_MATERIAL_CLAIM_TYPES = {
+    "NUMERIC_THRESHOLD",
+    "UNIT_OR_BASIS",
+    "CHEMICAL_FORMULA_OR_SPECIES",
+    "EQUATION_OR_NAMED_RELATION",
+    "STANDARD_OR_TEST_METHOD",
+    "CAUSAL_OR_PROCESS_ASSERTION",
+}
+_MATERIAL_CLAIM_ID_RE = re.compile(r"^[0-9a-f]{24}$")
+_MATERIAL_RESPONSE_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _safe_material_claim_ledger(record: Any, request_id: str) -> dict[str, Any] | None:
+    """Expose only bounded claim rows that bind to this Request's saved Auditor sources."""
+    if not isinstance(record, dict):
+        return None
+    auditor = record.get("independent_auditor")
+    if not isinstance(auditor, dict):
+        synthesis = record.get("synthesis")
+        auditor = synthesis.get("independent_auditor") if isinstance(synthesis, dict) else None
+    if not isinstance(auditor, dict):
+        return None
+    ledger = auditor.get("material_claim_ledger")
+    if not isinstance(ledger, dict) or ledger.get("schema") != "ai-council-material-claim-ledger/v1":
+        return None
+    if str(ledger.get("request_id") or "").strip() != request_id:
+        return None
+
+    source_map: dict[str, dict[str, Any]] = {}
+    for source in auditor.get("source_manifest", []) if isinstance(auditor.get("source_manifest"), list) else []:
+        if not isinstance(source, dict):
+            continue
+        source_id = str(source.get("source_id") or "").strip()[:40]
+        digest = str(source.get("response_sha256") or "").strip().lower()
+        try:
+            source_round = int(source.get("round") or 0)
+            source_chars = int(source.get("content_chars") or 0)
+        except (TypeError, ValueError):
+            continue
+        if source_id and _MATERIAL_RESPONSE_SHA_RE.fullmatch(digest) and source_round > 0 and source_chars >= 0:
+            source_map[source_id] = {
+                "provider": str(source.get("provider") or "")[:100],
+                "seat_key": str(source.get("seat_key") or "")[:80],
+                "round": source_round,
+                "response_sha256": digest,
+                "content_chars": source_chars,
+            }
+
+    claims: list[dict[str, Any]] = []
+    raw_claims = ledger.get("claims") if isinstance(ledger.get("claims"), list) else []
+    for raw in raw_claims[:160]:
+        if not isinstance(raw, dict):
+            continue
+        claim_id = str(raw.get("claim_id") or "").strip().lower()
+        source_id = str(raw.get("source_id") or "").strip()[:40]
+        if not _MATERIAL_CLAIM_ID_RE.fullmatch(claim_id):
+            continue
+        if str(raw.get("request_id") or "").strip() != request_id:
+            continue
+        claim_type = str(raw.get("claim_type") or "").strip()
+        if claim_type not in _MATERIAL_CLAIM_TYPES:
+            continue
+        source = source_map.get(source_id)
+        if not source:
+            continue
+        response_sha = str(raw.get("response_sha256") or "").strip().lower()
+        seat = str(raw.get("seat_key") or "").strip()[:80]
+        provider = str(raw.get("provider") or "").strip()[:100]
+        try:
+            round_no = int(raw.get("round") or 0)
+            start = int(raw.get("source_char_start"))
+            end = int(raw.get("source_char_end"))
+        except (TypeError, ValueError):
+            continue
+        if (
+            response_sha != source["response_sha256"]
+            or seat != source["seat_key"]
+            or provider != source["provider"]
+            or round_no != source["round"]
+            or start < 0
+            or end <= start
+            or end > source["content_chars"]
+        ):
+            continue
+        excerpt, _ = redact_sensitive_text(raw.get("claim_excerpt"), limit=300)
+        matched, _ = redact_sensitive_text(raw.get("matched_text"), limit=160)
+        if len(excerpt.strip()) < 12:
+            continue
+        extracted_raw = raw.get("extracted_value") if isinstance(raw.get("extracted_value"), dict) else {}
+        extracted: dict[str, Any] = {}
+        for key in (
+            "value", "upper_value", "ratio_denominator", "operator", "range_separator",
+            "unit", "parameter_hint", "formula_or_species", "equation_or_named_relation",
+            "standard_or_method", "basis_phrase", "relationship_marker",
+        ):
+            value = extracted_raw.get(key)
+            if isinstance(value, str):
+                extracted[key], _ = redact_sensitive_text(value, limit=140)
+        nearby = extracted_raw.get("nearby_units")
+        if isinstance(nearby, list):
+            extracted["nearby_units"] = [
+                redact_sensitive_text(item, limit=60)[0]
+                for item in nearby[:6] if isinstance(item, str)
+            ]
+        dimensions = raw.get("claim_dimensions") if isinstance(raw.get("claim_dimensions"), list) else []
+        claims.append({
+            "claim_id": claim_id,
+            "request_id": request_id,
+            "round": round_no,
+            "source_id": source_id,
+            "provider": provider,
+            "seat_key": seat,
+            "claim_type": claim_type,
+            "claim_dimensions": [
+                str(item)[:60] for item in dimensions[:4] if isinstance(item, str)
+            ],
+            "claim_excerpt": excerpt,
+            "matched_text": matched,
+            "source_char_start": start,
+            "source_char_end": end,
+            "response_sha256": response_sha,
+            "extracted_value": extracted,
+            "verification_status": "NOT_VERIFIED",
+            "review_status": "REQUIRES_SOURCE_REVIEW",
+            "evidence_status": "NO_SOURCE_ATTACHED",
+            "extraction_status": "PATTERN_MATCH_ONLY",
+        })
+    if not claims:
+        return None
+    counts: dict[str, int] = {}
+    for claim in claims:
+        claim_type = claim["claim_type"]
+        counts[claim_type] = counts.get(claim_type, 0) + 1
+    return {
+        "schema": "ai-council-material-claim-ledger/v1",
+        "status": "CLAIMS_EXTRACTED_REQUIRING_SOURCE_REVIEW",
+        "request_id": request_id,
+        "claim_count": len(claims),
+        "counts_by_type": counts,
+        "claims": claims,
+        "verification_status": "NOT_VERIFIED",
+        "review_status": "REQUIRES_SOURCE_REVIEW",
+        "evidence_status": "NO_SOURCE_ATTACHED",
+        "network_requests": 0,
+        "provider_api_calls": 0,
+        "database_writes": 0,
+        "participant_outputs_modified": False,
+        "limitation": "Bounded allowlisted claim rows cross-checked against the saved Auditor source manifest; no claim is treated as fact.",
+    }
+
+
+def build_request_history_index(
+    chat: Any,
+    *,
+    max_entries: int = 50,
+    include_material_claim_ledger: bool = False,
+) -> list[dict[str, Any]]:
     """Create a read-only, redacted index of existing Request records in one chat."""
     live = chat if isinstance(chat, dict) else {}
     canonical = live.get("conversation_record") if isinstance(live.get("conversation_record"), dict) else {}
@@ -627,7 +783,7 @@ def build_request_history_index(chat: Any, *, max_entries: int = 50) -> list[dic
             ordinal = int(raw_ordinal) if raw_ordinal is not None else position
         except (TypeError, ValueError):
             ordinal = position
-        entries.append({
+        entry = {
             "request_id": request_id,
             "ordinal": max(1, ordinal),
             "request_reference_sha256": hashlib.sha256(request_id.encode("utf-8")).hexdigest()[:16],
@@ -640,7 +796,12 @@ def build_request_history_index(chat: Any, *, max_entries: int = 50) -> list[dic
             "providers": providers[:20],
             "available_for_export": True,
             "results": valid_results,
-        })
+        }
+        if include_material_claim_ledger:
+            material_ledger = _safe_material_claim_ledger(record, request_id)
+            if material_ledger:
+                entry["material_claim_ledger"] = material_ledger
+        entries.append(entry)
     entries.sort(key=lambda item: (item["ordinal"], item["created_at"]))
     return entries[-max(1, int(max_entries)):]
 
@@ -662,7 +823,12 @@ def build_request_evidence_dossier(
     rid = str(request_id or "").strip()
     reference_sha = hashlib.sha256(rid.encode("utf-8")).hexdigest()[:24] if rid else ""
     selected = next(
-        (entry for entry in build_request_history_index(live) if str(entry.get("request_id") or "") == rid),
+        (
+            entry for entry in build_request_history_index(
+                live, include_material_claim_ledger=True
+            )
+            if str(entry.get("request_id") or "") == rid
+        ),
         None,
     )
     if selected is None:
@@ -779,12 +945,16 @@ def build_request_evidence_dossier(
             "traceable_source_host_count": source_traceability_summary.get("unique_host_count", 0),
             "https_url_syntax_valid_count": source_traceability_summary.get("https_url_syntax_valid_count", 0),
             "claims_with_citation_urls": source_traceability_summary.get("claims_with_citation_urls", 0),
+            "material_claim_count": int(
+                (selected.get("material_claim_ledger") or {}).get("claim_count") or 0
+            ),
         },
         "decision_readiness": (
             "AUTOMATED_EVIDENCE_CLASSIFICATION_COMPLETE"
             if successful_count else "INSUFFICIENT_EVIDENCE"
         ),
         "automated_assessment": automated_assessment,
+        "material_claim_ledger": selected.get("material_claim_ledger"),
         "source_traceability": source_traceability,
         "semantic_assessment": automated_assessment.get("semantic_assessment", "NOT_COMPUTED"),
         "factual_verification": automated_assessment.get("factual_verification", "NOT_PROVEN"),
