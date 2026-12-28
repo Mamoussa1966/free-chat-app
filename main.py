@@ -41,7 +41,7 @@ from council_evidence_tools import (
     build_request_evidence_dossier,
     serialize_safe_decision_record,
 )
-from council_source_verification import verify_source_claim
+from council_source_verification import bind_source_check_to_material_claim, verify_source_claim
 from council_free_evidence_discovery import discover_crossref_metadata
 from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_THINKING_LEVEL, CHAIRMAN_REASONING_EFFORT)
 from council_deterministic_audit import audit_task_sources
@@ -7010,6 +7010,37 @@ def _phase6_claims_from_dossier(evidence_dossier: Any) -> dict[str, dict]:
         statement = str(item.get("statement_excerpt") or "").strip()
         if claim_ref and statement:
             claims[claim_ref] = item
+
+    # Add exact, source-bound rows from the saved post-generation Auditor ledger.
+    # This selection is read-only; it does not fetch a URL or change the saved Request.
+    material_ledger = evidence_dossier.get("material_claim_ledger")
+    if isinstance(material_ledger, dict) and material_ledger.get("schema") == "ai-council-material-claim-ledger/v1":
+        for item in material_ledger.get("claims", []):
+            if not isinstance(item, dict):
+                continue
+            claim_id = str(item.get("claim_id") or "").strip().lower()
+            statement = str(item.get("claim_excerpt") or "").strip()
+            if not re.fullmatch(r"[0-9a-f]{24}", claim_id) or len(statement) < 12:
+                continue
+            claim_ref = f"material-ledger:{claim_id}"
+            claims[claim_ref] = {
+                "claim_reference": claim_ref,
+                "statement_excerpt": statement[:300],
+                "classification": "MATERIAL_CLAIM_REQUIRES_SOURCE_REVIEW",
+                "claim_origin": "MATERIAL_CLAIM_LEDGER",
+                "claim_id": claim_id,
+                "request_id": str(item.get("request_id") or ""),
+                "round": int(item.get("round") or 0),
+                "provider": str(item.get("provider") or ""),
+                "seat_key": str(item.get("seat_key") or ""),
+                "source_id": str(item.get("source_id") or ""),
+                "claim_type": str(item.get("claim_type") or ""),
+                "response_sha256": str(item.get("response_sha256") or ""),
+                "source_char_start": int(item.get("source_char_start") or 0),
+                "source_char_end": int(item.get("source_char_end") or 0),
+                "verification_status": "NOT_VERIFIED",
+                "review_status": "REQUIRES_SOURCE_REVIEW",
+            }
     return claims
 
 
@@ -7131,20 +7162,26 @@ def _render_phase6_sidebar(chat: dict) -> None:
             f"council_phase6_report_{history_chat_key}_"
             f"{selected_entry['ordinal']}_{pair_digest}"
         )
-    elif selected_entry and dossier_status == "READY":
+    if selected_entry and dossier_status == "READY":
         manual_claims = _phase6_claims_from_dossier(dossier)
         if manual_claims:
             st.caption(
                 "مصدر يدخله المستخدم: اختر ادعاءً محفوظًا وأدخل رابط HTTPS الرسمي المرتبط به. "
-                "لا يحدث أي جلب أو اتصال شبكي أثناء الكتابة."
+                "لا يحدث أي جلب أو اتصال شبكي أثناء الكتابة. تظهر ادعاءات Material Claim Ledger مع المقعد وبصمة الرد."
             )
             claim_refs = list(manual_claims)
             selected_claim_ref = st.selectbox(
                 "الادعاء المحفوظ لربطه بالمصدر",
                 options=claim_refs,
                 format_func=lambda ref: (
-                    f"{manual_claims[ref].get('classification', 'CLAIM')} · "
-                    f"{manual_claims[ref].get('statement_excerpt', '')[:100]}"
+                    (
+                        f"ادعاء فني · {manual_claims[ref].get('provider', '')}/"
+                        f"{manual_claims[ref].get('seat_key', '')} · "
+                        f"{manual_claims[ref].get('claim_type', '')} · "
+                    )
+                    if manual_claims[ref].get("claim_origin") == "MATERIAL_CLAIM_LEDGER"
+                    else f"{manual_claims[ref].get('classification', 'CLAIM')} · "
+                ) + f"{manual_claims[ref].get('statement_excerpt', '')[:100]}"
                 ),
                 key=(
                     f"council_phase6_manual_claim_{history_chat_key}_"
@@ -7171,6 +7208,7 @@ def _render_phase6_sidebar(chat: dict) -> None:
                     "url": str(manual_url).strip(),
                     "host": str(urlsplit(str(manual_url).strip()).hostname or ""),
                     "source_reference": "USER_SUPPLIED",
+                    "claim_reference": str(selected_claim_ref),
                 }
                 manual_source_selected = True
                 manual_digest = hashlib.sha256(
@@ -7194,14 +7232,26 @@ def _render_phase6_sidebar(chat: dict) -> None:
     )
     if phase6_clicked and phase6_claim and phase6_source and phase6_report_key:
         with st.spinner("قراءة المصدر العام وتحليل مقتطفه..."):
-            st.session_state[phase6_report_key] = verify_source_claim(
+            source_check = verify_source_claim(
                 phase6_claim["statement_excerpt"], phase6_source["url"]
             )
+            if phase6_claim.get("claim_origin") == "MATERIAL_CLAIM_LEDGER":
+                source_check = bind_source_check_to_material_claim(
+                    source_check, phase6_claim
+                )
+            st.session_state[phase6_report_key] = source_check
 
     phase6_report = st.session_state.get(phase6_report_key) if phase6_report_key else None
     if isinstance(phase6_report, dict):
         if manual_source_selected:
             st.caption("مصدر يدخله المستخدم وربطه يدويًا بالادعاء؛ نتيجة الفحص لا تثبت الحقيقة وحدها.")
+        binding = phase6_report.get("claim_binding")
+        if isinstance(binding, dict) and binding.get("status") == "BOUND_TO_EXACT_MATERIAL_CLAIM_ROW":
+            st.caption(
+                f"ارتباط الادعاء: {binding.get('provider')} · {binding.get('seat_key')} · "
+                f"{binding.get('claim_type')} · Claim ID {binding.get('claim_id')} · "
+                f"Response SHA-256 {str(binding.get('response_sha256') or '')[:12]}…"
+            )
         st.caption(
             f"حالة المصدر: {phase6_report.get('status', 'UNKNOWN')} · "
             f"التصنيف النصي: {phase6_report.get('assessment', {}).get('classification', 'NOT_AVAILABLE')}"
