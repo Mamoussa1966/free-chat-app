@@ -637,3 +637,7 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - The live Runtime Identity result for app SHA `c14e75d...` remains NOT_PROVEN: workflow #51939797269 failed with `RUNTIME_PROBE_SCHEMA_TIMEOUT` after 19 anonymous attempts, despite health HTTP 200. A fresh owner-generated in-app identity report must explicitly prove app SHA `c14e75d...`, HOTFIX123/release PASS, Runtime Match=True and a complete source bundle/hash. Existing PID 245 report is only for parent SHA `fd72bbf...`. Preserve the failed workflow as failed.
 - PR #508's 1,732/3 full CI, mobile 3-test browser, voice 5-test and HOTFIX164.15/.16/.17 passes remain accepted and must not be repeated absent relevant application source/configuration change or concrete regression. Playwright `page.mouse` is not physical Android finger-touch evidence; physical gesture check remains pending.
 - Strict $0 / no Paid fallback / no Local Engine and all Auth/session/RLS, persistence, backup and Message→Request→Round invariants remain unchanged.
+
+
+### Participant UI state clarification
+- In the Request room, a selected participant without a result while its Request is RUNNING/STARTED/IN_PROGRESS is now labelled as pending for this snapshot, not as a completed missing-result failure. Terminal/non-running Requests retain the explicit no-result message. This is display-only; it does not trigger provider calls, retries or changes to lifecycle state.
