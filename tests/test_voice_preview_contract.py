@@ -57,6 +57,8 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert action_start < feedback_start
     assert 0 <= composer_state_gate < len(feedback)
     assert '"🗑️ مسح النص"' in composer_card
+    assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in composer_card
+    assert 'if voice_delete_available else "🗑️ مسح النص"' in composer_card
     assert "disabled=not composer_clear_available" in composer_card
     assert "composer_clear_available = bool(typed_prompt or voice_delete_available)" in composer_card
     assert "if voice_delete_available:" in composer_card
