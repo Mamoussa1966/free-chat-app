@@ -1010,7 +1010,13 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     composer_textarea = run_app.index("typed_prompt = st.text_area(", composer_panel)
     composer_form = run_app.index("with st.form(", composer_textarea)
     voice_rooms = run_app.index("voice_submission = _render_agent_rooms(", composer_form)
-    assert participant_panel < participant_picker < advanced_panel < advanced_picker < composer_panel < composer_textarea < composer_form < voice_rooms
+    timeline_panel = run_app.index('with st.container(key="council-history-panel"):', composer_form)
+    operational_cockpit = run_app.index("_render_operational_evidence_cockpit(", timeline_panel)
+    assert (
+        participant_panel < participant_picker < advanced_panel < advanced_picker
+        < composer_panel < composer_textarea < composer_form < voice_rooms
+        < timeline_panel < operational_cockpit
+    )
     assert "voice_submission = None" in run_app[participant_picker:composer_form]
 
 
