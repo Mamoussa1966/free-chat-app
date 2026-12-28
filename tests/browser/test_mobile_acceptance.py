@@ -874,6 +874,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
                 exact=False,
             ).wait_for(state="visible", timeout=15_000)
+            # The composer action collapses the mobile overlay; reopen the Sidebar
+            # before interacting with its Phase 6 and pre-send evidence controls.
+            _open_sidebar(page)
             # Phase 6 is exposed directly in the Sidebar, but remains fail-closed
             # for this empty chat: no saved Request means no source fetch is possible.
             sidebar = page.locator('[data-testid="stSidebar"]')
