@@ -152,8 +152,9 @@ def test_request_projection_is_conversation_and_request_scoped():
     display_chat, restored_request_id = main._request_answer_room_display_chat(other_chat, state)
     assert display_chat is other_chat
     assert restored_request_id == ""
-    assert state["_council_pending_answer_room_projection"]["conversation_id"] == completed["conversation_id"]
+    assert "_council_pending_answer_room_projection" not in state
 
+    state = {"_council_pending_answer_room_projection": projection}
     main._clear_request_answer_room_projection(
         state, completed["conversation_id"], "another-request"
     )
