@@ -14054,9 +14054,9 @@ def run_app() -> None:
                 )
                 or staged_voice_for_active_chat
             )
-            # The clear action is available for manually typed text as well as
-            # voice transcripts; it affects only the textarea and unsent voice state.
-            composer_clear_available = bool(typed_prompt or voice_delete_available)
+            # Keep Clear enabled even while the textarea contains client-side
+            # edits that have not yet been synchronized to this server rerun.
+            # A disabled button cannot deliver the very event needed to clear them.
         # Submission feedback belongs directly beneath the editable message field.
         if composer_notice:
             with st.container(key="council-composer-notice"):
@@ -14110,7 +14110,7 @@ def run_app() -> None:
                             f"clear_composer_text_{voice_chat_scope}_"
                             f"{st.session_state.input_nonce}_{st.session_state.composer_text_nonce}"
                         ),
-                        disabled=not composer_clear_available,
+                        disabled=False,
                         help=(
                             "مسح جميع النصوص في مربع الرسالة، بما فيها التفريغ الصوتي. "
                             "لا يحذف المرفقات المختارة ولا يرسل الرسالة."
