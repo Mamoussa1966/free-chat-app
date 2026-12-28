@@ -496,8 +496,48 @@ def _sign_in(page, email: str, password: str, browser_diagnostics=None) -> None:
         raise AssertionError("The authenticated account identity was not displayed.")
 
 
+def _wait_for_streamlit_idle(page, *, quiet_ms: int = 450, timeout_ms: int = 10_000) -> None:
+    """Wait for a quiet DOM interval so a component ack rerun cannot swallow the next click."""
+    page.evaluate(
+        """async ({quietMs, timeoutMs}) => {
+          const root = document.querySelector('[data-testid="stAppViewContainer"]');
+          if (!root) throw new Error('Streamlit app container is unavailable');
+          await new Promise((resolve, reject) => {
+            let settled = false;
+            let quietTimer = null;
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              observer.disconnect();
+              clearTimeout(quietTimer);
+              clearTimeout(deadline);
+              resolve();
+            };
+            const scheduleQuiet = () => {
+              clearTimeout(quietTimer);
+              quietTimer = setTimeout(finish, quietMs);
+            };
+            const observer = new MutationObserver(scheduleQuiet);
+            observer.observe(root, {
+              childList: true, subtree: true, attributes: true, characterData: true
+            });
+            const deadline = setTimeout(() => {
+              if (settled) return;
+              settled = true;
+              observer.disconnect();
+              clearTimeout(quietTimer);
+              reject(new Error('Streamlit DOM did not become quiet'));
+            }, timeoutMs);
+            scheduleQuiet();
+          });
+        }""",
+        {"quietMs": quiet_ms, "timeoutMs": timeout_ms},
+    )
+
+
 def _sign_out(page) -> None:
     _open_sidebar(page)
+    _wait_for_streamlit_idle(page)
     page.get_by_role("button", name="تسجيل الخروج من التخزين السحابي").click()
 
     # Test the browser-side encrypted session clear independently from the
