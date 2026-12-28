@@ -1283,14 +1283,14 @@ def test_composer_new_chat_button_duplicates_sidebar_action_and_cancels_restore(
     assert 'key="create_independent_conversation"' in sidebar
     assert 'key="composer_create_independent_conversation"' in composer
     assert 'key="council-composer-new-chat-control"' in composer
-    assert 'if st.button(\n                        "محادثة جديدة"' in composer
+    assert 'if st.button(\n                        "✦ محادثة جديدة"' in composer
     assert "_start_new_chat_session_state(st.session_state)" in composer
     assert "st.rerun()" in composer
     assert "_persist_active_chat_selection(new_chat)" in composer
     assert "حفظ اختيارها المشفّر لهذا الحساب على هذا المتصفح" in composer
     # The new action is intentionally vivid and visibly distinct from the attachment plus.
     assert "background: linear-gradient(112deg, #f97316 0%, #db2777 48%, #6d28d9 100%)" in source
-    assert 'content: "✦";' in source
+    assert ".st-key-council-composer-new-chat-control button::before" not in source
     assert "color: #ffffff !important;" in source
     assert ".st-key-council-composer-new-chat-control button:focus-visible" in source
 
