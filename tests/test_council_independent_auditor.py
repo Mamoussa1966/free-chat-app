@@ -471,4 +471,14 @@ def test_material_claim_ledger_is_advisory_to_the_existing_single_chairman_call(
     assert ledger["claims"][0]["review_status"] == "REQUIRES_SOURCE_REVIEW"
     assert ledger["claims"][0]["extracted_values"][0]["value"] == "4000"
 
-
+def test_material_claim_ledger_does_not_claim_full_coverage_when_scan_limit_is_reached_without_matches():
+    report = build_independent_auditor_report(
+        "Check scan-boundary reporting.",
+        [_result("Ordinary narrative without typed material claims. " * 900)],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    ledger = report["material_claim_ledger"]
+    assert ledger["claim_count"] == 0
+    assert ledger["scan_truncated_source_count"] == 1
+    assert ledger["status"] == "EXTRACTION_BOUNDED_NO_CLAIMS_DETECTED"
