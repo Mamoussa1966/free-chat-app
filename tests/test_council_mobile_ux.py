@@ -1475,3 +1475,79 @@ def test_advance_composer_text_nonce_preserves_other_composer_widget_nonces():
     file_key = f"council_message_files_{state['input_nonce']}"
     assert old_text_key != new_text_key
     assert file_key == "council_message_files_12"
+
+
+
+def test_send_run_replaces_request_rooms_with_completed_answers_before_optional_telemetry():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+    initial_rooms = run_app.index("voice_submission = _render_agent_rooms(")
+    assert "render_user_room=True" in run_app[initial_rooms:initial_rooms + 500]
+    assert "render_request_rooms=False" in run_app[initial_rooms:initial_rooms + 500]
+    slot = run_app.index("request_rooms_slot = st.empty()", initial_rooms)
+    assert run_app.index("with request_rooms_slot.container():", slot) > slot
+
+    final_save = run_app.index("final_persist_confirmed = _supabase_persist_completed_chat(chat)")
+    replace_slot = run_app.index("request_rooms_slot.empty()", final_save)
+    immediate_rooms = run_app.index("with request_rooms_slot.container():", replace_slot)
+    optional_telemetry = run_app.index("for provider_result in results or []:", immediate_rooms)
+    assert final_save < replace_slot < immediate_rooms < optional_telemetry
+    assert "render_user_room=False" in run_app[immediate_rooms:optional_telemetry]
+    assert "render_request_rooms=True" in run_app[immediate_rooms:optional_telemetry]
+    assert "st.rerun()" in run_app[optional_telemetry:]
+
+
+def test_agent_rooms_can_render_request_cards_without_rerendering_user_history(monkeypatch):
+    user_room_calls = []
+    monkeypatch.setattr(
+        main,
+        "_render_user_room",
+        lambda *args, **kwargs: user_room_calls.append((args, kwargs)) or None,
+    )
+
+    result = main._render_agent_rooms(
+        {"messages": [], "request_records": []},
+        {},
+        {},
+        render_user_room=False,
+        render_request_rooms=True,
+    )
+
+    assert result is None
+    assert user_room_calls == []
+
+
+
+def test_active_restore_failure_is_visible_and_disables_send_until_retry():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+    assert '"إعادة استعادة المحادثة النشطة"' in run_app
+    assert 'active_restore_blocked_id == str(chat.get("conversation_id") or "")' in run_app
+    assert "active_restore_blocked" in run_app[run_app.index("key=f\"send_message_"):run_app.index("key=f\"send_message_") + 500]
+    assert "if send_clicked and active_restore_blocked:" in run_app
+    assert "لم ننشئ Message أو Request أو Round ولم نستدعِ أي نموذج." in run_app
+
+
+
+def test_agent_rooms_can_defer_request_cards_without_touching_saved_results(monkeypatch):
+    user_room_calls = []
+    get_seats_calls = []
+    monkeypatch.setattr(
+        main,
+        "_render_user_room",
+        lambda *args, **kwargs: user_room_calls.append(True) or None,
+    )
+    monkeypatch.setattr(main, "get_seats", lambda: get_seats_calls.append(True) or [])
+
+    result = main._render_agent_rooms(
+        {"messages": [], "request_records": [{"request_id": "request-1"}]},
+        {},
+        {},
+        render_user_room=True,
+        render_request_rooms=False,
+    )
+
+    assert result is None
+    assert user_room_calls == [True]
+    assert get_seats_calls == []
+

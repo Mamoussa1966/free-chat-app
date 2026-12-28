@@ -8725,13 +8725,29 @@ def _request_room_participant_keys(chat: dict, request_record: dict, seats=None)
     return tuple(key for key in valid_keys if key in evidenced)
 
 
-def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, selected_provider_keys: tuple[str, ...] = (), require_two_provider_test: bool = False):
-    """Render one isolated answer room per Request, showing only its participants."""
+def _render_agent_rooms(
+    chat: dict,
+    model_candidates: dict,
+    credentials: dict,
+    selected_provider_keys: tuple[str, ...] = (),
+    require_two_provider_test: bool = False,
+    *,
+    render_user_room: bool = True,
+    render_request_rooms: bool = True,
+):
+    """Render user history and Request-scoped answers when their data is current."""
     selected_provider_keys = tuple(str(key) for key in (selected_provider_keys or ()))
-    voice_submission = _render_user_room(
-        chat, credentials, model_candidates, selected_provider_keys,
-        require_two_provider_test,
+    voice_submission = (
+        _render_user_room(
+            chat, credentials, model_candidates, selected_provider_keys,
+            require_two_provider_test,
+        )
+        if render_user_room else None
     )
+    # Do not emit stale Request cards during a Send run. They are rendered below
+    # only after the new Request has completed and its durable save was attempted.
+    if not render_request_rooms:
+        return voice_submission
 
     source_records = chat.get("request_records") if isinstance(chat, dict) else None
     request_records = [
@@ -11859,19 +11875,28 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
     if not is_supabase_auth_active(st):
         return "SKIPPED"
 
+    selection = state.get(ACTIVE_CONVERSATION_KEY)
+    local_active = _active_chat_without_initialization()
+    auth_state = state.get(AUTH_SESSION_KEY)
+    selected_conversation_id = str(
+        selection.get("conversation_id") or ""
+    ).strip() if isinstance(selection, dict) else ""
+    selected_session_id = str(
+        selection.get("session_id") or ""
+    ).strip() if isinstance(selection, dict) else ""
+    selected_pointer_matches_verified_session = bool(
+        isinstance(selection, dict)
+        and isinstance(auth_state, dict)
+        and str(selection.get("user_id") or "") == str(auth_state.get("user_id") or "")
+        and selected_conversation_id == str(local_active.get("conversation_id") or "")
+        and selected_session_id == str(local_active.get("session_id") or "")
+    )
+    explicitly_selected = False
     try:
         owner, repository = _supabase_identity_and_repository()
         if owner is None or repository is None:
             raise ConversationRepositoryError("authenticated owner repository is unavailable")
 
-        selection = state.get(ACTIVE_CONVERSATION_KEY)
-        local_active = _active_chat_without_initialization()
-        selected_conversation_id = str(
-            selection.get("conversation_id") or ""
-        ).strip() if isinstance(selection, dict) else ""
-        selected_session_id = str(
-            selection.get("session_id") or ""
-        ).strip() if isinstance(selection, dict) else ""
         explicitly_selected = (
             isinstance(selection, dict)
             and str(selection.get("user_id") or "") == str(owner.subject)
@@ -11883,6 +11908,7 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
             # Exact owner-scoped lookup: never substitute the newest conversation.
             snapshot = repository.load(owner, selected_conversation_id)
             if snapshot is None:
+                state.pop("_council_active_restore_blocked_conversation_id", None)
                 return "EMPTY_DRAFT_RESTORED"
             conversation_id = selected_conversation_id
         else:
@@ -11916,12 +11942,19 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
         if not isinstance(view, dict):
             view = {}
         messages = view.get("messages")
+        canonical_messages = record.get("messages") if isinstance(record.get("messages"), list) else []
+        canonical_requests = record.get("requests") if isinstance(record.get("requests"), list) else []
+        canonical_rounds = record.get("rounds") if isinstance(record.get("rounds"), list) else []
+        canonical_has_history = bool(canonical_messages or canonical_requests or canonical_rounds)
         if not isinstance(messages, list):
-            if explicitly_selected:
+            if explicitly_selected and not canonical_has_history:
+                state.pop("_council_active_restore_blocked_conversation_id", None)
                 return "EMPTY_DRAFT_RESTORED"
-            return "NO_RESULT"
+            raise ConversationRepositoryError("selected conversation presentation is missing")
         if not messages and not explicitly_selected:
             return "NO_RESULT"
+        if explicitly_selected and not messages and canonical_has_history:
+            raise ConversationRepositoryError("selected conversation presentation is incomplete")
 
         stored_session_id = str(record.get("session_id") or "").strip()
         if explicitly_selected and stored_session_id != selected_session_id:
@@ -11960,13 +11993,46 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
         state["last_synthesis"] = {}
         state.pop("_new_chat_notice_id", None)
         state.pop("_supabase_last_storage_error", None)
+        state.pop("_council_active_restore_blocked_conversation_id", None)
         return "COMPLETED"
     except Exception:
-        # Fail closed after an explicit selection; never silently activate a different chat.
+        # An encrypted, owner-matching active pointer is the user's selected
+        # workspace. Never let Send continue against its empty reconstructed shell
+        # after the exact owner-scoped restore failed or returned an incomplete view.
+        if (
+            (explicitly_selected or selected_pointer_matches_verified_session)
+            and selected_conversation_id
+            and str(local_active.get("conversation_id") or "") == selected_conversation_id
+            and str(local_active.get("session_id") or "") == selected_session_id
+        ):
+            state["_council_active_restore_blocked_conversation_id"] = selected_conversation_id
         state["_supabase_last_storage_error"] = (
-            "تعذر استعادة المحادثة المحددة تلقائيًا. افتح سجل المحادثات لإعادة تحميلها."
+            "تعذر استعادة المحادثة المحددة تلقائيًا. أعد استعادة الغرفة النشطة قبل الإرسال؛ "
+            "لن نرسل إلى نسخة محلية ناقصة."
         )
         return "FAILED"
+
+
+def _retry_active_conversation_restore() -> str:
+    """Retry one exact owner-scoped active-conversation read; never load latest as fallback."""
+    state = st.session_state
+    chat = _active_chat_without_initialization()
+    blocked_id = str(state.get("_council_active_restore_blocked_conversation_id") or "").strip()
+    selection = state.get(ACTIVE_CONVERSATION_KEY)
+    if (
+        not blocked_id
+        or not isinstance(chat, dict)
+        or str(chat.get("conversation_id") or "") != blocked_id
+        or not isinstance(selection, dict)
+        or str(selection.get("conversation_id") or "") != blocked_id
+        or str(selection.get("session_id") or "") != str(chat.get("session_id") or "")
+    ):
+        return "SKIPPED"
+    state["_council_initial_chat_restore_pending"] = True
+    status = _restore_latest_saved_conversation_on_new_session()
+    if status not in {"COMPLETED", "EMPTY_DRAFT_RESTORED"}:
+        state["_council_active_restore_blocked_conversation_id"] = blocked_id
+    return status
 
 
 def _safe_bridge_projection_for_storage(chat: dict) -> list[dict]:
@@ -12207,6 +12273,15 @@ def _supabase_load_saved_chats() -> None:
         st.session_state.active_chat_id = selected_chat_id
     st.session_state["_supabase_history_loaded_subject"] = owner.subject
     st.session_state["_supabase_history_loaded_revision"] = SAVED_HISTORY_LOAD_REVISION
+    blocked_active_id = str(
+        st.session_state.get("_council_active_restore_blocked_conversation_id") or ""
+    ).strip()
+    if blocked_active_id and any(
+        isinstance(item, dict)
+        and str(item.get("conversation_id") or item.get("id") or "") == blocked_active_id
+        for item in restored
+    ):
+        st.session_state.pop("_council_active_restore_blocked_conversation_id", None)
     st.session_state.pop("_supabase_last_storage_error", None)
     _startup_phase_record(
         st.session_state,
@@ -13759,6 +13834,32 @@ def run_app() -> None:
     active_chat_started = time.perf_counter()
     chat = _active_chat()
     _startup_phase_record(st.session_state, "active_conversation_hydration", active_chat_started)
+    active_restore_blocked_id = str(
+        st.session_state.get("_council_active_restore_blocked_conversation_id") or ""
+    ).strip()
+    active_restore_blocked = bool(
+        active_restore_blocked_id
+        and active_restore_blocked_id == str(chat.get("conversation_id") or "")
+    )
+    if active_restore_blocked:
+        with st.container(key="council-active-restore-recovery"):
+            st.error(
+                "لم تكتمل استعادة هذه المحادثة من سجل الحساب. أوقفنا الإرسال مؤقتًا "
+                "حتى لا تُرسل رسالة إلى نسخة ناقصة أو تختلط المحادثات."
+            )
+            if st.button(
+                "إعادة استعادة المحادثة النشطة",
+                key=f"retry_active_conversation_restore_{active_restore_blocked_id}",
+                use_container_width=True,
+            ):
+                restore_status = _retry_active_conversation_restore()
+                if restore_status in {"COMPLETED", "EMPTY_DRAFT_RESTORED"}:
+                    st.rerun()
+                else:
+                    st.warning(
+                        "لم تكتمل الاستعادة بعد. بقي الإرسال متوقفًا، ولم ننشئ Message أو Request أو Round."
+                    )
+                    st.rerun()
     if st.session_state.pop("_council_active_selection_persistence_warning", False):
         st.warning(
             "تم فتح المحادثة الجديدة، لكن تعذّر حفظ اختيارها المشفّر لهذا المتصفح. "
@@ -14158,7 +14259,8 @@ def run_app() -> None:
                     use_container_width=True,
                     key=f"send_message_{st.session_state.input_nonce}",
                     disabled=(
-                        (not selected_provider_keys and not save_without_ai)
+                        active_restore_blocked
+                        or (not selected_provider_keys and not save_without_ai)
                         or (require_two_provider_test and len(selected_provider_keys) < 2)
                     ),
                 )
@@ -14295,6 +14397,12 @@ def run_app() -> None:
                     else:
                         st.session_state.last_voice_error = str(retry_result.get("error") or "class=transcription_failed")
                     st.rerun()
+        if send_clicked and active_restore_blocked:
+            st.error(
+                "لم تكتمل استعادة المحادثة النشطة. أعد الاستعادة قبل الإرسال؛ "
+                "لم ننشئ Message أو Request أو Round ولم نستدعِ أي نموذج."
+            )
+            return
         if send_clicked and not composer_state["can_submit"]:
             notice = (
                 "تجاوزت الرسالة الحد المسموح؛ اختصر النص قبل الإرسال."
@@ -14380,9 +14488,28 @@ def run_app() -> None:
     # primary composer. This keeps the textarea and Send action ahead of the
     # optional audio recorder without changing voice submission or dispatch.
     voice_submission = _render_agent_rooms(
-        chat, model_candidates, credentials, selected_provider_keys,
+        chat,
+        model_candidates,
+        credentials,
+        selected_provider_keys,
         require_two_provider_test,
+        render_user_room=True,
+        render_request_rooms=False,
     )
+    # Keep prior Request cards in one replaceable slot. A completed Send replaces
+    # this slot with the latest canonical projection instead of appending stale
+    # answers or waiting for the next user interaction to reveal the new ones.
+    request_rooms_slot = st.empty()
+    with request_rooms_slot.container():
+        _render_agent_rooms(
+            chat,
+            model_candidates,
+            credentials,
+            selected_provider_keys=selected_provider_keys,
+            require_two_provider_test=require_two_provider_test,
+            render_user_room=False,
+            render_request_rooms=True,
+        )
     # Voice is transcribed into the editable composer immediately after Stop.
     # No voice transcription or provider action occurs here before Send.
 
@@ -14534,6 +14661,17 @@ def run_app() -> None:
             # relying on any provider/agent prose.
             st.session_state.last_continuation_audit = copy.deepcopy(continuation_audit)
             st.info(f"Continuation resolved to persisted Request ID: {persisted_id} — READ-ONLY; no new Request, provider call, round, cascade, or Bridge created.")
+            request_rooms_slot.empty()
+            with request_rooms_slot.container():
+                _render_agent_rooms(
+                    chat,
+                    model_candidates,
+                    credentials,
+                    selected_provider_keys=selected_provider_keys,
+                    require_two_provider_test=require_two_provider_test,
+                    render_user_room=False,
+                    render_request_rooms=True,
+                )
             return
         # prior canonical lifecycle: before allocating any new Message/Request/round identity,
         # restore the last committed canonical history.  This closes the exact
@@ -14826,6 +14964,20 @@ def run_app() -> None:
         commit_canonical_record(chat, st.session_state)
         # Durable storage is attempted only after the canonical request lifecycle completes.
         final_persist_confirmed = _supabase_persist_completed_chat(chat)
+        # Publish the newly completed Request in the main answer room during this
+        # same Send run, after canonical reconciliation and the final persistence
+        # attempt. This is read-only presentation and never re-dispatches providers.
+        request_rooms_slot.empty()
+        with request_rooms_slot.container():
+            _render_agent_rooms(
+                chat,
+                model_candidates,
+                credentials,
+                selected_provider_keys=selected_provider_keys,
+                require_two_provider_test=require_two_provider_test,
+                render_user_room=False,
+                render_request_rooms=True,
+            )
         # Provider telemetry is presentation-only. Never call Streamlit while a
         # participant seat is executing or before its result checkpoint is durable.
         # Render it only after the complete Request and Round have returned and
