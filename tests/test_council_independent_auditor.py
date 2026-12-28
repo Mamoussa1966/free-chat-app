@@ -246,7 +246,7 @@ def test_auditor_is_isolated_after_completed_request_and_does_not_change_prompt_
 
     source = Path(main.__file__).read_text(encoding="utf-8")
     start = source.index("def _run_council(")
-    end = source.index("\\ndef _run_hotfix141_abc_harness(", start)
+    end = source.index("\ndef _run_hotfix141_abc_harness(", start)
     orchestrator = source[start:end]
     assert "build_independent_auditor_report(" not in orchestrator
     assert "discover_crossref_metadata(" not in orchestrator
