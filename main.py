@@ -2120,7 +2120,7 @@ def _assert_unique_history_identity(chat: dict, request_id: str, round_no: int, 
 
 def _init_state() -> None:
     ensure_persistence_store(st.session_state)
-    defaults = {"rounds": 1, "folder_nonce": 0, "voice_nonce": 0, "input_nonce": 0, "last_results": [], "last_diagnostics": [], "voice_fingerprints": {}, "voice_audio_store": {}, "pending_voice_recording": {}, "voice_transcript_segments": {}, "last_voice_error": "", "platform_context_meta": {}, "last_synthesis": {}, "last_health_snapshot": [], "last_security_audit": {}, "last_v23_platform_audit": {}, "last_v23_final_closure_audit": {}}
+    defaults = {"rounds": 1, "folder_nonce": 0, "voice_nonce": 0, "input_nonce": 0, "composer_text_nonce": 0, "last_results": [], "last_diagnostics": [], "voice_fingerprints": {}, "voice_audio_store": {}, "pending_voice_recording": {}, "voice_transcript_segments": {}, "last_voice_error": "", "platform_context_meta": {}, "last_synthesis": {}, "last_health_snapshot": [], "last_security_audit": {}, "last_v23_platform_audit": {}, "last_v23_final_closure_audit": {}}
     for key, value in defaults.items():
         if key not in st.session_state:
             st.session_state[key] = value
@@ -12498,6 +12498,17 @@ def _remove_voice_transcripts_from_prompt(existing_text: Any, transcript_texts: 
     return result.strip("\r\n")
 
 
+def _advance_composer_text_nonce(session_state: Any) -> int:
+    """Rotate only the editable text-area widget key so its value is cleared."""
+    try:
+        current_nonce = int(session_state.get("composer_text_nonce") or 0)
+    except (TypeError, ValueError):
+        current_nonce = 0
+    next_nonce = current_nonce + 1
+    session_state["composer_text_nonce"] = next_nonce
+    return next_nonce
+
+
 def _stage_voice_transcript_removal(session_state: Any, active_chat_id: Any) -> list[str]:
     """Stage deletion of one chat's unsent voice media/transcripts before its widget rerenders."""
     chat_id = str(active_chat_id or "")
@@ -13946,7 +13957,10 @@ def run_app() -> None:
     # HOTFIX156: mobile-first multiline composer. Streamlit's chat_input treats
     # Enter as submit, which prevents ordinary line breaks on Android. A textarea
     # makes Enter insert a newline; the explicit Send button owns submission.
-    input_key = f"council_message_input_{st.session_state.input_nonce}"
+    input_key = (
+        f"council_message_input_{st.session_state.input_nonce}_"
+        f"{st.session_state.composer_text_nonce}"
+    )
     file_key = f"council_message_files_{st.session_state.input_nonce}"
     voice_chat_scope = hashlib.sha256(
         str(chat.get("id") or "").encode("utf-8")
@@ -14040,6 +14054,9 @@ def run_app() -> None:
                 )
                 or staged_voice_for_active_chat
             )
+            # The clear action is available for manually typed text as well as
+            # voice transcripts; it affects only the textarea and unsent voice state.
+            composer_clear_available = bool(typed_prompt or voice_delete_available)
         # Submission feedback belongs directly beneath the editable message field.
         if composer_notice:
             with st.container(key="council-composer-notice"):
@@ -14083,14 +14100,22 @@ def run_app() -> None:
                         st.rerun()
             with delete_col:
                 with st.container(key="council-composer-delete-voice-control"):
-                    discard_voice_transcripts_clicked = st.button(
-                        "🗑️ حذف التسجيلات والتفريغات",
-                        key=f"discard_voice_transcripts_{voice_chat_scope}_{st.session_state.input_nonce}",
-                        disabled=not voice_delete_available,
-                        help="حذف التسجيلات والتفريغات الصوتية غير المرسلة لهذه المحادثة.",
+                    clear_composer_clicked = st.button(
+                        "🗑️ مسح النص",
+                        key=(
+                            f"clear_composer_text_{voice_chat_scope}_"
+                            f"{st.session_state.input_nonce}_{st.session_state.composer_text_nonce}"
+                        ),
+                        disabled=not composer_clear_available,
+                        help=(
+                            "مسح جميع النصوص في مربع الرسالة، بما فيها التفريغ الصوتي. "
+                            "لا يحذف المرفقات المختارة ولا يرسل الرسالة."
+                        ),
                     )
-                if discard_voice_transcripts_clicked:
-                    _stage_voice_transcript_removal(st.session_state, active_voice_chat_id)
+                if clear_composer_clicked:
+                    if voice_delete_available:
+                        _stage_voice_transcript_removal(st.session_state, active_voice_chat_id)
+                    _advance_composer_text_nonce(st.session_state)
                     st.rerun()
                     return
 
