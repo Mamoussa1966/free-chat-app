@@ -1204,3 +1204,24 @@ def test_active_conversation_browser_write_must_be_acknowledged_before_auth_room
     assert captcha_calls == []
     assert any("حفظ اختيار المحادثة" in message for message in messages)
 
+
+def test_browser_session_write_storage_denial_clears_pending_without_blocking_session(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    st.session_state[auth._PENDING_BROWSER_PAYLOAD] = "pending-encrypted-active-selection"
+    seen = {}
+
+    def component(**kwargs):
+        seen.update(kwargs)
+        return {
+            "recovery_checked": True,
+            "recovery_payload": None,
+            "browser_session_result": {"status": "unavailable", "clear_id": ""},
+        }
+
+    monkeypatch.setattr(auth, "_RECOVERY_CALLBACK_COMPONENT", component)
+
+    result = auth._render_recovery_callback_component(st)
+
+    assert seen["data"]["persisted_payload"] == "pending-encrypted-active-selection"
+    assert result == (None, True, True, {"status": "unavailable", "clear_id": ""})
+    assert auth._PENDING_BROWSER_PAYLOAD not in st.session_state
