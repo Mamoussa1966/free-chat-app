@@ -102,6 +102,8 @@ _REQUEST_GATE_LOCK = threading.RLock()
 _ACTIVE_REQUEST_FINGERPRINTS: set[str] = set()
 _ORCHESTRATOR_REQUEST_LOCK = threading.RLock()
 _ACTIVE_ORCHESTRATOR_REQUESTS: set[str] = set()
+_BACKGROUND_REQUEST_JOBS: dict[str, dict] = {}
+_BACKGROUND_REQUEST_JOBS_LOCK = threading.RLock()
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
 
@@ -3953,6 +3955,308 @@ def _durable_round_checkpoint(
     return True
 
 
+
+
+# Process-local worker registry. Workers never receive or access Streamlit SessionState.
+_BACKGROUND_REQUEST_JOBS: dict[str, dict] = {}
+_BACKGROUND_REQUEST_JOBS_LOCK = threading.RLock()
+_BACKGROUND_REQUEST_PROGRESS_PHASES = frozenset({
+    "PARTICIPANT_RESULT_SAVED",
+    "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN",
+    "CHAIRMAN_RESULT_SAVED",
+    "ROUND_COMPLETED",
+    "REQUEST_COMPLETED",
+    "REQUEST_FINALIZATION_FAILED",
+})
+
+
+def _publish_background_request_progress(request_id: str, chat: dict, phase: str) -> None:
+    """Publish a detached room snapshot only after its caller's checkpoint succeeds."""
+    normalized_phase = str(phase or "").strip().upper()
+    if normalized_phase not in _BACKGROUND_REQUEST_PROGRESS_PHASES and not normalized_phase.startswith(
+        "PARTICIPANT_STAGE_PROVIDER_CALL_RETURNED"
+    ):
+        return
+    request_key = str(request_id or "").strip()
+    conversation_id = str((chat or {}).get("conversation_id") or "").strip()
+    session_id = str((chat or {}).get("session_id") or "").strip()
+    if not request_key or not conversation_id or not session_id:
+        return
+    snapshot = copy.deepcopy(chat)
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if not isinstance(job, dict):
+            return
+        if (
+            str(job.get("conversation_id") or "") != conversation_id
+            or str(job.get("session_id") or "") != session_id
+        ):
+            return
+        job["snapshot"] = snapshot
+        job["phase"] = normalized_phase
+        job["updated_at"] = time.time()
+
+
+def _background_request_job_snapshot(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+) -> dict | None:
+    """Return an isolated snapshot for the exact owner session/conversation/request."""
+    request_key = str(request_id or "").strip()
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if not isinstance(job, dict):
+            return None
+        if (
+            str(job.get("conversation_id") or "") != str(conversation_id or "").strip()
+            or str(job.get("session_id") or "") != str(session_id or "").strip()
+        ):
+            return None
+        return {
+            "request_id": request_key,
+            "conversation_id": str(job.get("conversation_id") or ""),
+            "session_id": str(job.get("session_id") or ""),
+            "status": str(job.get("status") or "UNKNOWN"),
+            "phase": str(job.get("phase") or "REQUEST_QUEUED"),
+            "snapshot": copy.deepcopy(job.get("snapshot") or {}),
+            "results": copy.deepcopy(job.get("results") or []),
+            "error_class": str(job.get("error_class") or ""),
+            "selected_provider_keys": tuple(job.get("selected_provider_keys") or ()),
+            "require_two_provider_test": bool(job.get("require_two_provider_test")),
+            "model_candidates": copy.deepcopy(job.get("model_candidates") or {}),
+        }
+
+
+def _claim_background_request_finalization(request_id: str, conversation_id: str, session_id: str) -> bool:
+    """Make UI finalization exactly-once even if a fragment reruns more than once."""
+    request_key = str(request_id or "").strip()
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if not isinstance(job, dict):
+            return False
+        if (
+            str(job.get("conversation_id") or "") != str(conversation_id or "").strip()
+            or str(job.get("session_id") or "") != str(session_id or "").strip()
+            or str(job.get("status") or "").upper() not in {"COMPLETED", "FAILED"}
+            or job.get("finalization_claimed") is True
+        ):
+            return False
+        job["finalization_claimed"] = True
+        return True
+
+
+def _execute_background_council_request(
+    *,
+    request_id: str,
+    worker_chat: dict,
+    worker_session_state: dict,
+    checkpoint_context: dict,
+    user_prompt: str,
+    rounds: int,
+    credentials: dict,
+    attachments: list[dict],
+    model_candidates: dict,
+    current_user_message_id: str,
+    bridge_controls: list[tuple[str, str]] | None,
+    selected_seat_keys: tuple[str, ...],
+    enable_council_chairman: bool,
+    chairman_seat_key: str,
+    free_evidence_topic: str,
+) -> None:
+    """Run the existing single-pass orchestrator off the Streamlit script thread."""
+    results: list[dict] = []
+    error_class = ""
+    try:
+        results = _run_council(
+            user_prompt,
+            worker_chat,
+            rounds,
+            credentials,
+            attachments,
+            model_candidates,
+            current_user_message_id,
+            request_id,
+            bridge_controls,
+            selected_seat_keys=selected_seat_keys,
+            enforce_zero_cost_model_policy=True,
+            enable_council_chairman=enable_council_chairman,
+            chairman_seat_key=chairman_seat_key,
+            free_evidence_topic=free_evidence_topic,
+            session_state_override=worker_session_state,
+            checkpoint_context_override=checkpoint_context,
+        )
+    except BaseException as exc:
+        error_class = type(exc).__name__[:80]
+        request_record = next(
+            (
+                row for row in worker_chat.get("request_records", [])
+                if isinstance(row, dict)
+                and str(row.get("request_id") or "").strip() == str(request_id)
+            ),
+            None,
+        )
+        if isinstance(request_record, dict):
+            current_state = str(request_record.get("state") or "").upper()
+            if current_state not in {
+                "COMPLETED", "FAILED", "CANCELLED", "CANCELED", "ABORTED", "EXPIRED",
+            }:
+                request_record["state"] = "FAILED"
+                request_record["interruption_exception_class"] = error_class
+                request_record["interruption_execution_phase"] = "BACKGROUND_WORKER_EXCEPTION"
+                try:
+                    _durable_round_checkpoint(
+                        worker_chat,
+                        request_id,
+                        phase="REQUEST_FINALIZATION_FAILED",
+                        checkpoint_context=checkpoint_context,
+                        results=request_record.get("results") or [],
+                        rounds_executed=request_record.get("rounds_executed"),
+                    )
+                except BaseException:
+                    pass
+    request_record = next(
+        (
+            row for row in worker_chat.get("request_records", [])
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "").strip() == str(request_id)
+        ),
+        None,
+    )
+    if isinstance(request_record, dict):
+        if not results:
+            results = copy.deepcopy(request_record.get("results") or [])
+        terminal_state = str(request_record.get("state") or "").upper()
+    else:
+        terminal_state = "FAILED"
+        error_class = error_class or "CANONICAL_REQUEST_RECORD_MISSING"
+    status = "COMPLETED" if terminal_state == "COMPLETED" else "FAILED"
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(str(request_id))
+        if isinstance(job, dict):
+            job["snapshot"] = copy.deepcopy(worker_chat)
+            job["results"] = copy.deepcopy(results or [])
+            job["status"] = status
+            job["phase"] = (
+                "REQUEST_COMPLETED" if status == "COMPLETED"
+                else "REQUEST_FINALIZATION_FAILED"
+            )
+            job["error_class"] = error_class
+            job["finished_at"] = time.time()
+            job["updated_at"] = job["finished_at"]
+
+
+def _start_background_council_request(
+    user_prompt: str,
+    chat: dict,
+    rounds: int,
+    credentials: dict,
+    attachments: list[dict],
+    model_candidates: dict,
+    current_user_message_id: str,
+    request_id: str,
+    bridge_controls: list[tuple[str, str]] | None,
+    *,
+    selected_seat_keys: tuple[str, ...],
+    enable_council_chairman: bool,
+    chairman_seat_key: str,
+    free_evidence_topic: str = "",
+    require_two_provider_test: bool = False,
+    session_state=None,
+) -> str:
+    """Capture owner-scoped dependencies on the UI thread, then launch one isolated worker."""
+    ui_session_state = session_state if session_state is not None else st.session_state
+    checkpoint_context = _capture_durable_round_checkpoint_context(ui_session_state)
+
+    captured_transport = checkpoint_context.get("canonical_session_transport")
+    captured_root = (
+        captured_transport.get("v26_3_canonical_conversation_store")
+        if isinstance(captured_transport, dict) else None
+    )
+    worker_root = copy.deepcopy(captured_root) if isinstance(captured_root, dict) else {}
+    worker_transport = {"v26_3_canonical_conversation_store": worker_root}
+    # The worker owns this plain dict. It never mutates the live Streamlit SessionState
+    # transport; confirmed progress is handed to the UI through the job registry.
+    checkpoint_context["canonical_session_transport"] = worker_transport
+    checkpoint_context["publish_progress"] = (
+        lambda source_chat, target_request_id, phase: _publish_background_request_progress(
+            target_request_id, source_chat, phase
+        )
+    )
+
+    try:
+        worker_session_state = dict(ui_session_state)
+    except Exception:
+        worker_session_state = {}
+    worker_session_state["v26_3_canonical_conversation_store"] = worker_root
+    worker_chat = copy.deepcopy(chat)
+    request_key = str(request_id or "").strip()
+    conversation_id = str(chat.get("conversation_id") or "").strip()
+    session_id = str(chat.get("session_id") or "").strip()
+    if not request_key or not conversation_id or not session_id:
+        raise RuntimeError("BACKGROUND_REQUEST_IDENTITY_INCOMPLETE")
+
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        existing = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if isinstance(existing, dict) and str(existing.get("status") or "").upper() == "RUNNING":
+            raise RuntimeError("BACKGROUND_REQUEST_ALREADY_RUNNING")
+        # Bound process-local snapshots without evicting active work.
+        for old_key, old_job in list(_BACKGROUND_REQUEST_JOBS.items()):
+            finished_at = old_job.get("finished_at") if isinstance(old_job, dict) else None
+            if finished_at and time.time() - float(finished_at) > 3600:
+                _BACKGROUND_REQUEST_JOBS.pop(old_key, None)
+        _BACKGROUND_REQUEST_JOBS[request_key] = {
+            "request_id": request_key,
+            "conversation_id": conversation_id,
+            "session_id": session_id,
+            "status": "RUNNING",
+            "phase": "REQUEST_QUEUED",
+            "snapshot": copy.deepcopy(worker_chat),
+            "results": [],
+            "error_class": "",
+            "selected_provider_keys": tuple(selected_seat_keys or ()),
+            "require_two_provider_test": bool(require_two_provider_test),
+            "model_candidates": copy.deepcopy(model_candidates or {}),
+            "started_at": time.time(),
+            "updated_at": time.time(),
+            "finalization_claimed": False,
+        }
+
+    thread = threading.Thread(
+        target=_execute_background_council_request,
+        kwargs={
+            "request_id": request_key,
+            "worker_chat": worker_chat,
+            "worker_session_state": worker_session_state,
+            "checkpoint_context": checkpoint_context,
+            "user_prompt": str(user_prompt or ""),
+            "rounds": int(rounds),
+            "credentials": copy.deepcopy(credentials or {}),
+            "attachments": copy.deepcopy(attachments or []),
+            "model_candidates": copy.deepcopy(model_candidates or {}),
+            "current_user_message_id": str(current_user_message_id or ""),
+            "bridge_controls": copy.deepcopy(bridge_controls or []),
+            "selected_seat_keys": tuple(selected_seat_keys or ()),
+            "enable_council_chairman": bool(enable_council_chairman),
+            "chairman_seat_key": str(chairman_seat_key or ""),
+            "free_evidence_topic": str(free_evidence_topic or ""),
+        },
+        name=f"ai-council-request-{request_key[:8]}",
+        daemon=True,
+    )
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if isinstance(job, dict):
+            job["thread"] = thread
+    try:
+        thread.start()
+    except BaseException:
+        with _BACKGROUND_REQUEST_JOBS_LOCK:
+            _BACKGROUND_REQUEST_JOBS.pop(request_key, None)
+        raise
+    return request_key
+
+
 # Only provider/model pairs with an implemented strict JSON Schema
 # transport may be used as a Chairman engine. Gemini candidates are intersected
 # with providers.GEMINI_ZERO_COST_MODEL_ALLOWLIST and re-attested at dispatch.
@@ -6237,7 +6541,7 @@ def _single_pass_round_count(requested_rounds: int | None = None) -> int:
     return 1
 
 
-def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", free_evidence_topic: str = "") -> list[dict]:
+def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", free_evidence_topic: str = "", session_state_override=None, checkpoint_context_override: dict | None = None) -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
     # request is returned from its immutable in-chat result cache.
@@ -6272,7 +6576,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     _ensure_chat_identity_state(chat)
     # Keep one reference for the entire synchronous orchestration. Checkpoint
     # callbacks must not re-enter Streamlit's session-state API.
-    session_state = st.session_state
+    session_state = session_state_override if isinstance(session_state_override, dict) else st.session_state
     with _ORCHESTRATOR_REQUEST_LOCK:
         for record in chat.get("request_records", []):
             if not isinstance(record, dict) or str(record.get("request_id") or "") != request_id:
@@ -6358,7 +6662,11 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     checkpoint_context = None
     execution_phase = "ORCHESTRATOR_ENTERED"
     try:
-        checkpoint_context = _capture_durable_round_checkpoint_context(session_state)
+        checkpoint_context = (
+            checkpoint_context_override
+            if isinstance(checkpoint_context_override, dict)
+            else _capture_durable_round_checkpoint_context(session_state)
+        )
         execution_phase = "DURABLE_CONTEXT_CAPTURED"
         lifecycle.record("REQUEST_START", round_id=0, status="RUNNING")
         lifecycle.record("ROUTING", round_id=0, status="ROUTED", metadata={"rounds": str(total_rounds), "conversation_round_base": str(round_base)})
@@ -13973,6 +14281,263 @@ def _startup_phase_snapshot(session_state) -> dict:
 
 
 
+def _finalize_background_request_ui(
+    chat: dict,
+    request_id: str,
+    user_message_id: str,
+    results: list[dict],
+    selected_provider_keys: tuple[str, ...],
+    model_candidates: dict,
+    credentials: dict,
+    require_two_provider_test: bool,
+    request_rooms_slot,
+) -> None:
+    st.session_state.last_results = [_public_result(r) for r in results]
+    # Preserve the UI diagnostics projection only after synchronous Round
+    # execution has returned; the shared-context builder itself stays pure
+    # with respect to Streamlit during provider dispatch.
+    context_meta = chat.get("platform_context_meta")
+    if isinstance(context_meta, dict):
+        st.session_state["platform_context_meta"] = copy.deepcopy(context_meta)
+    # SessionState is touched again only after the synchronous orchestrator
+    # has returned. At this point ROUND_COMPLETED was durably acknowledged;
+    # publishing its marker here preserves the live-Chairman acceptance gate
+    # without re-entering Streamlit from participant/checkpoint callbacks.
+    completed_request = next(
+        (
+            row for row in chat.get("request_records", [])
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "") == str(request_id)
+        ),
+        None,
+    )
+    st.session_state["last_synthesis"] = (
+        copy.deepcopy(completed_request.get("synthesis") or {})
+        if isinstance(completed_request, dict) else {}
+    )
+    durable_checkpoint = (
+        completed_request.get("durable_checkpoint_last")
+        if isinstance(completed_request, dict) else None
+    )
+    if (
+        isinstance(durable_checkpoint, dict)
+        and durable_checkpoint.get("confirmed") is True
+        and str(durable_checkpoint.get("request_id") or "") == str(request_id)
+        and str(durable_checkpoint.get("phase") or "").upper() == "ROUND_COMPLETED"
+    ):
+        st.session_state["_supabase_last_durable_checkpoint"] = copy.deepcopy(durable_checkpoint)
+    # _run_council has finalized the RequestRecord and attached the optional
+    # Chairman report. Render it after the final owner-scoped save below so the
+    # live-test badge cannot claim PASS before the completed Request is durable.
+    # V24 authoritative ledgers derive only from application-owned runtime results.
+    ensure_store(chat); touch(chat)
+    for rr in list(results or []):
+        if not isinstance(rr, dict): continue
+        rid=str(rr.get("request_id") or request_id)
+        round_no=int(rr.get("round") or 1)
+        canonical_record_for_bridge = chat.get("conversation_record") if isinstance(chat.get("conversation_record"), dict) else {}
+        canonical_round_rows = canonical_record_for_bridge.get("rounds", []) if isinstance(canonical_record_for_bridge.get("rounds"), list) else []
+        canonical_round_row = next((row for row in canonical_round_rows if isinstance(row, dict)
+            and str(row.get("request_id") or "") == rid
+            and int(row.get("round_number") or row.get("ordinal") or row.get("round") or 0) == round_no), None)
+        round_id = str((canonical_round_row or {}).get("round_id") or (canonical_round_row or {}).get("canonical_round_record_id") or "").strip()
+        record_v24_provenance(chat, rr, user_message_id, round_id)
+        chat["result_ledger_v24"].append({"result_id": f"res_{uuid.uuid4().hex}", "request_id": rid, "message_id": user_message_id, "provider": str(rr.get("name") or ""), "seat": str(rr.get("seat") or ""), "model": str(rr.get("executed_model") or rr.get("model") or ""), "status": str(rr.get("status") or ""), "provenance_count": len([p for p in chat.get("provenance_ledger_v24",[]) if p.get("request_id")==rid])})
+        # Legacy compatibility projection: use only the exact canonical Round ID.
+        b=rr.get("bridge_transaction_audit") or {}
+        bid=str(b.get("bridge_id") or "")
+        if bid and round_id and not any(isinstance(row, dict) and str(row.get("request_id") or "") == rid for row in chat.get("bridge_ledger_v24", [])):
+            chat["bridge_ledger_v24"].append({"bridge_id":bid,"request_id":rid,"round_id":round_id,"status":str(b.get("status") or "NOT_PROVEN")})
+        timeline_event(chat, rid, user_message_id, "PROVIDER_RESULT", provider=str(rr.get("name") or ""), seat=str(rr.get("seat") or ""), model=str(rr.get("executed_model") or rr.get("model") or ""), status=str(rr.get("status") or ""))
+    # Strict-live Bridge records are deliberately absent from provider-result
+    # dictionaries. Project their app-owned hash using the exact canonical Round ID.
+    for rid in dict.fromkeys(str(rr.get("request_id") or request_id) for rr in list(results or []) if isinstance(rr, dict)):
+        if any(isinstance(row, dict) and str(row.get("request_id") or "") == rid for row in chat.get("bridge_ledger_v24", [])):
+            continue
+        runtime_store = chat.get("bridge_runtime_evidence_store", {})
+        evidence = runtime_store.get(rid) if isinstance(runtime_store, dict) else None
+        if not isinstance(evidence, dict) or str(evidence.get("request_id") or "") != rid:
+            continue
+        canonical_round_id = str(evidence.get("canonical_round_id") or "").strip()
+        bridge_hash = str(evidence.get("bridge_id_hash") or "").strip().lower()
+        if (canonical_round_id and re.fullmatch(r"[0-9a-f]{64}", bridge_hash)
+                and any(isinstance(row, dict) and str(row.get("round_id") or row.get("canonical_round_record_id") or "") == canonical_round_id
+                        and str(row.get("request_id") or "") == rid for row in canonical_round_rows)):
+            chat["bridge_ledger_v24"].append({"bridge_id_hash":bridge_hash,"request_id":rid,"round_id":canonical_round_id,"status":str(evidence.get("runtime_sequence_valid") or "NOT_PROVEN")})
+    chat["result_ledger_v24"]=chat["result_ledger_v24"][-2000:]
+    chat["bridge_ledger_v24"]=chat["bridge_ledger_v24"][-1000:]
+    # V25: reconcile the complete authoritative per-message ledger only after
+    # provider execution and synthesis are finished. This updates the same
+    # request row on reruns instead of creating duplicate request/round rows.
+    ensure_v25_store(chat)
+    reconcile_request(chat, request_id, user_message_id, list(results or []), st.session_state.get("last_synthesis") or {}, st.session_state)
+    snapshot_chat_identity(chat, st.session_state)
+    hydrate_canonical_record(chat, st.session_state)
+    rebuild_runtime_indexes_from_canonical(chat, st.session_state)
+    commit_canonical_record(chat, st.session_state)
+    # Durable storage is attempted only after the canonical request lifecycle completes.
+    final_persist_confirmed = _supabase_persist_completed_chat(chat)
+    # Preserve the exact answer-room projection across the mandatory composer
+    # key-rotation rerun. This is local presentation state only; canonical
+    # persistence above remains authoritative and no provider is called here.
+    pending_answer_projection = _capture_request_answer_room_projection(
+        chat,
+        request_id,
+        provider_results=results,
+        selected_provider_keys=selected_provider_keys,
+        synthesis=st.session_state.get("last_synthesis"),
+    )
+    if pending_answer_projection is not None:
+        st.session_state["_council_pending_answer_room_projection"] = pending_answer_projection
+    else:
+        st.session_state.pop("_council_pending_answer_room_projection", None)
+    # Publish the newly completed Request in the main answer room during this
+    # same Send run, after canonical reconciliation and the final persistence
+    # attempt. This is read-only presentation and never re-dispatches providers.
+    request_rooms_slot.empty()
+    with request_rooms_slot.container():
+        _render_agent_rooms(
+            chat,
+            model_candidates,
+            credentials,
+            selected_provider_keys=selected_provider_keys,
+            require_two_provider_test=require_two_provider_test,
+            render_user_room=False,
+            render_request_rooms=True,
+        )
+    # Provider telemetry is presentation-only. Never call Streamlit while a
+    # participant seat is executing or before its result checkpoint is durable.
+    # Render it only after the complete Request and Round have returned and
+    # the final canonical conversation save has been attempted.
+    for provider_result in results or []:
+        if not isinstance(provider_result, dict):
+            continue
+        try:
+            _render_live_cascade_telemetry(provider_result)
+        except Exception:
+            # Diagnostics must never invalidate already completed provider output.
+            continue
+    _render_latest_council_chairman(chat)
+    _render_latest_council_independent_auditor(chat)
+    authoritative_audit(chat, st.session_state)
+    timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
+    touch(chat)
+    _shared_context(chat, max_chars=90_000)
+    st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
+    st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
+    st.session_state.folder_nonce += 1
+    st.session_state.voice_nonce += 1
+    active_submission = st.session_state.get("_council_submission_in_progress")
+    if (
+        isinstance(active_submission, dict)
+        and str(active_submission.get("request_id") or "") == str(request_id)
+    ):
+        st.session_state.pop("_council_submission_in_progress", None)
+
+    st.session_state.pop("_council_active_background_request", None)
+    st.rerun(scope="app")
+
+
+@st.fragment(run_every=1.0)
+def _render_active_background_request_fragment(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    chat: dict,
+    request_rooms_slot,
+    model_candidates: dict,
+    credentials: dict,
+) -> None:
+    """Poll one exact background Request and render only its confirmed room snapshot."""
+    job = _background_request_job_snapshot(request_id, conversation_id, session_id)
+    if job is None:
+        st.warning(
+            "تعذر العثور على عامل تنفيذ هذا الطلب في العملية الحالية. "
+            "لم نُعد استدعاء النماذج؛ افتح السجل فقط لاستعادة النتائج المحفوظة، ولا تُعد إرسال السؤال."
+        )
+        return
+
+    snapshot = job.get("snapshot")
+    if (
+        not isinstance(snapshot, dict)
+        or str(snapshot.get("conversation_id") or "") != str(conversation_id)
+        or str(snapshot.get("session_id") or "") != str(session_id)
+    ):
+        st.warning("هوية غرفة التنفيذ لا تطابق المحادثة النشطة؛ لم نعرض نتائج من غرفة أخرى.")
+        return
+
+    state = str(job.get("status") or "RUNNING").upper()
+    if state == "RUNNING":
+        request_rooms_slot.empty()
+        with request_rooms_slot.container():
+            st.info("الطلب قيد التنفيذ. ستظهر إجابة كل مشارك هنا فور تأكيد حفظها، دون إعادة إرسال السؤال.")
+            st.caption("مرحلة التنفيذ: " + str(job.get("phase") or "REQUEST_QUEUED"))
+            _render_agent_rooms(
+                snapshot,
+                job.get("model_candidates") or model_candidates,
+                {},
+                selected_provider_keys=job.get("selected_provider_keys") or (),
+                require_two_provider_test=job.get("require_two_provider_test") is True,
+                render_user_room=False,
+                render_request_rooms=True,
+            )
+            _render_latest_council_chairman(snapshot)
+        return
+
+    if not _claim_background_request_finalization(request_id, conversation_id, session_id):
+        return
+
+    # Merge the worker's detached canonical snapshot into the exact active chat
+    # object. No Streamlit object was touched by the worker itself.
+    chat.clear()
+    chat.update(copy.deepcopy(snapshot))
+    request_record = next(
+        (
+            row for row in chat.get("request_records", [])
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "") == str(request_id)
+        ),
+        None,
+    )
+    results = copy.deepcopy(job.get("results") or [])
+    if not results and isinstance(request_record, dict):
+        results = copy.deepcopy(request_record.get("results") or [])
+    try:
+        _finalize_background_request_ui(
+            chat,
+            request_id,
+            str((request_record or {}).get("message_id") or ""),
+            results,
+            tuple(job.get("selected_provider_keys") or ()),
+            job.get("model_candidates") or model_candidates,
+            credentials,
+            bool(job.get("require_two_provider_test")),
+            request_rooms_slot,
+        )
+    except Exception:
+        # Keep the already saved Request/results visible even if a secondary UI
+        # ledger refresh fails. Never replay or retry the provider execution.
+        st.session_state.pop("_council_submission_in_progress", None)
+        st.session_state.pop("_council_active_background_request", None)
+        st.session_state["_council_composer_notice"] = (
+            "حُفظت نتائج الطلب، لكن تعذر إكمال تحديث بعض سجلات العرض الثانوية. "
+            "لم نُعد استدعاء أي نموذج؛ النتائج المحفوظة لم تُحذف."
+        )
+        request_rooms_slot.empty()
+        with request_rooms_slot.container():
+            _render_agent_rooms(
+                chat,
+                job.get("model_candidates") or model_candidates,
+                {},
+                selected_provider_keys=job.get("selected_provider_keys") or (),
+                require_two_provider_test=job.get("require_two_provider_test") is True,
+                render_user_room=False,
+                render_request_rooms=True,
+            )
+            _render_latest_council_chairman(chat)
+        st.rerun(scope="app")
+
+
 def run_app() -> None:
     # This is the current Streamlit script-run timestamp, not the long-lived
     # Python server process birth time. It advances on each full app rerun.
@@ -14767,17 +15332,35 @@ def run_app() -> None:
     # This stable slot first shows prior Requests, then the accepted Send run
     # replaces it with the exact new Request after canonical finalization/save.
     request_rooms_slot = st.empty()
-    with request_rooms_slot.container():
-        _render_agent_rooms(
-            answer_room_chat,
+    active_background = st.session_state.get("_council_active_background_request")
+    active_background_matches = bool(
+        isinstance(active_background, dict)
+        and str(active_background.get("conversation_id") or "") == str(chat.get("conversation_id") or "")
+        and str(active_background.get("session_id") or "") == str(chat.get("session_id") or "")
+        and str(active_background.get("request_id") or "").strip()
+    )
+    if active_background_matches:
+        _render_active_background_request_fragment(
+            str(active_background.get("request_id") or ""),
+            str(chat.get("conversation_id") or ""),
+            str(chat.get("session_id") or ""),
+            chat,
+            request_rooms_slot,
             model_candidates,
             credentials,
-            selected_provider_keys=selected_provider_keys,
-            require_two_provider_test=require_two_provider_test,
-            render_user_room=False,
-            render_request_rooms=True,
         )
-    if not send_clicked:
+    else:
+        with request_rooms_slot.container():
+            _render_agent_rooms(
+                answer_room_chat,
+                model_candidates,
+                credentials,
+                selected_provider_keys=selected_provider_keys,
+                require_two_provider_test=require_two_provider_test,
+                render_user_room=False,
+                render_request_rooms=True,
+            )
+    if not send_clicked and not active_background_matches:
         _render_latest_council_chairman(answer_room_chat)
         _render_latest_council_independent_auditor(answer_room_chat)
         if pending_answer_room_request_id:
@@ -15088,6 +15671,61 @@ def run_app() -> None:
         # synthesis, audit, or persistence step exits exceptionally.
         st.session_state.input_nonce += 1
         st.session_state.last_diagnostics = []
+        if not harness_abc:
+            try:
+                _start_background_council_request(
+                    prompt,
+                    chat,
+                    rounds,
+                    credentials,
+                    attachments,
+                    model_candidates,
+                    user_message_id,
+                    request_id,
+                    bridge_controls,
+                    selected_seat_keys=tuple(selected_provider_keys),
+                    enable_council_chairman=enable_council_chairman,
+                    chairman_seat_key=chairman_seat_key,
+                    free_evidence_topic=(
+                        free_evidence_topic if free_evidence_search_enabled else ""
+                    ),
+                    require_two_provider_test=require_two_provider_test,
+                    session_state=st.session_state,
+                )
+                st.session_state["_council_active_background_request"] = {
+                    "conversation_id": str(chat.get("conversation_id") or ""),
+                    "session_id": str(chat.get("session_id") or ""),
+                    "request_id": str(request_id),
+                }
+            except Exception as exc:
+                failed_request = next(
+                    (
+                        row for row in chat.get("request_records", [])
+                        if isinstance(row, dict)
+                        and str(row.get("request_id") or "") == str(request_id)
+                    ),
+                    None,
+                )
+                if isinstance(failed_request, dict):
+                    failed_request["state"] = "FAILED"
+                    failed_request["interruption_exception_class"] = type(exc).__name__[:80]
+                    failed_request["interruption_execution_phase"] = "BACKGROUND_WORKER_START"
+                    try:
+                        canonical_upsert_request(chat, failed_request, st.session_state)
+                        commit_canonical_record(chat, st.session_state)
+                        _supabase_persist_completed_chat(chat)
+                    except Exception:
+                        pass
+                st.session_state.pop("_council_submission_in_progress", None)
+                st.session_state.pop("_council_active_background_request", None)
+                st.session_state["_council_composer_notice"] = (
+                    "تعذر تشغيل تنفيذ الطلب في الخلفية قبل استدعاء النماذج. "
+                    "لم نكرر الإرسال أو نستدعِ أي مزوّد."
+                )
+            # Return control to Streamlit immediately. A 1-second fragment now
+            # renders the exact Request as confirmed participant checkpoints arrive.
+            st.rerun()
+            return
         try:
             with send_status_slot.container():
                 st.markdown(
