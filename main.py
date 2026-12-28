@@ -5704,6 +5704,49 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
         else:
             st.info("لم تتوفر مخرجات كافية لتطبيق قواعد التدقيق.")
 
+        ledger = report.get("material_claim_ledger")
+        if isinstance(ledger, dict):
+            claims = ledger.get("claims") if isinstance(ledger.get("claims"), list) else []
+            st.markdown("**سجل الادعاءات الفنية — Material Claim Ledger**")
+            st.caption(
+                f"الادعاءات المستخرجة: {int(ledger.get('claim_count') or 0)} · "
+                f"تحتاج مراجعة مصدر: {sum(1 for item in claims if isinstance(item, dict) and item.get('review_status') == 'REQUIRES_SOURCE_REVIEW')} · "
+                f"المعروض: {min(len(claims), 32)} · تجاوز سقف الاستخراج: {int(ledger.get('omitted_claim_count') or 0)} · "
+                f"مصادر تجاوزت حد المسح: {int(ledger.get('truncated_source_count') or 0)} · "
+                f"مصادر مرفقة: 0 · طلبات شبكة: {int(ledger.get('network_requests') or 0)}"
+            )
+            st.info(
+                "هذا استخراج آلي لمواضع الأرقام والوحدات والصيغ والمعادلات والمعايير والعلاقات السببية. "
+                "الحالة NOT_VERIFIED تعني أن الدليل لم يُربط بعد؛ ولا تعني أن الادعاء خاطئ."
+            )
+            if claims:
+                for index, item in enumerate(claims[:32], start=1):
+                    if not isinstance(item, dict):
+                        continue
+                    provider = str(item.get("provider") or item.get("seat_key") or "غير محدد")
+                    claim_type = str(item.get("claim_type") or "UNCLASSIFIED")
+                    with st.expander(f"{index}. {provider} · {claim_type} · REQUIRES_SOURCE_REVIEW", expanded=False):
+                        excerpt = str(item.get("claim_excerpt") or "").strip()
+                        if excerpt:
+                            st.code(excerpt)
+                        st.caption(
+                            f"Claim ID: {str(item.get('claim_id') or '')} · "
+                            f"Round: {item.get('round') or '?'} · "
+                            f"موضع النص: {item.get('source_char_start', 0)}–{item.get('source_char_end', 0)}"
+                        )
+                        st.caption(
+                            "بصمة الرد: " + str(item.get("response_sha256") or "")[:24] + "…"
+                        )
+                        extracted = item.get("extracted_value")
+                        if isinstance(extracted, dict) and extracted:
+                            st.json(extracted)
+                        st.caption(
+                            "NOT_VERIFIED · NO_SOURCE_ATTACHED · الاستخراج وحده لا يثبت صحة الادعاء أو خطأه."
+                        )
+                if len(claims) > 32:
+                    st.caption(f"يُعرض أول 32 من أصل {len(claims)} ادعاءً؛ بقية الصفوف تبقى محفوظة في السجل.")
+            else:
+                st.caption("لم تُستخرج ادعاءات ضمن أنماط الفحص الحالية؛ وهذا ليس إثباتًا للصحة العلمية.")
         confidence_review = report.get("chairman_confidence_review")
         if isinstance(confidence_review, dict):
             confidence_status = str(confidence_review.get("assessment_status") or "")

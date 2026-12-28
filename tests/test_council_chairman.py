@@ -5094,3 +5094,29 @@ def test_chairman_treats_crossref_records_as_metadata_leads_not_verified_evidenc
     assert "no full text was fetched" in prompt
     assert "never cite a metadata candidate as reviewed" in prompt
     assert "10.1234/example.2026" in prompt
+
+
+def test_chairman_prompt_explicitly_treats_material_claim_ledger_as_unverified_candidates():
+    bundle = build_council_chairman_prompt(
+        "Check technical claims and units.",
+        [
+            _source("groq_cloud", "Groq Cloud", "Re > 4000 and NiSO4·6H2O."),
+            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "The threshold needs process context."),
+        ],
+        request_id=REQUEST_ID,
+        application_independent_audit={
+            "schema": "ai-council-independent-auditor/v1",
+            "material_claim_ledger": {
+                "schema": "ai-council-material-claim-ledger/v1",
+                "status": "CLAIMS_EXTRACTED_REQUIRING_SOURCE_REVIEW",
+                "claim_count": 2,
+                "verification_status": "NOT_VERIFIED",
+                "review_status": "REQUIRES_SOURCE_REVIEW",
+                "evidence_status": "NO_SOURCE_ATTACHED",
+                "claims": [],
+            },
+        },
+    )
+    assert "MATERIAL CLAIM LEDGER (CANDIDATE EXTRACTION ONLY)" in bundle["prompt"]
+    assert "NOT_VERIFIED and REQUIRES_SOURCE_REVIEW mean only" in bundle["prompt"]
+    assert "do not call an extracted value false" in bundle["prompt"].lower().lower()
