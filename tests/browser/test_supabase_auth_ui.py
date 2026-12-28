@@ -815,7 +815,9 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
             )
 
             # Create only a local empty draft; never submit a prompt or call a model.
-            page.get_by_role("button", name="➕ محادثة جديدة مستقلة").click()
+            page.locator('[data-testid="stSidebar"]').get_by_role(
+                "button", name="➕ محادثة جديدة مستقلة", exact=True
+            ).click()
             page.get_by_text(NEW_CHAT_NOTICE, exact=False).wait_for(
                 state="visible", timeout=15_000
             )
