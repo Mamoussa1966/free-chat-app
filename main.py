@@ -5711,7 +5711,7 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
             st.caption(
                 f"الادعاءات المستخرجة: {int(ledger.get('claim_count') or 0)} · "
                 f"تحتاج مراجعة مصدر: {sum(1 for item in claims if isinstance(item, dict) and item.get('review_status') == 'REQUIRES_SOURCE_REVIEW')} · "
-                f"المعروض: {min(len(claims), 80)} · تجاوز سقف الاستخراج: {int(ledger.get('omitted_claim_count') or 0)} · "
+                f"المعروض: {min(len(claims), 32)} · تجاوز سقف الاستخراج: {int(ledger.get('omitted_claim_count') or 0)} · "
                 f"مصادر تجاوزت حد المسح: {int(ledger.get('truncated_source_count') or 0)} · "
                 f"مصادر مرفقة: 0 · طلبات شبكة: {int(ledger.get('network_requests') or 0)}"
             )
@@ -5720,7 +5720,7 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
                 "الحالة NOT_VERIFIED تعني أن الدليل لم يُربط بعد؛ ولا تعني أن الادعاء خاطئ."
             )
             if claims:
-                for index, item in enumerate(claims[:80], start=1):
+                for index, item in enumerate(claims[:32], start=1):
                     if not isinstance(item, dict):
                         continue
                     provider = str(item.get("provider") or item.get("seat_key") or "غير محدد")
@@ -5743,6 +5743,8 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
                         st.caption(
                             "NOT_VERIFIED · NO_SOURCE_ATTACHED · الاستخراج وحده لا يثبت صحة الادعاء أو خطأه."
                         )
+                if len(claims) > 32:
+                    st.caption(f"يُعرض أول 32 من أصل {len(claims)} ادعاءً؛ بقية الصفوف تبقى محفوظة في السجل.")
             else:
                 st.caption("لم تُستخرج ادعاءات ضمن أنماط الفحص الحالية؛ وهذا ليس إثباتًا للصحة العلمية.")
         confidence_review = report.get("chairman_confidence_review")
