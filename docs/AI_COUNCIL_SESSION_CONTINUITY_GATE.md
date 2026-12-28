@@ -633,3 +633,21 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - The worker is bounded to one executor thread and at most four queued/active audits. No provider/model/API call is added. Crossref metadata lookup stays user-opt-in and is run only in the sidecar.
 - Auditor report is currently process-local and not durable over service restart. This is intentional to avoid unsafe stale whole-conversation writes. Do not call it a persisted report. Durable artifact storage requires a separately reviewed concurrency-safe owner-scoped write path and RLS tests.
 - Before merge: inspect final diff; require exact-head full CI/release ZIP+SHA, applicable RLS/Auth/session restore/mobile/voice gates, no open review threads, and post-merge exact Production HEAD plus owner Runtime Identity for that SHA. No production merge/deploy until each gate is proven.
+
+
+---
+
+## 2026-12-29 post-merge continuity — PR #547 deployed-source proof still open
+
+This checkpoint supersedes earlier pre-merge statements in this file about PR #547.
+
+- Production branch `gitops-v0.4-final` was directly re-read at merge SHA `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`; PR #547 is CLOSED / MERGED. Immutable Baseline remains commit/blob `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Owner requirement is non-negotiable: participants and Chairman must be independent of Auditor; the Auditor is additive, advisory, post-finalization and non-blocking.
+- Main orchestrator no longer invokes Auditor or Crossref; Chairman prompt has no Auditor payload; one Chairman invocation is retained. A bounded 1-worker / 4-job sidecar starts only after `final_persist_confirmed is True` and terminal Request COMPLETED. Otherwise it is `DEFERRED_PERSISTENCE`.
+- Exact PR-head CI/Mobile/Auth restore/Voice/RLS all passed; review was COMMENTED; no unresolved inline threads. Exact Production merge-SHA AI Council CI, Mobile, Voice, HOTFIX164.15/16/17 all passed.
+- Live Runtime Identity run #52402189040 is still IN_PROGRESS at its Streamlit deployment/source-attestation step. Until it finishes with exact merge SHA and complete source bundle, live runtime is NOT_YET_PROVEN.
+- Read-only endpoint observation is mixed: `/healthz` returns 200/ok; public root and runtime-probe fetch show CSS preload error; the referenced CSS URL returns content. Do not convert this to a live runtime PASS or assert a root cause without the official browser result.
+- Cloudflare account evidence is still the 2026-12-06 read-only snapshot. Controlled-account workflow is manual owner-only `workflow_dispatch`; no automatic current-head account run exists for this merge. G9 remains CLOSED with recorded residuals; zero account-wide billing remains PARTIAL_UNVERIFIED.
+- Auditor report is `PROCESS_LOCAL_ONLY` and not restart durable. No stale full conversation write. Durable artifact storage is a separate concurrency-safe owner-scoped/RLS-reviewed task.
+- No secrets, billing, Cloudflare, hosting permissions, provider allowlists, Supabase Auth/RLS/schema/data or conversation chain were modified. Preserve strict $0, no Paid fallback, no Local Engine.
+- See Issue #79 comment [#8166981165](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8166981165) for run IDs and detailed verification boundaries.
