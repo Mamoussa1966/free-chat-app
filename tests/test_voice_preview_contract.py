@@ -59,8 +59,8 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '"🗑️ مسح النص"' in composer_card
     assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in composer_card
     assert 'if voice_delete_available else "🗑️ مسح النص"' in composer_card
-    assert "disabled=not composer_clear_available" in composer_card
-    assert "composer_clear_available = bool(typed_prompt or voice_delete_available)" in composer_card
+    assert "disabled=False" in composer_card
+    assert "textarea contains client-side" in composer_card
     assert "if voice_delete_available:" in composer_card
     assert "_advance_composer_text_nonce(st.session_state)" in composer_card
     assert "_stage_voice_transcript_removal" in composer_card
@@ -207,7 +207,7 @@ def test_composer_clear_button_contract_includes_manual_text_and_voice_transcrip
     assert "clear_button_label" in button
     assert '"🗑️ مسح النص"' in source
     assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in source
-    assert "disabled=not composer_clear_available" in button
+    assert "disabled=False" in button
     assert "مسح جميع النصوص في مربع الرسالة" in button
     assert "لا يحذف المرفقات المختارة" in button
     assert "_advance_composer_text_nonce(st.session_state)" in button
