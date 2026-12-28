@@ -587,3 +587,10 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - First exact source-head AI Council CI #52267751443 reached 1,787 passed / 3 skipped / 2 failed. Both failures were stale source-contract expectations for the replaced trash-button key/voice-only label and for a dynamic accessible label passed through `clear_button_label`. No runtime, persistence, dispatch or security test failed. These test expectations were updated.
 - The first PR-event preflight #52267896704 failed closed because the PR body had two noncanonical field labels. The body is being synchronized to the exact branch head with the required exact labels before the next final exact-head CI event.
 - Diagnostic details and corrections are recorded in Issue #79 comment `8146051999`. Only test assertions and PR metadata were changed to address these failures; the application implementation remains the clear-all textarea behavior described above.
+
+
+### Voice-browser contract refresh — 2026-12-28
+- Voice browser run #52268214479 on the prior PR head correctly found two stale expected labels in `tests/browser/test_virtual_microphone.py` and the isolated native voice harness `tests/browser/voice_audio_smoke_app.py` still exposed the previous accessible name. These tests now target the conditional voice-pending name `🗑️ مسح النص · حذف التسجيلات والتفريغات`.
+- The isolated transcript-delete harness `tests/browser/voice_composer_delete_smoke_app.py` now uses a dedicated text widget nonce; a single click performs the existing voice cleanup and remounts the textarea empty, removing both manual text and all inserted voice transcripts. It asserts no Council message was sent and that the clear control is disabled once empty.
+- The Android safe-refresh marker in MainActivity remains unchanged and is still found in the conditional voice-pending label. Manual-only drafts use the simple accessible name `🗑️ مسح النص`.
+- Issue #79 diagnostic/update comment: `8146051999` covers the preceding stale contract failures; this voice-browser update is recorded in the subsequent Issue #79 comment.
