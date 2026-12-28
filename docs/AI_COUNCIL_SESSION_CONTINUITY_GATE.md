@@ -1,3 +1,21 @@
+## Owner-confirmed mobile background/resume acceptance — PASS; Phase 2 becomes next active work — 2026-12-28
+
+### Mobile session restoration closure
+- Owner explicitly confirmed in Issue #79 comment #8137344570 that, after returning to AI Council from Android background, the same conversation and its model answers remained visible in the active room.
+- No Saved History navigation was needed; no new Council prompt, Request, provider call, replay or resend was used for this acceptance.
+- PR #532 mobile session-loss restoration is ACCEPTED/CLOSED. Its application-source merge SHA is `a9260ae68f5d30dda69a75c44ca983e32c2cef74`; owner-generated PID 247 Runtime Identity and completed one-time latest-conversation recovery evidence remain recorded in comment #8136950345.
+- Current protected repository Production HEAD is the documentation-only PR #533 merge `8daa542ac3973720d8b754d0212f05efc6c69944`. PR #533 changed only the two continuity documents. Do not conflate that docs HEAD with the app-source SHA proven by the owner Runtime Identity report.
+- Anonymous runtime workflow #52208300604 remains its original `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT` failure; owner physical acceptance does not rewrite that separate CI result.
+
+### Next active engineering work — Phase 2 evidence-grounded accuracy
+- Mobile resume acceptance is closed. The next active work is to extend the existing post-generation Independent Auditor / safe source-verification path into a typed material-claim and evidence ledger, with contextual source-support/conflict assessment, nickel/electroplating-specific checks and evidence-aware advisory context for the existing single Chairman invocation.
+- The owner-provided prior Request output is review material; do not replay it or issue a duplicate provider call. Investigate suspicious exact formulas, numeric thresholds, species/units/basis and source claims as claims to verify, not as already-proven errors.
+- Preserve unrestricted participant generation and all original answers. Auditor findings are additive and advisory; no rewriting, suppression, pre-answer filtering, extra model call or review round.
+- Preserve one Request / one Round / one call per participant / one Chairman invocation; strict $0 / Free-only / no Paid fallback / no Local Engine; existing SSRF, DNS/IP pinning, TLS, redirect, timeout and size limits; encrypted Auth/session, RLS, backups, persistence and Message→Request→Round invariants.
+- Do not merge PR #530's Streamlit dependency change as a byproduct. It remains separate and requires an explicit compatibility review and passing exact-head checks.
+
+---
+
 ## Production checkpoint — PR #532 merged; live runtime identity and startup recovery proven — 2026-12-28
 
 ### Production identity and immutable governance
