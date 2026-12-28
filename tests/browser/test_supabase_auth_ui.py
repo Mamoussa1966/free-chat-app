@@ -814,12 +814,31 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                 )
             )
 
+            # Capture the old envelope so the test proves that the active-room
+            # selection has actually been written, not merely queued in Python.
+            browser_session_before_new_chat = page.evaluate(
+                "(key) => localStorage.getItem(key)", BROWSER_STORAGE_KEY
+            )
             # Create only a local empty draft; never submit a prompt or call a model.
             page.locator('[data-testid="stSidebar"]').get_by_role(
                 "button", name="➕ محادثة جديدة مستقلة", exact=True
             ).click()
             page.get_by_text(NEW_CHAT_NOTICE, exact=False).wait_for(
                 state="visible", timeout=15_000
+            )
+            # Do not proceed to sign-out until the encrypted envelope containing
+            # the new active workspace has replaced the previous browser envelope.
+            page.wait_for_function(
+                """(args) => {
+                  const current = localStorage.getItem(args.key);
+                  return typeof current === "string" && current.length > 0
+                    && current !== args.previous;
+                }""",
+                arg={
+                    "key": BROWSER_STORAGE_KEY,
+                    "previous": browser_session_before_new_chat,
+                },
+                timeout=20_000,
             )
             _sign_out(page)
 
