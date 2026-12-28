@@ -1341,6 +1341,12 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 ".st-key-council-composer-new-chat-control"
             ).get_by_role("button", name="✦ محادثة جديدة", exact=True)
             new_chat_box = new_chat_button.bounding_box()
+            new_chat_style = new_chat_button.evaluate(
+                "(element) => { const style = getComputedStyle(element); return { background: style.backgroundImage, color: style.color }; }"
+            )
+            assert "rgb(4, 120, 87)" in new_chat_style["background"], new_chat_style
+            assert new_chat_style["color"] == "rgb(255, 255, 255)", new_chat_style
+            assert new_chat_box and 108 <= new_chat_box["width"] <= 116, new_chat_box
             delete_box = delete_control.bounding_box()
             assert plus_box and new_chat_box and delete_box, {
                 "plus": plus_box, "new_chat": new_chat_box, "delete": delete_box
