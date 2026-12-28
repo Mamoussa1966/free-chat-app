@@ -1259,15 +1259,46 @@ def test_composer_shows_selected_attachment_previews_and_places_delete_beside_pl
     composer_start = source.index('with st.container(key="council-composer-panel"):', run_app_start)
     actions = source.index('with st.container(key="council-composer-attachment-actions"):', composer_start)
     plus = source.index('with st.popover("➕", help="إضافة صورة أو ملف أو التقاط صورة بالكاميرا"):', actions)
-    delete = source.index('with st.container(key="council-composer-delete-voice-control"):', plus)
+    new_chat = source.index('with st.container(key="council-composer-new-chat-control"):', plus)
+    delete = source.index('with st.container(key="council-composer-delete-voice-control"):', new_chat)
     preview = source.index('with st.container(key="council-composer-attachment-preview"):', delete)
     send_actions = source.index('with st.container(key="council-composer-actions"):', preview)
-    assert actions < plus < delete < preview < send_actions
+    assert actions < plus < new_chat < delete < preview < send_actions
     assert 'st.caption(f"📎 المرفقات المحددة ({len(preview_files)}) — ستُرسل مع الرسالة")' in source
     assert 'st.image(attachment, caption=attachment_name, width=150)' in source
-    assert 'grid-template-columns: 3.75rem 3rem minmax(0, 1fr) !important;' in source
+    assert 'grid-template-columns: 3.75rem minmax(8.8rem, 1fr) 2.65rem minmax(0, 1fr) !important;' in source
     assert '[data-testid="stPopover"] > div > button' in source
     assert '.st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button {' not in source
+
+
+
+def test_composer_new_chat_button_duplicates_sidebar_action_and_cancels_restore():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar_start = source.index("def _render_sidebar(")
+    composer_start = source.index('with st.container(key="council-composer-attachment-actions"):')
+    sidebar = source[sidebar_start:composer_start]
+    composer = source[composer_start:source.index('with st.container(key="council-composer-attachment-preview"):', composer_start)]
+
+    # Preserve the original sidebar action and add a separately keyed composer action.
+    assert 'key="create_independent_conversation"' in sidebar
+    assert 'key="composer_create_independent_conversation"' in composer
+    assert 'key="council-composer-new-chat-control"' in composer
+    assert 'if st.button(\n                        "🆕 محادثة جديدة مستقلة"' in composer
+    assert "_start_new_chat_session_state(st.session_state)" in composer
+    assert "st.rerun()" in composer
+    assert "ينشئ غرفة فارغة بمعرّفات مستقلة" in composer
+    # The new action is intentionally vivid and visibly distinct from the attachment plus.
+    assert "background: linear-gradient(112deg, #7c3aed 0%, #2563eb 52%, #06b6d4 100%)" in source
+    assert "color: #ffffff !important;" in source
+    assert ".st-key-council-composer-new-chat-control button:focus-visible" in source
+
+
+def test_new_chat_action_preserves_the_existing_sidebar_button():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert 'key="create_independent_conversation"' in source
+    assert 'key="composer_create_independent_conversation"' in source
+    assert source.count("_start_new_chat_session_state(st.session_state)") == 2
+
 
 
 

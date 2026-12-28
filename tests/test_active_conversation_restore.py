@@ -58,6 +58,17 @@ def test_explicit_new_chat_cancels_startup_restore(monkeypatch):
     assert state["active_chat_id"] == created["id"]
     assert state["active_chat_id"] != state["chats"][1]["id"]
 
+    # The immediate rerun after the explicit action must not restore the latest
+    # saved conversation over the newly selected empty room.
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+
+    def unexpected_repository():
+        raise AssertionError("explicit New Chat must cancel latest-conversation recovery")
+
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", unexpected_repository)
+    assert main._restore_latest_saved_conversation_on_new_session() == "SKIPPED"
+    assert state["active_chat_id"] == created["id"]
+
 
 def test_new_session_restores_only_latest_owner_chat_and_preserves_local_draft(monkeypatch):
     owner = object()

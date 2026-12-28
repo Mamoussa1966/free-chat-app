@@ -863,13 +863,20 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             platform_details.locator("summary").click()
 
             # Creating an empty local chat is safe: no message is sent and no provider is called.
-            page.get_by_role(
-                "button", name="➕ محادثة جديدة مستقلة"
+            assert sidebar.get_by_role(
+                "button", name="➕ محادثة جديدة مستقلة", exact=True
+            ).is_visible()
+            _close_sidebar(page)
+            page.locator(".st-key-council-composer-new-chat-control").get_by_role(
+                "button", name="🆕 محادثة جديدة مستقلة", exact=True
             ).click()
             page.get_by_text(
                 "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
                 exact=False,
             ).wait_for(state="visible", timeout=15_000)
+            # The composer action collapses the mobile overlay; reopen the Sidebar
+            # before interacting with its Phase 6 and pre-send evidence controls.
+            _open_sidebar(page)
             # Phase 6 is exposed directly in the Sidebar, but remains fail-closed
             # for this empty chat: no saved Request means no source fetch is possible.
             sidebar = page.locator('[data-testid="stSidebar"]')
@@ -1305,15 +1312,39 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             counter.wait_for(state="visible", timeout=15_000)
             assert len(composer.input_value()) == 20_000
             plus_box = plus_button.bounding_box()
+            new_chat_button = page.locator(
+                ".st-key-council-composer-new-chat-control"
+            ).get_by_role("button", name="🆕 محادثة جديدة مستقلة", exact=True)
+            new_chat_box = new_chat_button.bounding_box()
             delete_box = delete_control.bounding_box()
-            assert plus_box and delete_box, {"plus": plus_box, "delete": delete_box}
-            assert abs((plus_box["y"] + plus_box["height"] / 2) - (delete_box["y"] + delete_box["height"] / 2)) <= 16
-            horizontal_gap = max(
-                plus_box["x"] - delete_box["x"] - delete_box["width"],
-                delete_box["x"] - plus_box["x"] - plus_box["width"],
-                0,
-            )
-            assert horizontal_gap <= 20, {"plus": plus_box, "delete": delete_box, "gap": horizontal_gap}
+            assert plus_box and new_chat_box and delete_box, {
+                "plus": plus_box, "new_chat": new_chat_box, "delete": delete_box
+            }
+            row_centers = [
+                plus_box["y"] + plus_box["height"] / 2,
+                new_chat_box["y"] + new_chat_box["height"] / 2,
+                delete_box["y"] + delete_box["height"] / 2,
+            ]
+            assert max(row_centers) - min(row_centers) <= 16, {
+                "plus": plus_box, "new_chat": new_chat_box, "delete": delete_box
+            }
+
+            def horizontal_gap(first, second):
+                return max(
+                    first["x"] - second["x"] - second["width"],
+                    second["x"] - first["x"] - first["width"],
+                    0,
+                )
+
+            assert plus_box["x"] < new_chat_box["x"] < delete_box["x"], {
+                "plus": plus_box, "new_chat": new_chat_box, "delete": delete_box
+            }
+            assert horizontal_gap(plus_box, new_chat_box) <= 20, {
+                "plus": plus_box, "new_chat": new_chat_box
+            }
+            assert horizontal_gap(new_chat_box, delete_box) <= 20, {
+                "new_chat": new_chat_box, "delete": delete_box
+            }
 
             # An additional character must be rejected by the widget boundary.
             composer.press("End")
