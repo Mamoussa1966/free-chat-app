@@ -22,7 +22,7 @@
       "latest_merged_pr": 545,
       "pr545_state": "CLOSED_MERGED",
       "pr545_tested_head": "1294c546855d75c054b2b3a766630008cec870b6",
-      "pr545_merge_sha": "792154d4e8e918ba7f4dfe392db8d986fc60d99e",
+      "pr545_merge_sha": "792154d4e8e918ba7f4dfe392db8d98675fa6bfc",
       "owner_progressive_render_status": "OWNER_CONFIRMED_PASS",
       "owner_runtime_attestation_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA",
       "runtime_process_pid": 242,
@@ -1740,7 +1740,13 @@
       "paid_operations": 0,
       "production_mutation": false,
       "request_replay": false,
-      "repeat_policy": "Do not repeat live Request or successful exact-SHA gates absent relevant source/config change or concrete regression."
+      "repeat_policy": "Do not repeat live Request or successful exact-SHA gates absent relevant source/config change or concrete regression.",
+      "automation_prompt_updates": [
+        "AI Council Daily Progress: update success, report-only retained",
+        "AI Council Weekly Roadmap: update success and readback confirmed",
+        "AI Council weekly health review: update success and readback confirmed"
+      ],
+      "schedules_preserved": true
     }
   ],
   "zero_cost_and_safety": {
@@ -2098,7 +2104,8 @@
     "latest_retrospective_path": "evidence/continuation/20261229-five-day-engineering-retrospective-20261224-28.md",
     "latest_retrospective_sha256": "8b9ca74d5f681501b07e0627d99abdb5aa7e562cb87f92e4f3c2cfdad325494a",
     "progressive_render_status": "OWNER_CONFIRMED_PASS",
-    "prompt_sync_requested": true
+    "prompt_sync_requested": true,
+    "prompt_sync_result": "SUCCESS_UPDATE_ACTION_CONFIRMED"
   },
   "pr_169": {
     "status": "CLOSED_MERGED_POST_MERGE_CHECKS_SUCCESS",
@@ -11355,6 +11362,44 @@
     "production_sha": "792154d4e8e918ba7f4dfe392db8d98675fa6bfc",
     "latest_pr": 545,
     "progressive_render": "OWNER_CONFIRMED_PASS",
-    "weekly_task_schedule_preserved": true
+    "weekly_task_schedule_preserved": true,
+    "automation_prompts_updated": true
+  },
+  "automation_prompt_sync_20261229": {
+    "daily_progress": {
+      "id": "6b13ea528fa081918cc89eccec6dc5e8",
+      "title": "AI Council Daily Progress",
+      "update_result": "SUCCESS",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Riyadh:20261206T090000\nRRULE:FREQ=DAILY\nEND:VEVENT",
+      "enabled": true,
+      "timezone": "Asia/Riyadh",
+      "mode": "READ_ONLY_REPORT_ONLY",
+      "readback": "Update action returned success and automation object; subsequent peek by ID reported task unavailable in the current context, so full prompt readback is not independently available."
+    },
+    "weekly_roadmap": {
+      "id": "6b233a6ff1a481918cc89eccec6dc5e8",
+      "title": "AI Council Weekly Roadmap",
+      "update_result": "SUCCESS",
+      "readback": "PASS",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Riyadh:20261221T080000\nRRULE:FREQ=WEEKLY;BYDAY=MO\nEND:VEVENT",
+      "enabled": true,
+      "timezone": "Asia/Riyadh",
+      "next_run_approx": "Monday 08:00 Asia/Riyadh",
+      "report_only": "No Production mutations, paid use or provider inference."
+    },
+    "weekly_health_review": {
+      "id": "Automation_47dfcab693cc819181915f7498af1219",
+      "title": "AI Council weekly health review",
+      "update_result": "SUCCESS",
+      "readback": "PASS",
+      "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Riyadh:20261207T090000\nRRULE:FREQ=WEEKLY;BYDAY=MO\nEND:VEVENT",
+      "enabled": true,
+      "timezone": "Asia/Riyadh",
+      "next_run_approx": "Monday 09:00 Asia/Riyadh",
+      "report_only": true
+    },
+    "schedules_changed": false,
+    "other_paused_automations_reactivated": false,
+    "new_automations_created": 0
   }
 }
