@@ -158,8 +158,8 @@ def delete_harness_server(tmp_path_factory):
                     process.wait(timeout=5)
 
 
-def test_discard_button_removes_actual_textarea_transcripts_and_keeps_manual_text(delete_harness_server):
-    """Exercise the complete Streamlit rerun path, not only the string helper."""
+def test_composer_clear_button_removes_all_text_including_voice_transcripts(delete_harness_server):
+    """Exercise the complete Streamlit rerun path: manual text and voice transcripts clear together."""
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as playwright:
@@ -168,35 +168,35 @@ def test_discard_button_removes_actual_textarea_transcripts_and_keeps_manual_tex
         page = context.new_page()
         try:
             page.goto(delete_harness_server, wait_until="domcontentloaded", timeout=30_000)
-            page.get_by_role("heading", name="اختبار حذف تفريغات الصوت").wait_for(
+            page.get_by_role("heading", name="اختبار مسح نص مربع الكتابة").wait_for(
                 state="visible", timeout=20_000
             )
             composer = page.locator('textarea[aria-label="اختبار نص الرسالة"]')
             composer.wait_for(state="visible", timeout=10_000)
             assert composer.input_value() == (
-                "manual opening\n\nvoice transcript one\n\n"
-                "voice transcript two\n\nmanual closing"
+                "manual opening\\n\\nvoice transcript one\\n\\n"
+                "voice transcript two\\n\\nmanual closing"
             )
-            discard = page.get_by_role("button", name="🗑️ حذف التسجيلات والتفريغات")
-            discard.wait_for(state="visible", timeout=10_000)
-            assert discard.is_enabled()
-            discard.click()
+            clear_button = page.get_by_role(
+                "button", name="🗑️ مسح النص · حذف التسجيلات والتفريغات"
+            )
+            clear_button.wait_for(state="visible", timeout=10_000)
+            assert clear_button.is_enabled()
+            clear_button.click()
             page.wait_for_function(
                 """() => {
                     const input = document.querySelector('textarea[aria-label="اختبار نص الرسالة"]');
-                    return input && input.value === "manual opening\\n\\nmanual closing";
+                    return input && input.value === "";
                 }""",
                 timeout=15_000,
             )
-            assert composer.input_value() == "manual opening\n\nmanual closing"
+            assert page.locator('textarea[aria-label="اختبار نص الرسالة"]').input_value() == ""
             assert page.get_by_text("لم يتم إرسال أي رسالة إلى المجلس.", exact=True).is_visible()
-            assert page.get_by_role(
-                "button", name="🗑️ حذف التسجيلات والتفريغات"
-            ).is_disabled()
+            assert page.get_by_role("button", name="🗑️ مسح النص").is_disabled()
         except Exception:
             artifact_dir = ROOT / "artifacts" / "voice-delete-browser"
             artifact_dir.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(artifact_dir / "transcript-delete-failure.png"), full_page=True)
+            page.screenshot(path=str(artifact_dir / "clear-all-text-failure.png"), full_page=True)
             raise
         finally:
             context.close()
@@ -235,17 +235,19 @@ def test_production_voice_preview_controls_are_ordered():
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert "Gemini" in source[composer_start:composer_end]
 
-    # The dedicated browser test below continues exercising the native widget
-    # using Chromium's synthetic microphone; production exposes no second
-    # recorder or second Send button. A discard action appears only with a
-    # saved preview, matching the original recorder's discard capability.
+    # The dedicated browser test below exercises the native voice widget
+    # using Chromium's synthetic microphone. The trash control is enabled for
+    # manual text and uses a voice-specific accessible suffix only while an
+    # unsent voice preview/transcript exists; this also preserves Android refresh protection.
     room_start = source.index("def _render_user_room(")
     room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)
     user_room = source[room_start:room_end]
     assert "st.audio_input(" not in user_room
     assert source.count("st.audio_input(") == 1
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
-    assert '"🗑️ حذف التسجيلات والتفريغات"' in source
+    assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in source
+    assert 'if voice_delete_available else "🗑️ مسح النص"' in source
+    assert "composer_clear_available = bool(typed_prompt or voice_delete_available)" in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
 
 
@@ -385,7 +387,9 @@ def test_production_recorder_keeps_the_native_waveform_engine_and_restore_contro
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert '"🎙️ تسجيل صوتي"' in source
-    assert '"🗑️ حذف التسجيلات والتفريغات"' in source
+    assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in source
+    assert 'if voice_delete_available else "🗑️ مسح النص"' in source
+    assert "composer_clear_available = bool(typed_prompt or voice_delete_available)" in source
     assert 'voice_input_key = (' in source
     assert "voice_nonce" in source[source.index('voice_input_key = ('):source.index('composer_voice_audio = st.audio_input(')]
 
