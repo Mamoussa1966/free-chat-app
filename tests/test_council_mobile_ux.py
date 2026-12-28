@@ -1310,3 +1310,16 @@ def test_mobile_logo_spacer_adds_small_clearance_without_resizing_artwork():
     assert "background: transparent !important;" in brand_css
     assert "background: var(--background-color, #fff);" not in brand_css
     assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in shell
+
+
+def test_running_request_labels_missing_participant_output_as_pending_not_missing():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    start = source.index("def _render_agent_rooms(")
+    end = source.index("def _result_error_classification(", start)
+    renderer = source[start:end]
+
+    assert 'if state in {"RUNNING", "STARTED", "IN_PROGRESS"}:' in renderer
+    assert "الطلب قيد التنفيذ؛ لم تُعرض نتيجة هذا المشارك في هذه اللقطة بعد." in renderer
+    assert "لا تُعد إرسال السؤال." in renderer
+    assert 'st.info("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب.")' in renderer
+    assert 'if state in {"RUNNING", "STARTED", "IN_PROGRESS"} and not saved_for_request:' in renderer
