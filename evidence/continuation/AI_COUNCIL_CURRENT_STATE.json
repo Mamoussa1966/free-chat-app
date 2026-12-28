@@ -5359,8 +5359,8 @@
     "scope": "AI Council owner directive: never reopen closed topics; Gemini CLOSED_BY_OWNER_DIRECTIVE; consult Continuity Protocol, Current State, Baseline and latest Issue #79 before recommending actions.",
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
-  "latest_report_path": "/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.2.pdf",
-  "latest_report_sha256": "b979501dd5e656c745b9f7f671014dcd675f14fd5a15581918afaa6f775f7270",
+  "latest_report_path": "/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.3.pdf",
+  "latest_report_sha256": "71d89aa6e6068d420c5e1c8aa380121345b43966c220c37d169ff0cfa3eaf8dc",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
     "status": "CLOSED_PR277_MERGED_EXACT_PRODUCTION_POSTMERGE_CHECKS_PASS",
@@ -7011,7 +7011,7 @@
   },
   "physical_handset_confirmation_after_v1_0_37": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
   "evidence_sync_commit": "0cdb99b2ac90c64e09dc7142e8311fb4c5a2aea2",
-  "latest_report_sidecar_path": "evidence/continuation/reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.2.pdf.sha256",
+  "latest_report_sidecar_path": "evidence/continuation/reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.3.pdf.sha256",
   "owner_physical_device_after_v1_0_37": {
     "status": "OWNER_CONFIRMED_PHYSICAL_HANDSET_PASS",
     "date": "2026-12-16",
@@ -7081,15 +7081,15 @@
   "weekly_roadmap_report": {
     "status": "CREATED_AND_ARCHIVED",
     "review_date": "2026-12-28",
-    "document_version": "1.2",
-    "pdf_library_path": "/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.2.pdf",
-    "pdf_library_file_id": "file_00000000102c9210a39a7952ee7f2488",
-    "pdf_library_stable_id": "libfile_c6b9c4218964819197067e3041880817",
+    "document_version": "1.3",
+    "pdf_library_path": "/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.3.pdf",
+    "pdf_library_file_id": "file_00000000a08091f4bc74ddcc3e895fdf",
+    "pdf_library_stable_id": "libfile_741e5c9c8bd08191ba990603f0af1504",
     "pdf_library_folder_url": "https://chatgpt.com/library/d/6b233ab41f5881919402c1ba4aa3618b",
-    "pdf_size_bytes": 26378,
-    "pdf_sha256": "b979501dd5e656c745b9f7f671014dcd675f14fd5a15581918afaa6f775f7270",
-    "manifest_path": "evidence/continuation/reports/AI_COUNCIL_WEEKLY_STATUS_ROADMAP_2026-12-28_v1.2.md",
-    "checksum_path": "evidence/continuation/reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.2.pdf.sha256",
+    "pdf_size_bytes": 622830,
+    "pdf_sha256": "71d89aa6e6068d420c5e1c8aa380121345b43966c220c37d169ff0cfa3eaf8dc",
+    "manifest_path": "evidence/continuation/reports/AI_COUNCIL_WEEKLY_STATUS_ROADMAP_2026-12-28_v1.3.md",
+    "checksum_path": "evidence/continuation/reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.3.pdf.sha256",
     "production_sha": "d811be3bc795acb47b29f8af1ef7fe5eb9419faa",
     "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
     "production_mutation": false,
@@ -8505,8 +8505,9 @@
     "post_merge_checks": "PASS",
     "hosted_runtime_identity": "FAILURE_NOT_PROVEN",
     "interpretation": "Anonymous observer timeout/failure does not establish SHA mismatch.",
-    "report_sha256": "b979501dd5e656c745b9f7f671014dcd675f14fd5a15581918afaa6f775f7270",
-    "production_mutation": false
+    "report_sha256": "71d89aa6e6068d420c5e1c8aa380121345b43966c220c37d169ff0cfa3eaf8dc",
+    "production_mutation": false,
+    "report_artifact_revision": "v1.3"
   },
   "documentation_only_sync": true,
   "pr328_normal_cloudflare_gemini_handoff_20261217": {
@@ -10570,8 +10571,8 @@
     "current_sha_runtime_match": "NOT_PROVEN_AT_SNAPSHOT",
     "action": "Do not repeat the anonymous probe. After its final status, use owner-authenticated sidebar report for exact new SHA if required; never reuse predecessor attestation."
   },
-  "report_path": "/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.2.pdf",
-  "report_sha256": "b979501dd5e656c745b9f7f671014dcd675f14fd5a15581918afaa6f775f7270",
+  "report_path": "/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.3.pdf",
+  "report_sha256": "71d89aa6e6068d420c5e1c8aa380121345b43966c220c37d169ff0cfa3eaf8dc",
   "latest_issue_comment_after_pr353": 7855010770,
   "baseline_pr353_issue_sync_commit": "a0cea55da5bb8f0ea79a239fb25390f19b7f3bf1",
   "latest_baseline_blob_sha_after_pr353_issue_sync": "563f8ac34c219cbde71d7560677b46b07ffede6a",
@@ -11193,5 +11194,21 @@
     "url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8140730435",
     "created_at_utc": "2026-12-28T05:51:00Z",
     "report_version": "1.2"
+  },
+  "weekly_roadmap_report_20261228_pdf_revision_v1_3": {
+    "key": "weekly_report_pdf_render_revision_20261228_v1_3",
+    "status": "ARCHIVED_AND_SHA256_VERIFIED",
+    "completed_on": "2026-12-28",
+    "supersedes_report_artifact": "2026-12-28_v1.2",
+    "project_findings_changed": false,
+    "report_path": "/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.3.pdf",
+    "report_file_id": "file_00000000a08091f4bc74ddcc3e895fdf",
+    "report_library_file_id": "libfile_741e5c9c8bd08191ba990603f0af1504",
+    "report_sha256": "71d89aa6e6068d420c5e1c8aa380121345b43966c220c37d169ff0cfa3eaf8dc",
+    "report_size_bytes": 622830,
+    "manifest_path": "evidence/continuation/reports/AI_COUNCIL_WEEKLY_STATUS_ROADMAP_2026-12-28_v1.3.md",
+    "sidecar_path": "evidence/continuation/reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.3.pdf.sha256",
+    "evidence_only": true,
+    "production_mutation": false
   }
 }
