@@ -1261,11 +1261,27 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             delete_control.wait_for(state="visible", timeout=10_000)
             assert delete_control.is_disabled()
             delete_style = delete_control.evaluate(
-                "element => ({background: getComputedStyle(element).backgroundColor, height: element.getBoundingClientRect().height, width: element.getBoundingClientRect().width})"
+                """element => {
+                    const style = getComputedStyle(element);
+                    const icon = getComputedStyle(element, "::after");
+                    return {
+                        background: style.backgroundColor,
+                        height: element.getBoundingClientRect().height,
+                        width: element.getBoundingClientRect().width,
+                        boxShadow: style.boxShadow,
+                        outlineStyle: style.outlineStyle,
+                        iconImage: icon.backgroundImage,
+                        iconSize: icon.backgroundSize
+                    };
+                }"""
             )
             assert delete_style["background"] == "rgb(91, 43, 64)", delete_style
-            assert delete_style["height"] <= 40, delete_style
-            assert delete_style["width"] <= 44, delete_style
+            assert delete_style["height"] <= 38, delete_style
+            assert delete_style["width"] <= 38, delete_style
+            assert delete_style["boxShadow"] == "none", delete_style
+            assert delete_style["outlineStyle"] == "none", delete_style
+            assert "data:image/svg+xml" in delete_style["iconImage"], delete_style
+            assert delete_style["iconSize"] == "16px 16px", delete_style
             # There is one compact native microphone action inside the same
             # composer form. The former optional lower-page voice expander is gone.
             voice_action = page.locator(
