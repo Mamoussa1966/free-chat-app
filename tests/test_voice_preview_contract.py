@@ -204,7 +204,9 @@ def test_composer_clear_button_contract_includes_manual_text_and_voice_transcrip
     button_start = source.index('clear_composer_clicked = st.button(')
     button_end = source.index('preview_files = [', button_start)
     button = source[button_start:button_end]
-    assert '"🗑️ مسح النص"' in button
+    assert "clear_button_label" in button
+    assert '"🗑️ مسح النص"' in source
+    assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in source
     assert "disabled=not composer_clear_available" in button
     assert "مسح جميع النصوص في مربع الرسالة" in button
     assert "لا يحذف المرفقات المختارة" in button
