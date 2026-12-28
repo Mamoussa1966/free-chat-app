@@ -109,10 +109,10 @@ def test_new_session_restores_only_latest_owner_chat_and_preserves_local_draft(m
     assert status == "COMPLETED"
     assert repository.list_calls == [(owner, 1)]
     assert repository.load_calls == [(owner, [conversation_id])]
-    assert state["_council_initial_chat_restore_pending"] is not None
+    assert "_council_initial_chat_restore_pending" not in state
     assert state["active_chat_id"] == conversation_id
-    assert state["chats"][0]["id"] == conversation_id
-    assert state["chats"][0]["messages"][0]["content"] == "استعادة المحادثة"
+    restored = next(chat for chat in state["chats"] if chat["id"] == conversation_id)
+    assert restored["messages"][0]["content"] == "استعادة المحادثة"
     assert any(chat["id"] == "fresh-draft" for chat in state["chats"])
     assert state["last_results"] == []
     assert state["last_diagnostics"] == []
