@@ -1225,3 +1225,47 @@ def test_browser_session_write_storage_denial_clears_pending_without_blocking_se
     assert seen["data"]["persisted_payload"] == "pending-encrypted-active-selection"
     assert result == (None, True, True, {"status": "unavailable", "clear_id": ""})
     assert auth._PENDING_BROWSER_PAYLOAD not in st.session_state
+
+
+def test_browser_clear_uses_fresh_component_instance_and_keeps_it_for_the_next_auth_session(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    clear_id = "fresh-browser-clear-operation"
+    st.session_state[auth._PENDING_BROWSER_CLEAR] = True
+    st.session_state[auth._PENDING_BROWSER_CLEAR_ID] = clear_id
+    seen = []
+
+    def component(**kwargs):
+        seen.append(kwargs)
+        return {
+            "recovery_checked": True,
+            "recovery_payload": None,
+            "browser_session_result": {"status": "empty", "clear_id": clear_id},
+        }
+
+    monkeypatch.setattr(auth, "_RECOVERY_CALLBACK_COMPONENT", component)
+
+    result = auth._render_recovery_callback_component(st)
+
+    expected_key = f"{auth._AUTH_BROWSER_BRIDGE_COMPONENT_KEY}_clear_{clear_id}"
+    assert seen[0]["key"] == expected_key
+    assert seen[0]["data"]["clear"] is True
+    assert result == (None, True, True, {"status": "empty", "clear_id": clear_id})
+    assert st.session_state[auth._AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] == expected_key
+    assert auth._PENDING_BROWSER_CLEAR not in st.session_state
+
+    auth._clear_session_data(st.session_state)
+    assert st.session_state[auth._AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] == expected_key
+
+    monkeypatch.setattr(
+        auth,
+        "_RECOVERY_CALLBACK_COMPONENT",
+        lambda **kwargs: {
+            "recovery_checked": True,
+            "recovery_payload": None,
+            "browser_session_result": {"status": "empty", "clear_id": clear_id},
+        },
+    )
+    auth._render_recovery_callback_component(st)
+    assert seen[0]["key"] == expected_key
+    assert st.session_state[auth._AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] == expected_key
+
