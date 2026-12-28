@@ -1,0 +1,18 @@
+{
+  "schema": "ai-council-material-claim-fixture/v1",
+  "request_id": "9f493c08787c498b8bec7016812c7e41",
+  "round": 1,
+  "note": "Verbatim excerpts transcribed from the owner-provided display of the already-completed Request. These are excerpts, not the complete canonical stored participant responses; test response hashes are therefore hashes of the excerpt text only and are not represented as canonical saved-response digests.",
+  "responses": [
+    {
+      "seat": "groq_cloud",
+      "provider": "Groq Cloud",
+      "content": "القاعدة العامة في الصناعة هي Ratio ≥ 3 : 1 لتقليل تأثير الحافة.\nمقارنة القيم مع نطاق التدفق المطلوب (عادةً Re > 4000 للتيارات القوية لضمان تجانس النقل).\nإذا أظهر الاختبار أن السرعة في المركز أقل من 70% من السرعة في الحواف أو أن نمط التدفق يظهر دوامة تُبعد السائل عن المركز، يعتبر الهيدروديناميكا السبب الرئيسي.\nإذا وجدت اختلافات في تركيز Ni²+ أو درجة حرارة تتجاوز ±3 °C بين المركز والحواف، أو إذا كان ΔVactual يختلف بأكثر من 10%، فإن التركيب أو الحرارة يعتبران سبباً محتملاً.\nتركيز Ni²+ (g/L)، وتركيز H₂SO₄ (% وزن)، وتركيز Cl− (ppm) وSO₄²−.\nتركيز Ni²+ إلى القيمة المصنّفة (مثلاً 250 g/L).\nضبط H₂SO₄ إلى 15-20% للحد من المقاومة.\nمعيار ASTM B733 (Nickel Plating Thickness) ... (15-30 µm)."
+    },
+    {
+      "seat": "cloudflare_workers_ai",
+      "provider": "Cloudflare Workers AI",
+      "content": "معادلة Pirani Equation:\nJ = I/A.\nتركيز النحاس (Cu++).\nحمض الكبريتيك (H₂SO₄).\nالكلوريد (Cl−).\nسمك ثابت ≈ 15-25 micron مع حجم تيار 3-5 A/dm².\nنقص الكلوريد (Cl−) يقلل من لمعان وصلابة الطبقة."
+    }
+  ]
+}
