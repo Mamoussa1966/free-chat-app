@@ -4,6 +4,7 @@ import socket
 
 import pytest
 
+import council_source_verification as source_verification
 from council_source_verification import (
     _seal,
     _validate_and_resolve,
@@ -83,3 +84,65 @@ def test_query_enabled_resolver_keeps_dns_pinning_and_exact_crossref_host(monkey
     assert target.startswith("/works?")
     assert "query.bibliographic=" in target
     assert "rows=5" in safe_url
+
+
+
+def test_phase6_returns_a_bounded_verbatim_excerpt_from_the_best_local_match_window():
+    claim = (
+        "Watts nickel bath contains nickel sulfate and boric acid at pH 3.5 to 4.5"
+    )
+    source_text = (
+        "Unrelated opening paragraph. " * 55
+        + "The Watts nickel bath contains nickel sulfate and boric acid at pH 3.5 to 4.5 "
+          "under the stated operating conditions. "
+        + "Unrelated closing paragraph. " * 55
+    )
+
+    report = assess_claim_against_source(claim, source_text)
+    excerpt = report["evidence_excerpt"]
+
+    assert report["classification"] == "SUPPORTING_TEXT_CANDIDATE"
+    assert excerpt["text"]
+    assert len(excerpt["text"]) <= 700
+    assert source_text[excerpt["char_start"]:excerpt["char_end"]] == excerpt["text"]
+    assert {"watts", "nickel", "sulfate", "boric", "acid"}.issubset(set(excerpt["matched_terms"]))
+    assert excerpt["method"] == "BOUNDED_LOCAL_TOKEN_OVERLAP_WINDOW/v1"
+
+
+def test_phase6_no_direct_support_returns_no_fabricated_source_quote():
+    report = assess_claim_against_source(
+        "Nickel sulfate concentration increases deposition rate substantially",
+        "A public document describes the history of marine navigation and shipbuilding.",
+    )
+
+    assert report["classification"] == "NO_DIRECT_SUPPORT_FOUND"
+    assert report["evidence_excerpt"]["text"] == ""
+    assert report["evidence_excerpt"]["char_start"] is None
+    assert report["evidence_excerpt"]["char_end"] is None
+
+
+def test_phase6_verification_hash_binds_quote_to_exact_extracted_source_slice(monkeypatch):
+    claim = "Water boils at 100 degrees Celsius at standard pressure"
+    source_text = (
+        "General reference material. " * 40
+        + "At standard atmospheric pressure, water boils at 100 degrees Celsius. "
+        + "Additional unrelated reference text. " * 40
+    )
+    monkeypatch.setattr(
+        source_verification,
+        "_fetch_public_https",
+        lambda url: {"url": url, "text": source_text, "content_sha256": hashlib.sha256(source_text.encode("utf-8")).hexdigest()},
+    )
+
+    report = verify_source_claim(claim, "https://example.org/boiling-point")
+    excerpt = report["assessment"]["evidence_excerpt"]
+    integrity = report["evidence_excerpt_integrity"]
+
+    assert report["status"] == "SOURCE_CONTENT_RETRIEVED"
+    assert report["network_requests"] == 1
+    assert report["provider_api_calls"] == 0
+    assert integrity["source_text_sha256"] == report["extracted_text_sha256"]
+    assert integrity["excerpt_sha256"] == hashlib.sha256(excerpt["text"].encode("utf-8")).hexdigest()
+    assert integrity["exact_source_slice"] is True
+    assert source_text[integrity["source_char_start"]:integrity["source_char_end"]] == excerpt["text"]
+    assert report["factual_verification"] == "NOT_PROVEN_REQUIRES_DOMAIN_AND_CONTEXT_REVIEW"
