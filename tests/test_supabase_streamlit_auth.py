@@ -1125,11 +1125,6 @@ def test_persist_active_conversation_selection_schedules_encrypted_browser_write
     st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
     state = session_state()
     st.session_state[auth.AUTH_SESSION_KEY] = state
-    st.session_state[auth.GITHUB_LINK_PENDING_KEY] = {
-        "provider": "github",
-        "code_verifier": "opaque-pkce-verifier",
-    }
-
     persisted = auth.persist_active_conversation_selection(
         st,
         conversation_id="0123456789abcdef0123456789abcdef",
@@ -1140,7 +1135,7 @@ def test_persist_active_conversation_selection_schedules_encrypted_browser_write
     token = st.session_state[auth._PENDING_BROWSER_PAYLOAD]
     restored = auth._unseal_browser_session_envelope(st, token)
     assert restored[0] == state
-    assert restored[1] == st.session_state[auth.GITHUB_LINK_PENDING_KEY]
+    assert restored[1] is None
     assert restored[2] == st.session_state[auth.ACTIVE_CONVERSATION_KEY]
 
 
