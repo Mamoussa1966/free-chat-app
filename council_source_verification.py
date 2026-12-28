@@ -294,3 +294,69 @@ def verify_source_claim(claim, url, *, fetched_at=None):
             "provider_api_calls": 0, "billing_probes": 0,
             "raw_source_body_exported": False,
         })
+
+
+def bind_source_check_to_material_claim(source_check, material_claim):
+    """Bind a completed Phase 6 source check to one exact saved material-claim row."""
+    report = source_check if isinstance(source_check, dict) else {}
+    claim = material_claim if isinstance(material_claim, dict) else {}
+    payload = dict(report)
+    payload.pop("integrity_sha256", None)
+
+    claim_id = str(claim.get("claim_id") or "").strip().lower()
+    request_id = str(claim.get("request_id") or "").strip()
+    response_sha = str(claim.get("response_sha256") or "").strip().lower()
+    try:
+        round_no = int(claim.get("round") or 0)
+        start = int(claim.get("source_char_start"))
+        end = int(claim.get("source_char_end"))
+    except (TypeError, ValueError):
+        round_no, start, end = 0, -1, -1
+    valid = (
+        re.fullmatch(r"[0-9a-f]{24}", claim_id) is not None
+        and bool(request_id)
+        and round_no > 0
+        and re.fullmatch(r"[0-9a-f]{64}", response_sha) is not None
+        and start >= 0
+        and end > start
+        and str(claim.get("claim_origin") or "") == "MATERIAL_CLAIM_LEDGER"
+        and str(claim.get("verification_status") or "") == "NOT_VERIFIED"
+    )
+    if valid:
+        payload["claim_binding"] = {
+            "schema": "ai-council-phase6-material-claim-binding/v1",
+            "status": "BOUND_TO_EXACT_MATERIAL_CLAIM_ROW",
+            "claim_origin": "MATERIAL_CLAIM_LEDGER",
+            "claim_id": claim_id,
+            "request_id": request_id,
+            "round": round_no,
+            "provider": str(claim.get("provider") or "")[:100],
+            "seat_key": str(claim.get("seat_key") or "")[:80],
+            "source_id": str(claim.get("source_id") or "")[:40],
+            "claim_type": str(claim.get("claim_type") or "")[:80],
+            "response_sha256": response_sha,
+            "source_char_start": start,
+            "source_char_end": end,
+            "verification_status": "NOT_VERIFIED",
+            "review_status": "REQUIRES_SOURCE_REVIEW",
+        }
+        payload["claim_binding_status"] = "BOUND_TO_EXACT_MATERIAL_CLAIM_ROW"
+    else:
+        payload["claim_binding"] = {
+            "schema": "ai-council-phase6-material-claim-binding/v1",
+            "status": "NOT_BOUND_INVALID_OR_INCOMPLETE_CLAIM_IDENTITY",
+        }
+        payload["claim_binding_status"] = "NOT_BOUND"
+
+    # Binding provenance must never strengthen the source's lexical assessment
+    # or change factual/semantic status.
+    payload["factual_verification"] = str(
+        report.get("factual_verification") or "NOT_PROVEN"
+    )
+    payload["semantic_assessment"] = str(
+        report.get("semantic_assessment") or "NOT_COMPUTED_NO_MODEL"
+    )
+    payload["provider_api_calls"] = int(report.get("provider_api_calls") or 0)
+    payload["billing_probes"] = int(report.get("billing_probes") or 0)
+    payload["network_requests"] = int(report.get("network_requests") or 0)
+    return _seal(payload)
