@@ -6,6 +6,19 @@ from types import SimpleNamespace
 import main
 
 
+class AttributeSessionState(dict):
+    """Minimal mapping that mirrors Streamlit's dict and attribute access."""
+
+    def __getattr__(self, name):
+        try:
+            return self[name]
+        except KeyError as exc:
+            raise AttributeError(name) from exc
+
+    def __setattr__(self, name, value):
+        self[name] = value
+
+
 def _quiet_canonical_hydration(monkeypatch):
     monkeypatch.setattr(main, "_ensure_chat_identity_state", lambda _chat: None)
     monkeypatch.setattr(main, "commit_canonical_record", lambda _chat, _state: None)
@@ -16,7 +29,7 @@ def _quiet_canonical_hydration(monkeypatch):
 
 
 def test_new_streamlit_session_marks_one_time_active_conversation_recovery(monkeypatch):
-    state = {}
+    state = AttributeSessionState()
     monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
 
     main._init_state()
