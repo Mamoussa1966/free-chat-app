@@ -863,7 +863,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             platform_details.locator("summary").click()
 
             # Creating an empty local chat is safe: no message is sent and no provider is called.
-            sidebar.get_by_role(
+            assert sidebar.get_by_role(
+                "button", name="➕ محادثة جديدة مستقلة", exact=True
+            ).is_visible()
+            page.locator(".st-key-council-composer-new-chat-control").get_by_role(
                 "button", name="➕ محادثة جديدة مستقلة", exact=True
             ).click()
             page.get_by_text(
