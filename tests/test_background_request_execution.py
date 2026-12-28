@@ -297,7 +297,7 @@ def test_slow_auditor_runs_outside_completed_request_and_failure_is_sidecar_only
     monkeypatch.setattr(main, "build_independent_auditor_report", slow_failure)
     try:
         assert main._start_independent_auditor_sidecar(
-            chat, "background-request", original_results
+            chat, "background-request", original_results, final_persist_confirmed=True
         )
         assert entered.wait(timeout=2.0)
 
@@ -363,7 +363,7 @@ def test_successful_auditor_report_is_only_a_process_local_additive_artifact(mon
     )
     try:
         assert main._start_independent_auditor_sidecar(
-            chat, "background-request", original["results"]
+            chat, "background-request", original["results"], final_persist_confirmed=True
         )
         future = main._BACKGROUND_REQUEST_JOBS["background-request"]["independent_auditor_future"]
         future.result(timeout=3.0)
@@ -388,3 +388,30 @@ def test_successful_auditor_report_is_only_a_process_local_additive_artifact(mon
             future.result(timeout=3.0)
         with main._INDEPENDENT_AUDITOR_LOCK:
             main._INDEPENDENT_AUDITOR_QUEUED_REQUESTS.discard("background-request")
+
+
+
+def test_auditor_is_deferred_when_final_request_save_is_not_confirmed():
+    import copy
+
+    chat = _register_completed_auditor_job()
+    original = copy.deepcopy(chat["request_records"][0])
+    try:
+        assert not main._start_independent_auditor_sidecar(
+            chat,
+            "background-request",
+            original["results"],
+            final_persist_confirmed=False,
+        )
+        snapshot = main._background_request_job_snapshot(
+            "background-request", "background-conversation", "background-session"
+        )
+        assert snapshot["status"] == "COMPLETED"
+        assert snapshot["phase"] == "REQUEST_COMPLETED"
+        assert snapshot["independent_auditor_status"] == "DEFERRED_PERSISTENCE"
+        assert snapshot["independent_auditor_report"] is None
+        assert "independent_auditor_future" not in main._BACKGROUND_REQUEST_JOBS["background-request"]
+        assert chat["request_records"][0] == original
+        assert snapshot["snapshot"]["request_records"][0] == original
+    finally:
+        main._BACKGROUND_REQUEST_JOBS.pop("background-request", None)
