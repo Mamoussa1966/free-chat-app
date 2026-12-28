@@ -320,7 +320,7 @@ _MATERIAL_BASIS_RE = re.compile(
     r"Cl\s*[−⁻-]|chloride\s+ions?)|"
     r"expressed\s+as\s+(?:salt|nickel|Ni[²2]\s*[+⁺]|Cl\s*[−⁻-])|"
     r"reported\s+as\s+(?:salt|nickel|Ni[²2]\s*[+⁺]|Cl\s*[−⁻-])|"
-    r"on\s+(?:a|the)\s+(?:salt|ionic|elemental)\s+basis)\b|"
+    r"on\s+(?:a|the)\s+(?:salt|ionic|elemental)\s+basis)(?=\s|[,.;:)]|$)|"
     r"على\s+أساس\s+(?:أَيوني|أيو?نات|الملح|النيكل)|"
     r"باعتبار\s+(?:الملح|أيونات?\s+النيكل|النيكل\s+الأيوني)",
     flags=re.IGNORECASE,
@@ -482,7 +482,7 @@ def build_material_claim_ledger(
                 "operator": operator,
                 "range_separator": str(match.group("range_separator") or ""),
                 "unit": unit,
-                "parameter_hint": str(parameter.group(0) or "")[:60] if parameter else "",
+                "parameter_hint": _safe_excerpt(parameter.group(0) or "")[:60] if parameter else "",
             }
             add_claim(
                 "NUMERIC_THRESHOLD",
@@ -531,7 +531,7 @@ def build_material_claim_ledger(
                 match.start(),
                 match.end(),
                 match.group(0),
-                {"equation_or_named_relation": match.group(0)[:140]},
+                {"equation_or_named_relation": _safe_excerpt(match.group(0))[:140]},
                 clause_span=(clause_start, clause_end),
             )
 
@@ -559,7 +559,7 @@ def build_material_claim_ledger(
                 match.start(),
                 match.end(),
                 match.group(0),
-                {"basis_phrase": match.group(0)[:120], "nearby_units": units[:6]},
+                {"basis_phrase": _safe_excerpt(match.group(0))[:120], "nearby_units": units[:6]},
                 dimensions=["UNIT_OR_BASIS"],
                 clause_span=(clause_start, clause_end),
             )
@@ -932,7 +932,7 @@ def chairman_audit_context(report: Any) -> dict[str, Any]:
         "schema": str(raw_ledger.get("schema") or "ai-council-material-claim-ledger/v1"),
         "status": str(raw_ledger.get("status") or "NOT_AVAILABLE")[:80],
         "claim_count": int(raw_ledger.get("claim_count") or 0),
-        "counts_by_type": dict(raw_ledger.get("counts_by_type") or {}),
+        "counts_by_type": {str(key)[:64]: max(0, int(value)) for key, value in (raw_ledger.get("counts_by_type") or {}).items() if isinstance(value, (int, float))},
         "claims_in_context": len(compact_claims),
         "omitted_from_context": max(0, int(raw_ledger.get("claim_count") or 0) - len(compact_claims)),
         "verification_status": "NOT_VERIFIED",
