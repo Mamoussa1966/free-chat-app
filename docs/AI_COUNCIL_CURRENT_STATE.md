@@ -912,3 +912,25 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Important storage boundary: this first isolation slice deliberately does **not** upsert a stale full-conversation snapshot from the Auditor thread. The report is linked by exact Request ID and owner conversation/session IDs in the current process only; it is not yet durable across service restart. The existing repository saves a whole canonical conversation snapshot, so a sidecar upsert could overwrite a newer message. A durable report artifact requires a separate concurrency-safe owner-scoped update path and its own RLS acceptance; do not claim durable Auditor history until that work passes.
 - Regression tests added for slow Auditor and forced exception while asserting Request terminal state, participant bytes/content and Chairman result remain unchanged; successful reports are checked as process-local additive artifacts. Chairman prompt regression asserts that Auditor payload/instructions are absent.
 - Exact-head CI, security/RLS, mobile, voice, release ZIP/SHA and post-merge exact-SHA Runtime Identity are still required. No merge or deployment is claimed.
+
+
+---
+
+## 2026-12-29 — PR #547 merged; post-merge deployment attestation pending
+
+This checkpoint supersedes the preceding pre-merge statements in this file that describe PR #547 as unmerged or the branch as a candidate.
+
+- Immutable Acceptance Baseline remains pinned and unchanged: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- PR #547 is CLOSED / MERGED by squash. Exact merge and directly verified protected Production HEAD: `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`.
+- Full owner requirements and merge/post-merge status are recorded in Issue #79 comment [#8166981165](https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8166981165).
+- The merged implementation removes Independent Auditor report generation and Crossref discovery from `_run_council`; removes all Auditor payload/arguments/instructions from Chairman; keeps exactly one Chairman invocation; and schedules the Auditor only as one bounded worker (maximum four queued/active jobs) after the final owner-scoped save is positively confirmed and Request is COMPLETED.
+- If the final save is not confirmed, the Auditor is marked `DEFERRED_PERSISTENCE` and is not submitted. Auditor delay/failure/missing evidence/capacity cannot mutate the completed Request/Round, participant output, Chairman output or response hashes.
+- Auditor report is `PROCESS_LOCAL_ONLY`; it is not durable across process restart. No stale full-conversation upsert is attempted. Durable report storage requires a separate concurrency-safe owner-scoped write path and RLS acceptance.
+- Exact PR-head acceptance: AI Council CI #52401720660 SUCCESS (1,807 passed / 3 skipped; ZIP/SHA verified); Mobile/Auth encrypted restore/account switching #52401673381 SUCCESS; Voice #52401673338 SUCCESS; RLS #52401673282 SUCCESS; source review #6537489732 COMMENTED; zero unresolved inline threads.
+- Exact merge-SHA post-merge results: AI Council CI #52402188874 SUCCESS; Mobile #52402189035 SUCCESS; Voice #52402189019 SUCCESS; HOTFIX164.15 #52402188992 SUCCESS; HOTFIX164.16 #52402188933 SUCCESS; HOTFIX164.17 #52402188895 SUCCESS.
+- Live Runtime Identity run #52402189040 remains IN_PROGRESS in step `Wait for Streamlit deployment and verify live Git HEAD plus source bundle`. GitHub Production source is proven at the merge SHA, but live Streamlit runtime SHA/source-bundle match remains NOT_YET_PROVEN.
+- Read-only public endpoint observation: `/healthz` returned HTTP 200 / `{"status":"ok"}`; app root and `?runtime_probe=1` returned a client-side CSS preload error; the referenced CSS asset itself was fetchable. This fetch does not establish live Git SHA. The official Playwright Runtime Identity workflow is authoritative.
+- Production Status Report #52402408738 returned WARN while `current_commit_ci_status=PASS`. It counted 420 AI Council CI runs in the 30-day window with zero CI failures; aggregate WARN reflects broader workflow failures, including superseded development-branch runs. Do not interpret those as current Production CI failures.
+- Cloudflare controlled account acceptance is workflow_dispatch-only, owner-gated and read-only. No current-head Cloudflare account run was triggered by merge. Latest account evidence remains 2026-12-06; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; account-wide Free/zero-billing remains PARTIAL_UNVERIFIED.
+- No secrets, billing, Cloudflare Worker/traffic/settings, hosting permissions, provider/model allowlist, Supabase Auth/session/RLS/schema/data or conversation lifecycle was changed. Strict $0 / Free-only / no Paid fallback / no Local Engine remains mandatory.
+- Do not change Production again or claim deployment complete until the exact-merge-SHA live Runtime Identity workflow closes successfully or its precise failure is investigated. If a safe Streamlit app reboot is needed, it means the app's own Reboot only—not a server reboot or settings/secrets change.
