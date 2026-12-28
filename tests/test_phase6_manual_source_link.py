@@ -67,3 +67,59 @@ def test_phase6_source_fetch_remains_behind_the_explicit_button():
     assert button < click_gate < fetch
     assert "disabled=not phase6_ready" in source[start:fetch]
     assert "لا يحدث أي جلب أو اتصال شبكي أثناء الكتابة." in source[start:fetch]
+
+
+
+def test_phase6_source_excerpt_display_is_bounded_and_requires_exact_retrieval():
+    report = {
+        "status": "SOURCE_CONTENT_RETRIEVED",
+        "assessment": {
+            "evidence_excerpt": {
+                "text": "A bounded verbatim quote from the selected source.",
+                "matched_terms": ["verbatim", "selected", "source"],
+            }
+        },
+        "evidence_excerpt_integrity": {
+            "source_char_start": 120,
+            "source_char_end": 168,
+            "exact_source_slice": True,
+        },
+    }
+
+    visible = main._phase6_source_excerpt_for_display(report)
+
+    assert visible == {
+        "text": "A bounded verbatim quote from the selected source.",
+        "source_char_start": 120,
+        "source_char_end": 168,
+        "matched_terms": ["verbatim", "selected", "source"],
+        "exact_source_slice": True,
+    }
+    assert main._phase6_source_excerpt_for_display({
+        **report,
+        "status": "SOURCE_NOT_VERIFIED",
+    }) is None
+
+
+def test_phase6_source_excerpt_display_fails_closed_for_oversized_or_unlocated_quotes():
+    oversized = {
+        "status": "SOURCE_CONTENT_RETRIEVED",
+        "assessment": {"evidence_excerpt": {"text": "x" * 701, "matched_terms": []}},
+        "evidence_excerpt_integrity": {
+            "source_char_start": 0,
+            "source_char_end": 701,
+            "exact_source_slice": True,
+        },
+    }
+    unlocated = {
+        "status": "SOURCE_CONTENT_RETRIEVED",
+        "assessment": {"evidence_excerpt": {"text": "A quote with no source offsets.", "matched_terms": []}},
+        "evidence_excerpt_integrity": {
+            "source_char_start": None,
+            "source_char_end": None,
+            "exact_source_slice": False,
+        },
+    }
+
+    assert main._phase6_source_excerpt_for_display(oversized) is None
+    assert main._phase6_source_excerpt_for_display(unlocated) is None
