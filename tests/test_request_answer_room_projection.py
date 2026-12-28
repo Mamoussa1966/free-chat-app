@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 from streamlit.testing.v1 import AppTest
 
@@ -68,7 +69,9 @@ def _completed_chat(conversation_id: str = "conv-display", request_id: str = "re
     }
 
 
-def test_exact_request_projection_restores_results_after_an_identity_only_rerun():
+def test_exact_request_projection_restores_results_after_an_identity_only_rerun(monkeypatch):
+    seat = SimpleNamespace(key="groq_cloud", name="Groq Cloud", label="Groq Cloud")
+    monkeypatch.setattr(main, "get_seats", lambda: [seat])
     completed = _completed_chat()
     request_id = completed["request_records"][0]["request_id"]
     projection = main._capture_request_answer_room_projection(
