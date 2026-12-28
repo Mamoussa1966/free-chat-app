@@ -225,11 +225,13 @@ def test_send_path_uses_background_worker_and_fragment_instead_of_blocking_norma
 
     source = Path(main.__file__).read_text(encoding="utf-8")
     run_app = source[source.index("def run_app() -> None:")]
-    send_start = run_app.index("if not harness_abc:")
-    send_end = run_app.index("with send_status_slot.container():", send_start)
+    send_start = run_app.index("_start_background_council_request(")
+    send_end = run_app.index("st.rerun()", send_start)
     send_handler = run_app[send_start:send_end]
-    assert "_start_background_council_request(" in send_handler
-    assert "st.rerun()" in send_handler
+    assert "selected_seat_keys=tuple(selected_provider_keys)" in send_handler
+    assert "@st.fragment(run_every=1.0)" in source
+    assert "_render_active_background_request_fragment(" in run_app
+    assert "data-testid=\"ai-council-background-room-anchor\"" in run_app
     assert "@st.fragment(run_every=1.0)" in source
     assert "_render_active_background_request_fragment(" in run_app
     assert "session_state_override if isinstance(session_state_override, dict) else st.session_state" in source

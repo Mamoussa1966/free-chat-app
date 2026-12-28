@@ -15354,6 +15354,13 @@ def run_app() -> None:
         and str(active_background.get("request_id") or "").strip()
     )
     if active_background_matches:
+        # A fragment writing into this external placeholder requires one initial
+        # UI-thread write. Keep it visually empty while reserving its location.
+        request_rooms_slot.markdown(
+            '<span data-testid="ai-council-background-room-anchor" aria-hidden="true" '
+            'style="display:none;width:0;height:0;overflow:hidden"></span>',
+            unsafe_allow_html=True,
+        )
         _render_active_background_request_fragment(
             str(active_background.get("request_id") or ""),
             str(chat.get("conversation_id") or ""),

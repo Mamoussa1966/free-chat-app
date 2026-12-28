@@ -4723,7 +4723,7 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     # is about to synchronously execute a new Request later in this script.
     pre_send_render = run_app.index("_render_latest_council_chairman(chat)")
     pre_send_guard = run_app.rfind(
-        "if not send_clicked:",
+        "if not send_clicked and not active_background_matches:",
         0,
         pre_send_render,
     )
