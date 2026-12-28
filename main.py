@@ -4195,7 +4195,7 @@ def _start_independent_auditor_sidecar(
                 job["independent_auditor_error_class"] = ""
                 return False
             _INDEPENDENT_AUDITOR_QUEUED_REQUESTS.add(request_key)
-        job["independent_auditor_status"] = "QUEUED"
+        job["independent_auditor_status"] = "RUNNING"
         job["independent_auditor_report"] = None
         job["independent_auditor_error_class"] = ""
         job["updated_at"] = time.time()
@@ -4226,7 +4226,6 @@ def _start_independent_auditor_sidecar(
         job = _BACKGROUND_REQUEST_JOBS.get(request_key)
         if isinstance(job, dict):
             job["independent_auditor_future"] = future
-            job["independent_auditor_status"] = "RUNNING"
             job["updated_at"] = time.time()
     return True
 
