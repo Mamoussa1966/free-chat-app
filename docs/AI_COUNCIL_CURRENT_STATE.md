@@ -12,7 +12,7 @@
 - This is an active-workspace selection persistence defect, not evidence of deleted messages or a broken canonical Message→Request→Round chain.
 
 ### Candidate implementation
-- Isolated branch: `fix/persist-new-chat-selection-20261228`. Initial exact base: Production SHA above. Source commits include `068d8b34973c281bab1b5585c5c8775c772e3050`, `8057ac52461d8877022a425a108292587a297dc6`, and focused regression tests; final branch SHA must be re-read after documentation updates.
+- Isolated branch: `fix/persist-new-chat-selection-20261228`. Initial exact base: Production SHA above. Source head immediately before this continuity-document refresh: `250307d8f8e376fb5eeeb03375a5d8fade4b56e9`; the mandatory PR preflight records the actual exact tested SHA.
 - The composer control now displays only the Arabic label `محادثة جديدة` inside a compact rounded icon-style capsule, with an embedded sparkle and orange/pink/purple gradient. No separate adjacent caption or text label is added. The original sidebar button remains available.
 - The selected conversation ID and session ID are placed inside the existing Fernet-encrypted Supabase browser-session envelope, bound to the authenticated user ID. They are not stored as readable browser data or in the URL. Supabase session revalidation must succeed for the same user before the pointer is restored; account switch/logout clears the user-scoped pointer.
 - On a new Streamlit connection, an explicitly selected pointer wins over latest-history recovery. The application performs one exact owner-scoped lookup for that conversation. If the conversation has no remote row yet, the same empty chat is reconstructed with the same conversation/session IDs and is not replaced by the latest saved conversation. If it has messages, its exact canonical snapshot is restored and hydrated. Older encrypted envelopes without a pointer retain the previous bounded latest-only fallback.
@@ -21,7 +21,7 @@
 
 ### Acceptance and restrictions
 - Focused regression coverage was added for Fernet round-trip and owner boundaries, account switching, same-ID empty-draft reconstruction, exact owner-scoped selected-conversation restore, and the composer label/style.
-- This branch is not Production and is not deployed. Exact-head CI, applicable Auth/RLS/mobile gates, review, and the final PR disposition remain pending. Do not represent this candidate as live until merged under explicit authorization and runtime identity is independently confirmed.
+- This branch is not Production and is not deployed. Its final exact-head CI and applicable Auth/RLS/mobile/voice checks must pass before merge; post-merge Production HEAD and live Runtime Identity must be separately verified. Do not represent this candidate as live before that evidence.
 - Strict $0 / Free-only / no Paid fallback / no Local Engine. No provider allowlist/model change, secrets, billing, Cloudflare settings/traffic, hosting permissions, Supabase schema/migration/data mutation, Auth policy, RLS policy, or account permissions are part of this change.
 - Keep unrelated PR #530 (Streamlit dependency update) separate and unmerged.
 
