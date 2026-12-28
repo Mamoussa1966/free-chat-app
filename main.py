@@ -11880,8 +11880,21 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
         )
 
         if explicitly_selected:
-            # Exact owner-scoped lookup: never substitute the newest conversation.
-            snapshot = repository.load(owner, selected_conversation_id)
+            # Match the exact owner-scoped snapshot reader used by Saved History.
+            # Keep the read pinned to this active pointer; never substitute the newest chat.
+            snapshots = repository.load_many(owner, [selected_conversation_id])
+            if not isinstance(snapshots, list):
+                raise ConversationRepositoryError("selected conversation snapshot list is invalid")
+            if any(
+                item is not None
+                and str(getattr(item, "conversation_id", "") or "") != selected_conversation_id
+                for item in snapshots
+            ):
+                raise ConversationRepositoryError("selected conversation lookup returned an unexpected identity")
+            snapshot = next(
+                (item for item in snapshots if item is not None),
+                None,
+            )
             if snapshot is None:
                 return "EMPTY_DRAFT_RESTORED"
             conversation_id = selected_conversation_id
@@ -14326,6 +14339,16 @@ def run_app() -> None:
         )
     _startup_phase_record(st.session_state, "composer_server_render", composer_server_started)
 
+    # Render voice capture and saved council response rooms directly after the
+    # primary composer. The post-dispatch rerun now places fresh answers immediately
+    # below Send instead of below the operational evidence cockpit.
+    voice_submission = _render_agent_rooms(
+        chat, model_candidates, credentials, selected_provider_keys,
+        require_two_provider_test,
+    )
+    # Voice is transcribed into the editable composer immediately after Stop.
+    # No voice transcription or provider action occurs here before Send.
+
     # Keep the complete conversation timeline below the composer on mobile.
     conversation_timeline_started = time.perf_counter()
     with st.container(key="council-history-panel"):
@@ -14376,15 +14399,6 @@ def run_app() -> None:
         release_identity,
     )
 
-    # Render voice capture and saved council response rooms only after the
-    # primary composer. This keeps the textarea and Send action ahead of the
-    # optional audio recorder without changing voice submission or dispatch.
-    voice_submission = _render_agent_rooms(
-        chat, model_candidates, credentials, selected_provider_keys,
-        require_two_provider_test,
-    )
-    # Voice is transcribed into the editable composer immediately after Stop.
-    # No voice transcription or provider action occurs here before Send.
 
     # A Send rerun executes the Request later in this script. Rendering here would
     # show only the previous Request; render the new Chairman result after dispatch.
