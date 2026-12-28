@@ -261,6 +261,352 @@ def _chemistry_basis_findings(text: str, *, provider: str, seat_key: str, respon
     return findings
 
 
+
+# Bounded material-claim extraction. These are text-span candidates only:
+# the extractor does not judge truth, retrieve sources, or call an AI provider.
+MAX_MATERIAL_CLAIMS = 160
+MAX_MATERIAL_CLAIMS_PER_SOURCE = 24
+MAX_MATERIAL_ANALYSIS_CHARS_PER_SOURCE = 50000
+
+_MATERIAL_UNIT = (
+    r"°\s*C|℃|µm|μm|um|microns?|micromet(?:er|re)s?|"
+    r"A\s*/\s*dm(?:\^?2|[²2])|A\s*/\s*cm(?:\^?2|[²2])|"
+    r"g\s*/\s*cm(?:\^?3|[³3])|mg\s*/\s*m(?:\^?3|[³3])|"
+    r"m(?:\^?3|[³3])\s*/\s*h|l\s*/\s*min|ml\s*/\s*min|"
+    r"mg\s*/\s*l|g\s*/\s*l|ppm|ppb|cP|mPa\s*\.?\s*s|"
+    r"mol\s*/\s*l|g\s*/\s*mol|wt\s*%|%|kV|V|ms|s|h"
+)
+_MATERIAL_NUMERIC_RE = re.compile(
+    rf"(?P<operator>≥|≤|>=|<=|>|<|≈|~|±)?\s*"
+    rf"(?P<value>{_NUMBER})"
+    rf"(?:\s*(?P<range_separator>–|—|−|-|\bto\b|إلى)\s*(?P<upper_value>{_NUMBER})"
+    rf"|\s*:\s*(?P<ratio_denominator>{_NUMBER}))?"
+    rf"\s*(?P<unit>{_MATERIAL_UNIT})?",
+    flags=re.IGNORECASE,
+)
+_MATERIAL_PARAMETER_RE = re.compile(
+    r"wire[\s‑-]*to[\s‑-]*wall|ratio|reynolds|\bRe\b|\bpH\b|"
+    r"current\s*density|voltage|thickness|temperature|flow\s*rate|"
+    r"كثافة\s*التيار|سمك|سماكة|حرارة|درجة\s*الحرارة|نسبة|معدل\s*التدفق",
+    flags=re.IGNORECASE,
+)
+_MATERIAL_FORMULA_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:"
+    r"Ni\s*SO[₄4](?:\s*[·⋅]\s*6\s*H[₂2]O)?|"
+    r"Ni\s*Cl[₂2](?:\s*[·⋅]\s*6\s*H[₂2]O)?|"
+    r"H[₂2]\s*SO[₄4]|SO[₄4](?:[²2]\s*[−⁻-])?|"
+    r"Ni[²2]\s*[+⁺]|Ni\s*\+\+|Cl\s*[−⁻-]|"
+    r"Cu(?:[²2]\s*[+⁺]|\s*\+\+)|Zn[²2]\s*[+⁺]|"
+    r"H\s*[+⁺]|OH\s*[−⁻-]|NaOH|HCl|H[₂2]O"
+    r")(?![A-Za-z0-9])"
+)
+_MATERIAL_EQUATION_RE = re.compile(
+    r"\bPirani\s+equation\b|"
+    r"(?<!\w)(?:Δ\s*V|d\s*h\s*/\s*d\s*t|dh\s*/\s*dt|"
+    r"J|Re|I|A|h|k_m|kD|v|ρ|η)\s*=\s*[^;\r\n]{2,110}",
+    flags=re.IGNORECASE,
+)
+_MATERIAL_STANDARD_RE = re.compile(
+    r"\bASTM\s+(?:[A-Z]\s*)?\d{2,5}[A-Z0-9.-]*\b|"
+    r"\bISO\s+\d{3,6}(?:-\d+)?\b|\bEN\s+\d{3,6}(?:-\d+)?\b|"
+    r"\bDIN\s+\d{3,6}(?:-\d+)?\b|\bAMS\s+\d{3,6}[A-Z0-9.-]*\b|"
+    r"\bXRF\b|X[\s-]?ray\s+fluorescence|\bPIV\b|\bCFD\b|\bSCADA\b|"
+    r"\bICP(?:-|\s)?OES\b",
+    flags=re.IGNORECASE,
+)
+_MATERIAL_BASIS_RE = re.compile(
+    r"\b(?:as\s+(?:free\s+)?(?:Ni[²2]\s*[+⁺]|Ni\s*\+\+|salt|"
+    r"elemental\s+nickel|ionic\s+nickel|nickel\s+ions?|"
+    r"Cl\s*[−⁻-]|chloride\s+ions?)|"
+    r"expressed\s+as\s+(?:salt|nickel|Ni[²2]\s*[+⁺]|Cl\s*[−⁻-])|"
+    r"reported\s+as\s+(?:salt|nickel|Ni[²2]\s*[+⁺]|Cl\s*[−⁻-])|"
+    r"on\s+(?:a|the)\s+(?:salt|ionic|elemental)\s+basis)\b|"
+    r"على\s+أساس\s+(?:أَيوني|أيو?نات|الملح|النيكل)|"
+    r"باعتبار\s+(?:الملح|أيونات?\s+النيكل|النيكل\s+الأيوني)",
+    flags=re.IGNORECASE,
+)
+_MATERIAL_CAUSAL_RE = re.compile(
+    r"\b(?:causes?|caused\s+by|due\s+to|because|leads?\s+to|"
+    r"results?\s+in|resulting\s+in|driven\s+by|attributable\s+to|"
+    r"depends?\s+on|increases?|decreases?|reduces?|raises?|lowers?)\b|"
+    r"بسبب|يؤدي(?:\s+إلى)?|تؤدي(?:\s+إلى)?|نتيجة|ينتج(?:\s+عن)?|"
+    r"يزيد|يقلل|يرفع|يخفض|يعتمد\s+على|ناجم(?:ة)?\s+عن|يرجع\s+إلى",
+    flags=re.IGNORECASE,
+)
+_MATERIAL_CLAUSE_BOUNDARY_RE = re.compile(
+    r"[\r\n;|]+|(?<=[.!?؟])\s+(?=[A-Z0-9\u0600-\u06FF])"
+)
+
+
+def _material_claim_clause_span(text: str, start: int, end: int) -> tuple[int, int]:
+    left = 0
+    for boundary in _MATERIAL_CLAUSE_BOUNDARY_RE.finditer(text, 0, start):
+        left = boundary.end()
+    right_match = _MATERIAL_CLAUSE_BOUNDARY_RE.search(text, end)
+    right = right_match.start() if right_match else len(text)
+    while left < right and text[left].isspace():
+        left += 1
+    while right > left and text[right - 1].isspace():
+        right -= 1
+    return left, right
+
+
+def _material_claim_excerpt(text: str, clause_start: int, clause_end: int, match_start: int, match_end: int) -> str:
+    left, right = clause_start, clause_end
+    if right - left > MAX_EXCERPT_CHARS:
+        context = max(24, (MAX_EXCERPT_CHARS - max(1, match_end - match_start)) // 2)
+        left = max(left, match_start - context)
+        right = min(right, left + MAX_EXCERPT_CHARS)
+        if right < match_end:
+            right = match_end
+            left = max(clause_start, right - MAX_EXCERPT_CHARS)
+    return _safe_excerpt(text[left:right])
+
+
+def build_material_claim_ledger(
+    request_id: str,
+    sources: Any,
+    source_texts: Any,
+    *,
+    round_no: int | None = None,
+) -> dict[str, Any]:
+    """Extract bounded typed claim candidates from already-scoped participant outputs."""
+    rid = str(request_id or "").strip()
+    if not rid:
+        raise ValueError("MATERIAL_CLAIM_REQUEST_ID_REQUIRED")
+    source_rows = sources if isinstance(sources, list) else []
+    text_map = source_texts if isinstance(source_texts, dict) else {}
+    claims: list[dict[str, Any]] = []
+    omitted = 0
+    truncated_sources = 0
+    analysed_sources = 0
+    selected_sources = source_rows[:MAX_SOURCES]
+
+    for source in selected_sources:
+        if not isinstance(source, dict):
+            continue
+        source_id = str(source.get("source_id") or "").strip()[:40]
+        content = text_map.get(source_id)
+        if not source_id or not isinstance(content, str) or not content.strip():
+            continue
+        try:
+            source_round = int(source.get("round") or 0)
+        except (TypeError, ValueError):
+            continue
+        if round_no is not None and source_round != int(round_no):
+            continue
+        analysed_sources += 1
+        if len(content) > MAX_MATERIAL_ANALYSIS_CHARS_PER_SOURCE:
+            truncated_sources += 1
+        analysed = content[:MAX_MATERIAL_ANALYSIS_CHARS_PER_SOURCE]
+        provider = str(source.get("provider") or "Unknown")[:100]
+        seat_key = str(source.get("seat_key") or "")[:80]
+        response_sha = str(source.get("response_sha256") or "").lower()
+        seen: set[tuple[Any, ...]] = set()
+        local_count = 0
+
+        def add_claim(
+            claim_type: str,
+            match_start: int,
+            match_end: int,
+            matched_text: str,
+            extracted_value: dict[str, Any],
+            *,
+            dimensions: list[str] | None = None,
+            clause_span: tuple[int, int] | None = None,
+            dedupe_key: tuple[Any, ...] | None = None,
+        ) -> None:
+            nonlocal omitted, local_count
+            if match_start < 0 or match_end <= match_start:
+                return
+            key = dedupe_key or (claim_type, match_start, match_end)
+            if key in seen:
+                return
+            seen.add(key)
+            if local_count >= MAX_MATERIAL_CLAIMS_PER_SOURCE or len(claims) >= MAX_MATERIAL_CLAIMS:
+                omitted += 1
+                return
+            clause_start, clause_end = clause_span or _material_claim_clause_span(
+                analysed, match_start, match_end
+            )
+            match_excerpt = _safe_excerpt(matched_text)
+            claim_excerpt = _material_claim_excerpt(
+                analysed, clause_start, clause_end, match_start, match_end
+            )
+            fingerprint_seed = (
+                f"{rid}|{source_round}|{seat_key}|{response_sha}|{claim_type}|"
+                f"{match_start}|{match_end}|{matched_text}"
+            )
+            claims.append({
+                "claim_id": hashlib.sha256(fingerprint_seed.encode("utf-8")).hexdigest()[:24],
+                "request_id": rid,
+                "round": source_round,
+                "source_id": source_id,
+                "provider": provider,
+                "seat_key": seat_key,
+                "claim_type": claim_type,
+                "claim_dimensions": list(dict.fromkeys(dimensions or [claim_type]))[:4],
+                "claim_excerpt": claim_excerpt,
+                "matched_text": match_excerpt,
+                "source_char_start": int(match_start),
+                "source_char_end": int(match_end),
+                "response_sha256": response_sha,
+                "extracted_value": extracted_value,
+                "verification_status": "NOT_VERIFIED",
+                "review_status": "REQUIRES_SOURCE_REVIEW",
+                "evidence_status": "NO_SOURCE_ATTACHED",
+                "extraction_status": "PATTERN_MATCH_ONLY",
+            })
+            local_count += 1
+
+        for match in _MATERIAL_NUMERIC_RE.finditer(analysed):
+            clause_start, clause_end = _material_claim_clause_span(
+                analysed, match.start(), match.end()
+            )
+            clause = analysed[clause_start:clause_end]
+            parameter = _MATERIAL_PARAMETER_RE.search(clause)
+            unit = str(match.group("unit") or "").strip()
+            operator = str(match.group("operator") or "").strip()
+            ratio_denominator = str(match.group("ratio_denominator") or "").strip()
+            if not unit and not operator and not ratio_denominator and parameter is None:
+                continue
+            if ratio_denominator:
+                unit = "ratio"
+            dimensions = ["NUMERIC_THRESHOLD"]
+            if unit:
+                dimensions.append("UNIT_OR_BASIS")
+            extracted = {
+                "value": str(match.group("value") or ""),
+                "upper_value": str(match.group("upper_value") or ""),
+                "ratio_denominator": ratio_denominator,
+                "operator": operator,
+                "range_separator": str(match.group("range_separator") or ""),
+                "unit": unit,
+                "parameter_hint": str(parameter.group(0) or "")[:60] if parameter else "",
+            }
+            add_claim(
+                "NUMERIC_THRESHOLD",
+                match.start(),
+                match.end(),
+                match.group(0),
+                extracted,
+                dimensions=dimensions,
+                clause_span=(clause_start, clause_end),
+            )
+
+        for match in _MATERIAL_FORMULA_RE.finditer(analysed):
+            clause_start, clause_end = _material_claim_clause_span(
+                analysed, match.start(), match.end()
+            )
+            add_claim(
+                "CHEMICAL_FORMULA_OR_SPECIES",
+                match.start(),
+                match.end(),
+                match.group(0),
+                {"formula_or_species": match.group(0)},
+                clause_span=(clause_start, clause_end),
+            )
+
+        for match in _MATERIAL_EQUATION_RE.finditer(analysed):
+            clause_start, clause_end = _material_claim_clause_span(
+                analysed, match.start(), match.end()
+            )
+            add_claim(
+                "EQUATION_OR_NAMED_RELATION",
+                match.start(),
+                match.end(),
+                match.group(0),
+                {"equation_or_named_relation": match.group(0)[:140]},
+                clause_span=(clause_start, clause_end),
+            )
+
+        for match in _MATERIAL_STANDARD_RE.finditer(analysed):
+            clause_start, clause_end = _material_claim_clause_span(
+                analysed, match.start(), match.end()
+            )
+            add_claim(
+                "STANDARD_OR_TEST_METHOD",
+                match.start(),
+                match.end(),
+                match.group(0),
+                {"standard_or_method": match.group(0)[:100]},
+                clause_span=(clause_start, clause_end),
+            )
+
+        for match in _MATERIAL_BASIS_RE.finditer(analysed):
+            clause_start, clause_end = _material_claim_clause_span(
+                analysed, match.start(), match.end()
+            )
+            clause = analysed[clause_start:clause_end]
+            units = [str(item.group(0)).strip() for item in _MATERIAL_NUMERIC_RE.finditer(clause) if item.group("unit")]
+            add_claim(
+                "UNIT_OR_BASIS",
+                match.start(),
+                match.end(),
+                match.group(0),
+                {"basis_phrase": match.group(0)[:120], "nearby_units": units[:6]},
+                dimensions=["UNIT_OR_BASIS"],
+                clause_span=(clause_start, clause_end),
+            )
+
+        causal_clauses: set[tuple[int, int]] = set()
+        for match in _MATERIAL_CAUSAL_RE.finditer(analysed):
+            clause_start, clause_end = _material_claim_clause_span(
+                analysed, match.start(), match.end()
+            )
+            clause_key = (clause_start, clause_end)
+            if clause_key in causal_clauses:
+                continue
+            causal_clauses.add(clause_key)
+            add_claim(
+                "CAUSAL_OR_PROCESS_ASSERTION",
+                match.start(),
+                match.end(),
+                match.group(0),
+                {"relationship_marker": match.group(0)[:80]},
+                clause_span=(clause_start, clause_end),
+                dedupe_key=("CAUSAL_OR_PROCESS_ASSERTION", clause_start, clause_end),
+            )
+
+    claims.sort(key=lambda item: (
+        int(str(item.get("source_id") or "source-0").split("-")[-1]),
+        int(item.get("source_char_start") or 0),
+        str(item.get("claim_type") or ""),
+    ))
+    counts: dict[str, int] = {}
+    for item in claims:
+        claim_type = str(item.get("claim_type") or "UNKNOWN")
+        counts[claim_type] = counts.get(claim_type, 0) + 1
+    return {
+        "schema": "ai-council-material-claim-ledger/v1",
+        "status": "CLAIMS_EXTRACTED_REQUIRING_SOURCE_REVIEW" if claims else "NO_CANDIDATES_EXTRACTED",
+        "request_id": rid,
+        "round": int(round_no) if round_no is not None else None,
+        "extraction_method": "BOUNDED_DETERMINISTIC_TEXT_SPAN_EXTRACTION",
+        "source_response_count": analysed_sources,
+        "claim_count": len(claims),
+        "counts_by_type": counts,
+        "claims": claims,
+        "omitted_claim_count": omitted,
+        "truncated_source_count": truncated_sources,
+        "max_claims": MAX_MATERIAL_CLAIMS,
+        "max_claims_per_source": MAX_MATERIAL_CLAIMS_PER_SOURCE,
+        "max_analysed_chars_per_source": MAX_MATERIAL_ANALYSIS_CHARS_PER_SOURCE,
+        "verification_status": "NOT_VERIFIED",
+        "review_status": "REQUIRES_SOURCE_REVIEW",
+        "evidence_status": "NO_SOURCE_ATTACHED",
+        "participant_outputs_modified": False,
+        "additional_model_calls": 0,
+        "network_requests": 0,
+        "limitations": [
+            "Pattern extraction locates candidate technical statements; it does not establish whether they are true, false, applicable or complete.",
+            "No source is fetched or attached automatically. Participant URLs and bibliographic mentions are not treated as evidence.",
+            "Numeric values are preserved as text with their local unit/operator context; no plant setpoint is recommended.",
+            "The input scan is bounded per participant response; truncated scan coverage is recorded separately.",
+        ],
+    }
+
+
 def _termination_is_truncated(row: dict[str, Any]) -> bool:
     finish = str(row.get("provider_finish_reason") or "").strip().lower()
     termination = str(row.get("generation_termination_status") or "").strip().upper()
@@ -409,6 +755,12 @@ def build_independent_auditor_report(
     review_count = sum(1 for item in findings if item.get("severity") == "REVIEW")
     response_record_count = len(participant_assessments)
     source_count = len(source_manifest)
+    material_claim_ledger = build_material_claim_ledger(
+        rid,
+        source_manifest,
+        source_texts,
+        round_no=round_no,
+    )
     report_status = (
         "NOT_ENOUGH_PARTICIPANT_OUTPUTS" if not source_count
         else "COMPLETED_WITH_FINDINGS" if findings
@@ -436,7 +788,9 @@ def build_independent_auditor_report(
         "participant_assessments": participant_assessments,
         "deterministic_rule_assessments": deterministic_checks,
         "findings": findings,
+        "material_claim_ledger": material_claim_ledger,
         "coverage": {
+            "typed_material_claim_extraction": "BOUNDED_PATTERN_MATCHES_REQUIRING_SOURCE_REVIEW",
             "deterministic_task_checks": rule_count,
             "nickel_hydrate_basis_checks": "APPLIED_TO_EXPLICIT_MATCHING_STATEMENTS",
             "general_semantic_relevance": "NOT_ASSESSED",
@@ -449,10 +803,12 @@ def build_independent_auditor_report(
             "Participant-provided source links are counted but are not authenticated or content-verified here.",
             "The nickel checks cover hydrated salt-to-ion mass-basis consistency only; they do not validate bath family, process setpoints, plant data or standards compliance.",
             "The report does not rewrite, suppress, rank or replace participant outputs.",
+            "Material-claim ledger rows are bounded extraction candidates only; NOT_VERIFIED means evidence is not attached, not that a claim is false.",
         ],
         "summary": (
             f"{source_count} participant response(s) assessed; {material_count} material finding(s), "
-            f"{review_count} review finding(s); {rule_count} recognized deterministic task check(s)."
+            f"{review_count} review finding(s); {rule_count} recognized deterministic task check(s); "
+            f"{int(material_claim_ledger.get('claim_count') or 0)} material claim candidate(s) require source review."
         ),
     }
     return report
@@ -534,12 +890,55 @@ def chairman_audit_context(report: Any) -> dict[str, Any]:
         "automatic_retries": 0,
         "results": candidates,
     }
+    raw_ledger = data.get("material_claim_ledger")
+    raw_ledger = raw_ledger if isinstance(raw_ledger, dict) else {}
+    compact_claims = []
+    for item in (raw_ledger.get("claims") or [])[:12]:
+        if not isinstance(item, dict):
+            continue
+        extracted = item.get("extracted_value")
+        compact_claims.append({
+            "claim_id": str(item.get("claim_id") or "")[:32],
+            "provider": str(item.get("provider") or "")[:100],
+            "seat_key": str(item.get("seat_key") or "")[:80],
+            "round": item.get("round"),
+            "claim_type": str(item.get("claim_type") or "")[:64],
+            "claim_dimensions": [str(value)[:40] for value in (item.get("claim_dimensions") or [])[:4]],
+            "matched_text": str(item.get("matched_text") or "")[:140],
+            "source_char_start": int(item.get("source_char_start") or 0),
+            "source_char_end": int(item.get("source_char_end") or 0),
+            "response_sha256": str(item.get("response_sha256") or "")[:64],
+            "extracted_value": dict(extracted) if isinstance(extracted, dict) else {},
+            "verification_status": "NOT_VERIFIED",
+            "review_status": "REQUIRES_SOURCE_REVIEW",
+            "evidence_status": "NO_SOURCE_ATTACHED",
+        })
+    compact_ledger = {
+        "schema": str(raw_ledger.get("schema") or "ai-council-material-claim-ledger/v1"),
+        "status": str(raw_ledger.get("status") or "NOT_AVAILABLE")[:80],
+        "claim_count": int(raw_ledger.get("claim_count") or 0),
+        "counts_by_type": dict(raw_ledger.get("counts_by_type") or {}),
+        "claims_in_context": len(compact_claims),
+        "omitted_from_context": max(0, int(raw_ledger.get("claim_count") or 0) - len(compact_claims)),
+        "verification_status": "NOT_VERIFIED",
+        "review_status": "REQUIRES_SOURCE_REVIEW",
+        "evidence_status": "NO_SOURCE_ATTACHED",
+        "participant_outputs_modified": False,
+        "additional_model_calls": 0,
+        "network_requests": 0,
+        "claims": compact_claims,
+        "instruction": (
+            "These are candidate text spans only. Match them to the original source by seat and offsets; "
+            "do not treat extraction, a missing source, or NOT_VERIFIED as proof of error or correctness."
+        ),
+    }
     return {
         "schema": SCHEMA,
         "status": str(data.get("status") or "NOT_AVAILABLE"),
         "method": str(data.get("method") or "APPLICATION_OWNED_DETERMINISTIC_POST_GENERATION_AUDIT"),
         "summary": str(data.get("summary") or "")[:500],
         "findings": findings,
+        "material_claim_ledger": compact_ledger,
         "external_evidence_discovery": external_discovery,
         "limitations": [str(item)[:350] for item in (data.get("limitations") or [])[:8]],
         "source_links_verified": False,
