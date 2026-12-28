@@ -81,7 +81,10 @@ def test_phase6_source_excerpt_display_is_bounded_and_requires_exact_retrieval()
         },
         "evidence_excerpt_integrity": {
             "source_char_start": 120,
-            "source_char_end": 168,
+            "source_char_end": 120 + len("A bounded verbatim quote from the selected source."),
+            "excerpt_sha256": __import__("hashlib").sha256(
+                "A bounded verbatim quote from the selected source.".encode("utf-8")
+            ).hexdigest(),
             "exact_source_slice": True,
         },
     }
@@ -91,7 +94,7 @@ def test_phase6_source_excerpt_display_is_bounded_and_requires_exact_retrieval()
     assert visible == {
         "text": "A bounded verbatim quote from the selected source.",
         "source_char_start": 120,
-        "source_char_end": 168,
+        "source_char_end": 120 + len("A bounded verbatim quote from the selected source."),
         "matched_terms": ["verbatim", "selected", "source"],
         "exact_source_slice": True,
     }
@@ -108,6 +111,7 @@ def test_phase6_source_excerpt_display_fails_closed_for_oversized_or_unlocated_q
         "evidence_excerpt_integrity": {
             "source_char_start": 0,
             "source_char_end": 701,
+            "excerpt_sha256": "not-the-quote-hash",
             "exact_source_slice": True,
         },
     }
@@ -117,6 +121,7 @@ def test_phase6_source_excerpt_display_fails_closed_for_oversized_or_unlocated_q
         "evidence_excerpt_integrity": {
             "source_char_start": None,
             "source_char_end": None,
+            "excerpt_sha256": "",
             "exact_source_slice": False,
         },
     }
