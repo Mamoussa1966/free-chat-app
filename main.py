@@ -8688,7 +8688,13 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, s
                     else:
                         with st.container(border=True):
                             st.subheader(str(seat.label or seat.name))
-                            st.info("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب.")
+                            if state in {"RUNNING", "STARTED", "IN_PROGRESS"}:
+                                st.info(
+                                    "الطلب قيد التنفيذ؛ لم تُعرض نتيجة هذا المشارك في هذه اللقطة بعد. "
+                                    "لا تُعد إرسال السؤال."
+                                )
+                            else:
+                                st.info("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب.")
                 if state in {"RUNNING", "STARTED", "IN_PROGRESS"} and not saved_for_request:
                     st.warning(
                         "هذا الطلب لم يسجّل إجابات مكتملة بعد. لن تُعرض إجابات طلب سابق على أنها رد على هذا السؤال."
