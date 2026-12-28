@@ -265,8 +265,9 @@ def test_auditor_is_isolated_after_completed_request_and_does_not_change_prompt_
     finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
     finalizer = source[finalizer_start:finalizer_end]
     assert finalizer.index("_supabase_persist_completed_chat(chat)") < finalizer.index(
-        "_start_independent_auditor_sidecar(chat, request_id, results)"
+        "_start_independent_auditor_sidecar("
     )
+    assert "final_persist_confirmed=final_persist_confirmed is True" in finalizer
 
 
 def test_auditor_excerpt_redacts_credential_shaped_text_before_persistence_or_display():
