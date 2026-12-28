@@ -302,3 +302,173 @@ def test_chairman_audit_context_exposes_crossref_candidates_as_metadata_only():
     assert discovery["network_requests"] == 1
     assert discovery["results"][0]["doi"] == "10.1234/example.2026"
     assert context["additional_model_calls"] == 0
+
+def test_material_claim_ledger_extracts_typed_candidates_with_exact_request_round_and_response_provenance():
+    import hashlib
+
+    content = (
+        "Use a Wire-to-Wall ratio ≥ 3:1 and keep local Re > 4000. "
+        "The centre velocity should remain at least 70% of the edge velocity; "
+        "temperature spread is ±3 °C and local voltage deviation is greater than 10%. "
+        "Example process ranges are 3–5 A/dm² and 15–30 µm. "
+        "The bath chemistry lists NiSO4·6H2O, H2SO4, Cl−, SO4²− and Cu++. "
+        "The named Pirani Equation is cited as a model. "
+        "ASTM B733, XRF, PIV and a tracer test are listed as checks. "
+        "Weak centre flow can reduce mass transfer and lower local nickel deposition."
+    )
+    row = _result(content, seat="groq_cloud", name="Groq Cloud", round_no=1)
+    before = copy.deepcopy(row)
+    report = build_independent_auditor_report(
+        "Review this electroplating process response.",
+        [row],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+
+    ledger = report["material_claim_ledger"]
+    claims = ledger["claims"]
+    kinds = {item["claim_type"] for item in claims}
+    assert {
+        "NUMERIC_THRESHOLD",
+        "UNIT_OR_CONCENTRATION_BASIS",
+        "CHEMICAL_SPECIES_OR_FORMULA",
+        "EQUATION_OR_MODEL",
+        "STANDARD_OR_TEST_METHOD",
+        "CAUSAL_PROCESS_ASSERTION",
+    } <= kinds
+    assert ledger["status"] == "EXTRACTED_REQUIRES_SOURCE_REVIEW"
+    assert ledger["request_id"] == REQUEST_ID
+    assert ledger["round"] == 1
+    assert ledger["network_requests"] == 0
+    assert ledger["additional_model_calls"] == 0
+    assert report["network_requests"] == 0
+    assert report["additional_model_calls"] == 0
+    assert row == before
+
+    for claim in claims:
+        assert claim["request_id"] == REQUEST_ID
+        assert claim["round"] == 1
+        assert claim["provider"] == "Groq Cloud"
+        assert claim["seat_key"] == "groq_cloud"
+        assert claim["response_sha256"] == hashlib.sha256(content.encode("utf-8")).hexdigest()
+        assert claim["verification_status"] == "NOT_VERIFIED"
+        assert claim["review_status"] == "REQUIRES_SOURCE_REVIEW"
+        assert claim["evidence_status"] == "NO_SOURCE_ATTACHED"
+        assert claim["claim_excerpt"] in content
+        assert claim["excerpt_sha256"]
+
+
+def test_existing_electroplating_answer_patterns_are_catalogued_not_adjudicated_as_errors():
+    rows = [
+        _result(
+            "Wire-to-Wall Ratio ≥ 3:1; local Reynolds number Re > 4000; "
+            "centre velocity below 70% of edge velocity; bath temperature spread ±3 °C; "
+            "local voltage deviation >10%; thickness 15–30 µm; current density 3–5 A/dm².",
+            seat="groq_cloud",
+            name="Groq Cloud",
+        ),
+        _result(
+            "The so-called Pirani Equation is used for deposition; ASTM B733 is cited. "
+            "Nickel chemistry includes NiSO4·6H2O, H2SO4, Cl− and SO4²−. "
+            "Weak central flow can reduce nickel-ion mass transfer.",
+            seat="cloudflare_workers_ai",
+            name="Cloudflare Workers AI",
+        ),
+    ]
+    report = build_independent_auditor_report(
+        "The original saved Request asks about centre/edge nickel thickness variation.",
+        rows,
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    ledger = report["material_claim_ledger"]
+    assert ledger["claim_count"] > 0
+    assert {claim["seat_key"] for claim in ledger["claims"]} == {
+        "groq_cloud", "cloudflare_workers_ai"
+    }
+    assert all(claim["verification_status"] == "NOT_VERIFIED" for claim in ledger["claims"])
+    assert all(claim["review_status"] == "REQUIRES_SOURCE_REVIEW" for claim in ledger["claims"])
+    # Extraction is not a truth classifier and does not add ordinary material findings.
+    assert report["material_finding_count"] == 0
+    assert report["network_requests"] == 0
+    assert report["additional_model_calls"] == 0
+
+
+def test_material_claim_ledger_is_bounded_per_source_and_marks_truncated_coverage():
+    repeated = "The ratio threshold is ≥ 3:1. " * 50
+    report = build_independent_auditor_report(
+        "Check bounded claim extraction.",
+        [_result(repeated)],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    ledger = report["material_claim_ledger"]
+    assert len(ledger["claims"]) <= 18
+    assert ledger["claim_limit_reached"] is True
+    assert ledger["status"] == "EXTRACTION_BOUNDED_REQUIRES_SOURCE_REVIEW"
+
+
+def test_chairman_audit_context_receives_compact_claim_index_without_raw_excerpts():
+    content = "The named Pirani Equation is used with Re > 4000 for this example."
+    report = build_independent_auditor_report(
+        "Review electroplating claims.",
+        [_result(content)],
+        request_id=REQUEST_ID,
+        round_no=1,
+    )
+    context = chairman_audit_context(report)
+    compact = context["material_claim_ledger"]
+    assert compact["claim_count"] == report["material_claim_ledger"]["claim_count"]
+    assert compact["excerpts_included"] is False
+    assert compact["network_requests"] == 0
+    assert compact["additional_model_calls"] == 0
+    assert all(item["verification_status"] == "NOT_VERIFIED" for item in compact["claims"])
+    assert all(item["review_status"] == "REQUIRES_SOURCE_REVIEW" for item in compact["claims"])
+    assert content not in str(context)
+    assert "claim_excerpt" not in str(context)
+
+
+def test_auditor_ui_renders_material_claim_ledger_as_advisory_without_source_fetching():
+    from pathlib import Path
+    import main
+
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    start = source.index("def _render_latest_council_independent_auditor(")
+    end = source.index("\ndef ", start + 5)
+    renderer = source[start:end]
+    assert 'report.get("material_claim_ledger")' in renderer
+    assert "REQUIRES_SOURCE_REVIEW" in renderer
+    assert "NOT_VERIFIED" in renderer
+    assert "claim_excerpt" in renderer
+    assert "verify_source_claim(" not in renderer
+    assert "discover_crossref_metadata(" not in renderer
+
+
+def test_material_claim_ledger_is_advisory_to_the_existing_single_chairman_call():
+    context = chairman_audit_context({
+        "material_claim_ledger": {
+            "schema": "ai-council-material-claim-ledger/v1",
+            "status": "EXTRACTED_REQUIRES_SOURCE_REVIEW",
+            "claim_count": 1,
+            "counts_by_type": {"NUMERIC_THRESHOLD": 1},
+            "claims": [{
+                "claim_id": "claim-abc123",
+                "claim_type": "NUMERIC_THRESHOLD",
+                "provider": "Groq Cloud",
+                "seat_key": "groq_cloud",
+                "round": 1,
+                "response_sha256": "a" * 64,
+                "extracted_values": [{"raw": "Re > 4000", "value": "4000", "operator": ">", "unit": "", "symbol": "Re"}],
+                "claim_excerpt": "raw participant quote must not be copied into Chairman index",
+                "verification_status": "INCORRECT",
+                "review_status": "RESOLVED_FALSE",
+            }],
+        }
+    })
+    ledger = context["material_claim_ledger"]
+    assert ledger["claim_count"] == 1
+    assert ledger["claims"][0]["verification_status"] == "NOT_VERIFIED"
+    assert ledger["claims"][0]["review_status"] == "REQUIRES_SOURCE_REVIEW"
+    assert ledger["claims"][0]["extracted_values"][0]["value"] == "4000"
+
+
