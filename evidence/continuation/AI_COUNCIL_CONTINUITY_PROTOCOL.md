@@ -1053,3 +1053,44 @@ SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-g
 - Do not reopen PR #285/#286 or rerun the anonymous runtime probe just to obtain a PASS. Do not alter Streamlit sharing/privacy/Auth, account permissions, or access settings. Use only existing authenticated owner in-app runtime identity evidence or another supported read-only path if such evidence is made available.
 - This hosting access-boundary failure is not evidence that PR #324's provider fix is wrong and is not an AI provider result. Live post-fix Cloudflare→Groq handoff remains NOT_PROVEN until a controlled real request meets the existing receipt acceptance rule.
 - Strict $0, no provider requests, no secrets/account/Worker/traffic/billing/permissions/DNS/TLS or production-data changes. No workflow rerun/dispatch.
+
+
+---
+
+## OWNER-CONFIRMED PROGRESSIVE ANSWER RENDERING + FIVE-DAY RETROSPECTIVE — 2026-12-29
+
+### Current accepted production delta
+- Production branch: gitops-v0.4-final; exact HEAD: 792154d4e8e918ba7f4dfe392db8d98675fa6bfc.
+- PR #545 is merged. It runs the existing single-pass Council orchestration in a detached worker with detached owner-scoped state; the worker never reads Streamlit SessionState or invokes Streamlit render APIs. It publishes conversation/session/Request-scoped snapshots only after durable checkpoints. A one-second fragment renders saved participant answers, and terminal finalization runs exactly once on the UI thread.
+- Owner has explicitly confirmed Groq appeared before Gemini Chairman finished for Request be5d7505af094de59f82472e5114566f. Classify progressive in-flight rendering as OWNER_CONFIRMED_PASS for this live Request flow.
+- Preserve one Send = one Message / one Request / one Round / one selected-seat call / at most one Chairman call. No resend/retry was introduced.
+
+### Exact evidence
+- Post-merge AI Council CI #52377347639; Mobile UI #52377347640; Voice #52377347710; HOTFIX164.15 #52377347687; HOTFIX164.16 #52377347588; HOTFIX164.17 #52377347488 — all SUCCESS on exact Production SHA.
+- PR-head CI: 1,805 passed / 3 skipped; Production Core PASS; release ZIP/SHA round-trip PASS.
+- Owner in-app Runtime Identity PID 242, process start 2026-12-28 23:40:11 AST, exact git_rev_parse_HEAD match, HOTFIX123 PASS, Runtime Match=True, public runtime probe PASS/matching attestation and complete source bundle. Module SHA-256 a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29; bundle SHA-256 4367684592c47f454048805993f578986fc60d99e1407d04f5260b2f89d4621f.
+- Anonymous Runtime Identity run #52377347582 attempts 1/2 timed out with RUNTIME_PROBE_CODE_BLOCK_TIMEOUT after 15 tries; health HTTP 200/OK; no SHA mismatch. Job #162027847677 is terminal. Do not rerun just for a newer timestamp; preserve the later owner-authenticated PASS as a distinct source.
+
+### Five-day issue ledger and report
+- Local Riyadh window: 2026-12-24 00:00 through 2026-12-28 23:59:59. Issue #79 has 171 comments during this window, including diagnostics, PR reports, CI reports and owner observations.
+- Detailed incident-to-fix chronology, exact references, unresolved quality caveats and current engineering focus are recorded in evidence/continuation/20261229-five-day-engineering-retrospective-20261224-28.md; SHA-256 8b9ca74d5f681501b07e0627d99abdb5aa7e562cb87f92e4f3c2cfdad325494a; sidecar evidence/continuation/20261229-five-day-engineering-retrospective-20261224-28.md.sha256.
+- The retrospective covers Chairman evidence/latency; false terminal Request state; shared-room filtering and duplicate Send; participant durable checkpoint before Chairman; Android native recorder/WaveSurfer and audio routing; mobile composer layout and refresh false-positive; provider pre-header/streamed-body deadlines; Streamlit SessionState/control-flow interruptions; Android background restore; textarea client-state clear; terminal answer placement and the final detached-worker progressive-render design.
+- The report retains distinctions between fixes that were initially insufficient and later owner/device acceptance. Historical failed Requests were not replayed or repaired.
+
+### Current limitations and non-reopen rules
+- Request be5d7505af094de59f82472e5114566f is visible, but Cloudflare supplied answer text is incoherent and Chairman marked source-2 UNCLEAR/UNVERIFIED; Chairman summary partial/non-certified. Auditor extracted 13 claim candidates with 0 sources attached / 0 network requests. Do not represent these as fact-checked.
+- Startup module-ready to first app-script entry is 80.388 seconds; import 0.3133 seconds and module-definition 0.0052 seconds. Later UI rendering is fast. Root cause of the pre-script interval is not localized.
+- Preserve $0, Free-only, no Paid fallback, no Local Engine. Do not rerun successful checks, replay requests, alter secrets/billing/permissions, change Cloudflare, or mutate Supabase Auth/RLS/schema/data for this documentation delta.
+- Owner-closed topics registry and no-repeat controls remain binding. This retrospective is not permission to reopen Gemini configuration/credentials, G9, or other closed gates.
+
+### Required re-entry order
+1. This Continuity Protocol.
+2. Current State JSON and action/no-repeat ledger.
+3. Latest Baseline on this evidence branch; immutable origin pin stays unchanged.
+4. Latest actual Issue #79 comment.
+5. Live Production HEAD and only relevant exact-SHA evidence.
+
+### Daily/weekly automation update scope
+- Update existing Daily Progress, Weekly Roadmap and Weekly Health Review prompts only. Keep enabled state, flexible timing, timezone Asia/Riyadh, cadence and report-only/read-only boundaries unchanged.
+- Daily must recognize PR #545 progressive rendering OWNER_CONFIRMED_PASS, exact runtime identity evidence, anonymous probe timeout distinction, 80.388-second unlocalized startup interval and output-quality caveat.
+- Weekly reports must include the 2026-12-24–28 retrospective once, reuse exact passing CI, not repeat successful tests, not reopen closed gates, and not mutate production.

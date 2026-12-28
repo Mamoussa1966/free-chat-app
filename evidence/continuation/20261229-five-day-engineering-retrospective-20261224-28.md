@@ -1,0 +1,83 @@
+# AI Council — Five-day engineering incident retrospective
+
+**Window:** 2026-12-24 00:00 through 2026-12-28 23:59:59, Asia/Riyadh (UTC+03).  
+**Repository:** Mamoussa1966/free-chat-app  
+**Evidence branch:** evidence/acceptance/20261216-pr314-runtime-dom-closure  
+**Production branch:** gitops-v0.4-final  
+**Production HEAD at close:** 792154d4e8e918ba7f4dfe392db8d98675fa6bfc  
+**Issue #79 activity:** 171 comments inside this exact local-time window (37 / 33 / 35 / 26 / 40 by date). The comments contain both incident evidence and progress/verification updates; they are grouped below by root cause, not counted as 171 separate defects.
+
+The immutable Acceptance Baseline remains pinned at commit 0d636f59ba8a79bbe011a4d68d4ba733fda3c646, blob 0c2958a4c6886a5a169c68c131cd087067b50284. This report is evidence-branch documentation and does not change the immutable pin or Production.
+
+## Executive result
+
+The main failure family was not a single UI bug. It crossed canonical Request lifecycle state, provider transport deadlines, Streamlit control-flow/SessionState interactions, durable participant checkpoints, room projection and Android WebView lifecycle. Several initial patches were deliberately not accepted as complete when live/physical evidence contradicted browser-only expectations.
+
+PR #545 is the final in-flight answer visibility correction. The owner has now explicitly confirmed that, in live Request be5d7505af094de59f82472e5114566f, the Groq answer appeared on the Council screen before Gemini Chairman finished. This is owner-confirmed progressive rendering, not merely post-completion display or History navigation.
+
+Production HEAD was independently re-read from GitHub at 792154d4e8e918ba7f4dfe392db8d98675fa6bfc. The owner-generated in-app Runtime Identity report for PID 242 / process start 2026-12-28 23:40:11 AST reports the same SHA from git_rev_parse_HEAD, HOTFIX123 PASS, Runtime Match=True, public runtime probe PASS/matching attestation and complete source bundle. This is owner-attested runtime evidence; it is not an independent assistant inspection of the hosted process table.
+
+All post-merge exact-Production-SHA gates for PR #545 passed: AI Council CI 52377347639; Mobile UI 52377347640; Voice 52377347710; HOTFIX164.15 52377347687; HOTFIX164.16 52377347588; HOTFIX164.17 52377347488. The tested PR head had 1,805 passed / 3 skipped, Production Core PASS and release ZIP/SHA round-trip PASS.
+
+## Root-cause and correction ledger
+
+| Local date | Confirmed problem and root cause | Correction / references | Disposition |
+|---|---|---|---|
+| Dec 24 | Chairman comparison rows were rejected when source quotes did not support the assigned aspect; timing telemetry mixed model-attempt and whole-cascade clocks; source-quality markers could be classified too favorably. | PR #454 refined cell-level source adjudication, same-source quality evidence and HTTP/attempt timing. PR #455 separated bounded per-model Chairman timeout from aggregate cascade budget. PR #456 added varied-prompt acceptance and attempt diagnostics. Evidence: #8014219998, #8014998161, #8015400066, #8015937450. | Merged and exact-head checked. These controls do not certify factual truth. |
+| Dec 24 | A V25 projection converted a missing Request lifecycle state into COMPLETED before execution; terminal monotonicity could preserve that false terminal status while its Round remained STARTED. The shared-room latest-Request filter hid earlier saved results, and duplicate Send could interrupt the synchronous Streamlit run. | PR #457 removed implicit missing-state-to-COMPLETED defaults. PR #458 restored saved answers across the active conversation, added duplicate-send protection and interruption cleanup. PR #460 restored the form Send action. Evidence: #8016842685, #8016979470, #8018762566, #8018861732, #8040639655. | Corrected in Production. Historical affected Requests were preserved, never replayed or relabelled PASS. |
+| Dec 24 | Participant results stayed in memory while synchronous Chairman ran before Round completion/checkpoint, so the participant answer room could remain empty during Chairman execution. | PR #462 durably checkpointed participant results under the same Request before the one-shot Chairman dispatch; PR #463 adjusted Send progress placement. Evidence: #8043006180, #8045287244. | Participant-before-Chairman persistence improved, but synchronous Streamlit still prevented progressive room rendering. |
+| Dec 25 | Native Android audio recording still failed physically despite passing desktop/virtual tests. CSS hid/overrode Streamlit WaveSurfer/native recorder internals; WebView audio routing also lacked MODIFY_AUDIO_SETTINGS. | The owner rejected the first #474 repair after physical failure (#8052912110). PR #475 restored Streamlit native st.audio_input controls/layout. PR #476 added the normal audio-routing permission while retaining origin-scoped capture. PR #478 added bounded Free-only voice transcription; #479 added transcript discard and phone camera. Phase 1 Independent Auditor merged in #465. Evidence: #8052912110, #8053301353, #8054685370, #8055225058, #8074695139, #8076012695. | Code/browser/emulator checks passed for their scopes. Virtual mic and -no-audio emulator results are not physical mic proof; preserve owner-only physical acceptance as such. |
+| Dec 26 | First-fold composer layout was compressed and rejected by the owner; Android refresh safety falsely blocked on unrelated or disabled controls. Composer timeline/frame/resizing and logo spacing also needed refinement. | PR #496 restored the established layout while retaining requested 3.4rem controls. PR #498 scoped refresh checks to the actual composer/recorder and visible/enabled controls. PR #499 published Android 1.0.40 after release checks. PR #508 restored a touch-resizable composer frame and separated action row. Evidence: #8084316142, #8084809418, #8085471446, #8085978963, #8091771381. | Exact source/browser/release checks passed for their declared scope. |
+| Dec 27 | Provider calls could block before response headers; the earlier watchdog covered body reads only after a Response existed. A post-#516 Request still stopped before a durable result, proving transport bounds alone were insufficient. | PR #515 bounded header wait; #516 bounded header and streamed body; #517 added sanitized durable stage events (Round entry, seat claim, provider call start/return) without prompts/responses/secrets. Evidence: #8111984424, #8112869098, #8113322793, #8113538169. | Transport handling and diagnosis improved; the next failures were investigated as distinct app orchestration faults, not assumed provider rejections. |
+| Dec 27 | Distinct synchronous execution failures were traced to redundant early free-model scans/deadline accounting, SessionState-dependent canonical checkpoint writes, telemetry/render calls between provider return and durable result, and a separate renderer before Chairman that could throw Streamlit StopException. | PR #521/#522 added early Round/seat checkpoints, removed duplicate eligibility scan and corrected deadline denominator. #523/#524 captured owner repository context and removed SessionState mutations from checkpoint path. #525 isolated Round preflight. #526/#527 removed Streamlit rendering from synchronous provider/Chairman orchestration boundaries. Evidence: #8121707117, #8121843303, #8122307594, #8123046764, #8127178865, #8127733732. | Diagnoses remained Request-specific; no historical Request was replayed. Final PR #545 replaces the synchronous path for in-flight UI updates. |
+| Dec 27–28 | Android background/resume or session loss could leave the active room stale despite completed canonical records; missing seats in an intermediate RUNNING snapshot were described as absent. | PR #531 synced checkpoint markers/transport and labels a missing running-seat result as pending. PR #532 added bounded active-conversation restore after session loss; owner confirmed physical background/resume PASS. PR #534 closed the owner handset acceptance. Evidence: #8135314282, #8135394597, #8136014538, #8136520597, #8136950345, #8137344570, #8137439270. | Owner-confirmed physical resume acceptance CLOSED. |
+| Dec 28 | Clear-text button depended on server-side textarea value even though Streamlit retained unsynchronized client-side text; stale/disabled state prevented clearing a draft. | PR #541 keeps clear control always enabled and rotates only a dedicated textarea nonce; voice cleanup runs only when pending voice state exists. One click clears manual, voice or mixed draft without Send. Evidence: #8146051999, #8146472308, #8146876236. | Merged and exact mobile/voice checks passed. |
+| Dec 28 | PRs #542–#544 corrected final answer placement/projection after persistence/rerun but did not free the same Streamlit script while participant/Chairman calls were in flight. Owner confirmed Request 4475981e89134cc8b9815e3e4531c760 remained visually RUNNING until 22:38 AST despite canonical Request/Round completion. | PR #542 rendered final results after save; #543 corrected primary-room placement; #544 preserved exact Request projection across rerun. PR #545 moved the existing single-pass orchestrator to a detached worker and publishes immutable request/conversation/session-scoped snapshots only after durable checkpoints; 1-second fragment polls and renders on the UI thread, then terminal UI finalization occurs once. Evidence: #8155743374, #8157598046, #8158804194, #8161891310, #8162191063, #8163076649, #8163168895. | Merged at current Production SHA. Owner now confirms Groq appeared before Gemini Chairman finished: progressive rendering OWNER-CONFIRMED PASS. |
+
+## Daily chronology (Asia/Riyadh)
+
+### Dec 24
+Chairman evidence/latency and lifecycle fixes dominated the day: #454–#458, then #460/#462/#463. The key sequence was correcting unsupported source cells and misleading timing, bounding Gemini per-attempt time while retaining total budget, preventing implicit false COMPLETED, restoring the shared answer room and preventing duplicate Send, then persisting participant outputs before Chairman. Evidence comments #8014219998, #8014998161, #8016842685, #8018762566, #8043006180.
+
+### Dec 25
+The owner required independent claim auditing and full participant freedom; Phase 1 Independent Auditor landed in #465. Voice capture was reworked only after physical Android evidence rejected the first fix: #474 was not considered sufficient, #475 restored native Streamlit recorder internals, #476 corrected Android WebView audio routing, and #478/#479 added Free-only transcription, transcript discard and camera. Evidence #8046282216, #8047245669, #8052912110, #8054685370, #8055225058, #8074695139, #8076012695.
+
+### Dec 26
+Android 1.0.39/1.0.40 release gates, composer usability, timeline and logo/frame layout were refined. The owner rejected a compressed first fold, so #496 restored familiar geometry; #498 removed false-positive refresh blocking; #499 completed Android 1.0.40 publication; #508 restored frame resizing. Relevant references #8076928549, #8077052201, #8080377913, #8084316142, #8084809418, #8085471446, #8085978963, #8091771381.
+
+### Dec 27
+The team separated transport from orchestration defects. It bounded pre-header/body reads (#515/#516), added per-seat stage evidence (#517), corrected deadline accounting (#521/#522), detached checkpointing from Streamlit SessionState (#523/#524), and removed Streamlit render/telemetry calls from synchronous execution boundaries (#525–#527). Different Requests showed different last-confirmed phases; no provider rejection was inferred without an HTTP response. Evidence #8111984424, #8113322793, #8113538169, #8121707117, #8122307594, #8123046764, #8127178865, #8127733732.
+
+### Dec 28
+The platform closed active conversation restore/resume, added typed material-claim extraction (not factual verification), fixed textarea clear behavior, and iterated result-room placement. The decisive final change was #545 after #542–#544 left the Send script occupied. Owner confirmed progressive visibility for Request be5d7505af094de59f82472e5114566f. Evidence #8135314282, #8136014538, #8137344570, #8137986154, #8146472308, #8146876236, #8155743374, #8157598046, #8158804194, #8162191063, #8163076649, #8163168895.
+
+## PR #545 exact closure and qualifications
+
+- PR #545 merged at 792154d4e8e918ba7f4dfe392db8d98675fa6bfc; tested head 1294c546855d75c054b2b3a766630008cec870b6.
+- Exact Production-SHA post-merge runs: AI Council CI 52377347639; Mobile UI 52377347640; Voice 52377347710; HOTFIX164.15 52377347687; HOTFIX164.16 52377347588; HOTFIX164.17 52377347488 — all SUCCESS.
+- PR-head suite: 1,805 passed / 3 skipped; Production Core PASS; release ZIP/SHA round-trip PASS; premerge mobile/Auth encrypted restore/account switch, Voice and isolated two-account RLS gates SUCCESS.
+- Owner Runtime Identity: PID 242; process start 2026-12-28 23:40:11 AST; exact git_rev_parse_HEAD equals Production; HOTFIX123 PASS; Runtime Match=True; public probe PASS and matches attestation; source bundle complete. Module SHA-256 a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29; source bundle SHA-256 4367684592c47f454048805993f578986fc60d99e1407d04f5260b2f89d4621f.
+- Request be5d7505af094de59f82472e5114566f is COMPLETED; owner confirms progressive Groq display before Chairman completion. The supplied Cloudflare participant text is incoherent; Chairman marked source-2 UNCLEAR/UNVERIFIED, summary partial/non-certified. Auditor produced 13 claim candidates requiring source review, 0 sources attached, 0 network requests. Neither provider agreement nor a generated summary certifies scientific correctness.
+- Startup module import 0.3133 s; module definition 0.0052 s; module-ready to first app script 80.388 s. Room/title, composer and timeline render rapidly once the first app script starts. The 80.388-second pre-script interval is not localized; no speculative attribution or hosting change is justified.
+
+## Anonymous runtime probe vs owner attestation
+
+Anonymous Runtime Identity workflow 52377347582 attempts 1 and 2 both reached RUNTIME_PROBE_CODE_BLOCK_TIMEOUT after 15 tries; /healthz was HTTP 200/OK. Neither attempt obtained runtime SHA/source-bundle JSON or reported an SHA mismatch. Attempt 2 job 162027847677 is terminal failure; do not repeat solely for a newer timestamp. The later owner-authenticated in-app report is exact-SHA PASS for the observed process. Preserve the channels as separate evidence with their provenance.
+
+## Current engineering constraints and next focus
+
+1. Keep progressive answer rendering bounded to snapshots published after the durable owner-scoped Request checkpoint. Preserve exact Request/conversation/session scoping and UI-thread-only Streamlit calls.
+2. Continue factual-grounding work as a separate quality axis: the claim ledger extracts candidates but does not verify truth. The incoherent Cloudflare answer and partial Chairman output in the live electroplating Request remain quality evidence, not platform visibility failure.
+3. Measure the 80.388-second module-ready→first-script interval before changing startup/hosting code. Reuse existing measurements; do not rerun fast room rendering tests without a concrete change.
+4. Keep strict $0 / Free-only / no Paid fallback / no Local Engine. No provider replay, no historical Request repair, and no changes to provider allowlists, secrets, billing, permissions, Cloudflare, Supabase Auth/RLS/schema/data or production hosting settings as part of this retrospective.
+
+## Mutation and cost statement
+
+This retrospective uses existing owner evidence and GitHub records only. It makes no provider inference/API call, no new Message/Request/Round, no production conversation or database mutation, no Auth/RLS/schema change, no Cloudflare Worker/account/traffic/billing change, no secret/permission change and no paid operation. PR #545's merge and post-merge checks are pre-existing Production evidence; the retrospective itself is documentation-only on the evidence branch.
+
+## Primary references
+
+- Immutable Acceptance Baseline: commit 0d636f59ba8a79bbe011a4d68d4ba733fda3c646 / blob 0c2958a4c6886a5a169c68c131cd087067b50284.
+- Current Production HEAD: 792154d4e8e918ba7f4dfe392db8d98675fa6bfc.
+- PR #545: https://github.com/Mamoussa1966/free-chat-app/pull/545.
+- Latest pre-retrospective Issue #79 records: #8163076649, #8163168895, #8163954372; owner progressive-render confirmation is recorded in the next checkpoint.
