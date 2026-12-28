@@ -382,3 +382,116 @@ def test_new_chat_confirmation_uses_one_five_second_toast_only_for_explicit_crea
         chat, {"_new_chat_notice_id": chat["id"]}
     ) is False
     assert len(calls) == 1
+
+
+
+def test_failed_explicit_active_restore_blocks_send_and_exact_retry_restores_the_same_room(monkeypatch):
+    owner = SimpleNamespace(subject=ACTIVE_POINTER_USER_ID)
+    record = {
+        "conversation_id": ACTIVE_POINTER_CONVERSATION_ID,
+        "session_id": ACTIVE_POINTER_SESSION_ID,
+        "created_at": "2026-12-28T05:00:00Z",
+        "messages": [{"message_id": "message-1", "role": "user", "request_id": "request-1"}],
+        "requests": [{"request_id": "request-1", "message_id": "message-1", "state": "COMPLETED"}],
+        "rounds": [{"round_id": "round-1", "request_id": "request-1", "message_id": "message-1", "status": "COMPLETED"}],
+        "_streamlit_state": {
+            "title": "المحادثة النشطة المستعادة",
+            "created_at": "2026-12-28T05:00:00Z",
+            "messages": [
+                {"id": "message-1", "role": "user", "request_id": "request-1", "content": "السؤال المحفوظ"},
+                {"id": "answer-1", "role": "assistant", "request_id": "request-1", "seat": "Gemini", "seat_key": "gemini", "content": "الإجابة المحفوظة"},
+            ],
+            "request_records": [{"request_id": "request-1", "message_id": "message-1", "state": "COMPLETED", "selected_seat_keys": ["gemini"], "results": [{"request_id": "request-1", "seat": "gemini", "status": "SUCCESS", "content": "الإجابة المحفوظة"}]}],
+            "request_ids": ["request-1"],
+            "history_identity_ledger": [["request-1", 1, "gemini"]],
+            "result_keys": ["request-1:1:gemini"],
+            "bridge_ledger_v24": [],
+        },
+    }
+    snapshot = SimpleNamespace(
+        owner=owner,
+        conversation_id=ACTIVE_POINTER_CONVERSATION_ID,
+        canonical_record=copy.deepcopy(record),
+    )
+    state = {
+        main.ACTIVE_CONVERSATION_KEY: _active_pointer(),
+        "_council_initial_chat_restore_pending": True,
+        "chats": [main._new_chat(
+            conversation_id=ACTIVE_POINTER_CONVERSATION_ID,
+            session_id=ACTIVE_POINTER_SESSION_ID,
+        )],
+        "active_chat_id": ACTIVE_POINTER_CONVERSATION_ID,
+    }
+
+    class Repository:
+        def __init__(self):
+            self.load_calls = []
+
+        def load(self, requested_owner, conversation_id):
+            self.load_calls.append((requested_owner, conversation_id))
+            if len(self.load_calls) == 1:
+                raise RuntimeError("transient repository read failure")
+            return snapshot
+
+    repository = Repository()
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", lambda: (owner, repository))
+    _quiet_canonical_hydration(monkeypatch)
+
+    assert main._restore_latest_saved_conversation_on_new_session() == "FAILED"
+    assert state["_council_active_restore_blocked_conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert state["chats"][0]["messages"] == []
+
+    # The retry is one exact owner-scoped read of the same conversation pointer.
+    assert main._retry_active_conversation_restore() == "COMPLETED"
+    assert repository.load_calls == [
+        (owner, ACTIVE_POINTER_CONVERSATION_ID),
+        (owner, ACTIVE_POINTER_CONVERSATION_ID),
+    ]
+    assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert "_council_active_restore_blocked_conversation_id" not in state
+    restored = state["chats"][0]
+    assert restored["conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert restored["session_id"] == ACTIVE_POINTER_SESSION_ID
+    assert restored["messages"][1]["content"] == "الإجابة المحفوظة"
+
+
+def test_selected_active_restore_rejects_partial_presentation_when_canonical_history_exists(monkeypatch):
+    owner = SimpleNamespace(subject=ACTIVE_POINTER_USER_ID)
+    state = {
+        main.ACTIVE_CONVERSATION_KEY: _active_pointer(),
+        "_council_initial_chat_restore_pending": True,
+        "chats": [main._new_chat(
+            conversation_id=ACTIVE_POINTER_CONVERSATION_ID,
+            session_id=ACTIVE_POINTER_SESSION_ID,
+        )],
+        "active_chat_id": ACTIVE_POINTER_CONVERSATION_ID,
+    }
+    snapshot = SimpleNamespace(
+        owner=owner,
+        conversation_id=ACTIVE_POINTER_CONVERSATION_ID,
+        canonical_record={
+            "conversation_id": ACTIVE_POINTER_CONVERSATION_ID,
+            "session_id": ACTIVE_POINTER_SESSION_ID,
+            "messages": [{"message_id": "message-1", "role": "user", "request_id": "request-1"}],
+            "requests": [{"request_id": "request-1", "message_id": "message-1"}],
+            "rounds": [],
+            "_streamlit_state": {"title": "Incomplete", "messages": []},
+        },
+    )
+
+    class Repository:
+        def load(self, requested_owner, conversation_id):
+            assert requested_owner is owner
+            assert conversation_id == ACTIVE_POINTER_CONVERSATION_ID
+            return snapshot
+
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", lambda: (owner, Repository()))
+
+    assert main._restore_latest_saved_conversation_on_new_session() == "FAILED"
+    assert state["_council_active_restore_blocked_conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
+
