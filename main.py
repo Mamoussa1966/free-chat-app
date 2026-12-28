@@ -11897,9 +11897,11 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
         if owner is None or repository is None:
             raise ConversationRepositoryError("authenticated owner repository is unavailable")
 
-        explicitly_selected = bool(
-            selected_pointer_matches_verified_session
+        explicitly_selected = (
+            isinstance(selection, dict)
             and str(selection.get("user_id") or "") == str(owner.subject)
+            and selected_conversation_id == str(local_active.get("conversation_id") or "")
+            and selected_session_id == str(local_active.get("session_id") or "")
         )
 
         if explicitly_selected:
