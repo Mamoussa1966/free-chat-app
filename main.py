@@ -5704,6 +5704,54 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
         else:
             st.info("لم تتوفر مخرجات كافية لتطبيق قواعد التدقيق.")
 
+        claim_ledger = report.get("material_claim_ledger")
+        if isinstance(claim_ledger, dict):
+            claim_rows = claim_ledger.get("claims") if isinstance(claim_ledger.get("claims"), list) else []
+            st.markdown("**سجل الادعاءات الفنية — Material Claim Ledger**")
+            st.caption(
+                f"الحالة: {claim_ledger.get('status', 'NOT_AVAILABLE')} · "
+                f"ادعاءات مرصودة: {int(claim_ledger.get('claim_count') or 0)} · "
+                f"مصادر مشاركين مفحوصة: {int(claim_ledger.get('participant_sources_scanned') or 0)} · "
+                "الحالة الواقعية: NOT_VERIFIED · REQUIRES_SOURCE_REVIEW"
+            )
+            st.info(
+                "هذا سجل استخراج وتتبع فقط. ظهور رقم أو معادلة أو صيغة كيميائية لا يعني أنها صحيحة أو خاطئة؛ "
+                "ولا يوجد مصدر مرتبط أو تحقق واقعي في هذه المرحلة."
+            )
+            if claim_rows:
+                for index, claim in enumerate(claim_rows[:24], start=1):
+                    if not isinstance(claim, dict):
+                        continue
+                    provider = str(claim.get("provider") or claim.get("seat_key") or "غير محدد")
+                    claim_type = str(claim.get("claim_type") or "UNCLASSIFIED")
+                    with st.expander(f"{index}. {provider} · {claim_type}", expanded=False):
+                        excerpt = str(claim.get("claim_excerpt") or "")
+                        if excerpt:
+                            st.code(excerpt)
+                        values = claim.get("extracted_values") if isinstance(claim.get("extracted_values"), list) else []
+                        safe_values = [
+                            " ".join(str(value.get(key) or "") for key in ("raw", "unit")).strip()
+                            for value in values[:4] if isinstance(value, dict)
+                        ]
+                        if safe_values:
+                            st.caption("القيم والوحدات المستخرجة: " + " · ".join(safe_values))
+                        terms = claim.get("detected_terms") if isinstance(claim.get("detected_terms"), list) else []
+                        if terms:
+                            st.caption("المصطلحات: " + " · ".join(str(term)[:80] for term in terms[:8]))
+                        st.caption(
+                            f"المزوّد: {provider} · المقعد: {claim.get('seat_key', '')} · "
+                            f"الجولة: {claim.get('round', '?')} · "
+                            "NOT_VERIFIED / REQUIRES_SOURCE_REVIEW"
+                        )
+                        if claim.get("response_sha256"):
+                            st.caption("بصمة الرد: " + str(claim.get("response_sha256"))[:24] + "…")
+                if len(claim_rows) > 24:
+                    st.caption(f"يُعرض أول 24 من أصل {len(claim_rows)} ادعاءً؛ السجل المحفوظ يحتفظ بالحد المسموح كاملًا.")
+            elif claim_ledger.get("status") == "NO_MATERIAL_CLAIMS_DETECTED":
+                st.caption("لم تُلتقط عبارات مادية وفق الأنماط المحلية المحدودة؛ هذا لا يثبت خلو الإجابة من ادعاءات.")
+            if claim_ledger.get("claim_limit_reached") or claim_ledger.get("scan_truncated_source_count"):
+                st.warning("بلغ الاستخراج أحد حدود الحجم/العدد؛ قد توجد عبارات إضافية خارج الجزء المفحوص.")
+
         confidence_review = report.get("chairman_confidence_review")
         if isinstance(confidence_review, dict):
             confidence_status = str(confidence_review.get("assessment_status") or "")
