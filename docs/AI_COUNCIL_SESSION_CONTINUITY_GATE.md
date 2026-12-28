@@ -1,3 +1,18 @@
+## Active conversation selection persistence — continuity checkpoint — 2026-12-28
+
+- Immutable Acceptance Baseline: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; immutable.
+- Exact Production base: `d811be3bc795acb47b29f8af1ef7fe5eb9419faa`, branch `gitops-v0.4-final`.
+- Latest Issue #79 comment: `8140730435` (2026-12-28 05:50:34 UTC).
+- Owner-supplied Runtime Identity report: PID 248; checkout SHA equals the Production base; HOTFIX123 PASS; Runtime Match=True; public probe PASS; V26.3 and Message→Request→Round preserved. Startup telemetry confirms bounded latest-conversation restore COMPLETED in 1.9413 seconds.
+- Incident: PR #537's New Chat action changed only the current Streamlit `session_state`. A new Streamlit connection discarded the active selection and triggered latest-saved-conversation recovery.
+- Candidate branch: `fix/persist-new-chat-selection-20261228`; exact source candidate before this continuity-doc commit: `7275de1b145499ae96df04ebb28cca10be19c2c6`.
+- Candidate change: retain only the active `conversation_id` + `session_id` + authenticated `user_id` inside the existing Fernet-encrypted browser Auth envelope. Restore after Supabase same-owner session revalidation; exact owner-scoped snapshot load if saved; reconstruct same empty IDs without latest fallback if not yet saved. Legacy envelopes without a pointer retain the existing bounded latest-only fallback.
+- UI: composer action label exactly `محادثة جديدة`, inside one rounded sparkle capsule with orange/pink/purple gradient. Sidebar New Chat action is preserved.
+- Regression tests cover encrypted envelope ownership and roundtrip, account switch clearing, exact empty-draft continuity, exact selected conversation loading, and the mobile composer control.
+- NOT MERGED / NOT DEPLOYED. Final exact-head checks/review and explicit merge authorization remain required. Do not modify Production while unresolved.
+- Strict $0; Free-only; no Paid fallback; no Local Engine. No providers/API dispatch, secrets, billing, Cloudflare configuration, Supabase schema/data, RLS/Auth policy, hosting permissions, or Request/Message/Round semantics changed.
+
+---
 ## Owner-confirmed mobile background/resume acceptance — PASS; Phase 2 becomes next active work — 2026-12-28
 
 ### Mobile session restoration closure
