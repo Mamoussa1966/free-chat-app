@@ -89,8 +89,9 @@ from supabase_conversation_repository import (
     SUPABASE_CONVERSATION_LOAD_BATCH_SIZE,
 )
 from supabase_streamlit_auth import (
-    ACTIVE_SUBJECT_KEY, AUTH_SESSION_KEY, ensure_supabase_auth, get_supabase_config,
-    is_supabase_auth_active, logout_supabase_user,
+    ACTIVE_SUBJECT_KEY, ACTIVE_CONVERSATION_KEY, AUTH_SESSION_KEY,
+    ensure_supabase_auth, get_supabase_config, is_supabase_auth_active,
+    logout_supabase_user, persist_active_conversation_selection,
 )
 
 
@@ -1852,9 +1853,16 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def _new_chat() -> dict:
+def _new_chat(
+    *,
+    conversation_id: str = "",
+    session_id: str = "",
+) -> dict:
+    """Create a fresh chat or reconstruct it from its encrypted active pointer."""
+    stable_conversation_id = str(conversation_id or uuid.uuid4().hex)
     chat = {
-        "id": uuid.uuid4().hex,
+        "id": stable_conversation_id,
+        "conversation_id": stable_conversation_id,
         "title": "محادثة جديدة",
         "created_at": _now(),
         "messages": [],
@@ -1863,6 +1871,8 @@ def _new_chat() -> dict:
         "history_identity_ledger": [],
         "result_keys": [],
     }
+    if session_id:
+        chat["session_id"] = str(session_id)
     ensure_conversation_state(chat)
     ensure_store(chat)
     migrate_chat(chat)
@@ -2097,11 +2107,36 @@ def _init_state() -> None:
         if key not in st.session_state:
             st.session_state[key] = value
     if "chats" not in st.session_state or not isinstance(st.session_state.chats, list):
-        chat = _new_chat()
+        selection = st.session_state.get(ACTIVE_CONVERSATION_KEY)
+        auth_state = st.session_state.get(AUTH_SESSION_KEY)
+        selected_conversation_id = str(
+            selection.get("conversation_id") or ""
+        ).strip() if isinstance(selection, dict) else ""
+        selected_session_id = str(
+            selection.get("session_id") or ""
+        ).strip() if isinstance(selection, dict) else ""
+        owner_matches = (
+            isinstance(selection, dict)
+            and isinstance(auth_state, dict)
+            and str(selection.get("user_id") or "") == str(auth_state.get("user_id") or "")
+        )
+        valid_selection = (
+            owner_matches
+            and len(selected_conversation_id) == 32
+            and all(char in "0123456789abcdef" for char in selected_conversation_id)
+            and 1 <= len(selected_session_id) <= 128
+            and all(char.isalnum() or char in "_-" for char in selected_session_id)
+        )
+        chat = (
+            _new_chat(conversation_id=selected_conversation_id, session_id=selected_session_id)
+            if valid_selection else _new_chat()
+        )
         st.session_state.chats = [chat]
         st.session_state.active_chat_id = chat["id"]
-        # A genuinely new Streamlit session has lost its in-memory active chat.
-        # Restore one owner-validated latest snapshot after the first room shell.
+        if valid_selection:
+            st.session_state["_new_chat_notice_id"] = chat["id"]
+        # A new Streamlit session restores the encrypted active workspace;
+        # older envelopes without a pointer keep the bounded latest fallback.
         st.session_state["_council_initial_chat_restore_pending"] = True
 
 
@@ -6946,6 +6981,7 @@ def _render_sidebar_conversation_history() -> None:
                 use_container_width=True,
             ):
                 st.session_state.active_chat_id = conversation_id
+                _persist_active_chat_selection(_active_chat_without_initialization())
                 st.session_state.last_results = []
                 st.session_state.last_diagnostics = []
                 st.rerun()
@@ -7349,7 +7385,8 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
                 use_container_width=True,
                 help="يفتح غرفة فارغة بمعرّفات محادثة وجلسة جديدة، مع الاحتفاظ بكل المحادثات السابقة.",
             ):
-                _start_new_chat_session_state(st.session_state)
+                new_chat = _start_new_chat_session_state(st.session_state)
+                _persist_active_chat_selection(new_chat)
                 st.rerun()
         # Keep the history expander and both clear actions in one zero-gap
         # container. This removes Streamlit's default vertical spacing on mobile.
@@ -7373,6 +7410,7 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
                     else:
                         st.session_state.chats = [x for x in st.session_state.chats if x.get("id") != chat["id"]]
                         st.session_state.active_chat_id = st.session_state.chats[0]["id"]
+                    _persist_active_chat_selection(_active_chat_without_initialization())
                     _cleanup_voice_media_after_chat_delete(deleted_chats)
                     st.session_state.last_results = []
                     st.session_state.last_diagnostics = []
@@ -7389,6 +7427,7 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
                     fresh = _new_chat()
                     st.session_state.chats = [fresh]
                     st.session_state.active_chat_id = fresh["id"]
+                    _persist_active_chat_selection(fresh)
                     _cleanup_voice_media_after_chat_delete(deleted_chats, clear_all=True)
                     st.session_state.last_results = []
                     st.session_state.last_diagnostics = []
@@ -10080,7 +10119,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-attachment-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: 3.75rem minmax(8.8rem, 1fr) 2.65rem minmax(0, 1fr) !important;
+            grid-template-columns: 3.75rem minmax(7.6rem, 1fr) 2.65rem minmax(0, 1fr) !important;
             align-items: center !important;
             column-gap: .45rem !important;
             direction: ltr !important;
@@ -10132,30 +10171,50 @@ def _render_main_room_shell() -> None:
             width: 100% !important;
         }
         .st-key-council-composer-new-chat-control button {
+            position: relative !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: .35rem !important;
             min-height: 2.5rem !important;
-            height: auto !important;
+            height: 2.5rem !important;
             min-width: 0 !important;
             width: 100% !important;
-            padding: .42rem .5rem !important;
-            border: 1px solid #8b5cf6 !important;
-            border-radius: 13px !important;
-            background: linear-gradient(112deg, #7c3aed 0%, #2563eb 52%, #06b6d4 100%) !important;
+            padding: .35rem .45rem !important;
+            border: 1px solid rgba(255, 255, 255, .72) !important;
+            border-radius: 999px !important;
+            background: linear-gradient(112deg, #f97316 0%, #db2777 48%, #6d28d9 100%) !important;
             color: #ffffff !important;
-            box-shadow: 0 3px 11px rgba(79, 70, 229, .28), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
-            font-size: .8rem !important;
+            box-shadow: 0 4px 13px rgba(190, 24, 93, .30), inset 0 1px 0 rgba(255, 255, 255, .34) !important;
+            font-size: .76rem !important;
             font-weight: 900 !important;
-            line-height: 1.25 !important;
-            letter-spacing: .01em !important;
-            text-shadow: 0 1px 1px rgba(15, 23, 42, .18) !important;
-            white-space: normal !important;
-            overflow-wrap: anywhere !important;
+            line-height: 1 !important;
+            letter-spacing: 0 !important;
+            text-shadow: 0 1px 2px rgba(15, 23, 42, .24) !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
             transition: transform .16s ease, box-shadow .16s ease, filter .16s ease !important;
         }
+        .st-key-council-composer-new-chat-control button p {
+            margin: 0 !important;
+            white-space: nowrap !important;
+        }
+        .st-key-council-composer-new-chat-control button::before {
+            content: "✦";
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            color: #fff7ed;
+            font-size: .9rem;
+            line-height: 1;
+            text-shadow: 0 0 7px rgba(255, 255, 255, .48);
+        }
         .st-key-council-composer-new-chat-control button:hover:not(:disabled) {
-            border-color: #67e8f9 !important;
-            background: linear-gradient(112deg, #9333ea 0%, #3b82f6 52%, #0891b2 100%) !important;
-            box-shadow: 0 5px 14px rgba(37, 99, 235, .34), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
-            filter: brightness(1.05) !important;
+            border-color: #fde68a !important;
+            background: linear-gradient(112deg, #fb923c 0%, #ec4899 48%, #7c3aed 100%) !important;
+            box-shadow: 0 6px 16px rgba(190, 24, 93, .38), inset 0 1px 0 rgba(255, 255, 255, .40) !important;
+            filter: brightness(1.05) saturate(1.08) !important;
             transform: translateY(-1px) !important;
         }
         .st-key-council-composer-new-chat-control button:active:not(:disabled) {
@@ -10710,6 +10769,26 @@ def _active_chat_without_initialization() -> dict:
         return {}
     active_id = str(st.session_state.get("active_chat_id") or "")
     return next((item for item in chats if isinstance(item, dict) and str(item.get("id") or "") == active_id), {})
+
+
+def _persist_active_chat_selection(chat: dict | None = None) -> bool:
+    """Persist only the active-room pointer, never message/request/round data."""
+    if not is_supabase_auth_active(st):
+        return True
+    target = chat if isinstance(chat, dict) else _active_chat_without_initialization()
+    persisted = (
+        persist_active_conversation_selection(
+            st,
+            conversation_id=str(target.get("conversation_id") or ""),
+            session_id=str(target.get("session_id") or ""),
+        )
+        if target else False
+    )
+    if persisted:
+        st.session_state.pop("_council_active_selection_persistence_warning", None)
+    else:
+        st.session_state["_council_active_selection_persistence_warning"] = True
+    return bool(persisted)
 
 
 # HOTFIX164.22: forensic target IDs must never be invented or pre-populated.
@@ -11734,11 +11813,10 @@ def _supabase_identity_and_repository(*, session_state=None, supabase_config=Non
 
 
 def _restore_latest_saved_conversation_on_new_session() -> str:
-    """Restore one latest owner-owned conversation after Streamlit session loss.
+    """Restore the explicitly selected owner workspace, else the legacy latest chat.
 
-    Full History remains deferred until requested. This bounded recovery runs only
-    when _init_state created the initial blank chat for a genuinely new session;
-    an explicit New Chat action cancels it.
+    An encrypted active pointer wins over latest-history recovery. An unsaved empty
+    draft is reconstructed with the same IDs and never replaced by another chat.
     """
     state = st.session_state
     if state.pop("_council_initial_chat_restore_pending", False) is not True:
@@ -11751,41 +11829,72 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
         if owner is None or repository is None:
             raise ConversationRepositoryError("authenticated owner repository is unavailable")
 
-        # Bounded query: newest updated conversation only, not the complete history.
-        conversation_ids = repository.list_ids(owner, limit=1)
-        if not conversation_ids:
-            return "NO_RESULT"
-        conversation_id = str(conversation_ids[0] or "").strip()
-        if not conversation_id:
-            raise ConversationRepositoryError("latest conversation identity is invalid")
-
-        snapshots = repository.load_many(owner, [conversation_id])
-        snapshot = next(
-            (
-                item for item in snapshots
-                if item is not None
-                and item.conversation_id == conversation_id
-                and item.owner == owner
-            ),
-            None,
+        selection = state.get(ACTIVE_CONVERSATION_KEY)
+        local_active = _active_chat_without_initialization()
+        selected_conversation_id = str(
+            selection.get("conversation_id") or ""
+        ).strip() if isinstance(selection, dict) else ""
+        selected_session_id = str(
+            selection.get("session_id") or ""
+        ).strip() if isinstance(selection, dict) else ""
+        explicitly_selected = (
+            isinstance(selection, dict)
+            and str(selection.get("user_id") or "") == str(owner.subject)
+            and selected_conversation_id == str(local_active.get("conversation_id") or "")
+            and selected_session_id == str(local_active.get("session_id") or "")
         )
-        if snapshot is None:
-            return "NO_RESULT"
 
+        if explicitly_selected:
+            # Exact owner-scoped lookup: never substitute the newest conversation.
+            snapshot = repository.load(owner, selected_conversation_id)
+            if snapshot is None:
+                return "EMPTY_DRAFT_RESTORED"
+            conversation_id = selected_conversation_id
+        else:
+            # Older encrypted envelopes have no active pointer; retain the
+            # original bounded latest-only compatibility path.
+            conversation_ids = repository.list_ids(owner, limit=1)
+            if not conversation_ids:
+                return "NO_RESULT"
+            conversation_id = str(conversation_ids[0] or "").strip()
+            if not conversation_id:
+                raise ConversationRepositoryError("latest conversation identity is invalid")
+            snapshots = repository.load_many(owner, [conversation_id])
+            snapshot = next(
+                (
+                    item for item in snapshots
+                    if item is not None
+                    and item.conversation_id == conversation_id
+                    and item.owner == owner
+                ),
+                None,
+            )
+            if snapshot is None:
+                return "NO_RESULT"
+
+        if snapshot.owner != owner or snapshot.conversation_id != conversation_id:
+            raise ConversationRepositoryError("selected conversation is not owned by the authenticated user")
         record = copy.deepcopy(snapshot.canonical_record)
         if not isinstance(record, dict) or str(record.get("conversation_id") or "") != conversation_id:
-            raise ConversationRepositoryError("latest canonical conversation identity is invalid")
+            raise ConversationRepositoryError("selected canonical conversation identity is invalid")
         view = record.pop("_streamlit_state", {})
         if not isinstance(view, dict):
             view = {}
         messages = view.get("messages")
-        if not isinstance(messages, list) or not messages:
+        if not isinstance(messages, list):
+            if explicitly_selected:
+                return "EMPTY_DRAFT_RESTORED"
+            return "NO_RESULT"
+        if not messages and not explicitly_selected:
             return "NO_RESULT"
 
-        chat = _new_chat()
-        chat["id"] = conversation_id
-        chat["conversation_id"] = conversation_id
-        chat["session_id"] = str(record.get("session_id") or chat.get("session_id") or "")
+        stored_session_id = str(record.get("session_id") or "").strip()
+        if explicitly_selected and stored_session_id != selected_session_id:
+            raise ConversationRepositoryError("selected workspace session identity does not match its canonical record")
+        chat = _new_chat(
+            conversation_id=conversation_id,
+            session_id=stored_session_id or selected_session_id,
+        )
         chat["title"] = str(view.get("title") or "محادثة محفوظة")[:80]
         chat["created_at"] = str(view.get("created_at") or record.get("created_at") or _now())
         chat["messages"] = messages
@@ -11818,10 +11927,9 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
         state.pop("_supabase_last_storage_error", None)
         return "COMPLETED"
     except Exception:
-        # Keep the session available and direct the user to the existing manual
-        # History loader; never expose auth, transport, or database details.
+        # Fail closed after an explicit selection; never silently activate a different chat.
         state["_supabase_last_storage_error"] = (
-            "تعذر استعادة آخر محادثة محفوظة تلقائيًا. افتح سجل المحادثات لإعادة تحميلها."
+            "تعذر استعادة المحادثة المحددة تلقائيًا. افتح سجل المحادثات لإعادة تحميلها."
         )
         return "FAILED"
 
@@ -13605,6 +13713,11 @@ def run_app() -> None:
     active_chat_started = time.perf_counter()
     chat = _active_chat()
     _startup_phase_record(st.session_state, "active_conversation_hydration", active_chat_started)
+    if st.session_state.pop("_council_active_selection_persistence_warning", False):
+        st.warning(
+            "تم فتح المحادثة الجديدة، لكن تعذّر حفظ اختيارها المشفّر لهذا المتصفح. "
+            "قد لا تبقى هذه الغرفة هي النشطة بعد إغلاق التطبيق."
+        )
     # Reconcile only stale STARTED labels when the existing Request, exact
     # seat result keys, result count and finished timestamp prove completion.
     # This preserves all IDs and counters and never invokes a provider.
@@ -13930,12 +14043,13 @@ def run_app() -> None:
             with new_chat_col:
                 with st.container(key="council-composer-new-chat-control"):
                     if st.button(
-                        "🆕 محادثة جديدة مستقلة",
+                        "محادثة جديدة",
                         key="composer_create_independent_conversation",
                         use_container_width=True,
-                        help="ينشئ غرفة فارغة بمعرّفات مستقلة، وينقل مربع الكتابة إليها فورًا. لا يستعيد المحادثة الأخيرة تلقائيًا في جلسة التطبيق الحالية، وتبقى المحادثات السابقة محفوظة.",
+                        help="إنشاء غرفة فارغة وحفظ اختيارها المشفّر لهذا الحساب على هذا المتصفح.",
                     ):
-                        _start_new_chat_session_state(st.session_state)
+                        new_chat = _start_new_chat_session_state(st.session_state)
+                        _persist_active_chat_selection(new_chat)
                         st.rerun()
             with delete_col:
                 with st.container(key="council-composer-delete-voice-control"):
