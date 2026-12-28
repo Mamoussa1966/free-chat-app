@@ -493,12 +493,17 @@ def test_material_claim_ledger_covers_owner_supplied_electroplating_request_exce
     assert ledger["source_response_count"] == 2
     assert {
         "NUMERIC_THRESHOLD",
-        "UNIT_OR_BASIS",
         "CHEMICAL_FORMULA_OR_SPECIES",
         "EQUATION_OR_NAMED_RELATION",
         "STANDARD_OR_TEST_METHOD",
         "CAUSAL_OR_PROCESS_ASSERTION",
     }.issubset(claim_types)
+    assert any(
+        item["claim_type"] == "NUMERIC_THRESHOLD"
+        and item["extracted_value"].get("unit")
+        and "UNIT_OR_BASIS" in item.get("claim_dimensions", [])
+        for item in ledger["claims"]
+    )
     assert "4000" in all_matches
     assert "Pirani" in all_matches
     assert "ASTM" in all_matches
