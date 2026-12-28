@@ -168,8 +168,9 @@ def test_crossref_discovery_runs_only_in_the_post_request_auditor_sidecar():
     finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
     finalizer = source[finalizer_start:finalizer_end]
     assert finalizer.index("_supabase_persist_completed_chat(chat)") < finalizer.index(
-        "_start_independent_auditor_sidecar(chat, request_id, results)"
+        "_start_independent_auditor_sidecar("
     )
+    assert "final_persist_confirmed=final_persist_confirmed is True" in finalizer
 
 
 def test_crossref_search_is_explicitly_opt_in_and_topic_is_not_injected_into_participant_prompt():
