@@ -1540,6 +1540,16 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             else "RETURNED"
         )
     _record_startup_phase(st, "supabase_browser_session_bridge", browser_bridge_started, browser_bridge_status)
+    if (
+        st.session_state.get(_PENDING_BROWSER_PAYLOAD)
+        and not st.session_state.get(_PENDING_BROWSER_CLEAR)
+        and recovery_payload is None
+    ):
+        # A chat/account selection is not considered durable until the same-page
+        # component confirms that the encrypted envelope reached browser storage.
+        # Keep the room/auth controls hidden during this single acknowledgement turn.
+        st.info("جارٍ حفظ اختيار المحادثة داخل الجلسة المشفّرة لهذا المتصفح…")
+        return False
     if cipher_status != "READY":
         st.warning(
             "استعادة الدخول عند فتح اتصال جديد غير مفعّلة بعد. أضف سر "
