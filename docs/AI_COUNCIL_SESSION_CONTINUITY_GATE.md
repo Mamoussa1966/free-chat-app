@@ -485,3 +485,15 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 
 ### Participant UI state clarification
 - In the Request room, a selected participant without a result while its Request is RUNNING/STARTED/IN_PROGRESS is now labelled as pending for this snapshot, not as a completed missing-result failure. Terminal/non-running Requests retain the explicit no-result message. This is display-only; it does not trigger provider calls, retries or changes to lifecycle state.
+
+
+## 2026-12-28 — PR #538 owner follow-up: visible compact composer New Chat and five-second toast
+
+- Production `gitops-v0.4-final` remains `d811be3bc795acb47b29f8af1ef7fe5eb9419faa`; the owner-generated PID 246 report supplied in chat identifies that exact runtime. PR #538 is still OPEN/UNMERGED and is not part of that runtime.
+- Owner acceptance: composer New Chat must be visible beside attachment plus, materially smaller than the original oversized pill, while the sidebar New Chat remains. The existing success sentence must disappear automatically after five seconds.
+- PR #538 candidate implementation: compact centered `✦ محادثة جديدة` button (7.35rem × 2.2rem, max-width constrained to its column) with the vivid gradient preserved; button uses content width rather than filling its whole column. The sidebar action is retained.
+- An explicit click sets a one-shot pending toast ID. Only the newly created active room may consume it; `st.toast` uses `duration=5`; ordinary reruns and reopening a previously selected empty draft do not redisplay or restart the toast.
+- Regression additions: unit coverage for one-shot explicit-only toast behavior; 390×844 browser coverage for visible button, compact bounds, pointer activation, exact confirmation text, five-second dismissal and continued button visibility. Existing persisted encrypted room selection and Message→Request→Round invariants remain unchanged.
+- Exact-head predecessor `9e08e582a3056843807817d4dcefb92a03ce43a8`: AI Council CI/release package PASS #52241438681; phone viewport PASS; Auth UI logout/account-switch browser acceptance FAIL within Mobile/Auth run #52241424461. The latter remains an open acceptance blocker until reproduced/resolved on the final candidate. Live Auth #52241424448, refresh #52241424562, RLS #52241424533, Voice #52241424381 and runtime identity shell #52241424468 were SUCCESS. The deployed runtime proof supplied by the owner is distinct from PR candidate validation.
+- Cloudflare latest account-wide snapshot remains 2026-12-06 PARTIAL_UNVERIFIED; no new billing/usage read, no zero-cost assertion, no account setting or traffic modification.
+- Strict $0; no Paid fallback, Local Engine, API inference, secrets, billing, hosting permissions, Cloudflare changes, Auth/session/recovery/account-switch policy, RLS/schema/data or existing conversation mutation. Do not merge until exact final-head full CI/package, phone/Auth browser, Auth/refresh, RLS, Voice, Runtime Identity and final diff/review gates pass. After merge require exact Production HEAD plus owner live Runtime Identity before calling it deployed.
