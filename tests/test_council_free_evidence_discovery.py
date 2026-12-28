@@ -153,7 +153,7 @@ def test_crossref_discovery_runs_only_in_the_post_request_auditor_sidecar():
 
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     start = source.index("def _run_council(")
-    end = source.index("\\ndef _run_hotfix141_abc_harness(", start)
+    end = source.index("\ndef _run_hotfix141_abc_harness(", start)
     orchestrator = source[start:end]
     assert "build_independent_auditor_report(" not in orchestrator
     assert "discover_crossref_metadata(" not in orchestrator
@@ -162,7 +162,7 @@ def test_crossref_discovery_runs_only_in_the_post_request_auditor_sidecar():
     sidecar_end = source.index("def _start_independent_auditor_sidecar(", sidecar_start)
     sidecar = source[sidecar_start:sidecar_end]
     assert sidecar.index("build_independent_auditor_report(") < sidecar.index("discover_crossref_metadata(")
-    assert "if evidence_topic and int(report.get(\\"participant_count\\") or 0) > 0" in sidecar
+    assert 'if evidence_topic and int(report.get("participant_count") or 0) > 0' in sidecar
 
     finalizer_start = source.index("def _finalize_background_request_ui(")
     finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
@@ -185,7 +185,7 @@ def test_crossref_search_is_explicitly_opt_in_and_topic_is_not_injected_into_par
     assert "لا تدخل بيانات مصنع سرية" in option
 
     start = source.index("def _run_council(")
-    end = source.index("\\ndef _run_hotfix141_abc_harness(", start)
+    end = source.index("\ndef _run_hotfix141_abc_harness(", start)
     orchestrator = source[start:end]
     participant_prompt_build = orchestrator.index("_participant_prompt_with_source_grounding(")
     participant_dispatch = orchestrator.index("_run_round(")
