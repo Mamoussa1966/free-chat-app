@@ -325,7 +325,7 @@ _CLAIM_FORMULA_RE = re.compile(
 )
 _CLAIM_EQUATION_RE = re.compile(
     r"(?:\b[A-Za-z][A-Za-z0-9 _-]{0,28}\s+equation\b|"
-    r"\bPirani\b|معادلة|"
+    r"\bPirani\s+Equation\b|معادلة|"
     r"\b(?:Re|J|ΔV|dh\s*/\s*dt)\s*=|"
     r"\b(?:Re|J|ΔV)\s*=\s*[^.;\n]{2,})",
     flags=re.IGNORECASE,
@@ -734,6 +734,8 @@ def build_independent_auditor_report(
     material_claim_ledger_status = (
         "EXTRACTION_BOUNDED_REQUIRES_SOURCE_REVIEW"
         if material_claims and (material_claim_limit_reached or material_claim_scan_truncated_sources)
+        else "EXTRACTION_BOUNDED_NO_CLAIMS_DETECTED"
+        if material_claim_limit_reached or material_claim_scan_truncated_sources
         else "EXTRACTED_REQUIRES_SOURCE_REVIEW"
         if material_claims
         else "NO_MATERIAL_CLAIMS_DETECTED"
