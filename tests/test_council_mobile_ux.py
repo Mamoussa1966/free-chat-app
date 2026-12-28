@@ -1481,11 +1481,28 @@ def test_advance_composer_text_nonce_preserves_other_composer_widget_nonces():
 def test_send_run_replaces_request_rooms_with_completed_answers_before_optional_telemetry():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app() -> None:"):]
-    initial_rooms = run_app.index("voice_submission = _render_agent_rooms(")
+    timeline = run_app.index('with st.container(key="council-history-panel"):')
+    timeline_complete = run_app.index(
+        '_startup_phase_record(st.session_state, "conversation_timeline_render",',
+        timeline,
+    )
+    initial_rooms = run_app.index("voice_submission = _render_agent_rooms(", timeline_complete)
     assert "render_user_room=True" in run_app[initial_rooms:initial_rooms + 500]
     assert "render_request_rooms=False" in run_app[initial_rooms:initial_rooms + 500]
     slot = run_app.index("request_rooms_slot = st.empty()", initial_rooms)
-    assert run_app.index("with request_rooms_slot.container():", slot) > slot
+    initial_request_rooms = run_app.index("with request_rooms_slot.container():", slot)
+    assert slot < initial_request_rooms
+
+    # The live response surface must sit directly after the user's message
+    # timeline, before round diagnostics and the large operational evidence panel.
+    round_diagnostics = run_app.index(
+        "# Render round reconciliation diagnostics below the composer.",
+        initial_request_rooms,
+    )
+    operational_cockpit = run_app.index("_render_operational_evidence_cockpit(", round_diagnostics)
+    assert timeline < timeline_complete < initial_rooms < initial_request_rooms
+    assert initial_request_rooms < round_diagnostics < operational_cockpit
+    assert run_app.index("_render_operational_evidence_cockpit(") > initial_rooms
 
     final_save = run_app.index("final_persist_confirmed = _supabase_persist_completed_chat(chat)")
     replace_slot = run_app.index("request_rooms_slot.empty()", final_save)
