@@ -610,3 +610,12 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - The phone browser test now types unsynchronized text, confirms the button is enabled, taps it, verifies an empty textarea, and verifies the button remains available on an empty field. The voice test harness verifies mixed manual text plus transcript content is fully cleared with no Council send.
 - Prior AI Council CI #52269802375 passed 1,789 tests / 3 skipped with package SHA verification, but the later phone screenshot revealed the enablement gap. That run is diagnostic/superseded for this behavior. Voice #52269686943 and local RLS #52269687586 passed on the previous candidate, but exact-head revalidation is required after the latest main.py change.
 - Root-cause correction is recorded in Issue #79 comment (new comment follows).
+
+## 2026-12-28 — Immediate answer-room visibility and active restore consistency (candidate)
+
+- Production/runtime SHA reported by owner: `7a2779d5c0d3fe62a65197d0bf0f87a74c8e0f7b`; HOTFIX123 PASS, Runtime Match=True, public runtime probe PASS, source bundle complete.
+- Live startup telemetry included one authenticated run with `latest_saved_conversation_restore=ERROR`. Keep the distinct result visible; do not flatten it into PASS.
+- Root-path review found that active-pointer restoration used the direct `repository.load` path, unlike Saved History's bounded `repository.load_many` snapshot loader. Candidate uses the same owner-scoped batch snapshot loader for the exact pointer ID only. There is no latest-chat fallback for an explicit pointer; empty drafts and owner isolation remain protected.
+- Candidate moves `_render_agent_rooms` immediately below the composer and ahead of the timeline/evidence cockpit so the post-dispatch rerun places fresh participant answers next to Send.
+- Tests cover exact-ID selected restore, empty-draft non-fallback, and answer-room placement. Candidate branch: `fix/mobile-send-results-immediate-restore-20261228`.
+- Production is unchanged; PR and exact-head acceptance are pending. Do not merge/deploy before exact-head gates and explicit owner authorization. Keep strict $0 / Free-only / no Paid fallback / no Local Engine. No provider, Auth/session encryption, RLS, Supabase schema/data, Message→Request→Round, secrets, Cloudflare, hosting permissions, or billing change.
