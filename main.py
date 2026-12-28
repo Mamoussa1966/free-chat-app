@@ -10221,15 +10221,15 @@ def _render_main_room_shell() -> None:
             height: 2.2rem !important;
             max-height: 2.2rem !important;
             min-width: 0 !important;
-            width: 7.35rem !important;
+            width: 7.1rem !important;
             max-width: 100% !important;
             padding: .25rem .45rem !important;
             box-sizing: border-box !important;
             border: 1px solid rgba(255, 255, 255, .72) !important;
             border-radius: 999px !important;
-            background: linear-gradient(112deg, #f97316 0%, #db2777 48%, #6d28d9 100%) !important;
+            background: linear-gradient(112deg, #047857 0%, #059669 48%, #15803d 100%) !important;
             color: #ffffff !important;
-            box-shadow: 0 4px 13px rgba(190, 24, 93, .30), inset 0 1px 0 rgba(255, 255, 255, .34) !important;
+            box-shadow: 0 4px 13px rgba(5, 150, 105, .30), inset 0 1px 0 rgba(255, 255, 255, .34) !important;
             font-size: .74rem !important;
             font-weight: 900 !important;
             line-height: 1 !important;
@@ -10244,9 +10244,9 @@ def _render_main_room_shell() -> None:
             white-space: nowrap !important;
         }
         .st-key-council-composer-new-chat-control button:hover:not(:disabled) {
-            border-color: #fde68a !important;
-            background: linear-gradient(112deg, #fb923c 0%, #ec4899 48%, #7c3aed 100%) !important;
-            box-shadow: 0 6px 16px rgba(190, 24, 93, .38), inset 0 1px 0 rgba(255, 255, 255, .40) !important;
+            border-color: #a7f3d0 !important;
+            background: linear-gradient(112deg, #059669 0%, #10b981 48%, #16a34a 100%) !important;
+            box-shadow: 0 6px 16px rgba(5, 150, 105, .38), inset 0 1px 0 rgba(255, 255, 255, .40) !important;
             filter: brightness(1.05) saturate(1.08) !important;
             transform: translateY(-1px) !important;
         }
@@ -10254,7 +10254,7 @@ def _render_main_room_shell() -> None:
             transform: translateY(0) scale(.99) !important;
         }
         .st-key-council-composer-new-chat-control button:focus-visible {
-            outline: 3px solid #fbbf24 !important;
+            outline: 3px solid #6ee7b7 !important;
             outline-offset: 2px !important;
         }
         .st-key-council-composer-delete-voice-control {
