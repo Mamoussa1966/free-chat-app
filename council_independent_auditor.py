@@ -310,7 +310,7 @@ _MATERIAL_STANDARD_RE = re.compile(
     r"\bASTM\s+(?:[A-Z]\s*)?\d{2,5}[A-Z0-9.-]*\b|"
     r"\bISO\s+\d{3,6}(?:-\d+)?\b|\bEN\s+\d{3,6}(?:-\d+)?\b|"
     r"\bDIN\s+\d{3,6}(?:-\d+)?\b|\bAMS\s+\d{3,6}[A-Z0-9.-]*\b|"
-    r"\bXRF\b|X[\s-]?ray\s+fluorescence|\bPIV\b|\bCFD\b|\bSCADA\b|"
+    r"\bXRF\b|X[\s\-‐‑‒–—−]?RF\b|X[\s-]?ray\s+fluorescence|\bPIV\b|\bCFD\b|\bSCADA\b|"
     r"\bICP(?:-|\s)?OES\b",
     flags=re.IGNORECASE,
 )
