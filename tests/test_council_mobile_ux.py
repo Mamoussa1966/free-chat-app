@@ -1086,13 +1086,18 @@ def test_composer_double_submit_guard_locks_both_actions_until_request_rerender(
 
     marker = run_app.index("id='ai-council-submission-cycle'")
     pending_state = run_app.index('st.session_state["_council_submission_in_progress"] = {')
-    clear_state = run_app.index('st.session_state.pop("_council_submission_in_progress", None)', pending_state)
     status_slot = run_app.index("send_status_slot = st.empty()")
-    spinner_slot = run_app.index("with send_status_slot.container()", status_slot)
-    spinner = run_app.index('with st.spinner("جارٍ"):', spinner_slot)
-    assert status_slot < marker < spinner_slot < spinner
-    assert pending_state < spinner
-    assert clear_state > spinner
+    background_launch = run_app.index("_start_background_council_request(", pending_state)
+    background_rerun = run_app.index("st.rerun()", background_launch)
+    assert status_slot < marker < pending_state < background_launch < background_rerun
+    # A normal Send now returns control to Streamlit while the exact Request is
+    # running; the pending marker remains set until terminal UI finalization.
+    finalizer_start = source.index("def _finalize_background_request_ui(")
+    finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
+    finalizer = source[finalizer_start:finalizer_end]
+    assert 'st.session_state.pop("_council_submission_in_progress", None)' in finalizer
+    assert "@st.fragment(run_every=1.0)" in source
+    assert "_render_active_background_request_fragment(" in run_app
     assert "data-pending=" in run_app[marker:marker + 650]
 
 
