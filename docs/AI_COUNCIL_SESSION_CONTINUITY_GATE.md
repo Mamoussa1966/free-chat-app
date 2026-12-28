@@ -1,3 +1,44 @@
+## PR #531 — durable checkpoint and canonical SessionState transport — 2026-12-28
+
+- Candidate fix addresses a source-proven checkpoint ordering and Streamlit transport synchronization defect. The captured canonical transport root is taken before provider execution; checkpoint markers and terminal confirmation are persisted in the owner-scoped canonical snapshot; the captured plain-dictionary transport is refreshed only after Supabase confirms that save. Failed saves roll markers back. No Streamlit SessionState proxy access occurs inside provider/Chairman execution.
+- UI state is now truthful for an intermediate Request: a selected participant without an output in RUNNING/STARTED/IN_PROGRESS is labelled pending, with an instruction not to resend; a final FAILED/COMPLETED Request with no output retains the terminal no-result message.
+- Candidate `776616e459311ba2fb4339ffdc3c7e6c1dd75d9b` passed RLS, mobile UI/Auth, voice and public shell gates. Its full AI Council CI had 1,756 passed / 1 failed / 3 skipped because one existing UI regression test still expected the old RUNNING-state missing-result text.
+- Follow-up test commit `c67e22f9c124f8143391edae8834cba5a5da753e` corrects only that test expectation and adds a FAILED request fixture to preserve coverage of terminal no-result wording. The final documentation-synchronized candidate requires a fresh exact-head CI pass before merge.
+- Production at this checkpoint: `47c58001e3998d4b9cd91b7ae1c97fd82ee218fa`. PR #531 is not merged. Keep PR #530 (Streamlit dependency update) separate and unmerged.
+- Cost and safety: strict $0 / Free-only / no Paid fallback / no Local Engine. No provider calls, retries, Request replay, production data mutation, secrets/configuration/billing/Cloudflare/hosting permissions, or Auth/RLS/schema changes.
+
+---
+
+## Production Request acceptance and checkpoint/session synchronization — 2026-12-28
+
+### Immutable governance and live runtime
+- Immutable Acceptance Baseline remains commit 0d636f59ba8a79bbe011a4d68d4ba733fda3c646, blob 0c2958a4c6886a5a169c68c131cd087067b50284. Do not modify or re-anchor it.
+- Protected Production gitops-v0.4-final remains 47c58001e3998d4b9cd91b7ae1c97fd82ee218fa (PR #529 merge).
+- Owner-provided PID 248 Runtime Identity supplied in the 2026-12-28 session is bound to the same exact Production SHA: HOTFIX123 Release Identity PASS, Runtime Match=True, public Runtime Probe PASS and matching attestation, complete source bundle, Supabase Auth ALLOWED, saved session SESSION_VALID. Source bundle SHA-256 46ddcd61a17d75e037a37524b78211cbaa3e0ffa04fcffb84c6cee69496a1322; public-probe bundle SHA-256 1cbb7320b7fd40ef298227a164da38e45a989b953f5136015aa091b26d5fa99f. The anonymous CI browser extraction failure remains RUNTIME_PROBE_CODE_BLOCK_TIMEOUT, not a SHA mismatch; do not repeat solely to obtain another PASS.
+- Latest Issue #79 evidence/reconciliation comment: https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8135314282.
+
+### Request 8e3a5c4c4d45442dbea86f578a434b17 — canonical functional PASS
+- The owner screenshot showed an intermediate state at the participant-saved / Chairman-dispatch stage. A read-only Supabase query first confirmed the two successful participant results while the Request was still RUNNING and Chairman was DISPATCH_CLAIMED.
+- Later read-only canonical verification confirmed Request COMPLETED and Round 1 COMPLETED. Conversation: 60e0a8b235fc4761b4edd98dd4d6dd7d. Message: 662b6eab34744e6d92461abd8375743e. Exactly one canonical user Message, one matching Request and one matching Round exist; all Message→Request→Round identity fields cross-bind, and the Round ID is conversation_id:request_id:r1.
+- Groq Cloud openai/gpt-oss-120b: SUCCESS, execution ID 1db0ef0729d183426470952d, 9.166 seconds, 11,263 response characters saved.
+- Cloudflare Workers AI @cf/zai-org/glm-4.7-flash: SUCCESS, execution ID 7195ee7e9f52adf974bf6ff9, 22.849 seconds, 5,008 response characters saved.
+- Gemini Chairman: READY, model gemini-3.5-flash-lite, invocation_count=1, source_count=2 / manifest_count=2, generation_termination_status=COMPLETED. Structured Chairman draft length 4,803 characters, executive summary 583 characters, and non-empty output SHA-256 df655e0d7e2b152a9ad0d5da2669bdc643b2df6c4a46021ce240af02b7c8a8f4.
+- No provider retry, Request replay, historical-request mutation, or diagnostic provider call occurred.
+
+### Source-proven checkpoint defect — candidate remediation
+- At Production 47c58001..., _durable_round_checkpoint() previously assigned durable_checkpoint_last and request_finalization_checkpoint_confirmed only after the captured Supabase repository save. Therefore those fields were absent or stale in the exact snapshot saved for that checkpoint, even though the Request terminal state and result rows could be saved.
+- The same function persisted to Supabase but did not synchronize the already-captured v26_3_canonical_conversation_store SessionState transport. A later Streamlit rerun could therefore hydrate an older transport snapshot and conceal participant results already confirmed in Supabase.
+- Candidate branch fix/durable-checkpoint-session-sync-20261228 moves the checkpoint marker and terminal confirmation into the candidate snapshot before repository.save, rolls back unconfirmed markers if saving fails, and refreshes the captured plain-dictionary SessionState transport only after the owner-scoped save succeeds. It does not read/write the Streamlit SessionState proxy from synchronous participant/Chairman execution.
+- Focused regression coverage verifies that the Supabase save contains the exact checkpoint phase, confirmed results survive a subsequent canonical hydration, REQUEST_COMPLETED carries its confirmation flag in the same snapshot, and a rerun-sensitive SessionState proxy is not re-entered.
+- Exact-final-head AI Council CI and relevant gates, review, post-merge Production HEAD and owner-generated Runtime Identity are still required before merge/deploy. The branch is not Production and the patch is not yet accepted.
+
+### Safety
+- Strict $0 / Free-only / no Paid fallback / no Local Engine. No new provider inference, provider/model allowlist change, secret/configuration, billing, Cloudflare, hosting permission, Supabase Auth/RLS/schema or production conversation data change.
+- PR #530 (Streamlit 1.66.1→1.69.0) remains open/unmerged and outside this incident fix. Do not merge it as a side effect.
+- Do not replay or modify failed historical Requests. Do not repeat successful live tests without a relevant source/configuration change or regression.
+
+---
+
 ## PR #529 continuity-preflight correction — 2026-12-27
 
 - First PR-triggered AI Council CI run `#52164399684` on exact code head `b24e53e536faf47b8587fa27da9a35f6c608ebc2` failed at the mandatory continuity preflight only. The validator required three exact field labels (open PR/review/CI inventory, latest Runtime Identity/Cloudflare evidence, and post-merge production/runtime verification). It stopped before installing project dependencies, validating release identity or running any tests.
@@ -347,3 +388,7 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Preserve intermediate run history (AUTH_BLOCKED, RERUN_OR_ABORT_UNCLASSIFIED, later ROOM_COMPLETED, first attestation mismatch/rebuild, subsequent MATCH/CACHED) as supplied. Final report PASS does not mean all previous attempts passed.
 - Physical Android finger-drag validation remains NOT_PROVEN; phone viewport Playwright pointer events are not a physical touch test.
 - Continue to re-read Baseline, newest Issue #79, Production ref, relevant open PRs/reviews, exact-SHA CI and latest Runtime Identity/Cloudflare evidence before every future project action. Do not repeat passed tests without relevant code/configuration change or regression.
+
+
+### Participant UI state clarification
+- In the Request room, a selected participant without a result while its Request is RUNNING/STARTED/IN_PROGRESS is now labelled as pending for this snapshot, not as a completed missing-result failure. Terminal/non-running Requests retain the explicit no-result message. This is display-only; it does not trigger provider calls, retries or changes to lifecycle state.

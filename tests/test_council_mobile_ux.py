@@ -868,6 +868,12 @@ def test_request_scoped_room_keeps_history_but_never_shows_unselected_or_stale_a
                 "selected_seat_keys": ["cloudflare_workers_ai"],
                 "results": [],
             },
+            {
+                "request_id": "request-3",
+                "state": "FAILED",
+                "selected_seat_keys": ["chatgpt"],
+                "results": [],
+            },
         ],
     }
     rendered = []
@@ -891,6 +897,8 @@ def test_request_scoped_room_keeps_history_but_never_shows_unselected_or_stale_a
     assert rendered == [("gemini", "request-1"), ("groq_cloud", "request-1")]
     assert not any(seat_key == "cloudflare_workers_ai" for seat_key, _ in rendered)
     assert not any(seat_key == "chatgpt" for seat_key, _ in rendered)
+    assert any("الطلب قيد التنفيذ؛ لم تُعرض نتيجة هذا المشارك في هذه اللقطة بعد." in value for value in messages)
+    assert any("لا تُعد إرسال السؤال." in value for value in messages)
     assert any("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب" in value for value in messages)
     assert any("لن تُعرض إجابات طلب سابق" in value for value in messages)
 
@@ -1310,3 +1318,16 @@ def test_mobile_logo_spacer_adds_small_clearance_without_resizing_artwork():
     assert "background: transparent !important;" in brand_css
     assert "background: var(--background-color, #fff);" not in brand_css
     assert 'st.image(_optimized_council_brand_image(council_logo_path), width="stretch")' in shell
+
+
+def test_running_request_labels_missing_participant_output_as_pending_not_missing():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    start = source.index("def _render_agent_rooms(")
+    end = source.index("def _result_error_classification(", start)
+    renderer = source[start:end]
+
+    assert 'if state in {"RUNNING", "STARTED", "IN_PROGRESS"}:' in renderer
+    assert "الطلب قيد التنفيذ؛ لم تُعرض نتيجة هذا المشارك في هذه اللقطة بعد." in renderer
+    assert "لا تُعد إرسال السؤال." in renderer
+    assert 'st.info("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب.")' in renderer
+    assert 'if state in {"RUNNING", "STARTED", "IN_PROGRESS"} and not saved_for_request:' in renderer

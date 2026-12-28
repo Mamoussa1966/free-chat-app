@@ -3729,7 +3729,23 @@ def _capture_durable_round_checkpoint_context(session_state=None) -> dict:
         "storage_enabled": bool(storage_enabled),
         "persist_chat": None,
         "last_checkpoint": None,
+        "canonical_session_transport": None,
     }
+    # Capture the mutable canonical transport bucket before provider execution.
+    # Later checkpoints update this plain dictionary reference after Supabase
+    # confirms the save; they never read or write the Streamlit proxy again.
+    try:
+        transport_root = active_session_state.get("v26_3_canonical_conversation_store")
+        if not isinstance(transport_root, dict):
+            transport_root = {}
+            active_session_state["v26_3_canonical_conversation_store"] = transport_root
+        context["canonical_session_transport"] = {
+            "v26_3_canonical_conversation_store": transport_root,
+        }
+    except Exception:
+        # Supabase remains authoritative; a transport-sync failure must not
+        # weaken or bypass the owner-scoped durable checkpoint.
+        context["canonical_session_transport"] = None
     if not storage_enabled:
         return context
 
@@ -3771,12 +3787,12 @@ def _durable_round_checkpoint(
     rounds_executed: int | None = None,
     checkpoint_context: dict | None = None,
 ) -> bool:
-    """Persist lifecycle checkpoints without accessing Streamlit during execution.
+    """Persist a lifecycle checkpoint and publish its confirmed snapshot to the captured transport.
 
-    Durable storage is fail-closed: provider dispatch cannot proceed until the
-    captured owner-scoped repository confirms the complete canonical snapshot.
-    Canonical mutation is intentionally in-memory only; the repository callback
-    performs the external persistence using the identity captured before work.
+    Durable storage is fail-closed. Streamlit is consulted only when the
+    owner-scoped checkpoint context is captured, before synchronous provider
+    execution. After Supabase confirms a save, the same canonical snapshot is
+    copied into the captured plain-Python SessionState transport dictionary.
     """
     context = (
         checkpoint_context
@@ -3809,21 +3825,10 @@ def _durable_round_checkpoint(
     if not storage_enabled:
         return True
 
-    try:
-        # canonical_upsert_request already commits the canonical in-memory
-        # record. Passing no SessionState prevents commit_canonical_record from
-        # re-entering Streamlit through the rerun-sensitive proxy.
-        canonical_upsert_request(chat, request_record, None)
-        persist_chat = context.get("persist_chat")
-        if not callable(persist_chat) or not persist_chat(chat):
-            return False
-    except Exception:
-        context["storage_error"] = (
-            "لم يتم تأكيد الحفظ الدائم للمحادثة؛ لم نعتبر نقطة الاستمرارية ناجحة."
-        )
-        return False
-
-    context.pop("storage_error", None)
+    previous_checkpoint_present = "durable_checkpoint_last" in request_record
+    previous_checkpoint = copy.deepcopy(request_record.get("durable_checkpoint_last"))
+    finalization_flag_present = "request_finalization_checkpoint_confirmed" in request_record
+    previous_finalization_flag = request_record.get("request_finalization_checkpoint_confirmed")
     last_checkpoint = {
         "conversation_id": str(chat.get("conversation_id") or ""),
         "request_id": str(request_id),
@@ -3831,11 +3836,62 @@ def _durable_round_checkpoint(
         "confirmed": True,
         "confirmed_at": _now(),
     }
-    context["last_checkpoint"] = copy.deepcopy(last_checkpoint)
-    # Preserve the confirmed checkpoint on the in-memory Request projection.
-    # The outer Streamlit caller republishes it to SessionState only after the
-    # orchestrator has returned successfully.
+    # Put the marker into the candidate canonical snapshot BEFORE repository.save.
+    # Previously it was added after save, so Supabase never received the checkpoint
+    # that the caller believed had been confirmed.
     request_record["durable_checkpoint_last"] = copy.deepcopy(last_checkpoint)
+    terminal_checkpoint = str(phase or "").strip().upper() in {
+        "REQUEST_COMPLETED", "REQUEST_FINALIZATION_FAILED",
+    }
+    if terminal_checkpoint:
+        request_record["request_finalization_checkpoint_confirmed"] = True
+
+    def restore_unconfirmed_markers() -> None:
+        if previous_checkpoint_present:
+            request_record["durable_checkpoint_last"] = copy.deepcopy(previous_checkpoint)
+        else:
+            request_record.pop("durable_checkpoint_last", None)
+        if finalization_flag_present:
+            request_record["request_finalization_checkpoint_confirmed"] = previous_finalization_flag
+        else:
+            request_record.pop("request_finalization_checkpoint_confirmed", None)
+        try:
+            canonical_upsert_request(chat, request_record, None)
+        except Exception:
+            pass
+
+    try:
+        # Passing no Streamlit SessionState prevents commit_canonical_record from
+        # re-entering the rerun-sensitive proxy during a synchronous Request.
+        canonical_upsert_request(chat, request_record, None)
+        persist_chat = context.get("persist_chat")
+        if not callable(persist_chat) or not persist_chat(chat):
+            restore_unconfirmed_markers()
+            return False
+    except Exception:
+        restore_unconfirmed_markers()
+        context["storage_error"] = (
+            "لم يتم تأكيد الحفظ الدائم للمحادثة؛ لم نعتبر نقطة الاستمرارية ناجحة."
+        )
+        return False
+
+    context.pop("storage_error", None)
+    context["last_checkpoint"] = copy.deepcopy(last_checkpoint)
+
+    # A separate Streamlit rerun may hydrate from its SessionState transport
+    # while the provider/Chairman call is still running. Keep that transport
+    # synchronized only AFTER the owner-scoped Supabase save succeeds. The
+    # adapter below is a plain dict containing a captured root-dict reference;
+    # no SessionState proxy operation occurs in this execution path.
+    transport_state = context.get("canonical_session_transport")
+    if isinstance(transport_state, dict):
+        try:
+            commit_canonical_record(chat, transport_state)
+            context.pop("session_transport_sync_error", None)
+        except Exception as exc:
+            # Supabase has already confirmed the canonical save. A transport
+            # projection error must not misclassify that durable checkpoint.
+            context["session_transport_sync_error"] = type(exc).__name__[:80]
     return True
 
 
@@ -8632,7 +8688,13 @@ def _render_agent_rooms(chat: dict, model_candidates: dict, credentials: dict, s
                     else:
                         with st.container(border=True):
                             st.subheader(str(seat.label or seat.name))
-                            st.info("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب.")
+                            if state in {"RUNNING", "STARTED", "IN_PROGRESS"}:
+                                st.info(
+                                    "الطلب قيد التنفيذ؛ لم تُعرض نتيجة هذا المشارك في هذه اللقطة بعد. "
+                                    "لا تُعد إرسال السؤال."
+                                )
+                            else:
+                                st.info("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب.")
                 if state in {"RUNNING", "STARTED", "IN_PROGRESS"} and not saved_for_request:
                     st.warning(
                         "هذا الطلب لم يسجّل إجابات مكتملة بعد. لن تُعرض إجابات طلب سابق على أنها رد على هذا السؤال."
