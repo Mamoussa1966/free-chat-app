@@ -3883,6 +3883,12 @@ def _durable_round_checkpoint(
         request_record["rounds_executed"] = int(rounds_executed)
 
     if not storage_enabled:
+        publisher = context.get("publish_progress")
+        if callable(publisher):
+            try:
+                publisher(chat, request_id, phase)
+            except Exception as exc:
+                context["progress_publish_error"] = type(exc).__name__[:80]
         return True
 
     previous_checkpoint_present = "durable_checkpoint_last" in request_record
@@ -3952,6 +3958,14 @@ def _durable_round_checkpoint(
             # Supabase has already confirmed the canonical save. A transport
             # projection error must not misclassify that durable checkpoint.
             context["session_transport_sync_error"] = type(exc).__name__[:80]
+
+    publisher = context.get("publish_progress")
+    if callable(publisher):
+        try:
+            publisher(chat, request_id, phase)
+        except Exception as exc:
+            # UI progress is best-effort and can never undo a confirmed save.
+            context["progress_publish_error"] = type(exc).__name__[:80]
     return True
 
 
