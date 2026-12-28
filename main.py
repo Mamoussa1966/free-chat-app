@@ -14482,11 +14482,28 @@ def run_app() -> None:
     # primary composer. This keeps the textarea and Send action ahead of the
     # optional audio recorder without changing voice submission or dispatch.
     voice_submission = _render_agent_rooms(
-        chat, model_candidates, credentials, selected_provider_keys,
+        chat,
+        model_candidates,
+        credentials,
+        selected_provider_keys,
         require_two_provider_test,
-        render_user_room=not send_clicked,
-        render_request_rooms=not send_clicked,
+        render_user_room=True,
+        render_request_rooms=False,
     )
+    # Keep prior Request cards in one replaceable slot. A completed Send replaces
+    # this slot with the latest canonical projection instead of appending stale
+    # answers or waiting for the next user interaction to reveal the new ones.
+    request_rooms_slot = st.empty()
+    with request_rooms_slot.container():
+        _render_agent_rooms(
+            chat,
+            model_candidates,
+            credentials,
+            selected_provider_keys=selected_provider_keys,
+            require_two_provider_test=require_two_provider_test,
+            render_user_room=False,
+            render_request_rooms=True,
+        )
     # Voice is transcribed into the editable composer immediately after Stop.
     # No voice transcription or provider action occurs here before Send.
 
@@ -14638,6 +14655,17 @@ def run_app() -> None:
             # relying on any provider/agent prose.
             st.session_state.last_continuation_audit = copy.deepcopy(continuation_audit)
             st.info(f"Continuation resolved to persisted Request ID: {persisted_id} — READ-ONLY; no new Request, provider call, round, cascade, or Bridge created.")
+            request_rooms_slot.empty()
+            with request_rooms_slot.container():
+                _render_agent_rooms(
+                    chat,
+                    model_candidates,
+                    credentials,
+                    selected_provider_keys=selected_provider_keys,
+                    require_two_provider_test=require_two_provider_test,
+                    render_user_room=False,
+                    render_request_rooms=True,
+                )
             return
         # prior canonical lifecycle: before allocating any new Message/Request/round identity,
         # restore the last committed canonical history.  This closes the exact
@@ -14933,15 +14961,17 @@ def run_app() -> None:
         # Publish the newly completed Request in the main answer room during this
         # same Send run, after canonical reconciliation and the final persistence
         # attempt. This is read-only presentation and never re-dispatches providers.
-        _render_agent_rooms(
-            chat,
-            model_candidates,
-            credentials,
-            selected_provider_keys=selected_provider_keys,
-            require_two_provider_test=require_two_provider_test,
-            render_user_room=False,
-            render_request_rooms=True,
-        )
+        request_rooms_slot.empty()
+        with request_rooms_slot.container():
+            _render_agent_rooms(
+                chat,
+                model_candidates,
+                credentials,
+                selected_provider_keys=selected_provider_keys,
+                require_two_provider_test=require_two_provider_test,
+                render_user_room=False,
+                render_request_rooms=True,
+            )
         # Provider telemetry is presentation-only. Never call Streamlit while a
         # participant seat is executing or before its result checkpoint is durable.
         # Render it only after the complete Request and Round have returned and
