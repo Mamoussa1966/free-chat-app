@@ -1283,7 +1283,7 @@ def test_composer_new_chat_button_duplicates_sidebar_action_and_cancels_restore(
     assert 'key="create_independent_conversation"' in sidebar
     assert 'key="composer_create_independent_conversation"' in composer
     assert 'key="council-composer-new-chat-control"' in composer
-    assert 'if st.button(\n                        "➕ محادثة جديدة مستقلة"' in composer
+    assert 'if st.button(\n                        "🆕 محادثة جديدة مستقلة"' in composer
     assert "_start_new_chat_session_state(st.session_state)" in composer
     assert "st.rerun()" in composer
     assert "ينشئ غرفة فارغة بمعرّفات مستقلة" in composer
