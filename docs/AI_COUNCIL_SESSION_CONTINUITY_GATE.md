@@ -377,3 +377,7 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Preserve intermediate run history (AUTH_BLOCKED, RERUN_OR_ABORT_UNCLASSIFIED, later ROOM_COMPLETED, first attestation mismatch/rebuild, subsequent MATCH/CACHED) as supplied. Final report PASS does not mean all previous attempts passed.
 - Physical Android finger-drag validation remains NOT_PROVEN; phone viewport Playwright pointer events are not a physical touch test.
 - Continue to re-read Baseline, newest Issue #79, Production ref, relevant open PRs/reviews, exact-SHA CI and latest Runtime Identity/Cloudflare evidence before every future project action. Do not repeat passed tests without relevant code/configuration change or regression.
+
+
+### Participant UI state clarification
+- In the Request room, a selected participant without a result while its Request is RUNNING/STARTED/IN_PROGRESS is now labelled as pending for this snapshot, not as a completed missing-result failure. Terminal/non-running Requests retain the explicit no-result message. This is display-only; it does not trigger provider calls, retries or changes to lifecycle state.
