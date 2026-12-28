@@ -4930,10 +4930,14 @@ def _capture_request_answer_room_projection(
     if not (has_successful_result or has_assistant_message or has_chairman):
         return None
 
+    session_id = str(chat.get("session_id") or "").strip()
+    if not session_id:
+        return None
     record["conversation_id"] = conversation_id
     return {
         "schema": "request-answer-room-projection/v1",
         "conversation_id": conversation_id,
+        "session_id": session_id,
         "request_id": target,
         "request_record": record,
         "messages": request_messages,
@@ -4956,11 +4960,19 @@ def _request_answer_room_display_chat(chat: dict, session_state) -> tuple[dict, 
 
     conversation_id = str((chat or {}).get("conversation_id") or "").strip()
     request_id = str(pending.get("request_id") or "").strip()
+    session_id = str((chat or {}).get("session_id") or "").strip()
     if (
         not conversation_id
         or not request_id
+        or not session_id
         or str(pending.get("conversation_id") or "").strip() != conversation_id
+        or str(pending.get("session_id") or "").strip() != session_id
     ):
+        # A projection never follows a conversation switch or a new workspace
+        # session. Drop it rather than showing a stale answer if the owner later
+        # returns to a room with the same ID.
+        if str(pending.get("conversation_id") or "").strip() != conversation_id or str(pending.get("session_id") or "").strip() != session_id:
+            session_state.pop("_council_pending_answer_room_projection", None)
         return chat, ""
 
     incoming_record = pending.get("request_record")
