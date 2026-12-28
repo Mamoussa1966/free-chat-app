@@ -1,3 +1,14 @@
+## PR #531 — durable checkpoint and canonical SessionState transport — 2026-12-28
+
+- Candidate fix addresses a source-proven checkpoint ordering and Streamlit transport synchronization defect. The captured canonical transport root is taken before provider execution; checkpoint markers and terminal confirmation are persisted in the owner-scoped canonical snapshot; the captured plain-dictionary transport is refreshed only after Supabase confirms that save. Failed saves roll markers back. No Streamlit SessionState proxy access occurs inside provider/Chairman execution.
+- UI state is now truthful for an intermediate Request: a selected participant without an output in RUNNING/STARTED/IN_PROGRESS is labelled pending, with an instruction not to resend; a final FAILED/COMPLETED Request with no output retains the terminal no-result message.
+- Candidate `776616e459311ba2fb4339ffdc3c7e6c1dd75d9b` passed RLS, mobile UI/Auth, voice and public shell gates. Its full AI Council CI had 1,756 passed / 1 failed / 3 skipped because one existing UI regression test still expected the old RUNNING-state missing-result text.
+- Follow-up test commit `c67e22f9c124f8143391edae8834cba5a5da753e` corrects only that test expectation and adds a FAILED request fixture to preserve coverage of terminal no-result wording. The final documentation-synchronized candidate requires a fresh exact-head CI pass before merge.
+- Production at this checkpoint: `47c58001e3998d4b9cd91b7ae1c97fd82ee218fa`. PR #531 is not merged. Keep PR #530 (Streamlit dependency update) separate and unmerged.
+- Cost and safety: strict $0 / Free-only / no Paid fallback / no Local Engine. No provider calls, retries, Request replay, production data mutation, secrets/configuration/billing/Cloudflare/hosting permissions, or Auth/RLS/schema changes.
+
+---
+
 ## Production Request acceptance and checkpoint/session synchronization — 2026-12-28
 
 ### Immutable governance and live runtime
