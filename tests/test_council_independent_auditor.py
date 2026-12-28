@@ -345,6 +345,11 @@ def test_material_claim_ledger_extracts_bounded_typed_candidates_without_adjudic
     assert all(item["verification_status"] == "NOT_VERIFIED" for item in ledger["claims"])
     assert all(item["review_status"] == "REQUIRES_SOURCE_REVIEW" for item in ledger["claims"])
     assert all(item["evidence_status"] == "NO_SOURCE_ATTACHED" for item in ledger["claims"])
+    assert any(
+        item["claim_type"] == "UNIT_OR_BASIS"
+        and "Ni" in item["extracted_value"].get("basis_phrase", "")
+        for item in ledger["claims"]
+    )
     assert ledger["network_requests"] == 0
     assert ledger["additional_model_calls"] == 0
     assert report["participant_outputs_modified"] is False
@@ -403,3 +408,16 @@ def test_chairman_context_contains_compact_material_claim_metadata_only():
     assert ledger["additional_model_calls"] == 0
     assert all(item["verification_status"] == "NOT_VERIFIED" for item in ledger["claims"])
     assert "NiSO4·6H2O 240–300 g/L as Ni2+ concentration." not in str(context)
+
+
+def test_material_claim_ledger_has_a_dedicated_saved_room_rendering():
+    from pathlib import Path
+    import main
+
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    start = source.index("def _render_latest_council_independent_auditor(")
+    end = source.find("\ndef ", start + 5)
+    renderer = source[start:end]
+    assert 'report.get("material_claim_ledger")' in renderer
+    assert "سجل الادعاءات الفنية" in renderer
+    assert "NO_SOURCE_ATTACHED" in renderer or "NOT_VERIFIED" in renderer
