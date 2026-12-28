@@ -1259,6 +1259,19 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 ".st-key-council-composer-delete-voice-control [data-testid='stBaseButton-secondary']"
             ).last
             delete_control.wait_for(state="visible", timeout=10_000)
+            assert composer.input_value() == "resize-state-check"
+            # Wait for the server-backed Streamlit rerun to reflect the text
+            # state into the button's disabled property before tapping it.
+            page.wait_for_function(
+                """() => {
+                    const button = document.querySelector(
+                        '.st-key-council-composer-delete-voice-control button'
+                    );
+                    return !!button && !button.disabled
+                        && button.getAttribute('aria-disabled') !== 'true';
+                }""",
+                timeout=15_000,
+            )
             assert delete_control.is_enabled(), "Manual text in the composer must enable the clear button."
             delete_style = delete_control.evaluate(
                 """element => {
@@ -1779,7 +1792,7 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             )
             pending_notice.wait_for(state="visible", timeout=12_000)
             assert composer_actions.locator('[data-testid="stAudioInput"]').count() == 1
-            discard = composer_panel.get_by_role("button", name="🗑️ حذف التسجيلات والتفريغات")
+            discard = composer_panel.get_by_role("button", name="🗑️ مسح النص · حذف التسجيلات والتفريغات")
             discard.wait_for(state="visible", timeout=10_000)
             # Restore the original discard capability without adding a second Send.
             discard.click()
