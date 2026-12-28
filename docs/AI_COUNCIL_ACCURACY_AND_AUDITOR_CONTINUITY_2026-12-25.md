@@ -274,3 +274,6 @@ See the mandatory procedural reconciliation in `docs/AI_COUNCIL_SESSION_CONTINUI
 - Strict $0 / Free-only / no Paid fallback / no Local Engine. No provider credentials, billing, Cloudflare settings/traffic/Worker deployment, Supabase schema/data, Auth/RLS, sessions, backups or conversation lifecycle are changed. No replay of Request 9f493c08787c498b8bec7016812c7e41.
 - This branch is not production until its exact PR head passes required CI, code review and merge. Post-merge code deployment and live Runtime Identity must be proved separately from GitHub merge state.
 
+
+- Follow-up quality gate within PR #536: the per-source 24-row budget is now split across claim types (6 numeric, 4 units/basis, 4 chemistry, 3 equations, 3 standards/methods, 4 causal/process) so numeric-heavy answers cannot starve the other categories. Numeric rows retain their unit in extracted metadata/dimensions rather than consuming a duplicate unit row.
+- A static excerpt fixture now covers the owner-supplied completed electroplating Request `9f493c08787c498b8bec7016812c7e41`. It intentionally contains verbatim excerpts, not full canonical saved responses; its test-computed SHA-256 values are hashes of those excerpts only and are not misrepresented as the original provider-response hashes.
