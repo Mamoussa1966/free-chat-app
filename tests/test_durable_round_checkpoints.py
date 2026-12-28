@@ -87,6 +87,90 @@ def _chat():
     return chat
 
 
+def test_durable_checkpoint_persists_marker_and_refreshes_captured_session_transport(monkeypatch):
+    import main as main_module
+
+    session_state = SS()
+    monkeypatch.setattr(main_module.st, "session_state", session_state, raising=False)
+    chat = _chat()
+    seat = next(item for item in main_module.get_seats() if item.key == "groq_cloud")
+    request_record = {
+        "request_id": "request-transport",
+        "message_id": "message-transport",
+        "state": "RUNNING",
+        "selected_seat_keys": [seat.key],
+        "canonical_round_base": 1,
+    }
+    chat["request_records"].append(request_record)
+    main_module.canonical_upsert_request(chat, request_record, None)
+    main_module.commit_canonical_record(chat, session_state)
+
+    # Simulate a new Streamlit script holding the pre-checkpoint chat object.
+    stale_chat = copy.deepcopy(chat)
+    transport_root = session_state["v26_3_canonical_conversation_store"]
+    snapshots = []
+
+    def persist_chat(chat_state):
+        snapshots.append(copy.deepcopy(chat_state["conversation_record"]))
+        return True
+
+    checkpoint_context = {
+        "storage_enabled": True,
+        "persist_chat": persist_chat,
+        "canonical_session_transport": {
+            "v26_3_canonical_conversation_store": transport_root,
+        },
+        "last_checkpoint": None,
+    }
+    participant = _fake_result(seat, "groq-free-model", "request-transport", 1)
+    participant["result_key"] = "request-transport:1:groq_cloud"
+
+    assert main_module._durable_round_checkpoint(
+        chat,
+        "request-transport",
+        phase="PARTICIPANTS_SAVED_BEFORE_CHAIRMAN",
+        results=[participant],
+        rounds_executed=1,
+        checkpoint_context=checkpoint_context,
+    )
+
+    persisted_request = snapshots[-1]["requests"][0]
+    assert persisted_request["state"] == "RUNNING"
+    assert persisted_request["results"][0]["content"] == "synthetic result"
+    assert persisted_request["durable_checkpoint_last"]["phase"] == "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"
+    assert persisted_request["durable_checkpoint_last"]["confirmed"] is True
+
+    transported = transport_root[chat["conversation_id"]]["record"]
+    transported_request = next(row for row in transported["requests"] if row["request_id"] == "request-transport")
+    assert transported_request["results"][0]["content"] == "synthetic result"
+    assert transported_request["durable_checkpoint_last"]["phase"] == "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"
+
+    main_module.hydrate_canonical_record(stale_chat, session_state)
+    main_module.rebuild_runtime_indexes_from_canonical(stale_chat, session_state)
+    visible = main_module._latest_seat_execution_result(
+        stale_chat, "groq_cloud", request_id="request-transport"
+    )
+    assert visible is not None
+    assert visible["content"] == "synthetic result"
+
+    # The Request terminal flag and REQUEST_COMPLETED marker are written in
+    # the same durable snapshot, not appended after the repository save.
+    current_request = next(row for row in chat["request_records"] if row["request_id"] == "request-transport")
+    current_request["state"] = "COMPLETED"
+    assert main_module._durable_round_checkpoint(
+        chat,
+        "request-transport",
+        phase="REQUEST_COMPLETED",
+        results=[participant],
+        rounds_executed=1,
+        checkpoint_context=checkpoint_context,
+    )
+    terminal_request = snapshots[-1]["requests"][0]
+    assert terminal_request["state"] == "COMPLETED"
+    assert terminal_request["request_finalization_checkpoint_confirmed"] is True
+    assert terminal_request["durable_checkpoint_last"]["phase"] == "REQUEST_COMPLETED"
+
+
 def test_round_started_is_durably_acknowledged_before_provider_dispatch(monkeypatch):
     main, _, snapshots = _install_durable_storage_stub(monkeypatch, save_result=True)
     chat = _chat()
@@ -433,7 +517,15 @@ def test_round_stage_checkpoint_never_reenters_streamlit_session_state(monkeypat
     chat = _chat()
     seat = next(item for item in main.get_seats() if item.key == "gemini")
     snapshots = []
-    context = {"session_state": session_state, "storage_enabled": True, "persist_chat": None}
+    transport_root = {}
+    context = {
+        "session_state": session_state,
+        "storage_enabled": True,
+        "persist_chat": None,
+        "canonical_session_transport": {
+            "v26_3_canonical_conversation_store": transport_root,
+        },
+    }
 
     def save_checkpoint(chat_state):
         snapshots.append(copy.deepcopy(chat_state["conversation_record"]))
@@ -477,6 +569,10 @@ def test_round_stage_checkpoint_never_reenters_streamlit_session_state(monkeypat
     assert failed_request["state"] == "FAILED"
     assert context["last_checkpoint"]["phase"] == "REQUEST_FAILED"
     assert chat["request_records"][0]["durable_checkpoint_last"]["phase"] == "REQUEST_FAILED"
+    transported_record = transport_root[chat["conversation_id"]]["record"]
+    transported_request = next(row for row in transported_record["requests"] if row["request_id"] == "request-1")
+    assert transported_request["state"] == "FAILED"
+    assert transported_request["durable_checkpoint_last"]["phase"] == "REQUEST_FAILED"
 
 
 def test_chairman_request_runs_one_shared_results_round(monkeypatch):
