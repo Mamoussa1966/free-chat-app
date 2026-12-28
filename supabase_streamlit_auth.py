@@ -55,6 +55,7 @@ _AUTH_CAPTCHA_RESET_GENERATION_KEY = "_supabase_auth_captcha_generation"
 _AUTH_CAPTCHA_COMPONENT_KEY = "_supabase_auth_captcha"
 _AUTH_CAPTCHA_NOTICE_KEY = "_supabase_auth_captcha_notice"
 _AUTH_BROWSER_BRIDGE_COMPONENT_KEY = "_supabase_auth_recovery_browser_bridge"
+_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY = "_supabase_auth_recovery_browser_bridge_active_key"
 _RECOVERY_CALLBACK_COMPONENT_JS = r"""
 export default function(component) {
   const { setStateValue, setTriggerValue, data = {} } = component;
@@ -662,6 +663,16 @@ def _render_recovery_callback_component(
         and not isinstance(state.get(AUTH_SESSION_KEY), dict)
         and not clear_pending
     )
+    active_component_key = str(
+        state.get(_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY) or _AUTH_BROWSER_BRIDGE_COMPONENT_KEY
+    )
+    if clear_pending:
+        # A fresh V2 component instance prevents a stale ready-envelope value
+        # from the prior authenticated room from masking the browser clear ack.
+        active_component_key = f"{_AUTH_BROWSER_BRIDGE_COMPONENT_KEY}_clear_{clear_id}"
+        state[_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] = active_component_key
+    else:
+        state[_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] = active_component_key
     component_data = {
         "storage_key": _BROWSER_STORAGE_KEY,
         "persisted_payload": pending_payload if not clear_pending and not skip_saved_restore else "",
@@ -679,7 +690,7 @@ def _render_recovery_callback_component(
             on_recovery_checked_change=lambda: None,
             on_recovery_payload_change=lambda: None,
             on_browser_session_result_change=lambda: None,
-            key=_AUTH_BROWSER_BRIDGE_COMPONENT_KEY,
+            key=active_component_key,
         )
     except Exception:
         state[_AUTH_NOTICE_KEY] = (
@@ -1102,6 +1113,7 @@ def _clear_session_data(state: Any, *, keep_auth: dict[str, Any] | None = None, 
     # account data. Preserve this one validated report so restoring/switching
     # an Auth subject cannot erase the first script-entry timestamp.
     startup_metrics = state.get(_STARTUP_PHASE_METRICS_KEY)
+    active_browser_component_key = state.get(_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY)
     if (
         not isinstance(startup_metrics, dict)
         or startup_metrics.get("schema") != "ai-council-startup-phase-telemetry/v2"
@@ -1114,7 +1126,7 @@ def _clear_session_data(state: Any, *, keep_auth: dict[str, Any] | None = None, 
         # Streamlit forbids changing a component widget's state after it has
         # been instantiated in the current run. Keep its opaque browser result;
         # the pending write/clear operation below replaces it on the next run.
-        if key == _BROWSER_COMPONENT_KEY:
+        if key in {_BROWSER_COMPONENT_KEY, active_browser_component_key}:
             continue
         try:
             del state[key]
@@ -1125,6 +1137,8 @@ def _clear_session_data(state: Any, *, keep_auth: dict[str, Any] | None = None, 
     # prompts, conversation records, Auth tokens or widget values.
     if startup_metrics is not None:
         state[_STARTUP_PHASE_METRICS_KEY] = startup_metrics
+    if isinstance(active_browser_component_key, str) and active_browser_component_key:
+        state[_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] = active_browser_component_key
     if keep_auth is not None:
         state[AUTH_SESSION_KEY] = keep_auth
     if subject:
