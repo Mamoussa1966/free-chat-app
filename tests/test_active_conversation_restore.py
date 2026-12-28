@@ -262,12 +262,15 @@ def test_explicitly_selected_empty_draft_never_falls_back_to_the_latest_saved_ch
 
     class Repository:
         def __init__(self):
-            self.load_calls = []
+            self.load_many_calls = []
             self.list_calls = []
 
-        def load(self, requested_owner, conversation_id):
-            self.load_calls.append((requested_owner, conversation_id))
-            return None
+        def load_many(self, requested_owner, conversation_ids):
+            self.load_many_calls.append((requested_owner, list(conversation_ids)))
+            return []
+
+        def load(self, *_args, **_kwargs):
+            raise AssertionError("explicit selection must use the shared bounded snapshot reader")
 
         def list_ids(self, *_args, **_kwargs):
             self.list_calls.append(True)
@@ -281,7 +284,7 @@ def test_explicitly_selected_empty_draft_never_falls_back_to_the_latest_saved_ch
     status = main._restore_latest_saved_conversation_on_new_session()
 
     assert status == "EMPTY_DRAFT_RESTORED"
-    assert repository.load_calls == [(owner, ACTIVE_POINTER_CONVERSATION_ID)]
+    assert repository.load_many_calls == [(owner, [ACTIVE_POINTER_CONVERSATION_ID])]
     assert repository.list_calls == []
     assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
     assert len(state["chats"]) == 1
@@ -327,17 +330,18 @@ def test_explicitly_selected_saved_conversation_restores_exact_id_not_latest(mon
 
     class Repository:
         def __init__(self):
-            self.load_calls = []
+            self.load_many_calls = []
 
-        def load(self, requested_owner, conversation_id):
-            self.load_calls.append((requested_owner, conversation_id))
-            return snapshot
+        def load_many(self, requested_owner, conversation_ids):
+            self.load_many_calls.append((requested_owner, list(conversation_ids)))
+            assert conversation_ids == [ACTIVE_POINTER_CONVERSATION_ID]
+            return [snapshot]
+
+        def load(self, *_args, **_kwargs):
+            raise AssertionError("explicit selection must use the shared bounded snapshot reader")
 
         def list_ids(self, *_args, **_kwargs):
             raise AssertionError("explicit selection must not query the latest conversation")
-
-        def load_many(self, *_args, **_kwargs):
-            raise AssertionError("explicit selection must use one exact owner-scoped read")
 
     repository = Repository()
     monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
@@ -348,7 +352,7 @@ def test_explicitly_selected_saved_conversation_restores_exact_id_not_latest(mon
     status = main._restore_latest_saved_conversation_on_new_session()
 
     assert status == "COMPLETED"
-    assert repository.load_calls == [(owner, ACTIVE_POINTER_CONVERSATION_ID)]
+    assert repository.load_many_calls == [(owner, [ACTIVE_POINTER_CONVERSATION_ID])]
     assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
     restored = state["chats"][0]
     assert restored["conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
