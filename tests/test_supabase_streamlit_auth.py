@@ -739,7 +739,7 @@ def test_github_link_transaction_is_encrypted_inside_existing_browser_envelope()
     assert pending["code_verifier"] not in token
     assert pending["authorization_url"] not in token
     restored = auth._unseal_browser_session_envelope(st, token)
-    assert restored == (state, pending)
+    assert restored == (state, pending, None)
 
 
 def test_unseal_browser_envelope_discards_expired_link_transaction_but_keeps_session():
@@ -768,7 +768,7 @@ def test_unseal_browser_envelope_discards_expired_link_transaction_but_keeps_ses
     )
     restored = auth._unseal_browser_session_envelope(st, token)
 
-    assert restored == (state, None)
+    assert restored == (state, None, None)
 
 
 def test_github_link_callback_component_scrubs_code_before_returning_it_to_python():
@@ -1084,3 +1084,89 @@ def test_github_callback_listener_not_ready_does_not_block_existing_auth_session
     assert auth.ensure_supabase_auth(st) is True
     assert st.session_state[auth.AUTH_SESSION_KEY]["user_id"] == USER_ID
     assert auth.GITHUB_LINK_CALLBACK_READY_KEY not in st.session_state
+
+
+def test_active_conversation_pointer_is_fernet_encrypted_and_round_trips_for_same_owner():
+    key = Fernet.generate_key().decode("ascii")
+    st = FakeStreamlit(key)
+    state = session_state()
+    selection = {
+        "user_id": USER_ID,
+        "conversation_id": "0123456789abcdef0123456789abcdef",
+        "session_id": "sess_abcdef0123456789abcdef0123456789",
+    }
+    st.session_state[auth.ACTIVE_CONVERSATION_KEY] = selection
+
+    token = auth._seal_browser_session_state(st, state)
+
+    assert token
+    assert selection["conversation_id"] not in token
+    assert selection["session_id"] not in token
+    assert USER_ID not in token
+    assert auth._unseal_browser_session_envelope(st, token) == (state, None, selection)
+
+
+def test_active_conversation_pointer_is_discarded_when_owner_does_not_match_auth_session():
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    state = session_state()
+    st.session_state[auth.ACTIVE_CONVERSATION_KEY] = {
+        "user_id": "bbbbbbbb-cccc-4ddd-8eee-ffffffff0002",
+        "conversation_id": "0123456789abcdef0123456789abcdef",
+        "session_id": "sess_abcdef0123456789abcdef0123456789",
+    }
+
+    token = auth._seal_browser_session_state(st, state)
+
+    assert token
+    assert auth._unseal_browser_session_envelope(st, token) == (state, None, None)
+
+
+def test_persist_active_conversation_selection_schedules_encrypted_browser_write():
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    state = session_state()
+    st.session_state[auth.AUTH_SESSION_KEY] = state
+    st.session_state[auth.GITHUB_LINK_PENDING_KEY] = {
+        "provider": "github",
+        "code_verifier": "opaque-pkce-verifier",
+    }
+
+    persisted = auth.persist_active_conversation_selection(
+        st,
+        conversation_id="0123456789abcdef0123456789abcdef",
+        session_id="sess_abcdef0123456789abcdef0123456789",
+    )
+
+    assert persisted is True
+    token = st.session_state[auth._PENDING_BROWSER_PAYLOAD]
+    restored = auth._unseal_browser_session_envelope(st, token)
+    assert restored[0] == state
+    assert restored[1] == st.session_state[auth.GITHUB_LINK_PENDING_KEY]
+    assert restored[2] == st.session_state[auth.ACTIVE_CONVERSATION_KEY]
+
+
+def test_account_switch_clears_the_previous_users_active_conversation_pointer():
+    from supabase_auth import SupabaseAuthSession
+
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    now = int(time.time())
+    st.session_state[auth.ACTIVE_SUBJECT_KEY] = USER_ID
+    st.session_state[auth.AUTH_SESSION_KEY] = session_state()
+    st.session_state[auth.ACTIVE_CONVERSATION_KEY] = {
+        "user_id": USER_ID,
+        "conversation_id": "0123456789abcdef0123456789abcdef",
+        "session_id": "sess_abcdef0123456789abcdef0123456789",
+    }
+    other_user = SupabaseAuthSession(
+        access_token="other-access",
+        refresh_token="other-refresh",
+        expires_at=now + 3600,
+        user_id="bbbbbbbb-cccc-4ddd-8eee-ffffffff0002",
+        email="b@example.org",
+        issuer=ISSUER,
+        verified_at=now,
+    )
+
+    auth._activate_session(st, other_user)
+
+    assert auth.ACTIVE_CONVERSATION_KEY not in st.session_state
+
