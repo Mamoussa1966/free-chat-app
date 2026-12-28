@@ -728,6 +728,14 @@ def _render_recovery_callback_component(
         )
         if payload_acknowledged:
             state.pop(_PENDING_BROWSER_PAYLOAD, None)
+        elif (
+            isinstance(browser_result, dict)
+            and browser_result.get("status") == "unavailable"
+        ):
+            # Storage denial is a terminal result, not an endless pending write.
+            # Keep the authenticated in-memory session usable and surface the
+            # existing browser-storage warning; never claim the selection is durable.
+            state.pop(_PENDING_BROWSER_PAYLOAD, None)
         else:
             browser_result = None
     elif skip_saved_restore:
@@ -1558,8 +1566,8 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         )
     elif isinstance(browser_result, dict) and browser_result.get("status") == "unavailable":
         st.warning(
-            "تعذّر الوصول إلى التخزين المحلي للمتصفح؛ سيعمل الدخول للجلسة الحالية فقط "
-            "ما لم يسمح المتصفح بتخزين بيانات الموقع."
+            "تعذّر الوصول إلى التخزين المحلي للمتصفح؛ سيعمل الدخول واختيار المحادثة "
+            "في الجلسة الحالية فقط، وقد لا تبقى المحادثة النشطة بعد إغلاق التطبيق."
         )
 
     stored = st.session_state.get(AUTH_SESSION_KEY)
