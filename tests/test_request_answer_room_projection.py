@@ -177,7 +177,8 @@ def test_send_click_displays_synthetic_agent_answer_after_the_full_streamlit_rer
 
     assert not app.exception
     rendered_markdown = "\n".join(element.value for element in app.markdown)
-    assert "SYNTHETIC ANSWER CONTENT" in rendered_markdown
+    assert "SYNTHETIC GROQ ANSWER" in rendered_markdown
+    assert "Synthetic user prompt" in rendered_markdown
     assert any(
         "إجابات أعضاء المجلس" in element.value for element in app.subheader
     )
