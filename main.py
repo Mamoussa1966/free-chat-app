@@ -48,7 +48,6 @@ from council_deterministic_audit import audit_task_sources
 from council_independent_auditor import (
     add_chairman_confidence_review,
     build_independent_auditor_report,
-    chairman_audit_context,
 )
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
@@ -104,6 +103,11 @@ _ORCHESTRATOR_REQUEST_LOCK = threading.RLock()
 _ACTIVE_ORCHESTRATOR_REQUESTS: set[str] = set()
 _BACKGROUND_REQUEST_JOBS: dict[str, dict] = {}
 _BACKGROUND_REQUEST_JOBS_LOCK = threading.RLock()
+# One bounded post-request audit worker; at most four requests may be queued.
+_INDEPENDENT_AUDITOR_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="independent-auditor")
+_INDEPENDENT_AUDITOR_LOCK = threading.RLock()
+_INDEPENDENT_AUDITOR_QUEUED_REQUESTS: set[str] = set()
+MAX_PENDING_INDEPENDENT_AUDITS = 4
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
 
@@ -4039,7 +4043,210 @@ def _background_request_job_snapshot(
             "selected_provider_keys": tuple(job.get("selected_provider_keys") or ()),
             "require_two_provider_test": bool(job.get("require_two_provider_test")),
             "model_candidates": copy.deepcopy(job.get("model_candidates") or {}),
+            "independent_auditor_status": str(job.get("independent_auditor_status") or "NOT_SCHEDULED"),
+            "independent_auditor_report": copy.deepcopy(job.get("independent_auditor_report")),
+            "independent_auditor_error_class": str(job.get("independent_auditor_error_class") or ""),
         }
+
+
+def _execute_independent_auditor_sidecar(
+    *,
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    user_prompt: str,
+    results: list[dict],
+    round_no: int,
+    chairman_result: dict | None,
+    free_evidence_topic: str,
+) -> None:
+    """Run optional audit after Request finalization; it has no write path to the Request."""
+    request_key = str(request_id or "").strip()
+    try:
+        report = build_independent_auditor_report(
+            user_prompt,
+            copy.deepcopy(results or []),
+            request_id=request_key,
+            round_no=int(round_no or 1),
+        )
+        if not isinstance(report, dict) or str(report.get("request_id") or "") != request_key:
+            raise ValueError("AUDITOR_REPORT_IDENTITY_MISMATCH")
+
+        # This metadata-only lookup remains explicitly opt-in and runs only in
+        # the isolated sidecar. It can never delay Chairman or Request completion.
+        evidence_topic = str(free_evidence_topic or "").strip()
+        if evidence_topic and int(report.get("participant_count") or 0) > 0:
+            try:
+                report["external_evidence_discovery"] = discover_crossref_metadata(evidence_topic)
+            except BaseException as exc:
+                report["external_evidence_discovery"] = {
+                    "status": "DISCOVERY_UNAVAILABLE",
+                    "provider": "Crossref REST API public pool",
+                    "topic": evidence_topic[:180],
+                    "result_count": 0,
+                    "metadata_only": True,
+                    "claim_support_status": "NOT_ASSESSED",
+                    "factual_verification": "NOT_PROVEN",
+                    "network_requests": 0,
+                    "automatic_retries": 0,
+                    "error_class": type(exc).__name__[:80],
+                    "results": [],
+                }
+        if isinstance(chairman_result, dict):
+            try:
+                report = add_chairman_confidence_review(report, chairman_result)
+            except BaseException:
+                # A secondary confidence comparison cannot invalidate the report.
+                pass
+        report["execution_mode"] = "POST_REQUEST_BACKGROUND_SIDECAR"
+        report["persistence_status"] = "PROCESS_LOCAL_ONLY"
+        report["request_id"] = request_key
+        report["round"] = int(round_no or 1)
+        report["participant_outputs_modified"] = False
+        report["additional_model_calls"] = 0
+
+        with _BACKGROUND_REQUEST_JOBS_LOCK:
+            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+            if not isinstance(job, dict):
+                return
+            if (
+                str(job.get("conversation_id") or "") != str(conversation_id or "")
+                or str(job.get("session_id") or "") != str(session_id or "")
+                or str(job.get("status") or "").upper() != "COMPLETED"
+            ):
+                return
+            job["independent_auditor_report"] = copy.deepcopy(report)
+            job["independent_auditor_status"] = "COMPLETED_PROCESS_LOCAL"
+            job["independent_auditor_error_class"] = ""
+            job["independent_auditor_finished_at"] = time.time()
+            job["updated_at"] = job["independent_auditor_finished_at"]
+    except BaseException as exc:
+        # Auditor failure is recorded only in the sidecar registry. Never mutate
+        # Request/Round status, saved participant outputs, or Chairman results.
+        with _BACKGROUND_REQUEST_JOBS_LOCK:
+            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+            if isinstance(job, dict) and (
+                str(job.get("conversation_id") or "") == str(conversation_id or "")
+                and str(job.get("session_id") or "") == str(session_id or "")
+            ):
+                job["independent_auditor_report"] = None
+                job["independent_auditor_status"] = "NOT_AVAILABLE"
+                job["independent_auditor_error_class"] = type(exc).__name__[:80]
+                job["independent_auditor_finished_at"] = time.time()
+                job["updated_at"] = job["independent_auditor_finished_at"]
+    finally:
+        with _INDEPENDENT_AUDITOR_LOCK:
+            _INDEPENDENT_AUDITOR_QUEUED_REQUESTS.discard(request_key)
+
+
+def _start_independent_auditor_sidecar(
+    chat: dict,
+    request_id: str,
+    results: list[dict],
+    *,
+    final_persist_confirmed: bool,
+) -> bool:
+    """Schedule one bounded best-effort audit after the UI's final Request save."""
+    request_key = str(request_id or "").strip()
+    if not request_key or not isinstance(chat, dict):
+        return False
+    request_record = next(
+        (
+            row for row in chat.get("request_records", [])
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "").strip() == request_key
+        ),
+        None,
+    )
+    if not isinstance(request_record, dict) or str(request_record.get("state") or "").upper() != "COMPLETED":
+        return False
+    conversation_id = str(chat.get("conversation_id") or "").strip()
+    session_id = str(chat.get("session_id") or "").strip()
+    if not conversation_id or not session_id:
+        return False
+
+    if final_persist_confirmed is not True:
+        # No Auditor work starts until the final owner-scoped canonical save is
+        # confirmed. This only defers the optional sidecar; it never changes
+        # the already-completed Request or its visible answers.
+        with _BACKGROUND_REQUEST_JOBS_LOCK:
+            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+            if isinstance(job, dict) and (
+                str(job.get("conversation_id") or "") == conversation_id
+                and str(job.get("session_id") or "") == session_id
+                and str(job.get("status") or "").upper() == "COMPLETED"
+            ):
+                job["independent_auditor_status"] = "DEFERRED_PERSISTENCE"
+                job["independent_auditor_report"] = None
+                job["independent_auditor_error_class"] = ""
+                job["updated_at"] = time.time()
+        return False
+
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if not isinstance(job, dict):
+            return False
+        if (
+            str(job.get("conversation_id") or "") != conversation_id
+            or str(job.get("session_id") or "") != session_id
+            or str(job.get("status") or "").upper() != "COMPLETED"
+            or str(job.get("independent_auditor_status") or "") in {
+                "QUEUED", "RUNNING", "COMPLETED_PROCESS_LOCAL", "NOT_AVAILABLE"
+            }
+        ):
+            return False
+        user_prompt = str(job.get("user_prompt") or "")
+        free_evidence_topic = str(job.get("free_evidence_topic") or "")
+        synthesis = request_record.get("synthesis") if isinstance(request_record.get("synthesis"), dict) else {}
+        chairman_result = synthesis.get("chairman") if isinstance(synthesis.get("chairman"), dict) else None
+        try:
+            round_no = max(
+                (int(item.get("round") or 0) for item in (results or []) if isinstance(item, dict)),
+                default=1,
+            ) or 1
+        except (TypeError, ValueError):
+            round_no = 1
+        with _INDEPENDENT_AUDITOR_LOCK:
+            if request_key in _INDEPENDENT_AUDITOR_QUEUED_REQUESTS:
+                return False
+            if len(_INDEPENDENT_AUDITOR_QUEUED_REQUESTS) >= MAX_PENDING_INDEPENDENT_AUDITS:
+                job["independent_auditor_status"] = "DEFERRED_CAPACITY"
+                job["independent_auditor_error_class"] = ""
+                return False
+            _INDEPENDENT_AUDITOR_QUEUED_REQUESTS.add(request_key)
+        job["independent_auditor_status"] = "RUNNING"
+        job["independent_auditor_report"] = None
+        job["independent_auditor_error_class"] = ""
+        job["updated_at"] = time.time()
+
+    try:
+        future = _INDEPENDENT_AUDITOR_EXECUTOR.submit(
+            _execute_independent_auditor_sidecar,
+            request_id=request_key,
+            conversation_id=conversation_id,
+            session_id=session_id,
+            user_prompt=user_prompt,
+            results=copy.deepcopy(results or []),
+            round_no=round_no,
+            chairman_result=copy.deepcopy(chairman_result),
+            free_evidence_topic=free_evidence_topic,
+        )
+    except BaseException as exc:
+        with _BACKGROUND_REQUEST_JOBS_LOCK:
+            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+            if isinstance(job, dict):
+                job["independent_auditor_status"] = "NOT_AVAILABLE"
+                job["independent_auditor_error_class"] = type(exc).__name__[:80]
+        with _INDEPENDENT_AUDITOR_LOCK:
+            _INDEPENDENT_AUDITOR_QUEUED_REQUESTS.discard(request_key)
+        return False
+
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if isinstance(job, dict):
+            job["independent_auditor_future"] = future
+            job["updated_at"] = time.time()
+    return True
 
 
 def _claim_background_request_finalization(request_id: str, conversation_id: str, session_id: str) -> bool:
@@ -4076,7 +4283,6 @@ def _execute_background_council_request(
     selected_seat_keys: tuple[str, ...],
     enable_council_chairman: bool,
     chairman_seat_key: str,
-    free_evidence_topic: str,
 ) -> None:
     """Run the existing single-pass orchestrator off the Streamlit script thread."""
     results: list[dict] = []
@@ -4096,7 +4302,6 @@ def _execute_background_council_request(
             enforce_zero_cost_model_policy=True,
             enable_council_chairman=enable_council_chairman,
             chairman_seat_key=chairman_seat_key,
-            free_evidence_topic=free_evidence_topic,
             session_state_override=worker_session_state,
             checkpoint_context_override=checkpoint_context,
         )
@@ -4234,6 +4439,11 @@ def _start_background_council_request(
             "started_at": time.time(),
             "updated_at": time.time(),
             "finalization_claimed": False,
+            "user_prompt": str(user_prompt or ""),
+            "free_evidence_topic": str(free_evidence_topic or ""),
+            "independent_auditor_status": "NOT_SCHEDULED",
+            "independent_auditor_report": None,
+            "independent_auditor_error_class": "",
         }
 
     thread = threading.Thread(
@@ -4253,7 +4463,6 @@ def _start_background_council_request(
             "selected_seat_keys": tuple(selected_seat_keys or ()),
             "enable_council_chairman": bool(enable_council_chairman),
             "chairman_seat_key": str(chairman_seat_key or ""),
-            "free_evidence_topic": str(free_evidence_topic or ""),
         },
         name=f"ai-council-request-{request_key[:8]}",
         daemon=True,
@@ -4489,7 +4698,6 @@ def _run_council_chairman(
     model_candidates: dict,
     deadline: float | None,
     bridge_controls: list[tuple[str, str]] | None = None,
-    application_independent_audit: dict | None = None,
 ) -> dict:
     """Run one Chairman dispatch; Gemini may cascade through verified Free models only."""
     chairman_timeout_seconds = _chairman_execution_timeout_seconds(chairman_seat_key)
@@ -4601,7 +4809,6 @@ def _run_council_chairman(
             user_prompt,
             all_results,
             request_id=request_id,
-            application_independent_audit=chairman_audit_context(application_independent_audit),
         )
         outcome["prompt_build_ms"] = max(
             0, int((time.perf_counter() - prompt_build_started) * 1000)
@@ -6354,7 +6561,34 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
     report = latest.get("independent_auditor")
     if not isinstance(report, dict):
         report = synthesis.get("independent_auditor")
+    audit_job = _background_request_job_snapshot(
+        str(latest.get("request_id") or ""),
+        str(chat.get("conversation_id") or ""),
+        str(chat.get("session_id") or ""),
+    )
+    audit_status = str((audit_job or {}).get("independent_auditor_status") or "NOT_SCHEDULED")
     if not isinstance(report, dict):
+        report = (audit_job or {}).get("independent_auditor_report")
+    if not isinstance(report, dict):
+        if audit_status in {"QUEUED", "RUNNING"}:
+            with st.container(border=True, key="independent-auditor-pending"):
+                st.subheader("🧭 المراجع المستقل — Independent Auditor")
+                st.info(
+                    "الطلب وإجابات المجلس ونتيجة Chairman اكتملت وحُفظت أولًا. "
+                    "يجري التدقيق الإضافي في مسار منفصل؛ لا ينتظره الطلب ولا يغيّر أي إجابة."
+                )
+        elif audit_status == "NOT_AVAILABLE":
+            with st.container(border=True, key="independent-auditor-unavailable"):
+                st.subheader("🧭 المراجع المستقل — Independent Auditor")
+                st.caption("تعذر إكمال التدقيق الإضافي. هذا لا يؤثر في الطلب المكتمل أو إجابات النماذج.")
+        elif audit_status == "DEFERRED_CAPACITY":
+            with st.container(border=True, key="independent-auditor-deferred-capacity"):
+                st.subheader("🧭 المراجع المستقل — Independent Auditor")
+                st.caption("لم يبدأ التدقيق بسبب حد الموارد الجانبية؛ إجابات المجلس وChairman مكتملة وغير متأثرة.")
+        elif audit_status == "DEFERRED_PERSISTENCE":
+            with st.container(border=True, key="independent-auditor-deferred-persistence"):
+                st.subheader("🧭 المراجع المستقل — Independent Auditor")
+                st.caption("لم يبدأ التدقيق لأن تأكيد الحفظ النهائي لم يكتمل. الطلب وإجابات المجلس وChairman محفوظة في حالة الجلسة الحالية دون إعادة تنفيذ.")
         return
 
     status = str(report.get("status") or "UNKNOWN")
@@ -6363,8 +6597,10 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
         st.caption(
             f"Request: {str(report.get('request_id') or latest.get('request_id') or '')} · "
             f"Round: {report.get('round') or 'غير محددة'} · "
-            "تقييم برمجي بعد توليد الإجابات"
+            "تدقيق جانبي بعد اكتمال الطلب — لا يتحكم في المجلس"
         )
+        if str(report.get("persistence_status") or "") == "PROCESS_LOCAL_ONLY":
+            st.caption("هذا التقرير متاح في جلسة التشغيل الحالية فقط؛ لم نغيّر سجل Request أو Round لإنشائه.")
         st.write(str(report.get("summary") or "لا يوجد ملخص للتدقيق."))
         st.caption(
             f"المشاركون: {int(report.get('participant_count') or 0)} · "
@@ -6555,7 +6791,7 @@ def _single_pass_round_count(requested_rounds: int | None = None) -> int:
     return 1
 
 
-def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", free_evidence_topic: str = "", session_state_override=None, checkpoint_context_override: dict | None = None) -> list[dict]:
+def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", session_state_override=None, checkpoint_context_override: dict | None = None) -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
     # request is returned from its immutable in-chat result cache.
@@ -6662,7 +6898,6 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     chat["audit_events"] = [e for e in chat.get("audit_events", []) if e.get("request_id") != request_id]
     all_results: list[dict] = []
     chairman_result = None
-    independent_auditor_result = None
     total_rounds = _single_pass_round_count(rounds)
     partial_round_results: list[dict] = []
     # HOTFIX126: round identity is conversation-scoped, not reset to r1 for every
@@ -7006,24 +7241,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         "attempt_summaries": _history_attempt_summaries(result.get("attempt_diagnostics", []) or []),
                         "request_id": request_id, "result_key": result_key, "created_at": _now(),
                     })
-            if local_round_no == total_rounds:
-                # Post-generation Auditor: read the exact saved Request/Round results once.
-                # It never calls a provider/network, rewrites participant output or creates a Round.
-                independent_auditor_result = build_independent_auditor_report(
-                    user_prompt,
-                    all_results,
-                    request_id=request_id,
-                    round_no=round_no,
-                )
-                # Explicit opt-in, one bounded metadata-only Crossref query.
-                # This happens after participant generation, so it cannot constrain
-                # participant prompts or change their original saved responses.
-                evidence_topic = str(free_evidence_topic or "").strip()
-                if evidence_topic and int(independent_auditor_result.get("participant_count") or 0) > 0:
-                    independent_auditor_result["external_evidence_discovery"] = (
-                        discover_crossref_metadata(evidence_topic)
-                    )
-                record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
+            # Independent Audit is intentionally not part of Request execution.
+            # It is scheduled only by the UI after the terminal Request has been durably saved.
 
             if enable_council_chairman and local_round_no == total_rounds:
                 record = _resolve_request_record_current(chat, request_id, record)
@@ -7072,17 +7291,11 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     model_candidates,
                     chairman_deadline,
                     bridge_controls,
-                    application_independent_audit=independent_auditor_result,
                 )
                 record = _resolve_request_record_current(chat, request_id, record)
                 if not isinstance(record, dict):
                     raise RuntimeError("CANONICAL_REQUEST_RECORD_MISSING_AFTER_CHAIRMAN")
                 execution_phase = "CHAIRMAN_RETURNED"
-                independent_auditor_result = add_chairman_confidence_review(
-                    independent_auditor_result,
-                    chairman_result,
-                )
-                record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
                 record["council_chairman_status"] = str(chairman_result.get("status") or "UNKNOWN")
                 record["council_chairman_invocation_count"] = int(chairman_result.get("invocation_count") or 0)
                 record["council_chairman_finished_at"] = _now()
@@ -7103,9 +7316,6 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 record["synthesis"]["chairman"] = copy.deepcopy(chairman_result)
                 record["synthesis"]["conversation_id"] = chat.get("conversation_id")
                 record["synthesis"]["session_id"] = chat.get("session_id")
-                if isinstance(independent_auditor_result, dict):
-                    record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
-                    record["synthesis"]["independent_auditor"] = copy.deepcopy(independent_auditor_result)
                 record["council_chairman_checkpoint"] = {
                     "status": str(chairman_result.get("status") or "UNKNOWN"),
                     "invocation_count": int(chairman_result.get("invocation_count") or 0),
@@ -7261,9 +7471,6 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     "seat_key": str(chairman_result.get("seat_key") or ""),
                     "model": str(chairman_result.get("model") or ""),
                 }
-            if isinstance(independent_auditor_result, dict):
-                record["independent_auditor"] = copy.deepcopy(independent_auditor_result)
-                request_synthesis["independent_auditor"] = copy.deepcopy(independent_auditor_result)
             request_synthesis["conversation_id"] = chat.get("conversation_id")
             request_synthesis["session_id"] = chat.get("session_id")
             request_finalization_phase = "REQUEST_PROVENANCE"
@@ -13657,7 +13864,33 @@ def _finalize_background_request_ui(
             # Diagnostics must never invalidate already completed provider output.
             continue
     _render_latest_council_chairman(chat)
-    _render_latest_council_independent_auditor(chat)
+    try:
+        _start_independent_auditor_sidecar(
+            chat,
+            request_id,
+            results,
+            final_persist_confirmed=final_persist_confirmed is True,
+        )
+    except BaseException:
+        # The Auditor is optional side work; it can never undo the saved answer room.
+        pass
+    audit_job = _background_request_job_snapshot(
+        request_id,
+        str(chat.get("conversation_id") or ""),
+        str(chat.get("session_id") or ""),
+    )
+    audit_state = str((audit_job or {}).get("independent_auditor_status") or "NOT_SCHEDULED")
+    if audit_state in {"QUEUED", "RUNNING"}:
+        st.session_state["_council_auditor_watch_request"] = {
+            "request_id": str(request_id),
+            "conversation_id": str(chat.get("conversation_id") or ""),
+            "session_id": str(chat.get("session_id") or ""),
+        }
+    try:
+        _render_latest_council_independent_auditor(chat)
+    except Exception:
+        # An Auditor rendering defect cannot hide participant or Chairman output.
+        pass
     authoritative_audit(chat, st.session_state)
     timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
     touch(chat)
@@ -13774,6 +14007,38 @@ def _render_active_background_request_fragment(
                 render_request_rooms=True,
             )
             _render_latest_council_chairman(chat)
+        st.rerun(scope="app")
+
+
+@st.fragment(run_every=1.0)
+def _render_independent_auditor_watch_fragment(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    chat: dict,
+) -> None:
+    """Refresh only the optional Auditor panel until its sidecar reaches a terminal state."""
+    job = _background_request_job_snapshot(request_id, conversation_id, session_id)
+    if job is None:
+        st.caption("تعذر استعادة تقرير التدقيق الجانبي من ذاكرة عملية التشغيل الحالية؛ الطلب وإجاباته محفوظة.")
+        st.session_state.pop("_council_auditor_watch_request", None)
+        st.rerun(scope="app")
+        return
+    try:
+        _render_latest_council_independent_auditor(chat)
+    except Exception:
+        # Auditor UI failures never affect the already-rendered answer room.
+        st.caption("تعذر تحديث لوحة التدقيق؛ نتائج المجلس وChairman لم تتأثر.")
+    audit_status = str(job.get("independent_auditor_status") or "NOT_SCHEDULED").upper()
+    if audit_status in {"COMPLETED_PROCESS_LOCAL", "NOT_AVAILABLE", "DEFERRED_CAPACITY"}:
+        watch = st.session_state.get("_council_auditor_watch_request")
+        if isinstance(watch, dict) and (
+            str(watch.get("request_id") or "") == str(request_id)
+            and str(watch.get("conversation_id") or "") == str(conversation_id)
+            and str(watch.get("session_id") or "") == str(session_id)
+        ):
+            st.session_state.pop("_council_auditor_watch_request", None)
+        # Stop the one-second fragment poll after the terminal sidecar state.
         st.rerun(scope="app")
 
 
@@ -15381,9 +15646,24 @@ def run_app() -> None:
                 render_user_room=False,
                 render_request_rooms=True,
             )
+    audit_watch = st.session_state.get("_council_auditor_watch_request")
+    audit_watch_matches = bool(
+        isinstance(audit_watch, dict)
+        and str(audit_watch.get("conversation_id") or "") == str(chat.get("conversation_id") or "")
+        and str(audit_watch.get("session_id") or "") == str(chat.get("session_id") or "")
+        and str(audit_watch.get("request_id") or "").strip()
+    )
     if not send_clicked and not active_background_matches:
         _render_latest_council_chairman(answer_room_chat)
-        _render_latest_council_independent_auditor(answer_room_chat)
+        if audit_watch_matches:
+            _render_independent_auditor_watch_fragment(
+                str(audit_watch.get("request_id") or ""),
+                str(chat.get("conversation_id") or ""),
+                str(chat.get("session_id") or ""),
+                answer_room_chat,
+            )
+        else:
+            _render_latest_council_independent_auditor(answer_room_chat)
         if pending_answer_room_request_id:
             _clear_request_answer_room_projection(
                 st.session_state,
@@ -15786,9 +16066,6 @@ def run_app() -> None:
                             enforce_zero_cost_model_policy=True,
                             enable_council_chairman=enable_council_chairman,
                             chairman_seat_key=chairman_seat_key,
-                            free_evidence_topic=(
-                                free_evidence_topic if free_evidence_search_enabled else ""
-                            ),
                         )
         except BaseException as exc:
             active_submission = st.session_state.get("_council_submission_in_progress")

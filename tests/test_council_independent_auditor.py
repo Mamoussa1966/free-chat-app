@@ -240,7 +240,7 @@ def test_chairman_context_contains_compact_auditor_findings_without_raw_particip
     assert "NiSO4·6H2O 240–300 g/L as Ni2+" not in str(context)
 
 
-def test_auditor_is_post_generation_and_does_not_change_single_pass_or_participant_prompt_contract():
+def test_auditor_is_isolated_after_completed_request_and_does_not_change_prompt_contract():
     from pathlib import Path
     import main
 
@@ -248,13 +248,26 @@ def test_auditor_is_post_generation_and_does_not_change_single_pass_or_participa
     start = source.index("def _run_council(")
     end = source.index("\ndef _run_hotfix141_abc_harness(", start)
     orchestrator = source[start:end]
-    assert "build_independent_auditor_report(" in orchestrator
-    assert orchestrator.index("build_independent_auditor_report(") < orchestrator.index(
-        "chairman_result = _run_council_chairman("
-    )
+    assert "build_independent_auditor_report(" not in orchestrator
+    assert "discover_crossref_metadata(" not in orchestrator
+    assert "chairman_audit_context(" not in orchestrator
     assert orchestrator.count("_run_council_chairman(") == 1
     assert "total_rounds = _single_pass_round_count(rounds)" in orchestrator
     assert "participant_prompt = _participant_prompt_with_response_language(" in orchestrator
+
+    sidecar_start = source.index("def _execute_independent_auditor_sidecar(")
+    sidecar_end = source.index("def _start_independent_auditor_sidecar(", sidecar_start)
+    sidecar = source[sidecar_start:sidecar_end]
+    assert "build_independent_auditor_report(" in sidecar
+    assert "discover_crossref_metadata(" in sidecar
+
+    finalizer_start = source.index("def _finalize_background_request_ui(")
+    finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
+    finalizer = source[finalizer_start:finalizer_end]
+    assert finalizer.index("_supabase_persist_completed_chat(chat)") < finalizer.index(
+        "_start_independent_auditor_sidecar("
+    )
+    assert "final_persist_confirmed=final_persist_confirmed is True" in finalizer
 
 
 def test_auditor_excerpt_redacts_credential_shaped_text_before_persistence_or_display():

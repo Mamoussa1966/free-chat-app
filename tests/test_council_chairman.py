@@ -5025,101 +5025,37 @@ def test_comparison_aspect_quote_screen_requires_a_shared_substantive_anchor():
 
 
 
-def test_chairman_prompt_receives_independent_auditor_findings_as_advisory_context():
-    report = {
-        "schema": "ai-council-independent-auditor/v1",
-        "status": "COMPLETED_WITH_FINDINGS",
-        "summary": "1 participant response assessed; 1 material finding.",
-        "findings": [
-            {
-                "finding_code": "NICKEL_SULFATE_SALT_MASS_MISLABELED_AS_NI_ION",
-                "severity": "MATERIAL",
-                "provider": "Groq Cloud",
-                "seat_key": "groq_cloud",
-                "message": "Hydrated salt mass and ionic nickel concentration use different mass bases.",
-                "calculation": {
-                    "salt_formula": "NiSO4·6H2O",
-                    "derived_species_range_g_l": ["53.60", "67.00"],
-                },
-            }
-        ],
-        "limitations": ["This is a narrow stoichiometric check, not a bath-specification validator."],
-        "additional_model_calls": 0,
-        "network_requests": 0,
-    }
+
+def test_chairman_prompt_is_completely_independent_of_the_independent_auditor():
     bundle = build_council_chairman_prompt(
         "راجع التركيب الكيميائي وميّز تركيز الملح عن تركيز الأيون.",
         [
             _source("groq_cloud", "Groq Cloud", "NiSO4·6H2O 240–300 g/L as Ni2+."),
-            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "لم أتحقق من تركيب الحمام الفعلي."),
+            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "The actual bath composition requires measurement."),
         ],
         request_id=REQUEST_ID,
-        application_independent_audit=report,
     )
     prompt = bundle["prompt"]
-    assert '"application_independent_audit"' in prompt
-    assert "NICKEL_SULFATE_SALT_MASS_MISLABELED_AS_NI_ION" in prompt
-    assert "INDEPENDENT AUDITOR CROSS-CHECK (ADVISORY, NOT AN ORACLE)" in prompt
-    assert "you may disagree with it when justified" in prompt
-    assert "A rule not triggering does not establish factual correctness" in prompt
-    assert "participant answers and legitimate disagreement" in prompt
+    assert "NiSO4·6H2O 240–300 g/L as Ni2+" in prompt
+    assert "application_independent_audit" not in prompt
+    assert "INDEPENDENT AUDITOR" not in prompt.upper()
+    assert "MATERIAL CLAIM LEDGER" not in prompt.upper()
 
 
-def test_chairman_treats_crossref_records_as_metadata_leads_not_verified_evidence():
-    source_rows = [
-        _source("groq_cloud", "Groq Cloud", "The bath contains hydrated nickel sulfate."),
-        _source("cloudflare_workers_ai", "Cloudflare", "The hydrate mass is distinct from ionic nickel."),
-    ]
-    audit = {
-        "status": "COMPLETED_NO_RULE_TRIGGERED",
-        "findings": [],
-        "external_evidence_discovery": {
-            "status": "DISCOVERY_COMPLETED",
-            "metadata_only": True,
-            "claim_support_status": "NOT_ASSESSED",
-            "factual_verification": "NOT_PROVEN",
-            "results": [{
-                "title": "Nickel electroplating bath chemistry",
-                "doi": "10.1234/example.2026",
-                "doi_url": "https://doi.org/10.1234/example.2026",
-                "evidence_status": "METADATA_CANDIDATE_NOT_CLAIM_VERIFICATION",
-            }],
-        },
-    }
-    bundle = build_council_chairman_prompt(
-        "قارن الادعاءات الكيميائية وحدد ما يحتاج إلى تحقق.",
-        source_rows,
-        request_id=REQUEST_ID,
-        application_independent_audit=audit,
+def test_independent_auditor_is_scheduled_only_after_request_finalization_and_outside_orchestrator():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    orchestrator_start = source.index("def _run_council(")
+    orchestrator_end = source.index("def _run_hotfix141_abc_harness(", orchestrator_start)
+    orchestrator = source[orchestrator_start:orchestrator_end]
+    assert "build_independent_auditor_report(" not in orchestrator
+    assert "discover_crossref_metadata(" not in orchestrator
+    assert "chairman_audit_context(" not in orchestrator
+    assert "application_independent_audit" not in orchestrator
+
+    finalizer_start = source.index("def _finalize_background_request_ui(")
+    finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
+    finalizer = source[finalizer_start:finalizer_end]
+    assert finalizer.index("_supabase_persist_completed_chat(chat)") < finalizer.index(
+        "_start_independent_auditor_sidecar("
     )
-    prompt = bundle["prompt"]
-    assert "bibliographic discovery leads" in prompt
-    assert "no full text was fetched" in prompt
-    assert "never cite a metadata candidate as reviewed" in prompt
-    assert "10.1234/example.2026" in prompt
-
-
-def test_chairman_prompt_explicitly_treats_material_claim_ledger_as_unverified_candidates():
-    bundle = build_council_chairman_prompt(
-        "Check technical claims and units.",
-        [
-            _source("groq_cloud", "Groq Cloud", "Re > 4000 and NiSO4·6H2O."),
-            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "The threshold needs process context."),
-        ],
-        request_id=REQUEST_ID,
-        application_independent_audit={
-            "schema": "ai-council-independent-auditor/v1",
-            "material_claim_ledger": {
-                "schema": "ai-council-material-claim-ledger/v1",
-                "status": "CLAIMS_EXTRACTED_REQUIRING_SOURCE_REVIEW",
-                "claim_count": 2,
-                "verification_status": "NOT_VERIFIED",
-                "review_status": "REQUIRES_SOURCE_REVIEW",
-                "evidence_status": "NO_SOURCE_ATTACHED",
-                "claims": [],
-            },
-        },
-    )
-    assert "MATERIAL CLAIM LEDGER (CANDIDATE EXTRACTION ONLY)" in bundle["prompt"]
-    assert "NOT_VERIFIED and REQUIRES_SOURCE_REVIEW mean only" in bundle["prompt"]
-    assert "do not call an extracted value false" in bundle["prompt"].lower().lower()
+    assert "final_persist_confirmed=final_persist_confirmed is True" in finalizer

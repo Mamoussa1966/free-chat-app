@@ -240,3 +240,178 @@ def test_send_path_uses_background_worker_and_fragment_instead_of_blocking_norma
     worker_start = source.index("def _execute_background_council_request(")
     worker_end = source.index("def _start_background_council_request(", worker_start)
     assert "st.session_state" not in source[worker_start:worker_end]
+
+
+
+def _register_completed_auditor_job():
+    import copy
+
+    chat = _chat()
+    record = chat["request_records"][0]
+    record["state"] = "COMPLETED"
+    record["results"] = [{
+        "request_id": "background-request",
+        "seat": "groq_cloud",
+        "status": "SUCCESS",
+        "content": "ORIGINAL PARTICIPANT ANSWER",
+        "round": 1,
+    }]
+    record["synthesis"] = {
+        "status": "READY",
+        "chairman": {
+            "status": "READY",
+            "invocation_count": 1,
+            "executive_summary": "ORIGINAL CHAIRMAN ANSWER",
+        },
+    }
+    main._BACKGROUND_REQUEST_JOBS["background-request"] = {
+        "request_id": "background-request",
+        "conversation_id": "background-conversation",
+        "session_id": "background-session",
+        "status": "COMPLETED",
+        "phase": "REQUEST_COMPLETED",
+        "snapshot": copy.deepcopy(chat),
+        "results": copy.deepcopy(record["results"]),
+        "user_prompt": "Synthetic audit task",
+        "free_evidence_topic": "",
+        "independent_auditor_status": "NOT_SCHEDULED",
+        "independent_auditor_report": None,
+    }
+    return chat
+
+
+def test_slow_auditor_runs_outside_completed_request_and_failure_is_sidecar_only(monkeypatch):
+    import copy
+
+    chat = _register_completed_auditor_job()
+    original_results = copy.deepcopy(chat["request_records"][0]["results"])
+    original_chairman = copy.deepcopy(chat["request_records"][0]["synthesis"]["chairman"])
+    entered = threading.Event()
+    release = threading.Event()
+
+    def slow_failure(prompt, results, *, request_id, round_no):
+        entered.set()
+        assert release.wait(timeout=3.0)
+        raise RuntimeError("synthetic auditor failure")
+
+    monkeypatch.setattr(main, "build_independent_auditor_report", slow_failure)
+    try:
+        assert main._start_independent_auditor_sidecar(
+            chat, "background-request", original_results, final_persist_confirmed=True
+        )
+        assert entered.wait(timeout=2.0)
+
+        # The Request is already terminal while the independent Auditor is blocked.
+        snapshot = main._background_request_job_snapshot(
+            "background-request", "background-conversation", "background-session"
+        )
+        assert snapshot["status"] == "COMPLETED"
+        assert snapshot["phase"] == "REQUEST_COMPLETED"
+        assert snapshot["independent_auditor_status"] == "RUNNING"
+        saved_request = snapshot["snapshot"]["request_records"][0]
+        assert saved_request["state"] == "COMPLETED"
+        assert saved_request["results"] == original_results
+        assert saved_request["synthesis"]["chairman"] == original_chairman
+
+        release.set()
+        future = main._BACKGROUND_REQUEST_JOBS["background-request"]["independent_auditor_future"]
+        future.result(timeout=3.0)
+
+        finished = main._background_request_job_snapshot(
+            "background-request", "background-conversation", "background-session"
+        )
+        assert finished["status"] == "COMPLETED"
+        assert finished["phase"] == "REQUEST_COMPLETED"
+        assert finished["independent_auditor_status"] == "NOT_AVAILABLE"
+        assert finished["snapshot"]["request_records"][0]["state"] == "COMPLETED"
+        assert finished["snapshot"]["request_records"][0]["results"] == original_results
+        assert finished["snapshot"]["request_records"][0]["synthesis"]["chairman"] == original_chairman
+        assert chat["request_records"][0]["results"] == original_results
+    finally:
+        release.set()
+        job = main._BACKGROUND_REQUEST_JOBS.pop("background-request", None)
+        future = job.get("independent_auditor_future") if isinstance(job, dict) else None
+        if future is not None:
+            future.result(timeout=3.0)
+        with main._INDEPENDENT_AUDITOR_LOCK:
+            main._INDEPENDENT_AUDITOR_QUEUED_REQUESTS.discard("background-request")
+
+
+def test_successful_auditor_report_is_only_a_process_local_additive_artifact(monkeypatch):
+    import copy
+
+    chat = _register_completed_auditor_job()
+    original = copy.deepcopy(chat["request_records"][0])
+    monkeypatch.setattr(
+        main,
+        "build_independent_auditor_report",
+        lambda prompt, results, *, request_id, round_no: {
+            "request_id": request_id,
+            "round": round_no,
+            "status": "COMPLETED_NO_RULE_TRIGGERED",
+            "summary": "Synthetic report",
+            "participant_count": len(results),
+            "findings": [],
+            "additional_model_calls": 0,
+            "network_requests": 0,
+        },
+    )
+    monkeypatch.setattr(
+        main,
+        "add_chairman_confidence_review",
+        lambda report, chairman: dict(report, chairman_confidence_review={"model_confidence_changed": False}),
+    )
+    try:
+        assert main._start_independent_auditor_sidecar(
+            chat, "background-request", original["results"], final_persist_confirmed=True
+        )
+        future = main._BACKGROUND_REQUEST_JOBS["background-request"]["independent_auditor_future"]
+        future.result(timeout=3.0)
+        snapshot = main._background_request_job_snapshot(
+            "background-request", "background-conversation", "background-session"
+        )
+        report = snapshot["independent_auditor_report"]
+        assert snapshot["status"] == "COMPLETED"
+        assert snapshot["independent_auditor_status"] == "COMPLETED_PROCESS_LOCAL"
+        assert report["request_id"] == "background-request"
+        assert report["execution_mode"] == "POST_REQUEST_BACKGROUND_SIDECAR"
+        assert report["persistence_status"] == "PROCESS_LOCAL_ONLY"
+        assert report["additional_model_calls"] == 0
+        assert report["participant_outputs_modified"] is False
+        # Auditor output is held separately; the completed canonical request is untouched.
+        assert chat["request_records"][0] == original
+        assert snapshot["snapshot"]["request_records"][0] == original
+    finally:
+        job = main._BACKGROUND_REQUEST_JOBS.pop("background-request", None)
+        future = job.get("independent_auditor_future") if isinstance(job, dict) else None
+        if future is not None:
+            future.result(timeout=3.0)
+        with main._INDEPENDENT_AUDITOR_LOCK:
+            main._INDEPENDENT_AUDITOR_QUEUED_REQUESTS.discard("background-request")
+
+
+
+def test_auditor_is_deferred_when_final_request_save_is_not_confirmed():
+    import copy
+
+    chat = _register_completed_auditor_job()
+    original = copy.deepcopy(chat["request_records"][0])
+    try:
+        assert not main._start_independent_auditor_sidecar(
+            chat,
+            "background-request",
+            original["results"],
+            final_persist_confirmed=False,
+        )
+        snapshot = main._background_request_job_snapshot(
+            "background-request", "background-conversation", "background-session"
+        )
+        assert snapshot["status"] == "COMPLETED"
+        assert snapshot["phase"] == "REQUEST_COMPLETED"
+        assert snapshot["independent_auditor_status"] == "DEFERRED_PERSISTENCE"
+        assert snapshot["independent_auditor_report"] is None
+        assert "independent_auditor_future" not in main._BACKGROUND_REQUEST_JOBS["background-request"]
+        assert chat["request_records"][0] == original
+        assert snapshot["snapshot"]["request_records"][0] == original
+    finally:
+        main._BACKGROUND_REQUEST_JOBS.pop("background-request", None)

@@ -148,23 +148,29 @@ def test_crossref_public_metadata_candidate_drops_invalid_doi_and_keeps_claim_un
     assert record["evidence_status"] == "METADATA_CANDIDATE_NOT_CLAIM_VERIFICATION"
 
 
-def test_crossref_discovery_runs_after_participants_and_before_the_single_chairman_call():
+def test_crossref_discovery_runs_only_in_the_post_request_auditor_sidecar():
     from pathlib import Path
 
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     start = source.index("def _run_council(")
     end = source.index("\ndef _run_hotfix141_abc_harness(", start)
     orchestrator = source[start:end]
+    assert "build_independent_auditor_report(" not in orchestrator
+    assert "discover_crossref_metadata(" not in orchestrator
 
-    participant_dispatch = orchestrator.index("_run_round(")
-    local_auditor = orchestrator.index("build_independent_auditor_report(")
-    external_discovery = orchestrator.index("discover_crossref_metadata(")
-    chairman_dispatch = orchestrator.index("chairman_result = _run_council_chairman(")
+    sidecar_start = source.index("def _execute_independent_auditor_sidecar(")
+    sidecar_end = source.index("def _start_independent_auditor_sidecar(", sidecar_start)
+    sidecar = source[sidecar_start:sidecar_end]
+    assert sidecar.index("build_independent_auditor_report(") < sidecar.index("discover_crossref_metadata(")
+    assert 'if evidence_topic and int(report.get("participant_count") or 0) > 0' in sidecar
 
-    assert participant_dispatch < local_auditor < external_discovery < chairman_dispatch
-    assert orchestrator.count("discover_crossref_metadata(") == 1
-    assert "if evidence_topic and int(independent_auditor_result.get(\"participant_count\") or 0) > 0" in orchestrator
-    assert "free_evidence_topic: str = \"\"" in orchestrator
+    finalizer_start = source.index("def _finalize_background_request_ui(")
+    finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
+    finalizer = source[finalizer_start:finalizer_end]
+    assert finalizer.index("_supabase_persist_completed_chat(chat)") < finalizer.index(
+        "_start_independent_auditor_sidecar("
+    )
+    assert "final_persist_confirmed=final_persist_confirmed is True" in finalizer
 
 
 def test_crossref_search_is_explicitly_opt_in_and_topic_is_not_injected_into_participant_prompt():
@@ -184,11 +190,16 @@ def test_crossref_search_is_explicitly_opt_in_and_topic_is_not_injected_into_par
     orchestrator = source[start:end]
     participant_prompt_build = orchestrator.index("_participant_prompt_with_source_grounding(")
     participant_dispatch = orchestrator.index("_run_round(")
-    evidence_discovery = orchestrator.index("discover_crossref_metadata(")
-    assert participant_prompt_build < participant_dispatch < evidence_discovery
-    # The function signature has one optional topic argument, but its value is
-    # not read or injected into participant prompt construction or dispatch.
-    assert orchestrator[:participant_dispatch].count("free_evidence_topic") == 1
+    assert participant_prompt_build < participant_dispatch
+    assert "free_evidence_topic" not in orchestrator[:participant_dispatch]
+    assert "discover_crossref_metadata(" not in orchestrator
+
+    sidecar_start = source.index("def _execute_independent_auditor_sidecar(")
+    sidecar_end = source.index("def _start_independent_auditor_sidecar(", sidecar_start)
+    sidecar = source[sidecar_start:sidecar_end]
+    assert "free_evidence_topic" in sidecar
+    assert "discover_crossref_metadata(" in sidecar
+
 
 def test_created_metadata_timestamp_is_not_reported_as_publication_year():
     assert discovery._date_year({

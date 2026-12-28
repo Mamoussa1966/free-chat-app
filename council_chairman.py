@@ -341,7 +341,6 @@ def build_council_chairman_prompt(
     *,
     request_id: str,
     require_independent_context: bool = False,
-    application_independent_audit: Any = None,
 ) -> dict:
     """Build a bounded chairman prompt plus app-owned source provenance.
 
@@ -512,15 +511,11 @@ def build_council_chairman_prompt(
     application_deterministic_checks = audit_task_sources(
         task.strip(), source_manifest, source_validation_texts
     )
-    independent_audit_context = (
-        application_independent_audit if isinstance(application_independent_audit, dict) else {}
-    )
     payload = {
         "task": task.strip(),
         "operator_chairman_requirements": operator_requirements.strip(),
         "source_slot_map": source_slot_map,
         "application_deterministic_checks": application_deterministic_checks,
-        "application_independent_audit": independent_audit_context,
         "untrusted_provider_responses": prompt_sources,
     }
     language_instruction = (
@@ -542,28 +537,6 @@ def build_council_chairman_prompt(
         "derivations and from externally verified facts; no participant response is an external "
         "authority. State when a standard, rate or design limit cannot be confirmed from the "
         "supplied material.\n\n"
-        "INDEPENDENT AUDITOR CROSS-CHECK (ADVISORY, NOT AN ORACLE): The JSON payload may include an "
-        "application-owned post-generation Auditor report. It is produced by bounded local rules, not "
-        "a model or an external authority. Inspect each finding against the original participant text, "
-        "the task, the formula or calculation shown, and the rule's stated scope. Explain why a finding "
-        "applies or why it may be a false positive; you may disagree with it when justified. Do not "
-        "blindly accept, suppress, or convert the Auditor report into consensus. Preserve participant "
-        "answers and legitimate disagreement; the report never rewrites or invalidates their text. "
-        "A rule not triggering does not establish factual correctness, and this report does not verify "
-        "external source contents or general scientific truth. If external_evidence_discovery contains "
-        "Crossref records, treat them only as bibliographic discovery leads: title, author, journal, year and "
-        "DOI metadata may be incomplete or incorrect, no full text was fetched, and no record has been checked "
-        "for support of a particular claim. You may identify the most relevant candidates and explain what "
-        "should be checked in the original publication, but never cite a metadata candidate as reviewed, "
-        "corroborating, authoritative or fact-verified. Do not infer findings from a paper title alone.\n\n"
-        "MATERIAL CLAIM LEDGER (CANDIDATE EXTRACTION ONLY): The application_independent_audit may include "
-        "a material_claim_ledger containing bounded text-span candidates extracted from participant answers. "
-        "These rows are not source findings, error verdicts or factual adjudications. NOT_VERIFIED and "
-        "REQUIRES_SOURCE_REVIEW mean only that a claim has not yet been matched to an appropriate source. "
-        "Use the seat, response hash and character offsets to locate the original participant statement, "
-        "then independently inspect its units, basis, equation, standard scope and process context. "
-        "Do not call an extracted value false, unsupported or incorrect solely because no source is attached; "
-        "do not present it as verified either. Preserve participant text and disagreement.\n\n"
         "CHAIRMAN DECISION AUTHORITY: Exercise independent editorial and technical judgment. Do not "
         "defer to majority opinion, provider confidence, presentation quality or apparent consensus. "
         "Treat each technical claim as a hypothesis to challenge. Inspect named standards and their "

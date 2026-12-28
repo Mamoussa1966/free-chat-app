@@ -620,3 +620,16 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - The Send layout previously rendered Request answer rooms before provider dispatch and then depended on the later full Streamlit rerun to publish the newly saved results. The repair places Request rooms in a replaceable `st.empty()` slot; after canonical request reconciliation, canonical hydration/index rebuild, commit, and the final persistence attempt, it replaces the slot with the latest Request-scoped answers in the same Send run. Existing conversation history remains visible on validation failures and read-only continuation; provider execution and one-Request/one-Round semantics are unchanged.
 - New regression coverage exercises failed explicit active restore, exact same-conversation retry, rejection of partial presentation over canonical history, and same-run replacement of Request answer cards. CI and browser/Auth/RLS results remain pending on this candidate until exact-head workflows finish.
 - Candidate branch: `fix/immediate-answer-render-and-active-restore-20261228`. Production remains unchanged at the verified HEAD above. No merge or deployment has been authorized for this candidate. No provider configuration/API use, paid fallback, Local Engine, secrets, Cloudflare controls, Supabase schema/RLS, billing, permissions, or production data were changed; project cost policy remains $0.
+
+ 
+---
+
+## 2026-12-29 continuity gate — Independent Auditor must not control Council execution
+
+- Owner directive recorded in Issue #79 comment `8165723599`: preserve Reliability, Intelligence, Evidence, Performance, Security, and Android Usability; Independent Audit is a non-blocking sidecar, never a participant/Chairman gate.
+- Production source base: `792154d4e8e918ba7f4dfe392db8d98675fa6bfc`. Immutable baseline commit/blob unchanged: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- Candidate branch `fix/independent-auditor-post-request-isolation-20261229` is isolated and not Production. It removes synchronous audit and Crossref from the orchestrator, removes Auditor input/instructions from the Chairman prompt, and schedules best-effort audit only after final completed-request save/render.
+- Auditor failure/timeout/slow execution/malformed output/capacity deferral may change only the sidecar status. It must not change Request/Round terminal state, provider dispatch, Chairman call count, participant bytes/hashes, visible answers or persistence state.
+- The worker is bounded to one executor thread and at most four queued/active audits. No provider/model/API call is added. Crossref metadata lookup stays user-opt-in and is run only in the sidecar.
+- Auditor report is currently process-local and not durable over service restart. This is intentional to avoid unsafe stale whole-conversation writes. Do not call it a persisted report. Durable artifact storage requires a separately reviewed concurrency-safe owner-scoped write path and RLS tests.
+- Before merge: inspect final diff; require exact-head full CI/release ZIP+SHA, applicable RLS/Auth/session restore/mobile/voice gates, no open review threads, and post-merge exact Production HEAD plus owner Runtime Identity for that SHA. No production merge/deploy until each gate is proven.
