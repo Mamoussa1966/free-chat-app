@@ -886,3 +886,16 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - The phone browser test now types unsynchronized text, confirms the button is enabled, taps it, verifies an empty textarea, and verifies the button remains available on an empty field. The voice test harness verifies mixed manual text plus transcript content is fully cleared with no Council send.
 - Prior AI Council CI #52269802375 passed 1,789 tests / 3 skipped with package SHA verification, but the later phone screenshot revealed the enablement gap. That run is diagnostic/superseded for this behavior. Voice #52269686943 and local RLS #52269687586 passed on the previous candidate, but exact-head revalidation is required after the latest main.py change.
 - Root-cause correction is recorded in Issue #79 comment (new comment follows).
+
+## 2026-12-28 — Immediate answer-room visibility and active restore consistency (candidate)
+
+- User reported that a live Council answer was not visible in the active room after Send, but was visible after opening Saved Conversation History.
+- Owner-supplied live Runtime Identity proves exact Production/runtime commit `7a2779d5c0d3fe62a65197d0bf0f87a74c8e0f7b`, HOTFIX123 PASS, Runtime Match=True, public probe PASS, and complete deployment source bundle.
+- The same runtime telemetry recorded `latest_saved_conversation_restore=ERROR` on one authenticated startup run. This is a concrete recovery-path signal, not proof of a specific thrown exception.
+- Source review found a split read path: explicitly selected encrypted active workspaces used `repository.load(owner, conversation_id)`, while History/latest-only recovery used `repository.load_many(owner, [conversation_id])`. The history loader is the path that exposes the saved answers in the observed UX.
+- Candidate fix unifies explicitly selected restoration with the same bounded, owner-scoped `load_many` reader used by History, pinned to the exact active conversation ID. It does not fall back to the newest chat, does not replace an explicit empty draft, and validates owner/conversation identity before activation.
+- Candidate UI change renders saved participant response rooms immediately after the composer, ahead of the timeline and operational evidence cockpit. The existing post-request rerun remains the only render transition; no provider call, request replay, or additional round is introduced.
+- Regression coverage updates `tests/test_active_conversation_restore.py` and `tests/test_council_mobile_ux.py` for exact-ID restore/no latest fallback and composer → response rooms → timeline → evidence ordering.
+- Candidate branch: `fix/mobile-send-results-immediate-restore-20261228`. Production remains unchanged at `7a2779d5c0d3fe62a65197d0bf0f87a74c8e0f7b`.
+- Status: candidate only; exact-head CI, Auth/owner restore, phone viewport and post-merge runtime verification are pending. No claim of deployment or closure.
+- Scope guard: no provider configuration or network call changes; strict $0 / Free-only / no Paid fallback / no Local Engine. No Supabase schema/RLS/Auth/secrets/data mutation, Cloudflare/hosting/billing/permissions, or Message→Request→Round lifecycle change.
