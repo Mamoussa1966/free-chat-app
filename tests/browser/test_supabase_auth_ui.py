@@ -547,9 +547,8 @@ def _sign_out(page) -> None:
     page.wait_for_timeout(750)
     if button.is_disabled():
         raise AssertionError("The authenticated sidebar logout control is unexpectedly disabled.")
-    # Trigger the rendered sidebar control itself; avoid a broad page-level
-    # locator that could resolve against an overlay or stale duplicate node.
-    button.evaluate("(element) => element.click()")
+    # Use a real pointer interaction on the exact authenticated sidebar button.
+    button.click(timeout=10_000)
 
     # Test the browser-side encrypted session clear independently from the
     # Streamlit rerun back to the login screen. This distinguishes a component
