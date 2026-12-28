@@ -1291,10 +1291,14 @@ def test_composer_new_chat_button_duplicates_sidebar_action_and_cancels_restore(
     assert "use_container_width=False" in composer
     # The button is deliberately content-sized and centered, not stretched
     # across the whole composer column. Keep the bright gradient identity.
-    assert "width: 7.35rem !important;" in source
+    assert "width: 7.1rem !important;" in source
     assert "height: 2.2rem !important;" in source
     assert "max-width: 100% !important;" in source
-    assert "background: linear-gradient(112deg, #f97316 0%, #db2777 48%, #6d28d9 100%)" in source
+    assert "background: linear-gradient(112deg, #047857 0%, #059669 48%, #15803d 100%)" in source
+    assert "background: linear-gradient(112deg, #059669 0%, #10b981 48%, #16a34a 100%)" in source
+    assert "rgba(5, 150, 105, .30)" in source
+    assert "rgba(5, 150, 105, .38)" in source
+    assert "outline: 3px solid #6ee7b7 !important;" in source
     assert ".st-key-council-composer-new-chat-control button::before" not in source
     assert "color: #ffffff !important;" in source
     assert ".st-key-council-composer-new-chat-control button:focus-visible" in source
