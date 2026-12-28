@@ -679,7 +679,7 @@ def _safe_material_claim_ledger(record: Any, request_id: str) -> dict[str, Any] 
         dimensions = raw.get("claim_dimensions") if isinstance(raw.get("claim_dimensions"), list) else []
         claims.append({
             "claim_id": claim_id,
-            "request_id": request_id,
+            "request_reference_sha256": hashlib.sha256(request_id.encode("utf-8")).hexdigest()[:24],
             "round": round_no,
             "source_id": source_id,
             "provider": provider,
@@ -708,7 +708,7 @@ def _safe_material_claim_ledger(record: Any, request_id: str) -> dict[str, Any] 
     return {
         "schema": "ai-council-material-claim-ledger/v1",
         "status": "CLAIMS_EXTRACTED_REQUIRING_SOURCE_REVIEW",
-        "request_id": request_id,
+        "request_reference_sha256": hashlib.sha256(request_id.encode("utf-8")).hexdigest()[:24],
         "claim_count": len(claims),
         "counts_by_type": counts,
         "claims": claims,
