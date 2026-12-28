@@ -1312,15 +1312,39 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             counter.wait_for(state="visible", timeout=15_000)
             assert len(composer.input_value()) == 20_000
             plus_box = plus_button.bounding_box()
+            new_chat_button = page.locator(
+                ".st-key-council-composer-new-chat-control"
+            ).get_by_role("button", name="🆕 محادثة جديدة مستقلة", exact=True)
+            new_chat_box = new_chat_button.bounding_box()
             delete_box = delete_control.bounding_box()
-            assert plus_box and delete_box, {"plus": plus_box, "delete": delete_box}
-            assert abs((plus_box["y"] + plus_box["height"] / 2) - (delete_box["y"] + delete_box["height"] / 2)) <= 16
-            horizontal_gap = max(
-                plus_box["x"] - delete_box["x"] - delete_box["width"],
-                delete_box["x"] - plus_box["x"] - plus_box["width"],
-                0,
-            )
-            assert horizontal_gap <= 20, {"plus": plus_box, "delete": delete_box, "gap": horizontal_gap}
+            assert plus_box and new_chat_box and delete_box, {
+                "plus": plus_box, "new_chat": new_chat_box, "delete": delete_box
+            }
+            row_centers = [
+                plus_box["y"] + plus_box["height"] / 2,
+                new_chat_box["y"] + new_chat_box["height"] / 2,
+                delete_box["y"] + delete_box["height"] / 2,
+            ]
+            assert max(row_centers) - min(row_centers) <= 16, {
+                "plus": plus_box, "new_chat": new_chat_box, "delete": delete_box
+            }
+
+            def horizontal_gap(first, second):
+                return max(
+                    first["x"] - second["x"] - second["width"],
+                    second["x"] - first["x"] - first["width"],
+                    0,
+                )
+
+            assert plus_box["x"] < new_chat_box["x"] < delete_box["x"], {
+                "plus": plus_box, "new_chat": new_chat_box, "delete": delete_box
+            }
+            assert horizontal_gap(plus_box, new_chat_box) <= 20, {
+                "plus": plus_box, "new_chat": new_chat_box
+            }
+            assert horizontal_gap(new_chat_box, delete_box) <= 20, {
+                "new_chat": new_chat_box, "delete": delete_box
+            }
 
             # An additional character must be rejected by the widget boundary.
             composer.press("End")
