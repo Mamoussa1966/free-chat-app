@@ -1,3 +1,16 @@
+## PR #531 — checkpoint/session transport correction — 2026-12-28
+
+- Production remains `gitops-v0.4-final` at `47c58001e3998d4b9cd91b7ae1c97fd82ee218fa`; the candidate is not merged.
+- Request `8e3a5c4c4d45442dbea86f578a434b17` was later confirmed read-only as COMPLETED with Round 1 COMPLETED, Groq and Cloudflare participant outputs saved, and one Gemini Chairman invocation with a completed two-source manifest. The screenshot was an intermediate dispatch snapshot.
+- Source-proven defect: `_durable_round_checkpoint()` previously persisted before adding the current checkpoint marker/terminal confirmation and did not refresh the captured canonical SessionState transport after the owner-scoped Supabase save. A later rerun could hydrate an old transport projection.
+- PR #531 captures the canonical transport root before synchronous provider work, writes the checkpoint marker into the candidate canonical snapshot before the owner-scoped save, rolls back unconfirmed markers on save failure, and publishes only the confirmed snapshot to the captured plain-dictionary transport after save confirmation. No Streamlit proxy is accessed during the provider/Chairman execution path.
+- The participant room distinguishes a missing result in RUNNING/STARTED/IN_PROGRESS as pending (explicitly says not to resend); terminal states retain the final no-result message.
+- On exact candidate `776616e459311ba2fb4339ffdc3c7e6c1dd75d9b`, RLS, mobile UI/Auth, voice and public shell checks passed. AI Council CI reported 1,756 passed / 1 failed / 3 skipped. The only failure was a stale UI test expectation for the prior RUNNING-state wording, not an application runtime failure.
+- Test-only correction on commit `c67e22f9c124f8143391edae8834cba5a5da753e` updates that test to assert pending/no-resend for RUNNING and terminal no-result wording for FAILED. Exact-head full CI must pass on the final candidate before merge.
+- Strict $0 / Free-only / no Paid fallback / no Local Engine. No provider calls/retries/replay, production conversation writes, secrets/configuration/billing/Cloudflare/hosting permission changes, or Auth/RLS/schema changes.
+
+---
+
 ## Production Request acceptance and checkpoint/session synchronization — 2026-12-28
 
 ### Immutable governance and live runtime
