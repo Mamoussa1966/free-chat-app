@@ -506,3 +506,9 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Corrected only the test selector to use the first actual button node, including the post-toast visibility assertion. No application source/CSS/behavior was changed in this selector-only follow-up. Re-run all gates against the newly synchronized exact PR head.
 - Auth live acceptance #52243390533 SUCCESS; Voice #52243390541 SUCCESS; public shell #52243390576 SUCCESS. Auth refresh #52243390575, RLS #52243390616 and Mobile/Auth browser workflow #52243390554 were still in progress when recorded.
 - Production remains `d811be3bc795acb47b29f8af1ef7fe5eb9419faa`, owner runtime report PID246 confirms it; this does not prove deployment of PR #538.
+
+
+## 2026-12-28 — mobile New Chat selector: visible node is the second DOM match
+
+- Exact predecessor `45cce95bd8ecb11655a6b7bbb0fbfc93a09af6c4` failed the first-button `is_visible()` assertion. Artifact #18029685666 includes the 390px screenshot and confirms the compact gradient New Chat control is visibly present beside attachment plus/trash, at roughly 118×35 CSS pixels. The locator's first match is hidden; the displayed one is a subsequent DOM match.
+- Test-only correction selects `.st-key-council-composer-new-chat-control button:visible` rather than `.first`. No application CSS/widget or business logic changes in this correction. Preserve predecessor failure and validate the next exact head fully.
