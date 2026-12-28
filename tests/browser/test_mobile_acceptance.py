@@ -578,7 +578,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # The duplicate composer action must remain visible at phone width,
             # compact rather than full-column, and operable by a real tap.
             new_chat_button = page.locator(
-                ".st-key-council-composer-new-chat-control button"
+                ".st-key-council-composer-new-chat-control button:visible"
             ).first
             assert new_chat_button.is_visible(), "The composer New Chat button is missing or hidden."
             assert "محادثة جديدة" in new_chat_button.inner_text(), new_chat_button.inner_text()
@@ -596,7 +596,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             new_chat_toast.wait_for(state="visible", timeout=15_000)
             new_chat_toast.wait_for(state="hidden", timeout=7_000)
             assert page.locator(
-                ".st-key-council-composer-new-chat-control button"
+                ".st-key-council-composer-new-chat-control button:visible"
             ).first.is_visible(), "The composer New Chat button disappeared after creating a room."
             print("COUNCIL_COMPOSER_NEW_CHAT_VISIBLE_COMPACT_AND_FIVE_SECOND_TOAST=PASS")
             print("COUNCIL_MAIN_ROOM_VISIBLE_DESIGN=PASS")
