@@ -1,3 +1,31 @@
+## Active conversation selection persistence — candidate branch, not Production — 2026-12-28
+
+### Governance and verified starting point
+- Immutable Acceptance Baseline remains pinned to commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`. Do not edit or re-anchor it.
+- Protected Production `gitops-v0.4-final` was directly verified at `d811be3bc795acb47b29f8af1ef7fe5eb9419faa`, the PR #537 merge. Latest Issue #79 checkpoint before this work is comment `8140730435` (2026-12-28 05:50:34 UTC).
+- The owner-provided Runtime Identity attachment for PID 248 independently confirms checkout `d811be3bc795acb47b29f8af1ef7fe5eb9419faa`, HOTFIX123 Release Identity PASS, Runtime Match=True, public runtime probe PASS, V26.3 authoritative persistence and Message→Request→Round chain preserved. It also records latest-saved-conversation startup recovery COMPLETED in 1.9413 seconds.
+- Production PR #537 already added the composer control beside attachment plus while preserving the sidebar action. This follow-up does not change or rewrite PR #537.
+
+### Reproduced cause
+- The previous New Chat action only set a fresh in-memory `st.session_state` chat and canceled the one-time restore marker for that Streamlit connection.
+- On a later browser/app reopen, Streamlit created a new session, lost that in-memory selection, and `_init_state()` scheduled the bounded latest-saved-conversation recovery. The latest saved conversation therefore became active again even though the owner had intentionally selected a new empty room.
+- This is an active-workspace selection persistence defect, not evidence of deleted messages or a broken canonical Message→Request→Round chain.
+
+### Candidate implementation
+- Isolated branch: `fix/persist-new-chat-selection-20261228`. Initial exact base: Production SHA above. Source commits include `068d8b34973c281bab1b5585c5c8775c772e3050`, `8057ac52461d8877022a425a108292587a297dc6`, and focused regression tests; final branch SHA must be re-read after documentation updates.
+- The composer control now displays only the Arabic label `محادثة جديدة` inside a compact rounded icon-style capsule, with an embedded sparkle and orange/pink/purple gradient. No separate adjacent caption or text label is added. The original sidebar button remains available.
+- The selected conversation ID and session ID are placed inside the existing Fernet-encrypted Supabase browser-session envelope, bound to the authenticated user ID. They are not stored as readable browser data or in the URL. Supabase session revalidation must succeed for the same user before the pointer is restored; account switch/logout clears the user-scoped pointer.
+- On a new Streamlit connection, an explicitly selected pointer wins over latest-history recovery. The application performs one exact owner-scoped lookup for that conversation. If the conversation has no remote row yet, the same empty chat is reconstructed with the same conversation/session IDs and is not replaced by the latest saved conversation. If it has messages, its exact canonical snapshot is restored and hydrated. Older encrypted envelopes without a pointer retain the previous bounded latest-only fallback.
+- New chat, sidebar new chat, history selection, and chat deletion/clear selection update the pointer. Empty draft creation does not create a Message, Request, or Round and does not write a blank conversation row to Supabase.
+- Preserve all prior conversations and every existing canonical identity. No provider is invoked, no Request is replayed, and no new review round or model call is introduced.
+
+### Acceptance and restrictions
+- Focused regression coverage was added for Fernet round-trip and owner boundaries, account switching, same-ID empty-draft reconstruction, exact owner-scoped selected-conversation restore, and the composer label/style.
+- This branch is not Production and is not deployed. Exact-head CI, applicable Auth/RLS/mobile gates, review, and the final PR disposition remain pending. Do not represent this candidate as live until merged under explicit authorization and runtime identity is independently confirmed.
+- Strict $0 / Free-only / no Paid fallback / no Local Engine. No provider allowlist/model change, secrets, billing, Cloudflare settings/traffic, hosting permissions, Supabase schema/migration/data mutation, Auth policy, RLS policy, or account permissions are part of this change.
+- Keep unrelated PR #530 (Streamlit dependency update) separate and unmerged.
+
+---
 ## Owner-confirmed mobile background/resume acceptance — PASS; Phase 2 becomes next active work — 2026-12-28
 
 ### Mobile session restoration closure
