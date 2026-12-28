@@ -1165,3 +1165,42 @@ def test_account_switch_clears_the_previous_users_active_conversation_pointer():
 
     assert auth.ACTIVE_CONVERSATION_KEY not in st.session_state
 
+
+
+
+def test_active_conversation_browser_write_must_be_acknowledged_before_auth_room_opens(monkeypatch):
+    from types import SimpleNamespace
+
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    stored = session_state()
+    st.session_state[auth.AUTH_SESSION_KEY] = stored
+    st.session_state[auth.ACTIVE_SUBJECT_KEY] = USER_ID
+    st.session_state[auth.ACTIVE_CONVERSATION_KEY] = {
+        "user_id": USER_ID,
+        "conversation_id": "0123456789abcdef0123456789abcdef",
+        "session_id": "sess_abcdef0123456789abcdef0123456789",
+    }
+    st.session_state[auth._PENDING_BROWSER_PAYLOAD] = "pending-encrypted-active-selection"
+    messages = []
+    captcha_calls = []
+
+    class FakeClient:
+        def restore_or_refresh(self, value):
+            assert value == stored
+            return SimpleNamespace(
+                user_id=USER_ID,
+                issuer=ISSUER,
+                to_state=lambda: dict(stored),
+            )
+
+    monkeypatch.setattr(auth, "_client", lambda _st: FakeClient())
+    monkeypatch.setattr(auth, "_render_recovery_callback_component", lambda _st: (None, True, True, None))
+    monkeypatch.setattr(auth, "_render_github_link_callback_component", lambda _st: (None, True, True))
+    monkeypatch.setattr(auth, "_render_auth_captcha", lambda *_args: captcha_calls.append(True) or ("", True, "ready"))
+    monkeypatch.setattr(st, "info", lambda message: messages.append(message), raising=False)
+
+    assert auth.ensure_supabase_auth(st) is False
+    assert auth._PENDING_BROWSER_PAYLOAD in st.session_state
+    assert captcha_calls == []
+    assert any("حفظ اختيار المحادثة" in message for message in messages)
+
