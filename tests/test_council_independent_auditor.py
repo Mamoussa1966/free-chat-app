@@ -310,7 +310,7 @@ def test_material_claim_ledger_extracts_bounded_typed_candidates_without_adjudic
         "centre velocity below 70% of edge velocity and bath temperature spread ±3 °C. "
         "Current density 3–5 A/dm²; nickel concentration 250 g/L as free Ni²+ concentration. "
         "NiSO₄·6H₂O and chloride Cl⁻ are present in the stated chemistry. "
-        "The Pirani Equation is cited: J = I/A. ASTM B733 and XRF are referenced. "
+        "The Pirani Equation is cited: J = I/A. ASTM B733 and X‑RF are referenced. "
         "Uneven flow causes lower mass transfer in the centre."
     )
     row = _result(text, seat="groq_cloud", name="Groq Cloud")
@@ -345,6 +345,11 @@ def test_material_claim_ledger_extracts_bounded_typed_candidates_without_adjudic
     assert all(item["verification_status"] == "NOT_VERIFIED" for item in ledger["claims"])
     assert all(item["review_status"] == "REQUIRES_SOURCE_REVIEW" for item in ledger["claims"])
     assert all(item["evidence_status"] == "NO_SOURCE_ATTACHED" for item in ledger["claims"])
+    assert any(
+        item["claim_type"] == "STANDARD_OR_TEST_METHOD"
+        and "X‑RF" in item["matched_text"]
+        for item in ledger["claims"]
+    )
     assert any(
         item["claim_type"] == "UNIT_OR_BASIS"
         and "Ni" in item["extracted_value"].get("basis_phrase", "")
