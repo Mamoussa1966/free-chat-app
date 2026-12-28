@@ -1527,3 +1527,27 @@ def test_active_restore_failure_is_visible_and_disables_send_until_retry():
     assert "if send_clicked and active_restore_blocked:" in run_app
     assert "لم ننشئ Message أو Request أو Round ولم نستدعِ أي نموذج." in run_app
 
+
+
+def test_agent_rooms_can_defer_request_cards_without_touching_saved_results(monkeypatch):
+    user_room_calls = []
+    get_seats_calls = []
+    monkeypatch.setattr(
+        main,
+        "_render_user_room",
+        lambda *args, **kwargs: user_room_calls.append(True) or None,
+    )
+    monkeypatch.setattr(main, "get_seats", lambda: get_seats_calls.append(True) or [])
+
+    result = main._render_agent_rooms(
+        {"messages": [], "request_records": [{"request_id": "request-1"}]},
+        {},
+        {},
+        render_user_room=True,
+        render_request_rooms=False,
+    )
+
+    assert result is None
+    assert user_room_calls == [True]
+    assert get_seats_calls == []
+
