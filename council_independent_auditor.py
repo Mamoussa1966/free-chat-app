@@ -267,6 +267,17 @@ def _chemistry_basis_findings(text: str, *, provider: str, seat_key: str, respon
 MAX_MATERIAL_CLAIMS = 160
 MAX_MATERIAL_CLAIMS_PER_SOURCE = 24
 MAX_MATERIAL_ANALYSIS_CHARS_PER_SOURCE = 50000
+# Reserve part of each source's row budget for different technical claim classes.
+# This prevents numeric-heavy answers from crowding out equations, standards,
+# chemistry, and causal/process statements.
+_MATERIAL_CLAIM_TYPE_LIMITS = {
+    "NUMERIC_THRESHOLD": 6,
+    "UNIT_OR_BASIS": 4,
+    "CHEMICAL_FORMULA_OR_SPECIES": 4,
+    "EQUATION_OR_NAMED_RELATION": 3,
+    "STANDARD_OR_TEST_METHOD": 3,
+    "CAUSAL_OR_PROCESS_ASSERTION": 4,
+}
 
 _MATERIAL_UNIT = (
     r"°\s*C|℃|µm|μm|um|microns?|micromet(?:er|re)s?|"
@@ -404,6 +415,7 @@ def build_material_claim_ledger(
         response_sha = str(source.get("response_sha256") or "").lower()
         seen: set[tuple[Any, ...]] = set()
         local_count = 0
+        local_type_counts: dict[str, int] = {}
 
         def add_claim(
             claim_type: str,
@@ -423,7 +435,14 @@ def build_material_claim_ledger(
             if key in seen:
                 return
             seen.add(key)
-            if local_count >= MAX_MATERIAL_CLAIMS_PER_SOURCE or len(claims) >= MAX_MATERIAL_CLAIMS:
+            type_limit = _MATERIAL_CLAIM_TYPE_LIMITS.get(
+                claim_type, MAX_MATERIAL_CLAIMS_PER_SOURCE
+            )
+            if (
+                local_count >= MAX_MATERIAL_CLAIMS_PER_SOURCE
+                or local_type_counts.get(claim_type, 0) >= type_limit
+                or len(claims) >= MAX_MATERIAL_CLAIMS
+            ):
                 omitted += 1
                 return
             clause_start, clause_end = clause_span or _material_claim_clause_span(
@@ -458,6 +477,7 @@ def build_material_claim_ledger(
                 "extraction_status": "PATTERN_MATCH_ONLY",
             })
             local_count += 1
+            local_type_counts[claim_type] = local_type_counts.get(claim_type, 0) + 1
 
         for match in _MATERIAL_NUMERIC_RE.finditer(analysed):
             clause_start, clause_end = _material_claim_clause_span(
@@ -493,22 +513,6 @@ def build_material_claim_ledger(
                 dimensions=dimensions,
                 clause_span=(clause_start, clause_end),
             )
-            if unit:
-                add_claim(
-                    "UNIT_OR_BASIS",
-                    match.start(),
-                    match.end(),
-                    match.group(0),
-                    {
-                        "unit_or_basis_token": unit,
-                        "associated_numeric_value": extracted["value"],
-                        "associated_upper_value": extracted["upper_value"],
-                        "parameter_hint": extracted["parameter_hint"],
-                    },
-                    dimensions=["UNIT_OR_BASIS"],
-                    clause_span=(clause_start, clause_end),
-                )
-
         for match in _MATERIAL_FORMULA_RE.finditer(analysed):
             clause_start, clause_end = _material_claim_clause_span(
                 analysed, match.start(), match.end()
