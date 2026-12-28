@@ -1,0 +1,205 @@
+from __future__ import annotations
+
+import copy
+from types import SimpleNamespace
+
+import main
+
+
+class AttributeSessionState(dict):
+    """Minimal mapping that mirrors Streamlit's dict and attribute access."""
+
+    def __getattr__(self, name):
+        try:
+            return self[name]
+        except KeyError as exc:
+            raise AttributeError(name) from exc
+
+    def __setattr__(self, name, value):
+        self[name] = value
+
+
+def _quiet_canonical_hydration(monkeypatch):
+    monkeypatch.setattr(main, "_ensure_chat_identity_state", lambda _chat: None)
+    monkeypatch.setattr(main, "commit_canonical_record", lambda _chat, _state: None)
+    monkeypatch.setattr(main, "hydrate_canonical_record", lambda _chat, _state: None)
+    monkeypatch.setattr(main, "rebuild_runtime_indexes_from_canonical", lambda _chat, _state: None)
+    monkeypatch.setattr(main, "hydrate_chat_identity", lambda _chat, _state: None)
+    monkeypatch.setattr(main, "snapshot_chat_identity", lambda _chat, _state: None)
+
+
+def test_new_streamlit_session_marks_one_time_active_conversation_recovery(monkeypatch):
+    state = AttributeSessionState()
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+
+    main._init_state()
+
+    assert state["_council_initial_chat_restore_pending"] is True
+    assert len(state["chats"]) == 1
+    assert state["active_chat_id"] == state["chats"][0]["id"]
+
+    # A normal rerun does not create a new workspace or reset the recovery marker.
+    active_id = state["active_chat_id"]
+    main._init_state()
+    assert state["active_chat_id"] == active_id
+    assert state["_council_initial_chat_restore_pending"] is True
+
+
+def test_explicit_new_chat_cancels_startup_restore(monkeypatch):
+    state = {
+        "chats": [main._new_chat()],
+        "_council_initial_chat_restore_pending": True,
+    }
+    state["active_chat_id"] = state["chats"][0]["id"]
+
+    created = main._start_new_chat_session_state(state)
+
+    assert state["_council_initial_chat_restore_pending"] is False
+    assert state["active_chat_id"] == created["id"]
+    assert state["active_chat_id"] != state["chats"][1]["id"]
+
+
+def test_new_session_restores_only_latest_owner_chat_and_preserves_local_draft(monkeypatch):
+    owner = object()
+    conversation_id = "saved-conversation-latest"
+    state = {
+        "_council_initial_chat_restore_pending": True,
+        "chats": [{"id": "fresh-draft", "title": "محادثة جديدة", "messages": []}],
+        "active_chat_id": "fresh-draft",
+        "last_results": ["stale"],
+        "last_diagnostics": ["stale"],
+        "last_synthesis": {"status": "stale"},
+    }
+    record = {
+        "conversation_id": conversation_id,
+        "session_id": "saved-session",
+        "created_at": "2026-12-28T01:47:00Z",
+        "messages": [{"message_id": "message-1", "role": "user", "request_id": "request-1"}],
+        "requests": [{"request_id": "request-1", "state": "COMPLETED"}],
+        "rounds": [{"request_id": "request-1", "status": "COMPLETED"}],
+        "_streamlit_state": {
+            "title": "المحادثة الأخيرة",
+            "created_at": "2026-12-28T01:47:00Z",
+            "messages": [{"id": "message-1", "role": "user", "content": "استعادة المحادثة"}],
+            "request_records": [{"request_id": "request-1"}],
+            "request_ids": ["request-1"],
+            "history_identity_ledger": [["request-1", 1, "groq_cloud"]],
+            "result_keys": ["request-1:1:groq_cloud"],
+            "bridge_ledger_v24": [],
+        },
+    }
+    snapshot = SimpleNamespace(
+        owner=owner,
+        conversation_id=conversation_id,
+        canonical_record=copy.deepcopy(record),
+    )
+
+    class Repository:
+        def __init__(self):
+            self.list_calls = []
+            self.load_calls = []
+
+        def list_ids(self, requested_owner, *, limit):
+            self.list_calls.append((requested_owner, limit))
+            return [conversation_id]
+
+        def load_many(self, requested_owner, ids):
+            self.load_calls.append((requested_owner, list(ids)))
+            return [snapshot]
+
+    repository = Repository()
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(
+        main,
+        "_supabase_identity_and_repository",
+        lambda: (owner, repository),
+    )
+    _quiet_canonical_hydration(monkeypatch)
+
+    status = main._restore_latest_saved_conversation_on_new_session()
+
+    assert status == "COMPLETED"
+    assert repository.list_calls == [(owner, 1)]
+    assert repository.load_calls == [(owner, [conversation_id])]
+    assert "_council_initial_chat_restore_pending" not in state
+    assert state["active_chat_id"] == conversation_id
+    restored = next(chat for chat in state["chats"] if chat["id"] == conversation_id)
+    assert restored["messages"][0]["content"] == "استعادة المحادثة"
+    assert any(chat["id"] == "fresh-draft" for chat in state["chats"])
+    assert state["last_results"] == []
+    assert state["last_diagnostics"] == []
+    assert state["last_synthesis"] == {}
+    # Latest-only recovery must not claim that the complete History has loaded.
+    assert "_supabase_history_loaded_revision" not in state
+
+
+def test_startup_restore_skips_when_no_new_session_recovery_is_pending(monkeypatch):
+    state = {"chats": [main._new_chat()], "active_chat_id": "existing-chat"}
+
+    def unexpected_repository():
+        raise AssertionError("an existing Streamlit session must not trigger recovery")
+
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", unexpected_repository)
+
+    assert main._restore_latest_saved_conversation_on_new_session() == "SKIPPED"
+
+
+def test_startup_restore_never_activates_a_snapshot_for_another_owner(monkeypatch):
+    owner = object()
+    foreign_owner = object()
+    conversation_id = "foreign-conversation"
+    state = {
+        "_council_initial_chat_restore_pending": True,
+        "chats": [{"id": "fresh-draft", "messages": []}],
+        "active_chat_id": "fresh-draft",
+    }
+    foreign_snapshot = SimpleNamespace(
+        owner=foreign_owner,
+        conversation_id=conversation_id,
+        canonical_record={
+            "conversation_id": conversation_id,
+            "_streamlit_state": {
+                "messages": [{"id": "foreign-message", "role": "user", "content": "private"}]
+            },
+        },
+    )
+
+    class Repository:
+        def list_ids(self, requested_owner, *, limit):
+            assert requested_owner is owner
+            assert limit == 1
+            return [conversation_id]
+
+        def load_many(self, requested_owner, ids):
+            assert requested_owner is owner
+            assert ids == [conversation_id]
+            return [foreign_snapshot]
+
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(
+        main,
+        "_supabase_identity_and_repository",
+        lambda: (owner, Repository()),
+    )
+
+    assert main._restore_latest_saved_conversation_on_new_session() == "NO_RESULT"
+    assert state["active_chat_id"] == "fresh-draft"
+    assert [chat["id"] for chat in state["chats"]] == ["fresh-draft"]
+
+
+def test_latest_restore_runs_after_first_room_title_but_before_sidebar_and_active_chat():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    run_app = source[source.index("def run_app() -> None:"):]
+    assert run_app.index('st.title("غرفة المجلس")') < run_app.index(
+        "_restore_latest_saved_conversation_on_new_session()"
+    )
+    assert run_app.index("_restore_latest_saved_conversation_on_new_session()") < run_app.index(
+        "_render_sidebar("
+    )
+    assert run_app.index("_render_sidebar(") < run_app.index("_active_chat()")
+    assert "_supabase_load_saved_chats()" not in run_app

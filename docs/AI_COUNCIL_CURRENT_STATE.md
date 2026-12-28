@@ -1,3 +1,38 @@
+## Production checkpoint — PR #531 completion and mobile active-conversation restoration — 2026-12-28
+
+### Production and immutable governance
+- Protected Production `gitops-v0.4-final` remains at merge commit `ac3836c560e6b7e918f67043877270a1bc127eb0` from PR #531.
+- Immutable Acceptance Baseline remains pinned to commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`. Do not modify or re-anchor it.
+- PR #531 is CLOSED/MERGED. Exact-head AI Council CI passed 1,757 tests / 3 skipped; post-merge AI Council CI, mobile UI, voice, HOTFIX164.15, HOTFIX164.16 and HOTFIX164.17 gates passed.
+- Owner-generated Runtime Identity comment #8135844097 binds the live Streamlit checkout exactly to Production `ac3836c...`: HOTFIX123 PASS, Runtime Match=True, public probe PASS, complete source bundle, Supabase Auth ALLOWED and saved session SESSION_VALID.
+- Latest post-PR #531 live functional Request #8136014538 is canonical PASS: Request `9f493c08787c498b8bec7016812c7e41` COMPLETED, Round 1 COMPLETED, Groq and Cloudflare SUCCESS, Gemini Chairman READY with exactly one logical invocation, 5,723-character draft, two-source manifest, and intact Message→Request→Round identity chain. No replay or resend occurred.
+- Anonymous runtime workflow #52203784005 remains recorded as FAILURE `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT` after 15 anonymous browser attempts despite app health HTTP 200. It did not prove a SHA mismatch; do not relabel or rerun solely to clear this status.
+- Cloudflare evidence remains the 2026-12-06 read-only snapshot; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. No fresh account-wide zero-billing/usage assertion is made.
+
+### Newly reported issue — active room lost after mobile background/resume
+- Owner's version 1.0.42 capture shows that after returning from the mobile background, the current room appeared empty, but opening Saved Conversation History and selecting the latest conversation displayed the full Groq, Cloudflare and Gemini Chairman results.
+- The same Request was already read-only confirmed in Supabase as COMPLETED with Round 1 COMPLETED and a confirmed REQUEST_COMPLETED checkpoint. This is a session/workspace restoration problem, not loss of canonical conversation data or provider generation.
+- Source-proven path: a genuinely new Streamlit session makes `_init_state()` create a blank local chat; `run_app()` deliberately defers full History hydration until the operator requests it; before this change there was no bounded step to reactivate the latest saved conversation as the active room after session loss.
+- PR #532, `fix/mobile-resume-active-conversation-20261228`, implements one-time recovery only for a newly initialized session. After the room heading is rendered and the verified Auth owner is available, it requests only `repository.list_ids(owner, limit=1)` and loads that one owner-scoped, checksum-validated canonical snapshot. The saved conversation becomes active while the new empty draft remains preserved in the local chat list.
+- Explicit “محادثة جديدة مستقلة” cancels pending startup recovery. The full saved-history loader remains deferred; no full-history scan is added to the startup critical path.
+- Recovery failure is handled safely: the room remains usable and points the owner to the existing History loader; raw Auth/database/transport details are not exposed.
+- No provider inference, Request replay, provider retry, Supabase migration/schema/data write, Auth/session encryption/recovery/account switching, RLS, provider allowlist, secret, billing, Cloudflare, hosting or permission change is part of PR #532.
+
+### PR #532 acceptance status
+- Branch: `fix/mobile-resume-active-conversation-20261228`.
+- Application implementation and focused tests are in the PR. The first exact-head CI attempt on candidate `6baed5bdd616eb402006b87556ff58e22d3d772e` ran 1,763 tests: 1,762 passed and 1 failed / 3 skipped. The single failure was a test-fixture mismatch: an ordinary Python dict did not model Streamlit SessionState attribute access. The fixture was corrected with a small dict-compatible attribute-access test double on candidate `8f82274474f923f915d991c4fdec10e922933d85`.
+- The first PR workflow on corrected candidate `8f822...` stopped at continuity preflight because the PR body still recorded the preceding SHA; it did not run the regression suite on that corrected candidate. The PR body has now been synchronized to the exact corrected SHA. Final documentation-synchronized head still requires a fresh exact-head CI and all applicable gates before merge.
+- PR #530 (Streamlit dependency 1.66.1→1.69.0) remains open/unmerged and separate. Do not merge it as a byproduct.
+- Do not claim the mobile resume issue fixed in Production until PR #532 is reviewed, exact-head gates pass, it is merged with a SHA guard, Production/runtime identity match the merge SHA, and a real mobile background/resume acceptance validates that the latest saved conversation reappears as the active room.
+
+### Cost and safety
+- Strict $0 / Free-only / no Paid fallback / no Local Engine.
+- Preserve HOTFIX123 frozen provider identity, V26.3 authoritative persistence, HOTFIX145, encrypted Auth session restoration/account switching/RLS and immutable Message→Request→Round bindings.
+- No secrets, provider/model allowlists, billing, Cloudflare configuration/traffic, hosting permissions, Supabase schema or production conversation data were changed.
+- Full-history load remains user-requested; startup recovery reads at most one latest owner-owned conversation.
+
+---
+
 ## PR #531 — checkpoint/session transport correction — 2026-12-28
 
 - Production remains `gitops-v0.4-final` at `47c58001e3998d4b9cd91b7ae1c97fd82ee218fa`; the candidate is not merged.

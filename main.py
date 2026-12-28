@@ -1904,6 +1904,8 @@ def _start_new_chat_session_state(session_state) -> dict:
 
     session_state["chats"] = [new_chat, *existing_chats]
     session_state["active_chat_id"] = new_chat["id"]
+    # An explicit New Chat action always wins over startup recovery.
+    session_state["_council_initial_chat_restore_pending"] = False
 
     # These values describe the previously active conversation. Reset only
     # presentation/runtime caches; preserve provider configuration and all
@@ -2098,6 +2100,9 @@ def _init_state() -> None:
         chat = _new_chat()
         st.session_state.chats = [chat]
         st.session_state.active_chat_id = chat["id"]
+        # A genuinely new Streamlit session has lost its in-memory active chat.
+        # Restore one owner-validated latest snapshot after the first room shell.
+        st.session_state["_council_initial_chat_restore_pending"] = True
 
 
 def _active_chat() -> dict:
@@ -11647,6 +11652,99 @@ def _supabase_identity_and_repository(*, session_state=None, supabase_config=Non
     return owner, repository
 
 
+def _restore_latest_saved_conversation_on_new_session() -> str:
+    """Restore one latest owner-owned conversation after Streamlit session loss.
+
+    Full History remains deferred until requested. This bounded recovery runs only
+    when _init_state created the initial blank chat for a genuinely new session;
+    an explicit New Chat action cancels it.
+    """
+    state = st.session_state
+    if state.pop("_council_initial_chat_restore_pending", False) is not True:
+        return "SKIPPED"
+    if not is_supabase_auth_active(st):
+        return "SKIPPED"
+
+    try:
+        owner, repository = _supabase_identity_and_repository()
+        if owner is None or repository is None:
+            raise ConversationRepositoryError("authenticated owner repository is unavailable")
+
+        # Bounded query: newest updated conversation only, not the complete history.
+        conversation_ids = repository.list_ids(owner, limit=1)
+        if not conversation_ids:
+            return "NO_RESULT"
+        conversation_id = str(conversation_ids[0] or "").strip()
+        if not conversation_id:
+            raise ConversationRepositoryError("latest conversation identity is invalid")
+
+        snapshots = repository.load_many(owner, [conversation_id])
+        snapshot = next(
+            (
+                item for item in snapshots
+                if item is not None
+                and item.conversation_id == conversation_id
+                and item.owner == owner
+            ),
+            None,
+        )
+        if snapshot is None:
+            return "NO_RESULT"
+
+        record = copy.deepcopy(snapshot.canonical_record)
+        if not isinstance(record, dict) or str(record.get("conversation_id") or "") != conversation_id:
+            raise ConversationRepositoryError("latest canonical conversation identity is invalid")
+        view = record.pop("_streamlit_state", {})
+        if not isinstance(view, dict):
+            view = {}
+        messages = view.get("messages")
+        if not isinstance(messages, list) or not messages:
+            return "NO_RESULT"
+
+        chat = _new_chat()
+        chat["id"] = conversation_id
+        chat["conversation_id"] = conversation_id
+        chat["session_id"] = str(record.get("session_id") or chat.get("session_id") or "")
+        chat["title"] = str(view.get("title") or "محادثة محفوظة")[:80]
+        chat["created_at"] = str(view.get("created_at") or record.get("created_at") or _now())
+        chat["messages"] = messages
+        chat["request_records"] = view.get("request_records") if isinstance(view.get("request_records"), list) else []
+        chat["request_ids"] = view.get("request_ids") if isinstance(view.get("request_ids"), list) else []
+        chat["history_identity_ledger"] = view.get("history_identity_ledger") if isinstance(view.get("history_identity_ledger"), list) else []
+        chat["result_keys"] = view.get("result_keys") if isinstance(view.get("result_keys"), list) else []
+        chat["bridge_ledger_v24"] = view.get("bridge_ledger_v24") if isinstance(view.get("bridge_ledger_v24"), list) else []
+        chat["conversation_record"] = record
+
+        _ensure_chat_identity_state(chat)
+        commit_canonical_record(chat, state)
+        hydrate_canonical_record(chat, state)
+        rebuild_runtime_indexes_from_canonical(chat, state)
+        hydrate_chat_identity(chat, state)
+        snapshot_chat_identity(chat, state)
+
+        local_chats = state.get("chats")
+        merged, selected = _merge_owner_history_with_session_chats(
+            [chat],
+            local_chats if isinstance(local_chats, list) else [],
+            conversation_id,
+        )
+        state["chats"] = merged
+        state["active_chat_id"] = selected
+        state["last_results"] = []
+        state["last_diagnostics"] = []
+        state["last_synthesis"] = {}
+        state.pop("_new_chat_notice_id", None)
+        state.pop("_supabase_last_storage_error", None)
+        return "COMPLETED"
+    except Exception:
+        # Keep the session available and direct the user to the existing manual
+        # History loader; never expose auth, transport, or database details.
+        state["_supabase_last_storage_error"] = (
+            "تعذر استعادة آخر محادثة محفوظة تلقائيًا. افتح سجل المحادثات لإعادة تحميلها."
+        )
+        return "FAILED"
+
+
 def _safe_bridge_projection_for_storage(chat: dict) -> list[dict]:
     """Persist only sanitized Bridge projection hashes, never raw Bridge IDs or values."""
     source_rows = chat.get("bridge_ledger_v24")
@@ -13013,7 +13111,8 @@ _STARTUP_PHASE_NAMES = frozenset({
     "public_runtime_probe_dispatch", "global_shell_policy", "supabase_auth_gate",
     "runtime_attestation_match", "runtime_attestation_rebuild",
     "session_state_initialization", "saved_conversation_load",
-    "saved_history_deferred_until_requested", "saved_history_id_listing", "saved_history_snapshot_batch_load",
+    "saved_history_deferred_until_requested", "latest_saved_conversation_restore",
+    "saved_history_id_listing", "saved_history_snapshot_batch_load",
     "saved_history_chat_hydration", "saved_history_session_merge",
     "release_identity_assertion", "provider_config_capture", "sidebar_render",
     "active_conversation_hydration", "canonical_reconciliation",
@@ -13404,6 +13503,16 @@ def run_app() -> None:
         "saved_history_deferred_until_requested",
         deferred_history_started,
         status="DEFERRED",
+    )
+    # Recover only the latest saved workspace after a new Streamlit session;
+    # the complete owner history still loads only when the operator requests it.
+    latest_restore_started = time.perf_counter()
+    latest_restore_status = _restore_latest_saved_conversation_on_new_session()
+    _startup_phase_record(
+        st.session_state,
+        "latest_saved_conversation_restore",
+        latest_restore_started,
+        status=latest_restore_status,
     )
     provider_config_started = time.perf_counter()
     credentials = capture_credentials()
