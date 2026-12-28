@@ -242,7 +242,7 @@ def _best_matching_source_excerpt(claim, source_text):
 
     source_tokens = [
         (match.group(0).casefold(), match.start(), match.end())
-        for match in re.finditer(r"[\\w]+", text, flags=re.UNICODE)
+        for match in re.finditer(r"[\w]+", text, flags=re.UNICODE)
     ]
     if not source_tokens:
         return {
