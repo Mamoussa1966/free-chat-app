@@ -1436,5 +1436,38 @@ def test_composer_voice_delete_icon_is_compact_and_has_no_glow():
     assert "box-shadow: none !important;" in style
     assert "filter: none !important;" in style
     assert "transform: none !important;" in style
-    assert "key=f\"discard_voice_transcripts_" in source
+    assert "clear_composer_text_" in source
     assert "_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)" in source
+
+
+
+def test_composer_clear_rotates_only_the_textarea_widget_key():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert '"composer_text_nonce": 0' in source
+    assert 'f"council_message_input_{st.session_state.input_nonce}_"' in source
+    assert 'f"{st.session_state.composer_text_nonce}"' in source
+    assert 'file_key = f"council_message_files_{st.session_state.input_nonce}"' in source
+    assert "def _advance_composer_text_nonce(session_state: Any) -> int:" in source
+    assert 'disabled=not composer_clear_available' in source
+    assert 'composer_clear_available = bool(typed_prompt or voice_delete_available)' in source
+    assert '_advance_composer_text_nonce(st.session_state)' in source
+    assert 'if voice_delete_available:' in source
+    assert '_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)' in source
+
+
+def test_advance_composer_text_nonce_preserves_other_composer_widget_nonces():
+    import main
+
+    state = {"input_nonce": 12, "composer_text_nonce": 4, "voice_nonce": 3}
+    assert main._advance_composer_text_nonce(state) == 5
+    assert state["composer_text_nonce"] == 5
+    assert state["input_nonce"] == 12
+    assert state["voice_nonce"] == 3
+
+    # The textarea key changes, while attachment, camera and send widget keys
+    # remain bound to the unchanged input_nonce.
+    old_text_key = f"council_message_input_{state['input_nonce']}_4"
+    new_text_key = f"council_message_input_{state['input_nonce']}_{state['composer_text_nonce']}"
+    file_key = f"council_message_files_{state['input_nonce']}"
+    assert old_text_key != new_text_key
+    assert file_key == "council_message_files_12"
