@@ -1,3 +1,27 @@
+## Production checkpoint — PR #532 merged; live runtime identity and startup recovery proven — 2026-12-28
+
+### Production identity and immutable governance
+- Protected Production branch `gitops-v0.4-final` was directly read after merge and points to `a9260ae68f5d30dda69a75c44ca983e32c2cef74`; PR #532 is CLOSED/MERGED at this exact squash commit.
+- Immutable Acceptance Baseline remains pinned to commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`. Do not modify or re-anchor it.
+- PR #532 candidate `a3f594fb33f62a5514a18da2a1c41fc25d35e35f` passed exact-head AI Council CI #52207776257: 1,763 passed / 3 skipped; HOTFIX164.30 release identity and release ZIP/SHA round-trip PASS. PR-head RLS/two-account isolation #52207776339, mobile UI/Auth encrypted restore/account switching #52207776287, voice #52207776292 and public app shell #52207776288 all passed. No PR reviews or inline threads were recorded.
+- Post-merge gates bound to exact Production SHA `a9260ae68f5d30dda69a75c44ca983e32c2cef74`: AI Council CI #52208300614, mobile UI #52208300790, voice #52208300607, HOTFIX164.15 #52208300691, HOTFIX164.16 #52208300615 and HOTFIX164.17 #52208300558 all SUCCESS.
+
+### Live Runtime Identity and automatic conversation recovery
+- Owner-generated in-app Runtime Identity report (2026-12-28 05:37:07 AST / 02:37:07 UTC, PID 247), recorded in Issue #79 comment #8136950345, confirms runtime checkout and `git rev-parse HEAD` exactly equal `a9260ae68f5d30dda69a75c44ca983e32c2cef74`; HOTFIX123 Release Identity PASS; Runtime Match=True; frozen Provider remains `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- V26.3 Authoritative Conversation Persistence, Message→Request→Round chain and HOTFIX145 remain preserved. Runtime module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`. Complete source bundle SHA-256: `0a8333599984997b56b0c1fdfb3f056c29ff37a638b9b37c4f62782dc72d4a29`. Public runtime probe PASS; probe bundle SHA-256: `5b48603cef14867678bdc091b73e45d64648a070730a4c42362fbbc019fac77c`.
+- Saved browser session revalidation: SESSION_VALID; Supabase Auth gate ALLOWED. On the new Streamlit session, latest owner-saved conversation recovery completed in 1.9554 seconds; active conversation hydration, timeline, participant controls and composer rendered; room completed normally in 3.627 seconds. A later one-time recovery SKIPPED event was expected after the pending marker was consumed and is not a failure.
+- Anonymous hosted-runtime workflow #52208300604 remains FAILURE `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT` after 15 attempts despite HTTP 200 app health. Preserve that failure; it is an anonymous code-block extraction timeout, not evidence of SHA mismatch. The owner-generated in-app identity above independently proves the exact live checkout and complete bundle. Do not rerun solely to erase the failure.
+- The only remaining acceptance item is owner confirmation of the physical Android background/resume UX. No Council Request, provider call, replay or resend is needed for that visual check.
+
+### PR disposition and cost boundary
+- PR #500 mobile logo-gap change was closed as SUPERSEDED, not merged: Production already contains the mobile `.st-key-council-room-intro` override `margin: 0 0 0.35rem`, and `tests/test_council_mobile_ux.py` asserts it.
+- PR #530 Streamlit 1.66.1→1.69.0 remains OPEN/UNMERGED and separate. Its exact-head AI Council CI #52196511546 and Dependabot Python Compatibility #52196511577 failed; mobile and voice workflows passed. Do not merge without a new exact-head review and complete passing gates.
+- Other legacy open PRs remain separate; do not mass-merge or replay stale experiments.
+- Strict $0 / Free-only / no Paid fallback / no Local Engine. Cloudflare evidence remains the 2026-12-06 read-only snapshot; G9 remains CLOSED — PASS WITH RECORDED RESIDUALS, with no fresh account-wide zero-billing/usage assertion.
+- No provider allowlist, secret, billing, Cloudflare, hosting permission, Supabase schema/data, Auth/session encryption/account switching, RLS or Message→Request→Round behavior was changed by PR #532.
+
+---
+
 ## Production checkpoint — PR #531 completion and mobile active-conversation restoration — 2026-12-28
 
 ### Production and immutable governance
