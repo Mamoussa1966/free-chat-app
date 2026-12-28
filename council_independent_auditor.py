@@ -274,7 +274,7 @@ _MATERIAL_UNIT = (
     r"g\s*/\s*cm(?:\^?3|[³3])|mg\s*/\s*m(?:\^?3|[³3])|"
     r"m(?:\^?3|[³3])\s*/\s*h|l\s*/\s*min|ml\s*/\s*min|"
     r"mg\s*/\s*l|g\s*/\s*l|ppm|ppb|cP|mPa\s*\.?\s*s|"
-    r"mol\s*/\s*l|g\s*/\s*mol|wt\s*%|%|kV|V|ms|s|h"
+    r"mol\s*/\s*l|g\s*/\s*mol|wt\s*%|%|kV|V|ms"
 )
 _MATERIAL_NUMERIC_RE = re.compile(
     rf"(?P<operator>≥|≤|>=|<=|>|<|≈|~|±)?\s*"
