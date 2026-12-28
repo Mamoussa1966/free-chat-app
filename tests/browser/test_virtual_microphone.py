@@ -341,7 +341,7 @@ def test_virtual_microphone_permission_capture_preview_and_discard(streamlit_ser
                 re.compile(r"Captured audio bytes:\s*[1-9]\d*")
             ).wait_for(state="visible", timeout=30_000)
             page.get_by_role(
-                "button", name="🗑️ حذف التسجيلات والتفريغات"
+                "button", name="🗑️ مسح النص · حذف التسجيلات والتفريغات"
             ).wait_for(state="visible", timeout=10_000)
             page.get_by_role(
                 "button", name="🎤 إرسال الصوت للمجلس"
@@ -350,7 +350,7 @@ def test_virtual_microphone_permission_capture_preview_and_discard(streamlit_ser
 
             # Verify preview deletion rotates the widget key and does not submit.
             page.get_by_role(
-                "button", name="🗑️ حذف التسجيلات والتفريغات"
+                "button", name="🗑️ مسح النص · حذف التسجيلات والتفريغات"
             ).click()
             page.get_by_text("No pending audio preview.").wait_for(
                 state="visible", timeout=15_000
