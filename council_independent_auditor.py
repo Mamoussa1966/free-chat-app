@@ -493,6 +493,21 @@ def build_material_claim_ledger(
                 dimensions=dimensions,
                 clause_span=(clause_start, clause_end),
             )
+            if unit:
+                add_claim(
+                    "UNIT_OR_BASIS",
+                    match.start(),
+                    match.end(),
+                    match.group(0),
+                    {
+                        "unit_or_basis_token": unit,
+                        "associated_numeric_value": extracted["value"],
+                        "associated_upper_value": extracted["upper_value"],
+                        "parameter_hint": extracted["parameter_hint"],
+                    },
+                    dimensions=["UNIT_OR_BASIS"],
+                    clause_span=(clause_start, clause_end),
+                )
 
         for match in _MATERIAL_FORMULA_RE.finditer(analysed):
             clause_start, clause_end = _material_claim_clause_span(
