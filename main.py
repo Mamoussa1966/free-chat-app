@@ -14440,6 +14440,36 @@ def run_app() -> None:
         _render_conversation_timeline(chat)
     _startup_phase_record(st.session_state, "conversation_timeline_render", conversation_timeline_started)
 
+    # Keep the active conversation's voice controls and Request answer rooms
+    # directly beneath its message timeline. This is the primary response surface;
+    # diagnostics and deployment evidence must not push completed model answers
+    # below a long technical panel on mobile or desktop.
+    voice_submission = _render_agent_rooms(
+        chat,
+        model_candidates,
+        credentials,
+        selected_provider_keys,
+        require_two_provider_test,
+        render_user_room=True,
+        render_request_rooms=False,
+    )
+    # This stable slot first shows prior Requests, then the accepted Send run
+    # replaces it with the exact new Request after canonical finalization/save.
+    request_rooms_slot = st.empty()
+    with request_rooms_slot.container():
+        _render_agent_rooms(
+            chat,
+            model_candidates,
+            credentials,
+            selected_provider_keys=selected_provider_keys,
+            require_two_provider_test=require_two_provider_test,
+            render_user_room=False,
+            render_request_rooms=True,
+        )
+    if not send_clicked:
+        _render_latest_council_chairman(chat)
+        _render_latest_council_independent_auditor(chat)
+
     # Render round reconciliation diagnostics below the composer, never above it.
     round_repair = st.session_state.get("_canonical_round_status_repair")
     if isinstance(round_repair, dict) and str(round_repair.get("conversation_id") or "") == str(chat.get("conversation_id") or ""):
@@ -14484,40 +14514,6 @@ def run_app() -> None:
         release_identity,
     )
 
-    # Render voice capture and saved council response rooms only after the
-    # primary composer. This keeps the textarea and Send action ahead of the
-    # optional audio recorder without changing voice submission or dispatch.
-    voice_submission = _render_agent_rooms(
-        chat,
-        model_candidates,
-        credentials,
-        selected_provider_keys,
-        require_two_provider_test,
-        render_user_room=True,
-        render_request_rooms=False,
-    )
-    # Keep prior Request cards in one replaceable slot. A completed Send replaces
-    # this slot with the latest canonical projection instead of appending stale
-    # answers or waiting for the next user interaction to reveal the new ones.
-    request_rooms_slot = st.empty()
-    with request_rooms_slot.container():
-        _render_agent_rooms(
-            chat,
-            model_candidates,
-            credentials,
-            selected_provider_keys=selected_provider_keys,
-            require_two_provider_test=require_two_provider_test,
-            render_user_room=False,
-            render_request_rooms=True,
-        )
-    # Voice is transcribed into the editable composer immediately after Stop.
-    # No voice transcription or provider action occurs here before Send.
-
-    # A Send rerun executes the Request later in this script. Rendering here would
-    # show only the previous Request; render the new Chairman result after dispatch.
-    if not send_clicked:
-        _render_latest_council_chairman(chat)
-        _render_latest_council_independent_auditor(chat)
 
     prompt = ""
     attachments: list[dict] = []
