@@ -537,8 +537,19 @@ def _wait_for_streamlit_idle(page, *, quiet_ms: int = 450, timeout_ms: int = 10_
 
 def _sign_out(page) -> None:
     _open_sidebar(page)
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    button = sidebar.get_by_role(
+        "button", name="تسجيل الخروج من التخزين السحابي", exact=True
+    )
+    button.wait_for(state="visible", timeout=10_000)
+    button.scroll_into_view_if_needed()
     _wait_for_streamlit_idle(page)
-    page.get_by_role("button", name="تسجيل الخروج من التخزين السحابي").click()
+    page.wait_for_timeout(750)
+    if button.is_disabled():
+        raise AssertionError("The authenticated sidebar logout control is unexpectedly disabled.")
+    # Trigger the rendered sidebar control itself; avoid a broad page-level
+    # locator that could resolve against an overlay or stale duplicate node.
+    button.evaluate("(element) => element.click()")
 
     # Test the browser-side encrypted session clear independently from the
     # Streamlit rerun back to the login screen. This distinguishes a component
