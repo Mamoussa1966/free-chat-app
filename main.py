@@ -4818,6 +4818,304 @@ def _is_streamlit_stop_exception(exc: BaseException) -> bool:
     return any(base.__name__ == "StopException" for base in type(exc).__mro__)
 
 
+
+def _capture_request_answer_room_projection(
+    chat: dict,
+    request_id: str,
+    provider_results: list[dict] | None = None,
+    selected_provider_keys: tuple[str, ...] | list[str] | None = None,
+    synthesis: dict | None = None,
+) -> dict | None:
+    """Capture one exact completed Request for the first full UI rerun after Send.
+
+    This is a presentation-only, session-scoped bridge. It never writes canonical
+    identity, Supabase, or provider state and never creates Message/Request/Round IDs.
+    """
+    target = str(request_id or "").strip()
+    conversation_id = str((chat or {}).get("conversation_id") or "").strip()
+    records = (chat or {}).get("request_records") if isinstance(chat, dict) else None
+    if not target or not conversation_id or not isinstance(records, list):
+        return None
+    matches = [
+        row for row in records
+        if isinstance(row, dict) and str(row.get("request_id") or "").strip() == target
+    ]
+    if len(matches) != 1:
+        return None
+    record = copy.deepcopy(matches[0])
+    record_conversation_id = str(record.get("conversation_id") or conversation_id).strip()
+    if record_conversation_id != conversation_id:
+        return None
+
+    if not isinstance(record.get("results"), list):
+        record["results"] = []
+    result_rows = list(record["results"])
+    result_keys = {
+        str(row.get("result_key") or "").strip()
+        or (
+            str(row.get("request_id") or target).strip(),
+            str(row.get("seat") or "").strip(),
+            str(row.get("round") or "").strip(),
+        )
+        for row in result_rows if isinstance(row, dict)
+    }
+    for raw in provider_results or []:
+        if not isinstance(raw, dict):
+            continue
+        row = copy.deepcopy(raw)
+        row_request_id = str(row.get("request_id") or target).strip()
+        if row_request_id != target:
+            continue
+        row["request_id"] = target
+        key = str(row.get("result_key") or "").strip() or (
+            target,
+            str(row.get("seat") or "").strip(),
+            str(row.get("round") or "").strip(),
+        )
+        if key not in result_keys:
+            result_rows.append(row)
+            result_keys.add(key)
+    record["results"] = result_rows
+
+    selected = record.get("selected_seat_keys")
+    selected = [
+        str(item).strip() for item in (selected or [])
+        if str(item).strip()
+    ] if isinstance(selected, (list, tuple, set)) else []
+    if not selected:
+        selected = list(dict.fromkeys(
+            str(item).strip()
+            for item in (selected_provider_keys or [])
+            if str(item).strip()
+        ))
+    if selected:
+        record["selected_seat_keys"] = selected
+
+    supplied_synthesis = synthesis if isinstance(synthesis, dict) else {}
+    current_synthesis = record.get("synthesis")
+    if not isinstance(current_synthesis, dict):
+        current_synthesis = {}
+    else:
+        current_synthesis = copy.deepcopy(current_synthesis)
+    for key, value in supplied_synthesis.items():
+        if current_synthesis.get(key) in (None, "", [], {}):
+            current_synthesis[key] = copy.deepcopy(value)
+        elif isinstance(current_synthesis.get(key), dict) and isinstance(value, dict):
+            for child_key, child_value in value.items():
+                if current_synthesis[key].get(child_key) in (None, "", [], {}):
+                    current_synthesis[key][child_key] = copy.deepcopy(child_value)
+    if current_synthesis:
+        record["synthesis"] = current_synthesis
+
+    request_messages = [
+        copy.deepcopy(row)
+        for row in (chat.get("messages") or [])
+        if isinstance(row, dict)
+        and str(row.get("request_id") or "").strip() == target
+        and str(row.get("role") or "").strip().lower() in {"user", "assistant"}
+    ]
+    has_successful_result = any(
+        isinstance(row, dict)
+        and str(row.get("status") or "").strip().upper() in {"SUCCESS", "PARTIAL"}
+        and str(row.get("content") or "").strip()
+        for row in record["results"]
+    )
+    has_assistant_message = any(
+        str(row.get("role") or "").strip().lower() == "assistant"
+        and str(row.get("content") or "").strip()
+        for row in request_messages
+    )
+    has_chairman = isinstance(record.get("synthesis"), dict) and isinstance(
+        record["synthesis"].get("chairman"), dict
+    )
+    if not (has_successful_result or has_assistant_message or has_chairman):
+        return None
+
+    record["conversation_id"] = conversation_id
+    return {
+        "schema": "request-answer-room-projection/v1",
+        "conversation_id": conversation_id,
+        "request_id": target,
+        "request_record": record,
+        "messages": request_messages,
+    }
+
+
+def _request_answer_room_display_chat(chat: dict, session_state) -> tuple[dict, str]:
+    """Rehydrate one exact Send result into a display-only chat for the next rerun.
+
+    Canonical chat state remains untouched. Missing result rows/messages are merged
+    only into a shallow presentation copy and only for the same conversation and
+    Request identity captured before the Send-triggered rerun.
+    """
+    pending = session_state.get("_council_pending_answer_room_projection")
+    if not isinstance(pending, dict):
+        return chat, ""
+    if pending.get("schema") != "request-answer-room-projection/v1":
+        session_state.pop("_council_pending_answer_room_projection", None)
+        return chat, ""
+
+    conversation_id = str((chat or {}).get("conversation_id") or "").strip()
+    request_id = str(pending.get("request_id") or "").strip()
+    if (
+        not conversation_id
+        or not request_id
+        or str(pending.get("conversation_id") or "").strip() != conversation_id
+    ):
+        return chat, ""
+
+    incoming_record = pending.get("request_record")
+    if (
+        not isinstance(incoming_record, dict)
+        or str(incoming_record.get("request_id") or "").strip() != request_id
+        or str(incoming_record.get("conversation_id") or "").strip() != conversation_id
+    ):
+        session_state.pop("_council_pending_answer_room_projection", None)
+        return chat, ""
+
+    display_chat = dict(chat)
+    display_messages = [
+        copy.deepcopy(row) for row in (chat.get("messages") or [])
+        if isinstance(row, dict)
+    ]
+    display_records = [
+        copy.deepcopy(row) for row in (chat.get("request_records") or [])
+        if isinstance(row, dict)
+    ]
+    current = next(
+        (
+            row for row in reversed(display_records)
+            if str(row.get("request_id") or "").strip() == request_id
+        ),
+        None,
+    )
+    incoming_message_id = str(incoming_record.get("message_id") or "").strip()
+    if current is not None:
+        current_message_id = str(current.get("message_id") or "").strip()
+        if current_message_id and incoming_message_id and current_message_id != incoming_message_id:
+            return chat, ""
+        incoming_results = incoming_record.get("results")
+        incoming_results = incoming_results if isinstance(incoming_results, list) else []
+        current_results = current.get("results")
+        current_results = list(current_results) if isinstance(current_results, list) else []
+        known_result_keys = {
+            str(row.get("result_key") or "").strip()
+            or (
+                request_id,
+                str(row.get("seat") or "").strip(),
+                str(row.get("round") or "").strip(),
+            )
+            for row in current_results if isinstance(row, dict)
+        }
+        for raw in incoming_results:
+            if not isinstance(raw, dict) or str(raw.get("request_id") or request_id).strip() != request_id:
+                continue
+            row = copy.deepcopy(raw)
+            key = str(row.get("result_key") or "").strip() or (
+                request_id,
+                str(row.get("seat") or "").strip(),
+                str(row.get("round") or "").strip(),
+            )
+            existing_index = next(
+                (
+                    index for index, existing in enumerate(current_results)
+                    if isinstance(existing, dict)
+                    and (
+                        str(existing.get("result_key") or "").strip() == key
+                        if isinstance(key, str) else (
+                            str(existing.get("request_id") or request_id).strip() == request_id
+                            and str(existing.get("seat") or "").strip() == key[1]
+                            and str(existing.get("round") or "").strip() == key[2]
+                        )
+                    )
+                ),
+                None,
+            )
+            if existing_index is None and key not in known_result_keys:
+                current_results.append(row)
+                known_result_keys.add(key)
+            elif existing_index is not None:
+                existing = current_results[existing_index]
+                if not str(existing.get("content") or "").strip() and str(row.get("content") or "").strip():
+                    current_results[existing_index] = row
+        if current_results:
+            current["results"] = current_results
+
+        incoming_selected = incoming_record.get("selected_seat_keys")
+        current_selected = current.get("selected_seat_keys")
+        if (
+            isinstance(incoming_selected, list)
+            and incoming_selected
+            and (not isinstance(current_selected, (list, tuple, set)) or not current_selected)
+        ):
+            current["selected_seat_keys"] = copy.deepcopy(incoming_selected)
+
+        incoming_synthesis = incoming_record.get("synthesis")
+        current_synthesis = current.get("synthesis")
+        if isinstance(incoming_synthesis, dict):
+            if not isinstance(current_synthesis, dict):
+                current["synthesis"] = copy.deepcopy(incoming_synthesis)
+            else:
+                for key, value in incoming_synthesis.items():
+                    if current_synthesis.get(key) in (None, "", [], {}):
+                        current_synthesis[key] = copy.deepcopy(value)
+                    elif isinstance(current_synthesis.get(key), dict) and isinstance(value, dict):
+                        for child_key, child_value in value.items():
+                            if current_synthesis[key].get(child_key) in (None, "", [], {}):
+                                current_synthesis[key][child_key] = copy.deepcopy(child_value)
+
+        for key in (
+            "council_chairman_requested",
+            "council_chairman_status",
+            "council_chairman_seat_key",
+            "independent_auditor",
+            "request_finalization_checkpoint_confirmed",
+            "durable_checkpoint_last",
+            "rounds_executed",
+        ):
+            if current.get(key) in (None, "", [], {}):
+                if incoming_record.get(key) not in (None, "", [], {}):
+                    current[key] = copy.deepcopy(incoming_record[key])
+        terminal_states = {"COMPLETED", "FAILED", "CANCELLED", "CANCELED", "ABORTED", "EXPIRED"}
+        if (
+            str(current.get("state") or "").strip().upper() not in terminal_states
+            and str(incoming_record.get("state") or "").strip().upper() in terminal_states
+        ):
+            current["state"] = str(incoming_record.get("state")).strip().upper()
+    else:
+        display_records.append(copy.deepcopy(incoming_record))
+
+    existing_message_ids = {
+        str(row.get("id") or row.get("message_id") or "").strip()
+        for row in display_messages
+        if str(row.get("request_id") or "").strip() == request_id
+    }
+    for raw in pending.get("messages", []) if isinstance(pending.get("messages"), list) else []:
+        if not isinstance(raw, dict) or str(raw.get("request_id") or "").strip() != request_id:
+            continue
+        if str(raw.get("role") or "").strip().lower() not in {"user", "assistant"}:
+            continue
+        message_id = str(raw.get("id") or raw.get("message_id") or "").strip()
+        if message_id and message_id not in existing_message_ids:
+            display_messages.append(copy.deepcopy(raw))
+            existing_message_ids.add(message_id)
+
+    display_chat["messages"] = display_messages
+    display_chat["request_records"] = display_records
+    return display_chat, request_id
+
+
+def _clear_request_answer_room_projection(session_state, conversation_id: str, request_id: str) -> None:
+    """Consume only the exact one-rerun presentation projection that was rendered."""
+    pending = session_state.get("_council_pending_answer_room_projection")
+    if (
+        isinstance(pending, dict)
+        and str(pending.get("conversation_id") or "").strip() == str(conversation_id or "").strip()
+        and str(pending.get("request_id") or "").strip() == str(request_id or "").strip()
+    ):
+        session_state.pop("_council_pending_answer_room_projection", None)
+
+
 def _saved_request_ui_recovery_snapshot(chat: dict, request_id: str) -> dict | None:
     """Return only the exact Request's already-saved projection after a stopped Send script."""
     target = str(request_id or "").strip()
@@ -13833,6 +14131,12 @@ def run_app() -> None:
     _startup_phase_record(st.session_state, "sidebar_render", sidebar_started)
     active_chat_started = time.perf_counter()
     chat = _active_chat()
+    # A Send completion forces one full Streamlit rerun to rotate the composer.
+    # Bridge only that exact Request's presentation data across the rerun; the
+    # canonical chat and Message/Request/Round identity remain untouched.
+    answer_room_chat, pending_answer_room_request_id = _request_answer_room_display_chat(
+        chat, st.session_state
+    )
     _startup_phase_record(st.session_state, "active_conversation_hydration", active_chat_started)
     active_restore_blocked_id = str(
         st.session_state.get("_council_active_restore_blocked_conversation_id") or ""
@@ -14437,7 +14741,7 @@ def run_app() -> None:
     # Keep the complete conversation timeline below the composer on mobile.
     conversation_timeline_started = time.perf_counter()
     with st.container(key="council-history-panel"):
-        _render_conversation_timeline(chat)
+        _render_conversation_timeline(answer_room_chat)
     _startup_phase_record(st.session_state, "conversation_timeline_render", conversation_timeline_started)
 
     # Keep the active conversation's voice controls and Request answer rooms
@@ -14445,7 +14749,7 @@ def run_app() -> None:
     # diagnostics and deployment evidence must not push completed model answers
     # below a long technical panel on mobile or desktop.
     voice_submission = _render_agent_rooms(
-        chat,
+        answer_room_chat,
         model_candidates,
         credentials,
         selected_provider_keys,
@@ -14458,7 +14762,7 @@ def run_app() -> None:
     request_rooms_slot = st.empty()
     with request_rooms_slot.container():
         _render_agent_rooms(
-            chat,
+            answer_room_chat,
             model_candidates,
             credentials,
             selected_provider_keys=selected_provider_keys,
@@ -14467,8 +14771,14 @@ def run_app() -> None:
             render_request_rooms=True,
         )
     if not send_clicked:
-        _render_latest_council_chairman(chat)
-        _render_latest_council_independent_auditor(chat)
+        _render_latest_council_chairman(answer_room_chat)
+        _render_latest_council_independent_auditor(answer_room_chat)
+        if pending_answer_room_request_id:
+            _clear_request_answer_room_projection(
+                st.session_state,
+                str(chat.get("conversation_id") or ""),
+                pending_answer_room_request_id,
+            )
 
     # Render round reconciliation diagnostics below the composer, never above it.
     round_repair = st.session_state.get("_canonical_round_status_repair")
@@ -14960,6 +15270,20 @@ def run_app() -> None:
         commit_canonical_record(chat, st.session_state)
         # Durable storage is attempted only after the canonical request lifecycle completes.
         final_persist_confirmed = _supabase_persist_completed_chat(chat)
+        # Preserve the exact answer-room projection across the mandatory composer
+        # key-rotation rerun. This is local presentation state only; canonical
+        # persistence above remains authoritative and no provider is called here.
+        pending_answer_projection = _capture_request_answer_room_projection(
+            chat,
+            request_id,
+            provider_results=results,
+            selected_provider_keys=selected_provider_keys,
+            synthesis=st.session_state.get("last_synthesis"),
+        )
+        if pending_answer_projection is not None:
+            st.session_state["_council_pending_answer_room_projection"] = pending_answer_projection
+        else:
+            st.session_state.pop("_council_pending_answer_room_projection", None)
         # Publish the newly completed Request in the main answer room during this
         # same Send run, after canonical reconciliation and the final persistence
         # attempt. This is read-only presentation and never re-dispatches providers.
