@@ -59,16 +59,23 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '"🗑️ حذف التسجيلات والتفريغات"' in composer_card
     assert "disabled=not voice_delete_available" in composer_card
     assert "_stage_voice_transcript_removal" in composer_card
-    assert "linear-gradient(135deg, #e11d48 0%, #be123c 55%, #9f1239 100%)" in source
     assert "background: #800020 !important" not in source
     assert "opacity: .94 !important" in source
     assert "background: #5b2b40 !important" in source
-    assert "height: 2.35rem !important" in source
-    assert "width: 2.65rem !important" in source
-    assert "font-size: 0 !important" in source
-    assert 'content: "🗑"' in source
-    delete_icon_start = source.index(".st-key-council-composer-delete-voice-control button::after {")
-    delete_icon_style = source[delete_icon_start:source.index("}", delete_icon_start)]
+    delete_control_start = source.index(".st-key-council-composer-delete-voice-control button {")
+    delete_control_end = source.index("/* One fixed horizontal action row", delete_control_start)
+    delete_control_style = source[delete_control_start:delete_control_end]
+    assert "linear-gradient(145deg, #f43f5e 0%, #e11d48 58%, #be123c 100%)" in delete_control_style
+    assert "height: 2.2rem !important" in delete_control_style
+    assert "width: 2.2rem !important" in delete_control_style
+    assert "box-shadow: none !important" in delete_control_style
+    assert "filter: none !important" in delete_control_style
+    assert "transform: none !important" in delete_control_style
+    delete_icon_start = delete_control_style.index(".st-key-council-composer-delete-voice-control button::after {")
+    delete_icon_style = delete_control_style[delete_icon_start:delete_control_style.index("}", delete_icon_start)]
+    assert 'content: "";' in delete_icon_style
+    assert 'background-image: url("data:image/svg+xml,' in delete_icon_style
+    assert "background-size: 16px 16px;" in delete_icon_style
     assert "position: absolute;" in delete_icon_style
     assert "_council_voice_transcripts_to_remove" in source
     assert "_remove_voice_transcripts_from_prompt(" in source

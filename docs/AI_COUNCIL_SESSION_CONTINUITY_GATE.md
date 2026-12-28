@@ -554,3 +554,19 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Open unrelated dependency PR #530 remains separate; no Streamlit dependency update is included. No overlapping open New Chat styling PR was found. No Auth/session, logout/recovery, encrypted persistence, RLS, history, Message→Request→Round, provider or dispatch code is in scope.
 - Cloudflare account-wide state remains `PARTIAL_UNVERIFIED` per the latest checkpoint (2026-12-06); no new account, billing, usage, Free-tier or zero-charge evidence was collected. Strict $0 / no Paid fallback / no Local Engine continues.
 - This branch has not been merged or deployed. No production, secret, permission, billing, Cloudflare, Supabase, Auth/RLS, hosting or data mutation was performed.
+
+
+## 2026-12-28 — Compact composer delete-icon polish candidate
+
+- Exact Production base: `d73c6d29cbbfead2b6dd1e406510c77bd2bb9f8f` on protected `gitops-v0.4-final`; the owner-supplied PID 246 Runtime Identity report confirms this same checkout, HOTFIX123 Release Identity PASS, Runtime Match=True, public runtime probe PASS and a complete source bundle.
+- Candidate branch: `ux/compact-composer-trash-icon-20261228`. Scope is limited to the composer-only control `.st-key-council-composer-delete-voice-control`: replace the emoji glyph with a small white outline SVG trash-can, reduce the button to 2.2rem × 2.2rem, use a restrained red gradient, and remove box shadows, glow, hover lift and focus halo. The disabled-state background remains unchanged.
+- The control's Streamlit key, callback, disabled condition, tooltip and deletion function `_stage_voice_transcript_removal(...)` are unchanged. Sidebar conversation deletion, typed message text, attachment selection, voice capture and Message→Request→Round behavior are not modified.
+- Unit coverage asserts the scoped CSS and unchanged delete callback. The 390×844 mobile browser check asserts the rendered 16px SVG icon, compact 38px maximum bounds, and absence of box-shadow/outline. Exact-head CI and phone viewport acceptance are required before merge.
+- This is candidate-only; no Production source, conversation data, Auth/session, RLS, Supabase, provider, secret, hosting, Cloudflare or billing settings were changed. Strict $0 / no Paid fallback / no Local Engine continues; Cloudflare account-wide status remains PARTIAL_UNVERIFIED.
+
+
+### Regression-test expectation correction — 2026-12-28
+- Initial exact-head AI Council CI run `52261264318` passed the continuity preflight and executed the full suite: 1,785 passed, 1 failed, 3 skipped. The sole failure was a legacy assertion in `tests/test_voice_preview_contract.py::test_inline_audio_input_is_outside_send_form_and_cached_before_submit` that hard-coded the former trash-button gradient, dimensions and emoji. The failing expectations were stale because the scoped icon styling intentionally changed; the deletion logic and widget contract were not failing.
+- Updated that test to assert the new composer-only 2.2rem icon, SVG data URI and no-glow CSS while retaining the existing transcript deletion behavior checks. The exact updated PR head must pass the complete regression/package job and mobile browser acceptance before merge.
+
+- A follow-up syntax validation found an escaping error in the refreshed test assertion itself (`tests/test_voice_preview_contract.py:77`); corrected the assertion to use a single-quoted Python literal around the SVG URL. This was a test-source syntax issue, not an application defect. The latest PR head and exact-head CI must be refreshed again before review/merge.

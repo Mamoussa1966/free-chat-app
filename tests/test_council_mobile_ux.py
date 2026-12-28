@@ -1413,3 +1413,28 @@ def test_sidebar_logout_callback_runs_before_the_next_auth_gate(monkeypatch):
     assert "logout_supabase_user(st)" in callback
     assert "st.rerun()" not in callback
     assert run_app.index("auth_gate = ensure_supabase_auth(st)") < run_app.index("_render_sidebar(")
+
+
+def test_composer_voice_delete_icon_is_compact_and_has_no_glow():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    style_start = source.index(".st-key-council-composer-delete-voice-control button {")
+    style_end = source.index("/* One fixed horizontal action row", style_start)
+    style = source[style_start:style_end]
+
+    button_css = style[:style.index(".st-key-council-composer-delete-voice-control button::after")]
+    icon_css = style[
+        style.index(".st-key-council-composer-delete-voice-control button::after"):
+        style.index(".st-key-council-composer-delete-voice-control button:hover")
+    ]
+    assert "height: 2.2rem !important;" in button_css
+    assert "width: 2.2rem !important;" in button_css
+    assert "border-radius: 10px !important;" in button_css
+    assert "box-shadow: none !important;" in button_css
+    assert 'content: "";' in icon_css
+    assert "background-image: url(\"data:image/svg+xml," in icon_css
+    assert "background-size: 16px 16px;" in icon_css
+    assert "box-shadow: none !important;" in style
+    assert "filter: none !important;" in style
+    assert "transform: none !important;" in style
+    assert "key=f\"discard_voice_transcripts_" in source
+    assert "_stage_voice_transcript_removal(st.session_state, active_voice_chat_id)" in source

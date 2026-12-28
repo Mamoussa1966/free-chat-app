@@ -10268,46 +10268,48 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-delete-voice-control button {
             position: relative !important;
-            min-height: 2.35rem !important;
-            height: 2.35rem !important;
-            min-width: 2.65rem !important;
-            width: 2.65rem !important;
-            max-width: 2.65rem !important;
+            min-height: 2.2rem !important;
+            height: 2.2rem !important;
+            min-width: 2.2rem !important;
+            width: 2.2rem !important;
+            max-width: 2.2rem !important;
             padding: 0 !important;
             overflow: hidden !important;
-            border: 1px solid rgba(251, 113, 133, .92) !important;
-            border-radius: 11px !important;
-            background: linear-gradient(135deg, #e11d48 0%, #be123c 55%, #9f1239 100%) !important;
+            border: 1px solid rgba(190, 18, 60, .78) !important;
+            border-radius: 10px !important;
+            background: linear-gradient(145deg, #f43f5e 0%, #e11d48 58%, #be123c 100%) !important;
             color: #ffffff !important;
             font-size: 0 !important;
             font-weight: 800 !important;
             line-height: 1 !important;
-            text-indent: -999px !important;
-            box-shadow: 0 4px 12px rgba(225, 29, 72, .28), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
-            transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease, filter 150ms ease;
+            text-indent: -9999px !important;
+            box-shadow: none !important;
+            outline: none !important;
+            transition: background 140ms ease, border-color 140ms ease !important;
             white-space: nowrap !important;
         }
         .st-key-council-composer-delete-voice-control button::after {
-            content: "🗑";
+            content: "";
             position: absolute;
             inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #ffffff;
-            font-size: .95rem;
+            display: block;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5m4-5v5'/%3E%3C/svg%3E");
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: 16px 16px;
             text-indent: 0;
         }
         .st-key-council-composer-delete-voice-control button:hover:not(:disabled) {
-            border-color: #fb7185 !important;
-            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 55%, #be123c 100%) !important;
-            box-shadow: 0 6px 15px rgba(225, 29, 72, .38), inset 0 1px 0 rgba(255, 255, 255, .26) !important;
-            filter: saturate(1.12);
-            transform: translateY(-1px);
+            border-color: #881337 !important;
+            background: linear-gradient(145deg, #fb7185 0%, #e11d48 58%, #be123c 100%) !important;
+            box-shadow: none !important;
+            filter: none !important;
+            transform: none !important;
         }
         .st-key-council-composer-delete-voice-control button:focus-visible {
-            outline: 2px solid #fda4af !important;
-            outline-offset: 2px !important;
+            outline: none !important;
+            border-color: #881337 !important;
+            box-shadow: none !important;
         }
         .st-key-council-composer-delete-voice-control button:disabled {
             opacity: .94 !important;
@@ -10315,7 +10317,7 @@ def _render_main_room_shell() -> None:
             background: #5b2b40 !important;
             color: #fcecf2 !important;
             cursor: not-allowed !important;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.10) !important;
+            box-shadow: none !important;
         }
         /* One fixed horizontal action row: readable Send + compact native microphone. */
         .st-key-council-composer-actions {
