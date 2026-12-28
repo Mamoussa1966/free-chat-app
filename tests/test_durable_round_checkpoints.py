@@ -93,7 +93,7 @@ def test_durable_checkpoint_persists_marker_and_refreshes_captured_session_trans
     session_state = SS()
     monkeypatch.setattr(main_module.st, "session_state", session_state, raising=False)
     chat = _chat()
-    seat = next(item for item in main_module.get_seats() if item.key == "groq_cloud")
+    seat = next(item for item in main_module.get_seats() if item.key == "gemini")
     request_record = {
         "request_id": "request-transport",
         "message_id": "message-transport",
@@ -123,7 +123,7 @@ def test_durable_checkpoint_persists_marker_and_refreshes_captured_session_trans
         "last_checkpoint": None,
     }
     participant = _fake_result(seat, "groq-free-model", "request-transport", 1)
-    participant["result_key"] = "request-transport:1:groq_cloud"
+    participant["result_key"] = "request-transport:1:gemini"
 
     assert main_module._durable_round_checkpoint(
         chat,
@@ -148,7 +148,7 @@ def test_durable_checkpoint_persists_marker_and_refreshes_captured_session_trans
     main_module.hydrate_canonical_record(stale_chat, session_state)
     main_module.rebuild_runtime_indexes_from_canonical(stale_chat, session_state)
     visible = main_module._latest_seat_execution_result(
-        stale_chat, "groq_cloud", request_id="request-transport"
+        stale_chat, "gemini", request_id="request-transport"
     )
     assert visible is not None
     assert visible["content"] == "synthetic result"
