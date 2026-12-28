@@ -10080,7 +10080,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-attachment-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: 3.75rem 3rem minmax(0, 1fr) !important;
+            grid-template-columns: 3.75rem minmax(8.8rem, 1fr) 2.65rem minmax(0, 1fr) !important;
             align-items: center !important;
             column-gap: .45rem !important;
             direction: ltr !important;
@@ -10126,6 +10126,30 @@ def _render_main_room_shell() -> None:
             line-height: 1 !important;
             overflow: visible !important;
             white-space: nowrap !important;
+        }
+        .st-key-council-composer-new-chat-control {
+            min-width: 0 !important;
+            width: 100% !important;
+        }
+        .st-key-council-composer-new-chat-control button {
+            min-height: 2.35rem !important;
+            height: auto !important;
+            min-width: 0 !important;
+            width: 100% !important;
+            padding: .35rem .45rem !important;
+            border: 1px solid rgba(45, 212, 191, .72) !important;
+            border-radius: 11px !important;
+            background: linear-gradient(135deg, #ecfeff 0%, #d1fae5 100%) !important;
+            color: #064e3b !important;
+            font-size: .78rem !important;
+            font-weight: 800 !important;
+            line-height: 1.25 !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+        }
+        .st-key-council-composer-new-chat-control button:hover:not(:disabled) {
+            border-color: #0f766e !important;
+            background: linear-gradient(135deg, #cffafe 0%, #a7f3d0 100%) !important;
         }
         .st-key-council-composer-delete-voice-control {
             position: relative !important;
@@ -13866,8 +13890,8 @@ def run_app() -> None:
         direct_files = []
         folder_files = []
         with st.container(key="council-composer-attachment-actions"):
-            attach_col, delete_col, _attachment_spacer = st.columns(
-                [0.72, 0.9, 5.38],
+            attach_col, new_chat_col, delete_col, _attachment_spacer = st.columns(
+                [0.72, 2.55, 0.9, 2.2],
                 gap="small",
                 vertical_alignment="center",
                 wrap=False,
@@ -13889,6 +13913,16 @@ def run_app() -> None:
                     if camera_photo is not None:
                         direct_files.append(camera_photo)
                     folder_files = _render_attachment_picker()
+            with new_chat_col:
+                with st.container(key="council-composer-new-chat-control"):
+                    if st.button(
+                        "➕ محادثة جديدة مستقلة",
+                        key="composer_create_independent_conversation",
+                        use_container_width=True,
+                        help="ينشئ غرفة فارغة بمعرّفات مستقلة، وينقل مربع الكتابة إليها فورًا. لا يستعيد المحادثة الأخيرة تلقائيًا في جلسة التطبيق الحالية، وتبقى المحادثات السابقة محفوظة.",
+                    ):
+                        _start_new_chat_session_state(st.session_state)
+                        st.rerun()
             with delete_col:
                 with st.container(key="council-composer-delete-voice-control"):
                     discard_voice_transcripts_clicked = st.button(
