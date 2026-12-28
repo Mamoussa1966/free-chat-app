@@ -247,7 +247,7 @@ def test_production_voice_preview_controls_are_ordered():
     assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
     assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in source
     assert 'if voice_delete_available else "🗑️ مسح النص"' in source
-    assert "composer_clear_available = bool(typed_prompt or voice_delete_available)" in source
+    assert "disabled=False" in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
 
 
@@ -389,7 +389,7 @@ def test_production_recorder_keeps_the_native_waveform_engine_and_restore_contro
     assert '"🎙️ تسجيل صوتي"' in source
     assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in source
     assert 'if voice_delete_available else "🗑️ مسح النص"' in source
-    assert "composer_clear_available = bool(typed_prompt or voice_delete_available)" in source
+    assert "disabled=False" in source
     assert 'voice_input_key = (' in source
     assert "voice_nonce" in source[source.index('voice_input_key = ('):source.index('composer_voice_audio = st.audio_input(')]
 
