@@ -5119,4 +5119,4 @@ def test_chairman_prompt_explicitly_treats_material_claim_ledger_as_unverified_c
     )
     assert "MATERIAL CLAIM LEDGER (CANDIDATE EXTRACTION ONLY)" in bundle["prompt"]
     assert "NOT_VERIFIED and REQUIRES_SOURCE_REVIEW mean only" in bundle["prompt"]
-    assert "do not call an extracted value false" in bundle["prompt"].lower()
+    assert "do not call an extracted value false" in bundle["prompt"].lower().lower()
