@@ -134,6 +134,16 @@ def test_request_projection_is_conversation_and_request_scoped():
     assert projection is not None
     state = {"_council_pending_answer_room_projection": projection}
 
+    # The same conversation ID in another session is not eligible for this
+    # request's transient presentation projection.
+    other_session = dict(completed)
+    other_session["session_id"] = "session-from-another-workspace"
+    display_chat, restored_request_id = main._request_answer_room_display_chat(other_session, state)
+    assert display_chat is other_session
+    assert restored_request_id == ""
+    assert "_council_pending_answer_room_projection" not in state
+
+    state = {"_council_pending_answer_room_projection": projection}
     other_chat = {
         "conversation_id": "some-other-conversation",
         "messages": [],
