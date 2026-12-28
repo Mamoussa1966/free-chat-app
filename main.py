@@ -10199,17 +10199,6 @@ def _render_main_room_shell() -> None:
             margin: 0 !important;
             white-space: nowrap !important;
         }
-        .st-key-council-composer-new-chat-control button::before {
-            content: "✦";
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex: 0 0 auto;
-            color: #fff7ed;
-            font-size: .9rem;
-            line-height: 1;
-            text-shadow: 0 0 7px rgba(255, 255, 255, .48);
-        }
         .st-key-council-composer-new-chat-control button:hover:not(:disabled) {
             border-color: #fde68a !important;
             background: linear-gradient(112deg, #fb923c 0%, #ec4899 48%, #7c3aed 100%) !important;
@@ -14043,7 +14032,7 @@ def run_app() -> None:
             with new_chat_col:
                 with st.container(key="council-composer-new-chat-control"):
                     if st.button(
-                        "محادثة جديدة",
+                        "✦ محادثة جديدة",
                         key="composer_create_independent_conversation",
                         use_container_width=True,
                         help="إنشاء غرفة فارغة وحفظ اختيارها المشفّر لهذا الحساب على هذا المتصفح.",
