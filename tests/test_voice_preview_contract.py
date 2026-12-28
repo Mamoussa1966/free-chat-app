@@ -74,7 +74,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     delete_icon_start = delete_control_style.index(".st-key-council-composer-delete-voice-control button::after {")
     delete_icon_style = delete_control_style[delete_icon_start:delete_control_style.index("}", delete_icon_start)]
     assert 'content: "";' in delete_icon_style
-    assert "background-image: url(\\"data:image/svg+xml," in delete_icon_style
+    assert 'background-image: url("data:image/svg+xml,' in delete_icon_style
     assert "background-size: 16px 16px;" in delete_icon_style
     assert "position: absolute;" in delete_icon_style
     assert "_council_voice_transcripts_to_remove" in source
