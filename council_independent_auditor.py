@@ -21,6 +21,13 @@ MAX_SOURCES = 24
 MAX_FINDINGS = 80
 MAX_EXCERPT_CHARS = 260
 
+CLAIM_LEDGER_SCHEMA = "ai-council-material-claim-ledger/v1"
+MAX_CLAIM_SCAN_CHARS = 30_000
+MAX_CLAIMS_PER_SOURCE = 18
+MAX_TOTAL_CLAIMS = 96
+MAX_CLAIM_EXCERPT_CHARS = 420
+MAX_CLAIM_VALUES = 4
+
 # Standard atomic weights rounded sufficiently for the engineering cross-check.
 # The rule is a stoichiometric basis check, not a bath-specification validator.
 _ATOMIC_NI = Decimal("58.6934")
@@ -261,6 +268,290 @@ def _chemistry_basis_findings(text: str, *, provider: str, seat_key: str, respon
     return findings
 
 
+
+
+_CLAIM_UNIT_TOKEN = (
+    r"mg\s*/\s*l|g\s*/\s*l|mol\s*/\s*l|mmol\s*/\s*l|"
+    r"a\s*/\s*dm(?:2|²)|a\s*/\s*cm(?:2|²)|"
+    r"m3\s*/\s*h|m³\s*/\s*h|"
+    r"ppm|ppb|wt\s*%|vol\s*%|%|"
+    r"(?:µ|μ|u)?m(?:icrons?)?|mm|cm|"
+    r"°\s*c|degrees?\s*c|"
+    r"cp|mpa\s*s|pa\s*s|"
+    r"v(?:olts?)?|"
+    r"g\s*/\s*m(?:2|²)|kg\s*/\s*m(?:3|³)"
+)
+_CLAIM_UNIT_RE = re.compile(
+    rf"(?<![A-Za-z])(?:{_CLAIM_UNIT_TOKEN})(?![A-Za-z])",
+    flags=re.IGNORECASE,
+)
+_CLAIM_MEASURE_RE = re.compile(
+    rf"(?P<operator>≥|≤|>=|<=|>|<|±|~)?\s*"
+    rf"(?P<value1>{_NUMBER})"
+    rf"(?:\s*(?P<range_sep>–|—|−|-|\bto\b|إلى)\s*(?P<value2>{_NUMBER}))?"
+    rf"\s*(?P<unit>{_CLAIM_UNIT_TOKEN})(?![A-Za-z])",
+    flags=re.IGNORECASE,
+)
+_CLAIM_RATIO_RE = re.compile(
+    r"(?P<operator>≥|≤|>=|<=|>|<)?\s*(?P<left>\d{1,4})\s*:\s*(?P<right>\d{1,4})"
+)
+_CLAIM_SYMBOL_THRESHOLD_RE = re.compile(
+    rf"(?P<symbol>(?<![A-Za-z])(?:Re|pH|J|ΔV|V|I)(?![A-Za-z]))\s*"
+    rf"(?P<operator>≥|≤|>=|<=|>|<|±)\s*(?P<value>{_NUMBER})",
+    flags=re.IGNORECASE,
+)
+_CLAIM_THRESHOLD_RE = re.compile(
+    r"(?:≥|≤|>=|<=|(?<![A-Za-z])>|<|±|"
+    r"\b(?:ratio|threshold|minimum|maximum|at least|no more than|greater than|less than|above|below|exceed(?:s|ed)?)\b|"
+    r"نسبة|حد(?:\s+أدنى|\s+أقصى)?|على\s+الأقل|أكبر\s+من|أقل\s+من|لا\s+يتجاوز)",
+    flags=re.IGNORECASE,
+)
+_CLAIM_BASIS_RE = re.compile(
+    r"(?:\bas\s+(?:the\s+)?(?:salt|ions?|ion|Ni2\+|Cl-)\b|"
+    r"\b(?:salt|ionic|elemental)\s+(?:mass\s+)?basis\b|"
+    r"على\s+أساس\s+(?:الأيون|الملح|النيكل|الكلوريد))",
+    flags=re.IGNORECASE,
+)
+_CLAIM_FORMULA_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:"
+    r"NiSO4(?:\s*[·⋅.]\s*6H2O)?|NiCl2(?:\s*[·⋅.]\s*6H2O)?|H2SO4|"
+    r"SO4\s*(?:2[-−])?|"
+    r"Ni\s*(?:2\+|²\+|²⁺|⁺⁺)|"
+    r"Cl\s*[-−]|"
+    r"Cu\s*(?:\+\+|2\+|²⁺)|"
+    r"H\s*\+|OH\s*[-−]"
+    r")(?![A-Za-z0-9])",
+    flags=re.IGNORECASE,
+)
+_CLAIM_EQUATION_RE = re.compile(
+    r"(?:\b[A-Za-z][A-Za-z0-9 _-]{0,28}\s+equation\b|"
+    r"\bPirani\b|معادلة|"
+    r"\b(?:Re|J|ΔV|dh\s*/\s*dt)\s*=|"
+    r"\b(?:Re|J|ΔV)\s*=\s*[^.;\n]{2,})",
+    flags=re.IGNORECASE,
+)
+_CLAIM_STANDARD_METHOD_RE = re.compile(
+    r"(?:\b(?:ASTM|ISO|DIN|EN|IEC)\s*[A-Z]?\s*\d{2,6}(?:[-:]\d{2,4})?\b|"
+    r"\bX[\s-]?RF\b|\bPIV\b|\bAAS\b|\bICP(?:-?OES|-?MS)?\b|"
+    r"\btracer(?:\s+test)?\b|\bcurrent\s+mapper\b|"
+    r"\bprofilometr\w*\b|\bmetallograph\w*\b)",
+    flags=re.IGNORECASE,
+)
+_CLAIM_CAUSAL_RE = re.compile(
+    r"(?:\b(?:cause[sd]?|because|due\s+to|lead[sd]?\s+to|result[sd]?\s+in|"
+    r"increas(?:e|es|ed|ing)|decreas(?:e|es|ed|ing)|reduc(?:e|es|ed|ing)|"
+    r"enhanc(?:e|es|ed|ing)|therefore|consequently|as\s+a\s+result)\b|"
+    r"بسبب|يؤدي|تؤدي|تسبب|يسبب|نتيجة|يرفع|يخفض|يقلل|يزيد|ينتج\s+عن|وبالتالي)",
+    flags=re.IGNORECASE,
+)
+_CLAIM_SENTENCE_BOUNDARY_RE = re.compile(
+    r"(?<=[.!?؟])\s+(?=[A-Z0-9\u0600-\u06FF])"
+)
+
+
+def _safe_material_excerpt(value: Any) -> tuple[str, bool]:
+    """Keep a bounded source excerpt while redacting credential-shaped text."""
+    text = str(value or "")
+    text = re.sub(
+        r"(?i)\b(api[_ -]?key|access[_ -]?token|refresh[_ -]?token|password|secret|authorization)\b\s*[:=]\s*[^\s,;]+",
+        r"\1=[REDACTED]",
+        text,
+    )
+    text = re.sub(r"(?i)\bBearer\s+[^\s,;]+", "Bearer [REDACTED]", text)
+    text = re.sub(r"(?i)\b(?:sk-[A-Za-z0-9-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,})\b", "[REDACTED]", text)
+    return text[:MAX_CLAIM_EXCERPT_CHARS], len(text) > MAX_CLAIM_EXCERPT_CHARS
+
+
+def _material_statement_spans(value: Any) -> tuple[list[tuple[int, int, str]], bool]:
+    """Split bounded response text into sentence/line fragments while retaining offsets."""
+    raw = str(value or "")
+    scanned = raw[:MAX_CLAIM_SCAN_CHARS]
+    spans: list[tuple[int, int, str]] = []
+    for part_match in re.finditer(r"[^;\r\n|]+", scanned):
+        part = part_match.group(0)
+        cursor = 0
+        for boundary in _CLAIM_SENTENCE_BOUNDARY_RE.finditer(part):
+            left = cursor
+            right = boundary.start()
+            fragment = part[left:right]
+            leading = len(fragment) - len(fragment.lstrip())
+            trailing = len(fragment.rstrip())
+            if trailing > leading:
+                start = part_match.start() + left + leading
+                end = part_match.start() + left + trailing
+                statement = raw[start:end]
+                if len(statement.strip()) >= 18:
+                    spans.append((start, end, statement))
+            cursor = boundary.end()
+        fragment = part[cursor:]
+        leading = len(fragment) - len(fragment.lstrip())
+        trailing = len(fragment.rstrip())
+        if trailing > leading:
+            start = part_match.start() + cursor + leading
+            end = part_match.start() + cursor + trailing
+            statement = raw[start:end]
+            if len(statement.strip()) >= 18:
+                spans.append((start, end, statement))
+    return spans, len(raw) > MAX_CLAIM_SCAN_CHARS
+
+
+def _claim_extracted_values(normalised: str) -> list[dict[str, Any]]:
+    values: list[dict[str, Any]] = []
+    for match in _CLAIM_MEASURE_RE.finditer(normalised):
+        if len(values) >= MAX_CLAIM_VALUES:
+            break
+        value_raw = str(match.group("value1") or "")
+        upper_raw = str(match.group("value2") or "")
+        operator = str(match.group("operator") or "")
+        range_sep = str(match.group("range_sep") or "")
+        first = _decimal(value_raw)
+        second = _decimal(upper_raw) if upper_raw else None
+        values.append({
+            "raw": (operator + value_raw + (range_sep + upper_raw if upper_raw else "")).strip(),
+            "value": str(first) if first is not None else None,
+            "upper_value": str(second) if second is not None else None,
+            "operator": operator,
+            "unit": str(match.group("unit") or "").strip(),
+        })
+    for match in _CLAIM_RATIO_RE.finditer(normalised):
+        if len(values) >= MAX_CLAIM_VALUES:
+            break
+        values.append({
+            "raw": (str(match.group("operator") or "") + match.group("left") + ":" + match.group("right")).strip(),
+            "value": str(match.group("left")),
+            "upper_value": str(match.group("right")),
+            "operator": str(match.group("operator") or ""),
+            "unit": "ratio",
+        })
+    for match in _CLAIM_SYMBOL_THRESHOLD_RE.finditer(normalised):
+        if len(values) >= MAX_CLAIM_VALUES:
+            break
+        raw_value = str(match.group("value") or "")
+        if any(item.get("value") == raw_value and not item.get("unit") for item in values):
+            continue
+        parsed = _decimal(raw_value)
+        values.append({
+            "raw": f"{match.group('symbol')} {match.group('operator')} {raw_value}",
+            "value": str(parsed) if parsed is not None else None,
+            "upper_value": None,
+            "operator": str(match.group("operator") or ""),
+            "unit": "",
+            "symbol": str(match.group("symbol") or ""),
+        })
+    return values
+
+
+def _material_claim_specs(statement: str) -> list[dict[str, Any]]:
+    normalised = _normalise_text(statement)
+    values = _claim_extracted_values(normalised)
+    specs: list[dict[str, Any]] = []
+
+    if _CLAIM_THRESHOLD_RE.search(normalised):
+        specs.append({
+            "claim_type": "NUMERIC_THRESHOLD",
+            "detected_terms": [
+                match.group(0)[:80]
+                for match in list(_CLAIM_SYMBOL_THRESHOLD_RE.finditer(normalised))[:8]
+            ] + [match.group(0)[:80] for match in list(_CLAIM_RATIO_RE.finditer(normalised))[:4]],
+            "extracted_values": values,
+        })
+
+    units = [match.group(0)[:40] for match in list(_CLAIM_UNIT_RE.finditer(normalised))[:8]]
+    basis = [match.group(0)[:100] for match in list(_CLAIM_BASIS_RE.finditer(normalised))[:4]]
+    if units or basis:
+        specs.append({
+            "claim_type": "UNIT_OR_CONCENTRATION_BASIS",
+            "detected_terms": list(dict.fromkeys(units + basis))[:10],
+            "extracted_values": values,
+        })
+
+    formulas = [match.group(0)[:80] for match in list(_CLAIM_FORMULA_RE.finditer(normalised))[:12]]
+    if formulas:
+        specs.append({
+            "claim_type": "CHEMICAL_SPECIES_OR_FORMULA",
+            "detected_terms": list(dict.fromkeys(formulas))[:12],
+            "extracted_values": [],
+        })
+
+    equations = [match.group(0)[:100] for match in list(_CLAIM_EQUATION_RE.finditer(normalised))[:6]]
+    if equations:
+        specs.append({
+            "claim_type": "EQUATION_OR_MODEL",
+            "detected_terms": list(dict.fromkeys(equations))[:6],
+            "extracted_values": values,
+        })
+
+    standards = [match.group(0)[:100] for match in list(_CLAIM_STANDARD_METHOD_RE.finditer(normalised))[:10]]
+    if standards:
+        specs.append({
+            "claim_type": "STANDARD_OR_TEST_METHOD",
+            "detected_terms": list(dict.fromkeys(standards))[:10],
+            "extracted_values": values,
+        })
+
+    causal = [match.group(0)[:100] for match in list(_CLAIM_CAUSAL_RE.finditer(normalised))[:8]]
+    if causal:
+        specs.append({
+            "claim_type": "CAUSAL_PROCESS_ASSERTION",
+            "detected_terms": list(dict.fromkeys(causal))[:8],
+            "extracted_values": values,
+        })
+    return specs
+
+
+def _extract_material_claim_rows(
+    content: str,
+    *,
+    request_id: str,
+    round_no: int,
+    provider: str,
+    seat_key: str,
+    response_sha256: str,
+    source_id: str,
+    max_claims: int,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    claims: list[dict[str, Any]] = []
+    candidate_count = 0
+    spans, scan_truncated = _material_statement_spans(content)
+    limit_reached = False
+    for start, end, statement in spans:
+        for spec in _material_claim_specs(statement):
+            candidate_count += 1
+            if len(claims) >= max(0, int(max_claims)):
+                limit_reached = True
+                break
+            excerpt, excerpt_truncated = _safe_material_excerpt(statement)
+            identity = "|".join((
+                request_id, str(round_no), seat_key, response_sha256,
+                str(start), spec["claim_type"], hashlib.sha256(statement.encode("utf-8")).hexdigest(),
+            ))
+            claims.append({
+                "claim_id": "claim-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20],
+                "request_id": request_id,
+                "source_id": source_id,
+                "provider": provider[:100],
+                "seat_key": seat_key[:80],
+                "round": int(round_no),
+                "response_sha256": response_sha256,
+                "claim_type": spec["claim_type"],
+                "claim_excerpt": excerpt,
+                "excerpt_sha256": hashlib.sha256(statement.encode("utf-8")).hexdigest(),
+                "excerpt_truncated": excerpt_truncated,
+                "detected_terms": spec["detected_terms"][:12],
+                "extracted_values": spec["extracted_values"][:MAX_CLAIM_VALUES],
+                "verification_status": "NOT_VERIFIED",
+                "review_status": "REQUIRES_SOURCE_REVIEW",
+                "evidence_status": "NO_SOURCE_ATTACHED",
+            })
+        if limit_reached:
+            break
+    return claims, {
+        "candidate_count_lower_bound": candidate_count,
+        "limit_reached": limit_reached,
+        "scan_truncated": scan_truncated,
+    }
+
+
 def _termination_is_truncated(row: dict[str, Any]) -> bool:
     finish = str(row.get("provider_finish_reason") or "").strip().lower()
     termination = str(row.get("generation_termination_status") or "").strip().upper()
@@ -302,6 +593,10 @@ def build_independent_auditor_report(
     source_manifest: list[dict[str, Any]] = []
     source_texts: dict[str, str] = {}
     findings: list[dict[str, Any]] = []
+    material_claims: list[dict[str, Any]] = []
+    material_claim_scan_truncated_sources = 0
+    material_claim_limit_reached = False
+    material_claim_sources_scanned = 0
     unverified_url_count = 0
     successful_count = 0
     partial_count = 0
@@ -348,6 +643,29 @@ def build_independent_auditor_report(
                 "content_chars": len(content),
             })
             source_texts[source_id] = content
+            material_claim_sources_scanned += 1
+            remaining_claim_capacity = min(
+                MAX_CLAIMS_PER_SOURCE,
+                max(0, MAX_TOTAL_CLAIMS - len(material_claims)),
+            )
+            if remaining_claim_capacity > 0:
+                extracted_claims, claim_metrics = _extract_material_claim_rows(
+                    content,
+                    request_id=rid,
+                    round_no=int(row.get("round") or 0),
+                    provider=provider,
+                    seat_key=seat_key,
+                    response_sha256=digest,
+                    source_id=source_id,
+                    max_claims=remaining_claim_capacity,
+                )
+                material_claims.extend(extracted_claims)
+                material_claim_scan_truncated_sources += int(bool(claim_metrics.get("scan_truncated")))
+                material_claim_limit_reached = (
+                    material_claim_limit_reached or bool(claim_metrics.get("limit_reached"))
+                )
+            else:
+                material_claim_limit_reached = True
             if status == "SUCCESS":
                 successful_count += 1
             if status == "PARTIAL":
@@ -409,6 +727,35 @@ def build_independent_auditor_report(
     review_count = sum(1 for item in findings if item.get("severity") == "REVIEW")
     response_record_count = len(participant_assessments)
     source_count = len(source_manifest)
+    material_claim_counts: dict[str, int] = {}
+    for claim in material_claims:
+        claim_type = str(claim.get("claim_type") or "UNCLASSIFIED")
+        material_claim_counts[claim_type] = material_claim_counts.get(claim_type, 0) + 1
+    material_claim_ledger_status = (
+        "EXTRACTION_BOUNDED_REQUIRES_SOURCE_REVIEW"
+        if material_claims and (material_claim_limit_reached or material_claim_scan_truncated_sources)
+        else "EXTRACTED_REQUIRES_SOURCE_REVIEW"
+        if material_claims
+        else "NO_MATERIAL_CLAIMS_DETECTED"
+    )
+    material_claim_ledger = {
+        "schema": CLAIM_LEDGER_SCHEMA,
+        "status": material_claim_ledger_status,
+        "request_id": rid,
+        "round": int(round_no) if round_no is not None else None,
+        "claim_count": len(material_claims),
+        "counts_by_type": material_claim_counts,
+        "claims": material_claims,
+        "participant_sources_scanned": material_claim_sources_scanned,
+        "scan_truncated_source_count": material_claim_scan_truncated_sources,
+        "claim_limit_reached": material_claim_limit_reached,
+        "verification_status": "NOT_VERIFIED",
+        "review_status": "REQUIRES_SOURCE_REVIEW",
+        "source_support_status": "NOT_ASSESSED",
+        "factual_verification": "NOT_PROVEN",
+        "additional_model_calls": 0,
+        "network_requests": 0,
+    }
     report_status = (
         "NOT_ENOUGH_PARTICIPANT_OUTPUTS" if not source_count
         else "COMPLETED_WITH_FINDINGS" if findings
@@ -442,17 +789,23 @@ def build_independent_auditor_report(
             "general_semantic_relevance": "NOT_ASSESSED",
             "general_scientific_truth": "NOT_ASSESSED",
             "external_source_content": "NOT_FETCHED_BY_THIS_AUDIT",
+            "material_claim_ledger": material_claim_ledger_status,
+            "material_claims_extracted": len(material_claims),
         },
+        "material_claim_ledger": material_claim_ledger,
         "limitations": [
             "No rule triggered is not proof that the participant answer is factually correct.",
             "Only explicitly supported local rules are reported as deterministic findings.",
             "Participant-provided source links are counted but are not authenticated or content-verified here.",
             "The nickel checks cover hydrated salt-to-ion mass-basis consistency only; they do not validate bath family, process setpoints, plant data or standards compliance.",
             "The report does not rewrite, suppress, rank or replace participant outputs.",
+            "The material-claim ledger records extracted candidate statements only; every entry remains NOT_VERIFIED and REQUIRES_SOURCE_REVIEW until claim-specific evidence is assessed.",
+            "Claim extraction is bounded and offline. No source is fetched and no claim is classified as true or false by extraction alone.",
         ],
         "summary": (
             f"{source_count} participant response(s) assessed; {material_count} material finding(s), "
-            f"{review_count} review finding(s); {rule_count} recognized deterministic task check(s)."
+            f"{review_count} review finding(s); {rule_count} recognized deterministic task check(s); "
+            f"{len(material_claims)} material claim candidate(s) queued for source review."
         ),
     }
     return report
@@ -534,12 +887,62 @@ def chairman_audit_context(report: Any) -> dict[str, Any]:
         "automatic_retries": 0,
         "results": candidates,
     }
+    raw_ledger = data.get("material_claim_ledger")
+    ledger = raw_ledger if isinstance(raw_ledger, dict) else {}
+    compact_claims = []
+    for item in (ledger.get("claims") or [])[:48]:
+        if not isinstance(item, dict):
+            continue
+        values = []
+        for value in (item.get("extracted_values") or [])[:MAX_CLAIM_VALUES]:
+            if not isinstance(value, dict):
+                continue
+            values.append({
+                "raw": str(value.get("raw") or "")[:60],
+                "value": str(value.get("value") or "")[:40],
+                "upper_value": str(value.get("upper_value") or "")[:40],
+                "operator": str(value.get("operator") or "")[:12],
+                "unit": str(value.get("unit") or "")[:32],
+                "symbol": str(value.get("symbol") or "")[:16],
+            })
+        compact_claims.append({
+            "claim_id": str(item.get("claim_id") or "")[:32],
+            "claim_type": str(item.get("claim_type") or "UNCLASSIFIED")[:80],
+            "provider": str(item.get("provider") or "")[:100],
+            "seat_key": str(item.get("seat_key") or "")[:80],
+            "round": item.get("round"),
+            "response_sha256": str(item.get("response_sha256") or "")[:64],
+            "extracted_values": values,
+            "verification_status": "NOT_VERIFIED",
+            "review_status": "REQUIRES_SOURCE_REVIEW",
+            "evidence_status": "NO_SOURCE_ATTACHED",
+        })
+    raw_counts = ledger.get("counts_by_type")
+    compact_counts = {
+        str(key)[:80]: int(value or 0)
+        for key, value in list(raw_counts.items())[:8]
+    } if isinstance(raw_counts, dict) else {}
+    compact_ledger = {
+        "schema": CLAIM_LEDGER_SCHEMA,
+        "status": str(ledger.get("status") or "NOT_AVAILABLE")[:80],
+        "claim_count": int(ledger.get("claim_count") or 0),
+        "counts_by_type": compact_counts,
+        "claims": compact_claims,
+        "verification_status": "NOT_VERIFIED",
+        "review_status": "REQUIRES_SOURCE_REVIEW",
+        "source_support_status": "NOT_ASSESSED",
+        "factual_verification": "NOT_PROVEN",
+        "additional_model_calls": 0,
+        "network_requests": 0,
+        "excerpts_included": False,
+    }
     return {
         "schema": SCHEMA,
         "status": str(data.get("status") or "NOT_AVAILABLE"),
         "method": str(data.get("method") or "APPLICATION_OWNED_DETERMINISTIC_POST_GENERATION_AUDIT"),
         "summary": str(data.get("summary") or "")[:500],
         "findings": findings,
+        "material_claim_ledger": compact_ledger,
         "external_evidence_discovery": external_discovery,
         "limitations": [str(item)[:350] for item in (data.get("limitations") or [])[:8]],
         "source_links_verified": False,
