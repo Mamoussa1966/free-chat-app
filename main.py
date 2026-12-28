@@ -13520,6 +13520,263 @@ def _render_technical_audit_sidebar(
                     _render_section_actions("A/B/C — Independent Request Lifecycle Audit", regression_report, "abc_request_lifecycle", "ABC_Request_Lifecycle_Audit.json")
                     st.json(regression_report)
 
+def _finalize_background_request_ui(
+    chat: dict,
+    request_id: str,
+    user_message_id: str,
+    results: list[dict],
+    selected_provider_keys: tuple[str, ...],
+    model_candidates: dict,
+    credentials: dict,
+    require_two_provider_test: bool,
+    request_rooms_slot,
+) -> None:
+    st.session_state.last_results = [_public_result(r) for r in results]
+    # Preserve the UI diagnostics projection only after synchronous Round
+    # execution has returned; the shared-context builder itself stays pure
+    # with respect to Streamlit during provider dispatch.
+    context_meta = chat.get("platform_context_meta")
+    if isinstance(context_meta, dict):
+        st.session_state["platform_context_meta"] = copy.deepcopy(context_meta)
+    # SessionState is touched again only after the synchronous orchestrator
+    # has returned. At this point ROUND_COMPLETED was durably acknowledged;
+    # publishing its marker here preserves the live-Chairman acceptance gate
+    # without re-entering Streamlit from participant/checkpoint callbacks.
+    completed_request = next(
+        (
+            row for row in chat.get("request_records", [])
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "") == str(request_id)
+        ),
+        None,
+    )
+    st.session_state["last_synthesis"] = (
+        copy.deepcopy(completed_request.get("synthesis") or {})
+        if isinstance(completed_request, dict) else {}
+    )
+    durable_checkpoint = (
+        completed_request.get("durable_checkpoint_last")
+        if isinstance(completed_request, dict) else None
+    )
+    if (
+        isinstance(durable_checkpoint, dict)
+        and durable_checkpoint.get("confirmed") is True
+        and str(durable_checkpoint.get("request_id") or "") == str(request_id)
+        and str(durable_checkpoint.get("phase") or "").upper() == "ROUND_COMPLETED"
+    ):
+        st.session_state["_supabase_last_durable_checkpoint"] = copy.deepcopy(durable_checkpoint)
+    # _run_council has finalized the RequestRecord and attached the optional
+    # Chairman report. Render it after the final owner-scoped save below so the
+    # live-test badge cannot claim PASS before the completed Request is durable.
+    # V24 authoritative ledgers derive only from application-owned runtime results.
+    ensure_store(chat); touch(chat)
+    for rr in list(results or []):
+        if not isinstance(rr, dict): continue
+        rid=str(rr.get("request_id") or request_id)
+        round_no=int(rr.get("round") or 1)
+        canonical_record_for_bridge = chat.get("conversation_record") if isinstance(chat.get("conversation_record"), dict) else {}
+        canonical_round_rows = canonical_record_for_bridge.get("rounds", []) if isinstance(canonical_record_for_bridge.get("rounds"), list) else []
+        canonical_round_row = next((row for row in canonical_round_rows if isinstance(row, dict)
+            and str(row.get("request_id") or "") == rid
+            and int(row.get("round_number") or row.get("ordinal") or row.get("round") or 0) == round_no), None)
+        round_id = str((canonical_round_row or {}).get("round_id") or (canonical_round_row or {}).get("canonical_round_record_id") or "").strip()
+        record_v24_provenance(chat, rr, user_message_id, round_id)
+        chat["result_ledger_v24"].append({"result_id": f"res_{uuid.uuid4().hex}", "request_id": rid, "message_id": user_message_id, "provider": str(rr.get("name") or ""), "seat": str(rr.get("seat") or ""), "model": str(rr.get("executed_model") or rr.get("model") or ""), "status": str(rr.get("status") or ""), "provenance_count": len([p for p in chat.get("provenance_ledger_v24",[]) if p.get("request_id")==rid])})
+        # Legacy compatibility projection: use only the exact canonical Round ID.
+        b=rr.get("bridge_transaction_audit") or {}
+        bid=str(b.get("bridge_id") or "")
+        if bid and round_id and not any(isinstance(row, dict) and str(row.get("request_id") or "") == rid for row in chat.get("bridge_ledger_v24", [])):
+            chat["bridge_ledger_v24"].append({"bridge_id":bid,"request_id":rid,"round_id":round_id,"status":str(b.get("status") or "NOT_PROVEN")})
+        timeline_event(chat, rid, user_message_id, "PROVIDER_RESULT", provider=str(rr.get("name") or ""), seat=str(rr.get("seat") or ""), model=str(rr.get("executed_model") or rr.get("model") or ""), status=str(rr.get("status") or ""))
+    # Strict-live Bridge records are deliberately absent from provider-result
+    # dictionaries. Project their app-owned hash using the exact canonical Round ID.
+    for rid in dict.fromkeys(str(rr.get("request_id") or request_id) for rr in list(results or []) if isinstance(rr, dict)):
+        if any(isinstance(row, dict) and str(row.get("request_id") or "") == rid for row in chat.get("bridge_ledger_v24", [])):
+            continue
+        runtime_store = chat.get("bridge_runtime_evidence_store", {})
+        evidence = runtime_store.get(rid) if isinstance(runtime_store, dict) else None
+        if not isinstance(evidence, dict) or str(evidence.get("request_id") or "") != rid:
+            continue
+        canonical_round_id = str(evidence.get("canonical_round_id") or "").strip()
+        bridge_hash = str(evidence.get("bridge_id_hash") or "").strip().lower()
+        if (canonical_round_id and re.fullmatch(r"[0-9a-f]{64}", bridge_hash)
+                and any(isinstance(row, dict) and str(row.get("round_id") or row.get("canonical_round_record_id") or "") == canonical_round_id
+                        and str(row.get("request_id") or "") == rid for row in canonical_round_rows)):
+            chat["bridge_ledger_v24"].append({"bridge_id_hash":bridge_hash,"request_id":rid,"round_id":canonical_round_id,"status":str(evidence.get("runtime_sequence_valid") or "NOT_PROVEN")})
+    chat["result_ledger_v24"]=chat["result_ledger_v24"][-2000:]
+    chat["bridge_ledger_v24"]=chat["bridge_ledger_v24"][-1000:]
+    # V25: reconcile the complete authoritative per-message ledger only after
+    # provider execution and synthesis are finished. This updates the same
+    # request row on reruns instead of creating duplicate request/round rows.
+    ensure_v25_store(chat)
+    reconcile_request(chat, request_id, user_message_id, list(results or []), st.session_state.get("last_synthesis") or {}, st.session_state)
+    snapshot_chat_identity(chat, st.session_state)
+    hydrate_canonical_record(chat, st.session_state)
+    rebuild_runtime_indexes_from_canonical(chat, st.session_state)
+    commit_canonical_record(chat, st.session_state)
+    # Durable storage is attempted only after the canonical request lifecycle completes.
+    final_persist_confirmed = _supabase_persist_completed_chat(chat)
+    # Preserve the exact answer-room projection across the mandatory composer
+    # key-rotation rerun. This is local presentation state only; canonical
+    # persistence above remains authoritative and no provider is called here.
+    pending_answer_projection = _capture_request_answer_room_projection(
+        chat,
+        request_id,
+        provider_results=results,
+        selected_provider_keys=selected_provider_keys,
+        synthesis=st.session_state.get("last_synthesis"),
+    )
+    if pending_answer_projection is not None:
+        st.session_state["_council_pending_answer_room_projection"] = pending_answer_projection
+    else:
+        st.session_state.pop("_council_pending_answer_room_projection", None)
+    # Publish the newly completed Request in the main answer room during this
+    # same Send run, after canonical reconciliation and the final persistence
+    # attempt. This is read-only presentation and never re-dispatches providers.
+    request_rooms_slot.empty()
+    with request_rooms_slot.container():
+        _render_agent_rooms(
+            chat,
+            model_candidates,
+            credentials,
+            selected_provider_keys=selected_provider_keys,
+            require_two_provider_test=require_two_provider_test,
+            render_user_room=False,
+            render_request_rooms=True,
+        )
+    # Provider telemetry is presentation-only. Never call Streamlit while a
+    # participant seat is executing or before its result checkpoint is durable.
+    # Render it only after the complete Request and Round have returned and
+    # the final canonical conversation save has been attempted.
+    for provider_result in results or []:
+        if not isinstance(provider_result, dict):
+            continue
+        try:
+            _render_live_cascade_telemetry(provider_result)
+        except Exception:
+            # Diagnostics must never invalidate already completed provider output.
+            continue
+    _render_latest_council_chairman(chat)
+    _render_latest_council_independent_auditor(chat)
+    authoritative_audit(chat, st.session_state)
+    timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
+    touch(chat)
+    _shared_context(chat, max_chars=90_000)
+    st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
+    st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
+    st.session_state.folder_nonce += 1
+    st.session_state.voice_nonce += 1
+    active_submission = st.session_state.get("_council_submission_in_progress")
+    if (
+        isinstance(active_submission, dict)
+        and str(active_submission.get("request_id") or "") == str(request_id)
+    ):
+        st.session_state.pop("_council_submission_in_progress", None)
+
+    st.session_state.pop("_council_active_background_request", None)
+    st.rerun(scope="app")
+
+
+@st.fragment(run_every=1.0)
+def _render_active_background_request_fragment(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    chat: dict,
+    request_rooms_slot,
+    model_candidates: dict,
+    credentials: dict,
+) -> None:
+    """Poll one exact background Request and render only its confirmed room snapshot."""
+    job = _background_request_job_snapshot(request_id, conversation_id, session_id)
+    if job is None:
+        st.warning(
+            "تعذر العثور على عامل تنفيذ هذا الطلب في العملية الحالية. "
+            "لم نُعد استدعاء النماذج؛ افتح السجل فقط لاستعادة النتائج المحفوظة، ولا تُعد إرسال السؤال."
+        )
+        return
+
+    snapshot = job.get("snapshot")
+    if (
+        not isinstance(snapshot, dict)
+        or str(snapshot.get("conversation_id") or "") != str(conversation_id)
+        or str(snapshot.get("session_id") or "") != str(session_id)
+    ):
+        st.warning("هوية غرفة التنفيذ لا تطابق المحادثة النشطة؛ لم نعرض نتائج من غرفة أخرى.")
+        return
+
+    state = str(job.get("status") or "RUNNING").upper()
+    if state == "RUNNING":
+        request_rooms_slot.empty()
+        with request_rooms_slot.container():
+            st.info("الطلب قيد التنفيذ. ستظهر إجابة كل مشارك هنا فور تأكيد حفظها، دون إعادة إرسال السؤال.")
+            st.caption("مرحلة التنفيذ: " + str(job.get("phase") or "REQUEST_QUEUED"))
+            _render_agent_rooms(
+                snapshot,
+                job.get("model_candidates") or model_candidates,
+                credentials,
+                selected_provider_keys=job.get("selected_provider_keys") or (),
+                require_two_provider_test=job.get("require_two_provider_test") is True,
+                render_user_room=False,
+                render_request_rooms=True,
+            )
+            _render_latest_council_chairman(snapshot)
+        return
+
+    if not _claim_background_request_finalization(request_id, conversation_id, session_id):
+        return
+
+    # Merge the worker's detached canonical snapshot into the exact active chat
+    # object. No Streamlit object was touched by the worker itself.
+    chat.clear()
+    chat.update(copy.deepcopy(snapshot))
+    request_record = next(
+        (
+            row for row in chat.get("request_records", [])
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "") == str(request_id)
+        ),
+        None,
+    )
+    results = copy.deepcopy(job.get("results") or [])
+    if not results and isinstance(request_record, dict):
+        results = copy.deepcopy(request_record.get("results") or [])
+    try:
+        _finalize_background_request_ui(
+            chat,
+            request_id,
+            str((request_record or {}).get("message_id") or ""),
+            results,
+            tuple(job.get("selected_provider_keys") or ()),
+            job.get("model_candidates") or model_candidates,
+            credentials,
+            bool(job.get("require_two_provider_test")),
+            request_rooms_slot,
+        )
+    except Exception:
+        # Keep the already saved Request/results visible even if a secondary UI
+        # ledger refresh fails. Never replay or retry the provider execution.
+        st.session_state.pop("_council_submission_in_progress", None)
+        st.session_state.pop("_council_active_background_request", None)
+        st.session_state["_council_composer_notice"] = (
+            "حُفظت نتائج الطلب، لكن تعذر إكمال تحديث بعض سجلات العرض الثانوية. "
+            "لم نُعد استدعاء أي نموذج؛ النتائج المحفوظة لم تُحذف."
+        )
+        request_rooms_slot.empty()
+        with request_rooms_slot.container():
+            _render_agent_rooms(
+                chat,
+                job.get("model_candidates") or model_candidates,
+                credentials,
+                selected_provider_keys=job.get("selected_provider_keys") or (),
+                require_two_provider_test=job.get("require_two_provider_test") is True,
+                render_user_room=False,
+                render_request_rooms=True,
+            )
+            _render_latest_council_chairman(chat)
+        st.rerun(scope="app")
+
+
 def _render_public_runtime_identity_probe() -> bool:
     """Serve only non-sensitive deployment identity before the normal Auth gate.
 
@@ -14293,263 +14550,6 @@ def _startup_phase_snapshot(session_state) -> dict:
     except Exception:
         return {"schema": _STARTUP_PHASE_METRICS_SCHEMA, "script_run_count": 0, "phases": {}, "runs": []}
 
-
-
-def _finalize_background_request_ui(
-    chat: dict,
-    request_id: str,
-    user_message_id: str,
-    results: list[dict],
-    selected_provider_keys: tuple[str, ...],
-    model_candidates: dict,
-    credentials: dict,
-    require_two_provider_test: bool,
-    request_rooms_slot,
-) -> None:
-    st.session_state.last_results = [_public_result(r) for r in results]
-    # Preserve the UI diagnostics projection only after synchronous Round
-    # execution has returned; the shared-context builder itself stays pure
-    # with respect to Streamlit during provider dispatch.
-    context_meta = chat.get("platform_context_meta")
-    if isinstance(context_meta, dict):
-        st.session_state["platform_context_meta"] = copy.deepcopy(context_meta)
-    # SessionState is touched again only after the synchronous orchestrator
-    # has returned. At this point ROUND_COMPLETED was durably acknowledged;
-    # publishing its marker here preserves the live-Chairman acceptance gate
-    # without re-entering Streamlit from participant/checkpoint callbacks.
-    completed_request = next(
-        (
-            row for row in chat.get("request_records", [])
-            if isinstance(row, dict)
-            and str(row.get("request_id") or "") == str(request_id)
-        ),
-        None,
-    )
-    st.session_state["last_synthesis"] = (
-        copy.deepcopy(completed_request.get("synthesis") or {})
-        if isinstance(completed_request, dict) else {}
-    )
-    durable_checkpoint = (
-        completed_request.get("durable_checkpoint_last")
-        if isinstance(completed_request, dict) else None
-    )
-    if (
-        isinstance(durable_checkpoint, dict)
-        and durable_checkpoint.get("confirmed") is True
-        and str(durable_checkpoint.get("request_id") or "") == str(request_id)
-        and str(durable_checkpoint.get("phase") or "").upper() == "ROUND_COMPLETED"
-    ):
-        st.session_state["_supabase_last_durable_checkpoint"] = copy.deepcopy(durable_checkpoint)
-    # _run_council has finalized the RequestRecord and attached the optional
-    # Chairman report. Render it after the final owner-scoped save below so the
-    # live-test badge cannot claim PASS before the completed Request is durable.
-    # V24 authoritative ledgers derive only from application-owned runtime results.
-    ensure_store(chat); touch(chat)
-    for rr in list(results or []):
-        if not isinstance(rr, dict): continue
-        rid=str(rr.get("request_id") or request_id)
-        round_no=int(rr.get("round") or 1)
-        canonical_record_for_bridge = chat.get("conversation_record") if isinstance(chat.get("conversation_record"), dict) else {}
-        canonical_round_rows = canonical_record_for_bridge.get("rounds", []) if isinstance(canonical_record_for_bridge.get("rounds"), list) else []
-        canonical_round_row = next((row for row in canonical_round_rows if isinstance(row, dict)
-            and str(row.get("request_id") or "") == rid
-            and int(row.get("round_number") or row.get("ordinal") or row.get("round") or 0) == round_no), None)
-        round_id = str((canonical_round_row or {}).get("round_id") or (canonical_round_row or {}).get("canonical_round_record_id") or "").strip()
-        record_v24_provenance(chat, rr, user_message_id, round_id)
-        chat["result_ledger_v24"].append({"result_id": f"res_{uuid.uuid4().hex}", "request_id": rid, "message_id": user_message_id, "provider": str(rr.get("name") or ""), "seat": str(rr.get("seat") or ""), "model": str(rr.get("executed_model") or rr.get("model") or ""), "status": str(rr.get("status") or ""), "provenance_count": len([p for p in chat.get("provenance_ledger_v24",[]) if p.get("request_id")==rid])})
-        # Legacy compatibility projection: use only the exact canonical Round ID.
-        b=rr.get("bridge_transaction_audit") or {}
-        bid=str(b.get("bridge_id") or "")
-        if bid and round_id and not any(isinstance(row, dict) and str(row.get("request_id") or "") == rid for row in chat.get("bridge_ledger_v24", [])):
-            chat["bridge_ledger_v24"].append({"bridge_id":bid,"request_id":rid,"round_id":round_id,"status":str(b.get("status") or "NOT_PROVEN")})
-        timeline_event(chat, rid, user_message_id, "PROVIDER_RESULT", provider=str(rr.get("name") or ""), seat=str(rr.get("seat") or ""), model=str(rr.get("executed_model") or rr.get("model") or ""), status=str(rr.get("status") or ""))
-    # Strict-live Bridge records are deliberately absent from provider-result
-    # dictionaries. Project their app-owned hash using the exact canonical Round ID.
-    for rid in dict.fromkeys(str(rr.get("request_id") or request_id) for rr in list(results or []) if isinstance(rr, dict)):
-        if any(isinstance(row, dict) and str(row.get("request_id") or "") == rid for row in chat.get("bridge_ledger_v24", [])):
-            continue
-        runtime_store = chat.get("bridge_runtime_evidence_store", {})
-        evidence = runtime_store.get(rid) if isinstance(runtime_store, dict) else None
-        if not isinstance(evidence, dict) or str(evidence.get("request_id") or "") != rid:
-            continue
-        canonical_round_id = str(evidence.get("canonical_round_id") or "").strip()
-        bridge_hash = str(evidence.get("bridge_id_hash") or "").strip().lower()
-        if (canonical_round_id and re.fullmatch(r"[0-9a-f]{64}", bridge_hash)
-                and any(isinstance(row, dict) and str(row.get("round_id") or row.get("canonical_round_record_id") or "") == canonical_round_id
-                        and str(row.get("request_id") or "") == rid for row in canonical_round_rows)):
-            chat["bridge_ledger_v24"].append({"bridge_id_hash":bridge_hash,"request_id":rid,"round_id":canonical_round_id,"status":str(evidence.get("runtime_sequence_valid") or "NOT_PROVEN")})
-    chat["result_ledger_v24"]=chat["result_ledger_v24"][-2000:]
-    chat["bridge_ledger_v24"]=chat["bridge_ledger_v24"][-1000:]
-    # V25: reconcile the complete authoritative per-message ledger only after
-    # provider execution and synthesis are finished. This updates the same
-    # request row on reruns instead of creating duplicate request/round rows.
-    ensure_v25_store(chat)
-    reconcile_request(chat, request_id, user_message_id, list(results or []), st.session_state.get("last_synthesis") or {}, st.session_state)
-    snapshot_chat_identity(chat, st.session_state)
-    hydrate_canonical_record(chat, st.session_state)
-    rebuild_runtime_indexes_from_canonical(chat, st.session_state)
-    commit_canonical_record(chat, st.session_state)
-    # Durable storage is attempted only after the canonical request lifecycle completes.
-    final_persist_confirmed = _supabase_persist_completed_chat(chat)
-    # Preserve the exact answer-room projection across the mandatory composer
-    # key-rotation rerun. This is local presentation state only; canonical
-    # persistence above remains authoritative and no provider is called here.
-    pending_answer_projection = _capture_request_answer_room_projection(
-        chat,
-        request_id,
-        provider_results=results,
-        selected_provider_keys=selected_provider_keys,
-        synthesis=st.session_state.get("last_synthesis"),
-    )
-    if pending_answer_projection is not None:
-        st.session_state["_council_pending_answer_room_projection"] = pending_answer_projection
-    else:
-        st.session_state.pop("_council_pending_answer_room_projection", None)
-    # Publish the newly completed Request in the main answer room during this
-    # same Send run, after canonical reconciliation and the final persistence
-    # attempt. This is read-only presentation and never re-dispatches providers.
-    request_rooms_slot.empty()
-    with request_rooms_slot.container():
-        _render_agent_rooms(
-            chat,
-            model_candidates,
-            credentials,
-            selected_provider_keys=selected_provider_keys,
-            require_two_provider_test=require_two_provider_test,
-            render_user_room=False,
-            render_request_rooms=True,
-        )
-    # Provider telemetry is presentation-only. Never call Streamlit while a
-    # participant seat is executing or before its result checkpoint is durable.
-    # Render it only after the complete Request and Round have returned and
-    # the final canonical conversation save has been attempted.
-    for provider_result in results or []:
-        if not isinstance(provider_result, dict):
-            continue
-        try:
-            _render_live_cascade_telemetry(provider_result)
-        except Exception:
-            # Diagnostics must never invalidate already completed provider output.
-            continue
-    _render_latest_council_chairman(chat)
-    _render_latest_council_independent_auditor(chat)
-    authoritative_audit(chat, st.session_state)
-    timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
-    touch(chat)
-    _shared_context(chat, max_chars=90_000)
-    st.session_state.last_health_snapshot = provider_health_snapshot(get_seats(), credentials, model_candidates)
-    st.session_state.last_security_audit = security_audit(st.session_state.get("chats", []))
-    st.session_state.folder_nonce += 1
-    st.session_state.voice_nonce += 1
-    active_submission = st.session_state.get("_council_submission_in_progress")
-    if (
-        isinstance(active_submission, dict)
-        and str(active_submission.get("request_id") or "") == str(request_id)
-    ):
-        st.session_state.pop("_council_submission_in_progress", None)
-
-    st.session_state.pop("_council_active_background_request", None)
-    st.rerun(scope="app")
-
-
-@st.fragment(run_every=1.0)
-def _render_active_background_request_fragment(
-    request_id: str,
-    conversation_id: str,
-    session_id: str,
-    chat: dict,
-    request_rooms_slot,
-    model_candidates: dict,
-    credentials: dict,
-) -> None:
-    """Poll one exact background Request and render only its confirmed room snapshot."""
-    job = _background_request_job_snapshot(request_id, conversation_id, session_id)
-    if job is None:
-        st.warning(
-            "تعذر العثور على عامل تنفيذ هذا الطلب في العملية الحالية. "
-            "لم نُعد استدعاء النماذج؛ افتح السجل فقط لاستعادة النتائج المحفوظة، ولا تُعد إرسال السؤال."
-        )
-        return
-
-    snapshot = job.get("snapshot")
-    if (
-        not isinstance(snapshot, dict)
-        or str(snapshot.get("conversation_id") or "") != str(conversation_id)
-        or str(snapshot.get("session_id") or "") != str(session_id)
-    ):
-        st.warning("هوية غرفة التنفيذ لا تطابق المحادثة النشطة؛ لم نعرض نتائج من غرفة أخرى.")
-        return
-
-    state = str(job.get("status") or "RUNNING").upper()
-    if state == "RUNNING":
-        request_rooms_slot.empty()
-        with request_rooms_slot.container():
-            st.info("الطلب قيد التنفيذ. ستظهر إجابة كل مشارك هنا فور تأكيد حفظها، دون إعادة إرسال السؤال.")
-            st.caption("مرحلة التنفيذ: " + str(job.get("phase") or "REQUEST_QUEUED"))
-            _render_agent_rooms(
-                snapshot,
-                job.get("model_candidates") or model_candidates,
-                {},
-                selected_provider_keys=job.get("selected_provider_keys") or (),
-                require_two_provider_test=job.get("require_two_provider_test") is True,
-                render_user_room=False,
-                render_request_rooms=True,
-            )
-            _render_latest_council_chairman(snapshot)
-        return
-
-    if not _claim_background_request_finalization(request_id, conversation_id, session_id):
-        return
-
-    # Merge the worker's detached canonical snapshot into the exact active chat
-    # object. No Streamlit object was touched by the worker itself.
-    chat.clear()
-    chat.update(copy.deepcopy(snapshot))
-    request_record = next(
-        (
-            row for row in chat.get("request_records", [])
-            if isinstance(row, dict)
-            and str(row.get("request_id") or "") == str(request_id)
-        ),
-        None,
-    )
-    results = copy.deepcopy(job.get("results") or [])
-    if not results and isinstance(request_record, dict):
-        results = copy.deepcopy(request_record.get("results") or [])
-    try:
-        _finalize_background_request_ui(
-            chat,
-            request_id,
-            str((request_record or {}).get("message_id") or ""),
-            results,
-            tuple(job.get("selected_provider_keys") or ()),
-            job.get("model_candidates") or model_candidates,
-            credentials,
-            bool(job.get("require_two_provider_test")),
-            request_rooms_slot,
-        )
-    except Exception:
-        # Keep the already saved Request/results visible even if a secondary UI
-        # ledger refresh fails. Never replay or retry the provider execution.
-        st.session_state.pop("_council_submission_in_progress", None)
-        st.session_state.pop("_council_active_background_request", None)
-        st.session_state["_council_composer_notice"] = (
-            "حُفظت نتائج الطلب، لكن تعذر إكمال تحديث بعض سجلات العرض الثانوية. "
-            "لم نُعد استدعاء أي نموذج؛ النتائج المحفوظة لم تُحذف."
-        )
-        request_rooms_slot.empty()
-        with request_rooms_slot.container():
-            _render_agent_rooms(
-                chat,
-                job.get("model_candidates") or model_candidates,
-                {},
-                selected_provider_keys=job.get("selected_provider_keys") or (),
-                require_two_provider_test=job.get("require_two_provider_test") is True,
-                render_user_room=False,
-                render_request_rooms=True,
-            )
-            _render_latest_council_chairman(chat)
-        st.rerun(scope="app")
 
 
 def run_app() -> None:

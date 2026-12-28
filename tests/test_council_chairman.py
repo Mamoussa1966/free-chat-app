@@ -4730,20 +4730,23 @@ def test_chairman_summary_is_rendered_after_the_send_request_finishes():
     assert pre_send_guard >= 0
     assert pre_send_guard < pre_send_render
 
-    # Once _run_council has returned, its final RequestRecord contains the
-    # Chairman status/report. Render it in this same submission run.
-    completed_results = run_app.index(
+    # The finalizer runs on Streamlit's UI thread after the isolated background
+    # worker reports a terminal status. It retains the final durable-save order.
+    finalizer_start = source.index("def _finalize_background_request_ui(")
+    finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
+    finalizer = source[finalizer_start:finalizer_end]
+    completed_results = finalizer.index(
         "st.session_state.last_results = [_public_result(r) for r in results]"
     )
-    durable_projection = run_app.index(
+    durable_projection = finalizer.index(
         "# V24 authoritative ledgers derive only from application-owned runtime results.",
         completed_results,
     )
-    final_durable_save = run_app.index(
+    final_durable_save = finalizer.index(
         "final_persist_confirmed = _supabase_persist_completed_chat(chat)",
         completed_results,
     )
-    chairman_render = run_app.index(
+    chairman_render = finalizer.index(
         "_render_latest_council_chairman(chat)", final_durable_save
     )
     assert completed_results < durable_projection < final_durable_save < chairman_render
