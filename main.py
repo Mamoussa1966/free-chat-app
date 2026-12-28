@@ -10132,24 +10132,38 @@ def _render_main_room_shell() -> None:
             width: 100% !important;
         }
         .st-key-council-composer-new-chat-control button {
-            min-height: 2.35rem !important;
+            min-height: 2.5rem !important;
             height: auto !important;
             min-width: 0 !important;
             width: 100% !important;
-            padding: .35rem .45rem !important;
-            border: 1px solid rgba(45, 212, 191, .72) !important;
-            border-radius: 11px !important;
-            background: linear-gradient(135deg, #ecfeff 0%, #d1fae5 100%) !important;
-            color: #064e3b !important;
-            font-size: .78rem !important;
-            font-weight: 800 !important;
+            padding: .42rem .5rem !important;
+            border: 1px solid #8b5cf6 !important;
+            border-radius: 13px !important;
+            background: linear-gradient(112deg, #7c3aed 0%, #2563eb 52%, #06b6d4 100%) !important;
+            color: #ffffff !important;
+            box-shadow: 0 3px 11px rgba(79, 70, 229, .28), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+            font-size: .8rem !important;
+            font-weight: 900 !important;
             line-height: 1.25 !important;
+            letter-spacing: .01em !important;
+            text-shadow: 0 1px 1px rgba(15, 23, 42, .18) !important;
             white-space: normal !important;
             overflow-wrap: anywhere !important;
+            transition: transform .16s ease, box-shadow .16s ease, filter .16s ease !important;
         }
         .st-key-council-composer-new-chat-control button:hover:not(:disabled) {
-            border-color: #0f766e !important;
-            background: linear-gradient(135deg, #cffafe 0%, #a7f3d0 100%) !important;
+            border-color: #67e8f9 !important;
+            background: linear-gradient(112deg, #9333ea 0%, #3b82f6 52%, #0891b2 100%) !important;
+            box-shadow: 0 5px 14px rgba(37, 99, 235, .34), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+            filter: brightness(1.05) !important;
+            transform: translateY(-1px) !important;
+        }
+        .st-key-council-composer-new-chat-control button:active:not(:disabled) {
+            transform: translateY(0) scale(.99) !important;
+        }
+        .st-key-council-composer-new-chat-control button:focus-visible {
+            outline: 3px solid #fbbf24 !important;
+            outline-offset: 2px !important;
         }
         .st-key-council-composer-delete-voice-control {
             position: relative !important;
