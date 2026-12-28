@@ -5711,6 +5711,8 @@ def _render_latest_council_independent_auditor(chat: dict) -> None:
             st.caption(
                 f"الادعاءات المستخرجة: {int(ledger.get('claim_count') or 0)} · "
                 f"تحتاج مراجعة مصدر: {sum(1 for item in claims if isinstance(item, dict) and item.get('review_status') == 'REQUIRES_SOURCE_REVIEW')} · "
+                f"المعروض: {min(len(claims), 80)} · تجاوز سقف الاستخراج: {int(ledger.get('omitted_claim_count') or 0)} · "
+                f"مصادر تجاوزت حد المسح: {int(ledger.get('truncated_source_count') or 0)} · "
                 f"مصادر مرفقة: 0 · طلبات شبكة: {int(ledger.get('network_requests') or 0)}"
             )
             st.info(
