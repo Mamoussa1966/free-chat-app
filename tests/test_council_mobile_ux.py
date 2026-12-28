@@ -1372,3 +1372,40 @@ def test_running_request_labels_missing_participant_output_as_pending_not_missin
     assert "لا تُعد إرسال السؤال." in renderer
     assert 'st.info("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب.")' in renderer
     assert 'if state in {"RUNNING", "STARTED", "IN_PROGRESS"} and not saved_for_request:' in renderer
+
+
+def test_sidebar_logout_callback_runs_before_the_next_auth_gate(monkeypatch):
+    state = {
+        "_council_backup_json": "old-backup",
+        "_council_backup_count": 3,
+        "_council_backup_truncated": True,
+        "_council_restore_uploader_nonce": 4,
+        "_council_restore_summary": {"old": True},
+    }
+    fake_st = type("FakeStreamlit", (), {"session_state": state})()
+    logout_calls = []
+    monkeypatch.setattr(main, "st", fake_st)
+    monkeypatch.setattr(main, "logout_supabase_user", lambda supplied_st: logout_calls.append(supplied_st))
+
+    main._logout_supabase_user_from_sidebar()
+
+    assert logout_calls == [fake_st]
+    assert "_council_backup_json" not in state
+    assert "_council_backup_count" not in state
+    assert "_council_backup_truncated" not in state
+    assert state["_council_restore_uploader_nonce"] == 5
+    assert "_council_restore_summary" not in state
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar_start = source.index("def _render_sidebar(rounds:")
+    run_app_start = source.index("def run_app() -> None:")
+    sidebar = source[sidebar_start:run_app_start]
+    run_app = source[run_app_start:]
+    callback_start = source.index("def _logout_supabase_user_from_sidebar() -> None:")
+    callback = source[callback_start:sidebar_start]
+
+    assert "on_click=_logout_supabase_user_from_sidebar" in sidebar
+    assert 'if st.button("تسجيل الخروج من التخزين السحابي"' not in sidebar
+    assert "logout_supabase_user(st)" in callback
+    assert "st.rerun()" not in callback
+    assert run_app.index("auth_gate = ensure_supabase_auth(st)") < run_app.index("_render_sidebar(")
