@@ -13916,7 +13916,7 @@ def run_app() -> None:
             with new_chat_col:
                 with st.container(key="council-composer-new-chat-control"):
                     if st.button(
-                        "➕ محادثة جديدة مستقلة",
+                        "🆕 محادثة جديدة مستقلة",
                         key="composer_create_independent_conversation",
                         use_container_width=True,
                         help="ينشئ غرفة فارغة بمعرّفات مستقلة، وينقل مربع الكتابة إليها فورًا. لا يستعيد المحادثة الأخيرة تلقائيًا في جلسة التطبيق الحالية، وتبقى المحادثات السابقة محفوظة.",
