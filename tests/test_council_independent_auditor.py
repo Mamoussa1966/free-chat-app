@@ -420,4 +420,5 @@ def test_material_claim_ledger_has_a_dedicated_saved_room_rendering():
     renderer = source[start:end]
     assert 'report.get("material_claim_ledger")' in renderer
     assert "سجل الادعاءات الفنية" in renderer
+    assert "تجاوز سقف الاستخراج" in renderer
     assert "NO_SOURCE_ATTACHED" in renderer or "NOT_VERIFIED" in renderer
