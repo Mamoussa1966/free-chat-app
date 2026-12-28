@@ -876,3 +876,13 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Phone run #52269266255 showed the new manual-text test asserted the button enabled immediately after a textarea fill, before the Streamlit rerun had updated its server-rendered disabled property. The browser test now confirms the typed text value and waits for the server-rendered button to become enabled before tapping it. This tests the real post-rerun state rather than a client/server timing race.
 - The same phone run exposed a stale voice-recorder selector expecting the old voice-only accessible label; it now expects `🗑️ مسح النص · حذف التسجيلات والتفريغات` while an unsent voice preview is pending. Production code was not modified in this test-only correction.
 - Issue #79 records this update in a new comment.
+
+
+## 2026-12-28 — Always-available composer clear control (final root-cause correction)
+
+- The phone viewport screenshot from run #52269686920 proved the textarea visibly held `resize-state-check` while the clear button remained disabled. Streamlit can keep typed textarea edits in browser state until a widget event synchronizes them with the server. A server-side disabled condition based on `typed_prompt` therefore cannot safely govern a button needed to clear an unsynchronized draft.
+- The composer trash button is now always enabled. Pressing it rotates only `composer_text_nonce`, remounting the text area with an empty value. It does not depend on the server having received the current typed text. When the active chat has unsent voice state, the existing `_stage_voice_transcript_removal(...)` helper continues to clear that voice media/transcript state before the widget key rotates.
+- Clicking the button clears manual text, inserted voice transcripts, or mixed content without sending a message. Empty-field clicks are harmless and keep the clear control available. Attachment uploader, camera, independent `input_nonce`, send form, send button and voice recorder keys remain unchanged.
+- The phone browser test now types unsynchronized text, confirms the button is enabled, taps it, verifies an empty textarea, and verifies the button remains available on an empty field. The voice test harness verifies mixed manual text plus transcript content is fully cleared with no Council send.
+- Prior AI Council CI #52269802375 passed 1,789 tests / 3 skipped with package SHA verification, but the later phone screenshot revealed the enablement gap. That run is diagnostic/superseded for this behavior. Voice #52269686943 and local RLS #52269687586 passed on the previous candidate, but exact-head revalidation is required after the latest main.py change.
+- Root-cause correction is recorded in Issue #79 comment (new comment follows).
