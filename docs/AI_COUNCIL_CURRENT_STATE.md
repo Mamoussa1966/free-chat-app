@@ -870,3 +870,9 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - The isolated transcript-delete harness `tests/browser/voice_composer_delete_smoke_app.py` now uses a dedicated text widget nonce; a single click performs the existing voice cleanup and remounts the textarea empty, removing both manual text and all inserted voice transcripts. It asserts no Council message was sent and that the clear control is disabled once empty.
 - The Android safe-refresh marker in MainActivity remains unchanged and is still found in the conditional voice-pending label. Manual-only drafts use the simple accessible name `🗑️ مسح النص`.
 - Issue #79 diagnostic/update comment: `8146051999` covers the preceding stale contract failures; this voice-browser update is recorded in the subsequent Issue #79 comment.
+
+
+### Phone UI acceptance synchronization correction — 2026-12-28
+- Phone run #52269266255 showed the new manual-text test asserted the button enabled immediately after a textarea fill, before the Streamlit rerun had updated its server-rendered disabled property. The browser test now confirms the typed text value and waits for the server-rendered button to become enabled before tapping it. This tests the real post-rerun state rather than a client/server timing race.
+- The same phone run exposed a stale voice-recorder selector expecting the old voice-only accessible label; it now expects `🗑️ مسح النص · حذف التسجيلات والتفريغات` while an unsent voice preview is pending. Production code was not modified in this test-only correction.
+- Issue #79 records this update in a new comment.
