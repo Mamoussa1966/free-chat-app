@@ -1937,7 +1937,25 @@ def _start_new_chat_session_state(session_state) -> dict:
             session_state[key] = 1
 
     session_state["_new_chat_notice_id"] = new_chat["id"]
+    session_state["_new_chat_toast_pending_id"] = new_chat["id"]
     return new_chat
+
+
+def _render_new_chat_created_toast(chat: dict, session_state) -> bool:
+    """Show the explicit New Chat confirmation once for five seconds."""
+    pending_id = str(session_state.get("_new_chat_toast_pending_id") or "")
+    active_id = str(chat.get("id") or "")
+    if not pending_id or pending_id != active_id or (chat.get("messages") or []):
+        return False
+    st.toast(
+        "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
+        icon="✅",
+        duration=5,
+    )
+    # Consume before the next rerun so the same empty room does not keep
+    # re-creating the toast or extend its five-second lifetime.
+    session_state.pop("_new_chat_toast_pending_id", None)
+    return True
 
 
 def _ensure_chat_identity_state(chat: dict) -> None:
@@ -10167,7 +10185,14 @@ def _render_main_room_shell() -> None:
             white-space: nowrap !important;
         }
         .st-key-council-composer-new-chat-control {
+            display: flex !important;
+            justify-content: center !important;
             min-width: 0 !important;
+            width: 100% !important;
+        }
+        .st-key-council-composer-new-chat-control [data-testid="stButton"] {
+            display: flex !important;
+            justify-content: center !important;
             width: 100% !important;
         }
         .st-key-council-composer-new-chat-control button {
@@ -10175,18 +10200,22 @@ def _render_main_room_shell() -> None:
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            gap: .35rem !important;
-            min-height: 2.5rem !important;
-            height: 2.5rem !important;
+            flex: 0 1 auto !important;
+            gap: .3rem !important;
+            min-height: 2.2rem !important;
+            height: 2.2rem !important;
+            max-height: 2.2rem !important;
             min-width: 0 !important;
-            width: 100% !important;
-            padding: .35rem .45rem !important;
+            width: 7.35rem !important;
+            max-width: 100% !important;
+            padding: .25rem .45rem !important;
+            box-sizing: border-box !important;
             border: 1px solid rgba(255, 255, 255, .72) !important;
             border-radius: 999px !important;
             background: linear-gradient(112deg, #f97316 0%, #db2777 48%, #6d28d9 100%) !important;
             color: #ffffff !important;
             box-shadow: 0 4px 13px rgba(190, 24, 93, .30), inset 0 1px 0 rgba(255, 255, 255, .34) !important;
-            font-size: .76rem !important;
+            font-size: .74rem !important;
             font-weight: 900 !important;
             line-height: 1 !important;
             letter-spacing: 0 !important;
@@ -13734,12 +13763,7 @@ def run_app() -> None:
         "remote_persisted": remote_persisted,
         "storage_enabled": storage_enabled,
     }
-    if (
-        str(st.session_state.get("_new_chat_notice_id") or "")
-        == str(chat.get("id") or "")
-        and not (chat.get("messages") or [])
-    ):
-        st.success("محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.")
+    _render_new_chat_created_toast(chat, st.session_state)
 
     # Explicit per-message provider selection. Empty selection means user-only
     # message persistence; no provider is called unless the user selects it.
@@ -14034,7 +14058,7 @@ def run_app() -> None:
                     if st.button(
                         "✦ محادثة جديدة",
                         key="composer_create_independent_conversation",
-                        use_container_width=True,
+                        use_container_width=False,
                         help="إنشاء غرفة فارغة وحفظ اختيارها المشفّر لهذا الحساب على هذا المتصفح.",
                     ):
                         new_chat = _start_new_chat_session_state(st.session_state)
