@@ -1260,19 +1260,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             ).last
             delete_control.wait_for(state="visible", timeout=10_000)
             assert composer.input_value() == "resize-state-check"
-            # Wait for the server-backed Streamlit rerun to reflect the text
-            # state into the button's disabled property before tapping it.
-            page.wait_for_function(
-                """() => {
-                    const button = document.querySelector(
-                        '.st-key-council-composer-delete-voice-control button'
-                    );
-                    return !!button && !button.disabled
-                        && button.getAttribute('aria-disabled') !== 'true';
-                }""",
-                timeout=15_000,
-            )
-            assert delete_control.is_enabled(), "Manual text in the composer must enable the clear button."
+            # Clear remains enabled while the textarea draft exists only in
+            # browser state; the click itself triggers the server rerun.
+            assert delete_control.is_enabled(), "The composer clear control must stay available for an unsynced draft."
             delete_style = delete_control.evaluate(
                 """element => {
                     const style = getComputedStyle(element);
@@ -1304,7 +1294,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 timeout=10_000,
             )
             assert composer.input_value() == ""
-            assert delete_control.is_disabled(), "The clear button is disabled again when the text field is empty."
+            assert delete_control.is_enabled(), "The clear control remains available even when the textarea is empty."
             # There is one compact native microphone action inside the same
             # composer form. The former optional lower-page voice expander is gone.
             voice_action = page.locator(
