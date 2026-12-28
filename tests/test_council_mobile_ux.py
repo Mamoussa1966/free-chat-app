@@ -1478,57 +1478,44 @@ def test_advance_composer_text_nonce_preserves_other_composer_widget_nonces():
 
 
 
-def test_send_run_defers_stale_rooms_and_renders_completed_request_before_optional_telemetry():
+def test_send_run_replaces_request_rooms_with_completed_answers_before_optional_telemetry():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app() -> None:"):]
     initial_rooms = run_app.index("voice_submission = _render_agent_rooms(")
-    assert "render_user_room=not send_clicked" in run_app[initial_rooms:initial_rooms + 500]
-    assert "render_request_rooms=not send_clicked" in run_app[initial_rooms:initial_rooms + 500]
+    assert "render_user_room=True" in run_app[initial_rooms:initial_rooms + 500]
+    assert "render_request_rooms=False" in run_app[initial_rooms:initial_rooms + 500]
+    slot = run_app.index("request_rooms_slot = st.empty()", initial_rooms)
+    assert run_app.index("with request_rooms_slot.container():", slot) > slot
 
     final_save = run_app.index("final_persist_confirmed = _supabase_persist_completed_chat(chat)")
-    immediate_rooms = run_app.index("_render_agent_rooms(", final_save)
+    replace_slot = run_app.index("request_rooms_slot.empty()", final_save)
+    immediate_rooms = run_app.index("with request_rooms_slot.container():", replace_slot)
     optional_telemetry = run_app.index("for provider_result in results or []:", immediate_rooms)
-    assert final_save < immediate_rooms < optional_telemetry
+    assert final_save < replace_slot < immediate_rooms < optional_telemetry
     assert "render_user_room=False" in run_app[immediate_rooms:optional_telemetry]
     assert "render_request_rooms=True" in run_app[immediate_rooms:optional_telemetry]
     assert "st.rerun()" in run_app[optional_telemetry:]
 
 
-def test_agent_rooms_can_defer_old_request_cards_during_the_send_run(monkeypatch):
-    from types import SimpleNamespace
-
+def test_agent_rooms_can_render_request_cards_without_rerendering_user_history(monkeypatch):
     user_room_calls = []
     monkeypatch.setattr(
         main,
         "_render_user_room",
         lambda *args, **kwargs: user_room_calls.append((args, kwargs)) or None,
     )
-    rendered_request_ui = []
-    monkeypatch.setattr(main.st, "subheader", lambda *args, **kwargs: rendered_request_ui.append("subheader"))
 
     result = main._render_agent_rooms(
-        {"messages": [], "request_records": []},
-        {},
-        {},
-        render_user_room=True,
-        render_request_rooms=False,
-    )
-
-    assert result is None
-    assert len(user_room_calls) == 1
-    assert rendered_request_ui == []
-
-    # The post-dispatch call can render the same request projection without
-    # re-rendering the user-message area a second time.
-    user_room_calls.clear()
-    main._render_agent_rooms(
         {"messages": [], "request_records": []},
         {},
         {},
         render_user_room=False,
         render_request_rooms=True,
     )
+
+    assert result is None
     assert user_room_calls == []
+
 
 
 def test_active_restore_failure_is_visible_and_disables_send_until_retry():
