@@ -1,3 +1,18 @@
+## Active conversation selection persistence — continuity checkpoint — 2026-12-28
+
+- Immutable Acceptance Baseline: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; immutable.
+- Exact Production base: `d811be3bc795acb47b29f8af1ef7fe5eb9419faa`, branch `gitops-v0.4-final`.
+- Latest Issue #79 comment: `8140730435` (2026-12-28 05:50:34 UTC).
+- Owner-supplied Runtime Identity report: PID 248; checkout SHA equals the Production base; HOTFIX123 PASS; Runtime Match=True; public probe PASS; V26.3 and Message→Request→Round preserved. Startup telemetry confirms bounded latest-conversation restore COMPLETED in 1.9413 seconds.
+- Incident: PR #537's New Chat action changed only the current Streamlit `session_state`. A new Streamlit connection discarded the active selection and triggered latest-saved-conversation recovery.
+- Candidate branch: `fix/persist-new-chat-selection-20261228`; exact source head immediately before this continuity-document refresh: `250307d8f8e376fb5eeeb03375a5d8fade4b56e9`. Final test head must match the mandatory PR preflight field.
+- Candidate change: retain only the active `conversation_id` + `session_id` + authenticated `user_id` inside the existing Fernet-encrypted browser Auth envelope. Restore after Supabase same-owner session revalidation; exact owner-scoped snapshot load if saved; reconstruct same empty IDs without latest fallback if not yet saved. Legacy envelopes without a pointer retain the existing bounded latest-only fallback.
+- UI: composer action label exactly `محادثة جديدة`, inside one rounded sparkle capsule with orange/pink/purple gradient. Sidebar New Chat action is preserved.
+- Regression tests cover encrypted envelope ownership and roundtrip, account switch clearing, exact empty-draft continuity, exact selected conversation loading, and the mobile composer control.
+- NOT MERGED / NOT DEPLOYED at this checkpoint. Exact-head CI and Auth/RLS/mobile/voice checks, applicable reviews, and explicit merge authorization remain required. Post-merge runtime identity is a separate gate.
+- Strict $0; Free-only; no Paid fallback; no Local Engine. No providers/API dispatch, secrets, billing, Cloudflare configuration, Supabase schema/data, RLS/Auth policy, hosting permissions, or Request/Message/Round semantics changed.
+
+---
 ## Owner-confirmed mobile background/resume acceptance — PASS; Phase 2 becomes next active work — 2026-12-28
 
 ### Mobile session restoration closure
@@ -470,3 +485,61 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 
 ### Participant UI state clarification
 - In the Request room, a selected participant without a result while its Request is RUNNING/STARTED/IN_PROGRESS is now labelled as pending for this snapshot, not as a completed missing-result failure. Terminal/non-running Requests retain the explicit no-result message. This is display-only; it does not trigger provider calls, retries or changes to lifecycle state.
+
+
+## 2026-12-28 — PR #538 owner follow-up: visible compact composer New Chat and five-second toast
+
+- Production `gitops-v0.4-final` remains `d811be3bc795acb47b29f8af1ef7fe5eb9419faa`; the owner-generated PID 246 report supplied in chat identifies that exact runtime. PR #538 is still OPEN/UNMERGED and is not part of that runtime.
+- Owner acceptance: composer New Chat must be visible beside attachment plus, materially smaller than the original oversized pill, while the sidebar New Chat remains. The existing success sentence must disappear automatically after five seconds.
+- PR #538 candidate implementation: compact centered `✦ محادثة جديدة` button (7.35rem × 2.2rem, max-width constrained to its column) with the vivid gradient preserved; button uses content width rather than filling its whole column. The sidebar action is retained.
+- An explicit click sets a one-shot pending toast ID. Only the newly created active room may consume it; `st.toast` uses `duration=5`; ordinary reruns and reopening a previously selected empty draft do not redisplay or restart the toast.
+- Regression additions: unit coverage for one-shot explicit-only toast behavior; 390×844 browser coverage for visible button, compact bounds, pointer activation, exact confirmation text, five-second dismissal and continued button visibility. Existing persisted encrypted room selection and Message→Request→Round invariants remain unchanged.
+- Exact-head predecessor `9e08e582a3056843807817d4dcefb92a03ce43a8`: AI Council CI/release package PASS #52241438681; phone viewport PASS; Auth UI logout/account-switch browser acceptance FAIL within Mobile/Auth run #52241424461. The latter remains an open acceptance blocker until reproduced/resolved on the final candidate. Live Auth #52241424448, refresh #52241424562, RLS #52241424533, Voice #52241424381 and runtime identity shell #52241424468 were SUCCESS. The deployed runtime proof supplied by the owner is distinct from PR candidate validation.
+- Cloudflare latest account-wide snapshot remains 2026-12-06 PARTIAL_UNVERIFIED; no new billing/usage read, no zero-cost assertion, no account setting or traffic modification.
+- Strict $0; no Paid fallback, Local Engine, API inference, secrets, billing, hosting permissions, Cloudflare changes, Auth/session/recovery/account-switch policy, RLS/schema/data or existing conversation mutation. Do not merge until exact final-head full CI/package, phone/Auth browser, Auth/refresh, RLS, Voice, Runtime Identity and final diff/review gates pass. After merge require exact Production HEAD plus owner live Runtime Identity before calling it deployed.
+
+
+## 2026-12-28 — PR #538 mobile selector correction evidence
+
+- Exact predecessor head `a421f611dfb3d2daec8b6f17ac36fc295ecf1f78`: AI Council CI/release #52243414580 SUCCESS, 1,784 passed / 3 skipped, verified release ZIP and SHA-256; artifact #18030065067, candidate SHA-256 `c0aedc859c476858b2f56925f3967e0d62effcd074ddbc3adc85c7400d986263`.
+- Phone workflow #52243390554 phone job FAILED at the newly added New Chat visibility assertion because its CSS locator resolved two nested DOM buttons in strict mode. Captured DOM listed the intended unique visible accessible button `✦ محادثة جديدة`; the app had not demonstrated a missing button. Artifact #18029320939 retains the failure screenshot/diagnostics. Preserve the workflow FAILURE as recorded; do not call it a phone PASS.
+- Corrected only the test selector to use the first actual button node, including the post-toast visibility assertion. No application source/CSS/behavior was changed in this selector-only follow-up. Re-run all gates against the newly synchronized exact PR head.
+- Auth live acceptance #52243390533 SUCCESS; Voice #52243390541 SUCCESS; public shell #52243390576 SUCCESS. Auth refresh #52243390575, RLS #52243390616 and Mobile/Auth browser workflow #52243390554 were still in progress when recorded.
+- Production remains `d811be3bc795acb47b29f8af1ef7fe5eb9419faa`, owner runtime report PID246 confirms it; this does not prove deployment of PR #538.
+
+
+## 2026-12-28 — mobile New Chat selector: visible node is the second DOM match
+
+- Exact predecessor `45cce95bd8ecb11655a6b7bbb0fbfc93a09af6c4` failed the first-button `is_visible()` assertion. Artifact #18029685666 includes the 390px screenshot and confirms the compact gradient New Chat control is visibly present beside attachment plus/trash, at roughly 118×35 CSS pixels. The locator's first match is hidden; the displayed one is a subsequent DOM match.
+- Test-only correction selects `.st-key-council-composer-new-chat-control button:visible` rather than `.first`. No application CSS/widget or business logic changes in this correction. Preserve predecessor failure and validate the next exact head fully.
+
+
+## 2026-12-28 — PR #538 final UI acceptance checkpoint and merge blocker
+
+- App/browser selector source head tested: `25a0d37fc3060416899971e9e5f099eadc3f64bc`. Real phone-viewport job #161559659624 PASS (3 passed / 23.84s): compact visible composer New Chat, tap, one-time toast, five-second auto-dismiss and button remains visible. Selector now selects the visible button node.
+- AI Council CI #52243991184 PASS (1,784 passed / 3 skipped), HOTFIX164.30 release ZIP/SHA round-trip PASS. Candidate SHA-256 `08502ce8b953fd8787ce49e350aacc7a69857ca2a058dd20342133f7dab173fd`; artifact #18028702304, uploaded digest `dbf3d79b86e77653e66234106a9407f7172430e87c4ff0f14978b1690168cb44`.
+- Auth live #52243942099 PASS; Auth refresh #52243942019 PASS; RLS #52243941925 PASS; Voice #52243942054 PASS; public app shell Runtime Identity #52243942021 PASS (Production-vs-PR exact SHA inner step SKIPPED because PR unmerged).
+- Mobile/Auth workflow #52243942028 overall FAIL: phone viewport PASS, but separate Auth browser logout/account-switch job #161559659136 FAIL. After authenticated user A creates a new empty room and the encrypted Fernet envelope is updated, test activates the real enabled sidebar logout button; the browser session is not removed and the page remains authenticated (`browserSessionCleared=false`, `hasLoginHeading=false`, `hasLogoutButton=true`, no Streamlit exception). Preserve this as a blocker; do not weaken logout, session encryption, account isolation, Auth/recovery, or RLS to pass it.
+- Production remains `d811be3bc795acb47b29f8af1ef7fe5eb9419faa` per owner PID246 Runtime Identity. PR #538 is OPEN/UNMERGED; candidate not deployed. Cloudflare account-wide evidence remains 2026-12-06 PARTIAL_UNVERIFIED; strict $0, no Paid fallback or Local Engine. No secret/billing/hosting/provider/schema/Production mutation.
+- PR #538 comment `8142316898` records the acceptance status. Latest Issue #79 comment remains `8140730435`. **Do not merge** until Auth browser logout/account switch passes on a fresh exact head with all required gates green. Then perform final review, merge under owner authorization, verify Production HEAD and collect owner Runtime Identity for the exact merge SHA.
+
+## 2026-12-28 — PR #538 Auth logout callback-order follow-up
+
+- Production gitops-v0.4-final remains d811be3bc795acb47b29f8af1ef7fe5eb9419faa. PR #538 remains OPEN/UNMERGED; this follow-up is candidate-only.
+- The latest reproduced Auth browser failure remains preserved: after the authenticated sidebar logout click, the encrypted browser envelope remained and the UI still showed the authenticated account; no Streamlit exception was observed. That failure does not establish whether the click was lost or the browser-session bridge failed.
+- Read-only source tracing found the sidebar Logout action was handled in the post-render if-st.button branch, while ensure_supabase_auth(st) is evaluated earlier in the same script. A pending Auth component rerun can therefore prevent the app from reaching that branch. This is a concrete ordering risk, not a proven retrospective explanation of the prior run.
+- Candidate change 3a7f5b1ce4c3f7a1c921467e513e5bcdeb6702b4: replace the conditional branch with a Streamlit on_click callback, which executes before the next script run and its early Auth gate. The callback preserves the existing logout_supabase_user(st) path (Supabase local-session revocation attempt, server-side session/account-state clearing, and operation-ID-bound encrypted-browser clear); it also retains backup cleanup and restore-uploader nonce rotation.
+- Added a focused callback regression in tests/test_council_mobile_ux.py. Auth policy, Fernet envelope, recovery logic, account ownership checks, RLS, Supabase schema/data, and Message→Request→Round behavior are not relaxed or replaced.
+- Exact-head CI, phone viewport, and Auth UI encrypted logout/account-switch checks must be run on the final synchronized PR head. Previous Auth UI failure remains FAILURE until an exact-head rerun passes; no merge/deploy is permitted before all required gates pass.
+- Strict $0 remains in force. Cloudflare account-wide evidence remains PARTIAL_UNVERIFIED; no billing, secrets, provider, hosting, permissions, or Production settings were changed.
+
+## 2026-12-28 — PR #538 exact-head acceptance after logout callback correction
+
+- Candidate branch source head tested: 2746ead35858d64d608d5a6e2bf918625367f5fb. Callback fix: 6eddc3834c743e137a55494efb2029bab6cf7a81; focused regression: 3a7f5b1ce4c3f7a1c921467e513e5bcdeb6702b4. Documentation is being synchronized after these checks; candidate is not Production.
+- AI Council CI #52247134953 PASS, continuity preflight PASS, 1,785 passed / 3 skipped, release ZIP/SHA round-trip PASS. Candidate ZIP SHA-256 7529e5ef2cd65f74fd66969cb1ccb2db1840841376b71fdea68fb1443d6c4143; artifact ID 18029917384; artifact digest 9514b9802b6e8d6093222cfe2760382eba78621cd66c54eac4bb29272e85d431.
+- Mobile phone viewport job #161569705969 PASS (3 passed / 23.53s). Auth UI real browser job #161569706288 PASS (2 passed / 21.14s), including exact encrypted localStorage deletion, return to login, subsequent account B login, and no account A identity/draft leakage. Authenticated startup median was 1,925.6 ms; the 2-second target was met.
+- Auth live acceptance #52247106618 PASS. RLS/two-account SQL run #52247106687 PASS. Voice #52247106708 PASS. Public app shell Runtime Identity #52247106670 PASS; its Production-vs-PR SHA assertion was SKIPPED because the candidate was still an open PR.
+- Auth refresh live acceptance #52244676355 PASS. Its four in-scope source/test files (supabase_auth.py, supabase_streamlit_auth.py, scripts/test_auth_refresh_live.py, tests/test_supabase_streamlit_auth.py) have identical blob SHAs at the tested revision and current candidate head. Later duplicate run #52247106673 remains pending with no job created; do not label it as a current-run PASS. The previous success remains applicable because its complete test scope is byte-identical.
+- The earlier preflight-only CI failure #52247106608 is superseded by the subsequent exact-head CI #52247134953 PASS; no regression test failure remained. Earlier Auth UI failure #161561894524 is resolved by callback-order correction and subsequently passed at #161569706288; it was not waived.
+- No Auth/session/encryption/recovery/account-switch/RLS behavior was weakened. The callback executes the existing logout function before the early Auth gate, preserving server revocation attempt, server session clearing, UUID-bound encrypted-browser clear acknowledgement, and backup/uploader cleanup.
+- Production gitops-v0.4-final remains d811be3bc795acb47b29f8af1ef7fe5eb9419faa; PR #538 is OPEN/UNMERGED. Final documentation-head checks and review still required before squash merge. After merge, verify branch HEAD and exact merge SHA with a fresh live Runtime Identity. Strict $0; Cloudflare account-wide status PARTIAL_UNVERIFIED; no provider/secrets/billing/hosting/Cloudflare/Supabase/Production configuration mutations.

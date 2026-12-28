@@ -57,6 +57,7 @@ def test_explicit_new_chat_cancels_startup_restore(monkeypatch):
     assert state["_council_initial_chat_restore_pending"] is False
     assert state["active_chat_id"] == created["id"]
     assert state["active_chat_id"] != state["chats"][1]["id"]
+    assert state["_new_chat_toast_pending_id"] == created["id"]
 
     # The immediate rerun after the explicit action must not restore the latest
     # saved conversation over the newly selected empty room.
@@ -214,3 +215,170 @@ def test_latest_restore_runs_after_first_room_title_but_before_sidebar_and_activ
     )
     assert run_app.index("_render_sidebar(") < run_app.index("_active_chat()")
     assert "_supabase_load_saved_chats()" not in run_app
+
+ACTIVE_POINTER_USER_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeee0001"
+ACTIVE_POINTER_CONVERSATION_ID = "0123456789abcdef0123456789abcdef"
+ACTIVE_POINTER_SESSION_ID = "sess_abcdef0123456789abcdef0123456789"
+
+
+def _active_pointer():
+    return {
+        "user_id": ACTIVE_POINTER_USER_ID,
+        "conversation_id": ACTIVE_POINTER_CONVERSATION_ID,
+        "session_id": ACTIVE_POINTER_SESSION_ID,
+    }
+
+
+def test_new_streamlit_session_reconstructs_the_encrypted_empty_draft_identity(monkeypatch):
+    state = AttributeSessionState({
+        main.AUTH_SESSION_KEY: {"user_id": ACTIVE_POINTER_USER_ID},
+        main.ACTIVE_CONVERSATION_KEY: _active_pointer(),
+    })
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+
+    main._init_state()
+
+    assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert len(state["chats"]) == 1
+    draft = state["chats"][0]
+    assert draft["id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert draft["conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert draft["session_id"] == ACTIVE_POINTER_SESSION_ID
+    assert draft["messages"] == []
+    assert state["_council_initial_chat_restore_pending"] is True
+
+
+def test_explicitly_selected_empty_draft_never_falls_back_to_the_latest_saved_chat(monkeypatch):
+    owner = SimpleNamespace(subject=ACTIVE_POINTER_USER_ID)
+    state = {
+        main.ACTIVE_CONVERSATION_KEY: _active_pointer(),
+        "_council_initial_chat_restore_pending": True,
+        "chats": [main._new_chat(
+            conversation_id=ACTIVE_POINTER_CONVERSATION_ID,
+            session_id=ACTIVE_POINTER_SESSION_ID,
+        )],
+        "active_chat_id": ACTIVE_POINTER_CONVERSATION_ID,
+    }
+
+    class Repository:
+        def __init__(self):
+            self.load_calls = []
+            self.list_calls = []
+
+        def load(self, requested_owner, conversation_id):
+            self.load_calls.append((requested_owner, conversation_id))
+            return None
+
+        def list_ids(self, *_args, **_kwargs):
+            self.list_calls.append(True)
+            raise AssertionError("an explicit empty draft must not be replaced by the latest chat")
+
+    repository = Repository()
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", lambda: (owner, repository))
+
+    status = main._restore_latest_saved_conversation_on_new_session()
+
+    assert status == "EMPTY_DRAFT_RESTORED"
+    assert repository.load_calls == [(owner, ACTIVE_POINTER_CONVERSATION_ID)]
+    assert repository.list_calls == []
+    assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert len(state["chats"]) == 1
+    assert state["chats"][0]["messages"] == []
+    assert state["chats"][0]["session_id"] == ACTIVE_POINTER_SESSION_ID
+
+
+def test_explicitly_selected_saved_conversation_restores_exact_id_not_latest(monkeypatch):
+    owner = SimpleNamespace(subject=ACTIVE_POINTER_USER_ID)
+    record = {
+        "conversation_id": ACTIVE_POINTER_CONVERSATION_ID,
+        "session_id": ACTIVE_POINTER_SESSION_ID,
+        "created_at": "2026-12-28T05:00:00Z",
+        "messages": [{"message_id": "message-1", "role": "user", "request_id": "request-1"}],
+        "requests": [{"request_id": "request-1", "state": "COMPLETED"}],
+        "rounds": [{"request_id": "request-1", "status": "COMPLETED"}],
+        "_streamlit_state": {
+            "title": "المحادثة التي اختارها المستخدم",
+            "created_at": "2026-12-28T05:00:00Z",
+            "messages": [{"id": "message-1", "role": "user", "content": "المحادثة المختارة"}],
+            "request_records": [{"request_id": "request-1", "state": "COMPLETED"}],
+            "request_ids": ["request-1"],
+            "history_identity_ledger": [["request-1", 1, "groq_cloud"]],
+            "result_keys": ["request-1:1:groq_cloud"],
+            "bridge_ledger_v24": [],
+        },
+    }
+    snapshot = SimpleNamespace(
+        owner=owner,
+        conversation_id=ACTIVE_POINTER_CONVERSATION_ID,
+        canonical_record=copy.deepcopy(record),
+    )
+    state = {
+        main.ACTIVE_CONVERSATION_KEY: _active_pointer(),
+        "_council_initial_chat_restore_pending": True,
+        "chats": [main._new_chat(
+            conversation_id=ACTIVE_POINTER_CONVERSATION_ID,
+            session_id=ACTIVE_POINTER_SESSION_ID,
+        )],
+        "active_chat_id": ACTIVE_POINTER_CONVERSATION_ID,
+        "last_results": ["stale"],
+    }
+
+    class Repository:
+        def __init__(self):
+            self.load_calls = []
+
+        def load(self, requested_owner, conversation_id):
+            self.load_calls.append((requested_owner, conversation_id))
+            return snapshot
+
+        def list_ids(self, *_args, **_kwargs):
+            raise AssertionError("explicit selection must not query the latest conversation")
+
+        def load_many(self, *_args, **_kwargs):
+            raise AssertionError("explicit selection must use one exact owner-scoped read")
+
+    repository = Repository()
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(main, "_supabase_identity_and_repository", lambda: (owner, repository))
+    _quiet_canonical_hydration(monkeypatch)
+
+    status = main._restore_latest_saved_conversation_on_new_session()
+
+    assert status == "COMPLETED"
+    assert repository.load_calls == [(owner, ACTIVE_POINTER_CONVERSATION_ID)]
+    assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    restored = state["chats"][0]
+    assert restored["conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
+    assert restored["session_id"] == ACTIVE_POINTER_SESSION_ID
+    assert restored["title"] == "المحادثة التي اختارها المستخدم"
+    assert restored["messages"][0]["content"] == "المحادثة المختارة"
+    assert state["last_results"] == []
+
+
+
+def test_new_chat_confirmation_uses_one_five_second_toast_only_for_explicit_creation(monkeypatch):
+    chat = {"id": "new-empty-chat", "messages": []}
+    state = {"_new_chat_toast_pending_id": chat["id"]}
+    calls = []
+    monkeypatch.setattr(
+        main,
+        "st",
+        SimpleNamespace(toast=lambda *args, **kwargs: calls.append((args, kwargs))),
+    )
+
+    assert main._render_new_chat_created_toast(chat, state) is True
+    assert calls == [((
+        "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
+    ), {"icon": "✅", "duration": 5})]
+    assert "_new_chat_toast_pending_id" not in state
+
+    # A normal rerun cannot re-create the toast or restart its five-second timer.
+    assert main._render_new_chat_created_toast(chat, state) is False
+    # Reopening an encrypted active empty draft does not announce a new click.
+    assert main._render_new_chat_created_toast(
+        chat, {"_new_chat_notice_id": chat["id"]}
+    ) is False
+    assert len(calls) == 1

@@ -574,6 +574,31 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert composer_panel_style["radius"] >= 16, composer_panel_style
             assert composer_panel_style["backgroundImage"] != "none", composer_panel_style
             assert composer_panel_style["borderWidth"] >= 1, composer_panel_style
+
+            # The duplicate composer action must remain visible at phone width,
+            # compact rather than full-column, and operable by a real tap.
+            new_chat_button = page.locator(
+                ".st-key-council-composer-new-chat-control button:visible"
+            ).first
+            assert new_chat_button.is_visible(), "The composer New Chat button is missing or hidden."
+            assert "محادثة جديدة" in new_chat_button.inner_text(), new_chat_button.inner_text()
+            new_chat_bounds = new_chat_button.bounding_box()
+            assert new_chat_bounds is not None, "The composer New Chat button has no layout box."
+            assert 104 <= new_chat_bounds["width"] <= 128, new_chat_bounds
+            assert 30 <= new_chat_bounds["height"] <= 40, new_chat_bounds
+            assert new_chat_bounds["x"] >= 0, new_chat_bounds
+            assert new_chat_bounds["x"] + new_chat_bounds["width"] <= 391, new_chat_bounds
+            new_chat_button.click()
+            new_chat_toast = page.get_by_text(
+                "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
+                exact=True,
+            )
+            new_chat_toast.wait_for(state="visible", timeout=15_000)
+            new_chat_toast.wait_for(state="hidden", timeout=7_000)
+            assert page.locator(
+                ".st-key-council-composer-new-chat-control button:visible"
+            ).first.is_visible(), "The composer New Chat button disappeared after creating a room."
+            print("COUNCIL_COMPOSER_NEW_CHAT_VISIBLE_COMPACT_AND_FIVE_SECOND_TOAST=PASS")
             print("COUNCIL_MAIN_ROOM_VISIBLE_DESIGN=PASS")
 
             # Owner-facing app chrome must not expose Streamlit account/deploy controls.
@@ -868,7 +893,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             ).is_visible()
             _close_sidebar(page)
             page.locator(".st-key-council-composer-new-chat-control").get_by_role(
-                "button", name="🆕 محادثة جديدة مستقلة", exact=True
+                "button", name="✦ محادثة جديدة", exact=True
             ).click()
             page.get_by_text(
                 "محادثة جديدة مستقلة وجاهزة. المحادثات السابقة محفوظة في السجل ولم يتم نقل رسائلها إلى هذه الغرفة.",
@@ -1314,7 +1339,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             plus_box = plus_button.bounding_box()
             new_chat_button = page.locator(
                 ".st-key-council-composer-new-chat-control"
-            ).get_by_role("button", name="🆕 محادثة جديدة مستقلة", exact=True)
+            ).get_by_role("button", name="✦ محادثة جديدة", exact=True)
             new_chat_box = new_chat_button.bounding_box()
             delete_box = delete_control.bounding_box()
             assert plus_box and new_chat_box and delete_box, {

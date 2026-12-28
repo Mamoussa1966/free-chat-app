@@ -12,6 +12,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import time
 import uuid
 from pathlib import Path
@@ -31,6 +32,7 @@ from supabase_identity_linking import (
 
 AUTH_SESSION_KEY = "_supabase_auth_session"
 ACTIVE_SUBJECT_KEY = "_supabase_active_subject"
+ACTIVE_CONVERSATION_KEY = "_supabase_active_conversation_selection"
 _PENDING_BROWSER_PAYLOAD = "_supabase_pending_browser_payload"
 _PENDING_BROWSER_CLEAR = "_supabase_pending_browser_clear"
 _PENDING_BROWSER_CLEAR_ID = "_supabase_pending_browser_clear_id"
@@ -53,6 +55,7 @@ _AUTH_CAPTCHA_RESET_GENERATION_KEY = "_supabase_auth_captcha_generation"
 _AUTH_CAPTCHA_COMPONENT_KEY = "_supabase_auth_captcha"
 _AUTH_CAPTCHA_NOTICE_KEY = "_supabase_auth_captcha_notice"
 _AUTH_BROWSER_BRIDGE_COMPONENT_KEY = "_supabase_auth_recovery_browser_bridge"
+_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY = "_supabase_auth_recovery_browser_bridge_active_key"
 _RECOVERY_CALLBACK_COMPONENT_JS = r"""
 export default function(component) {
   const { setStateValue, setTriggerValue, data = {} } = component;
@@ -491,6 +494,27 @@ def _session_fernet(st: Any) -> tuple[Fernet | None, str]:
         return None, "INVALID"
 
 
+def _validated_active_conversation(
+    value: Any,
+    *,
+    expected_user_id: str,
+) -> dict[str, str] | None:
+    """Accept only an encrypted, owner-bound pointer to one Council workspace."""
+    if not isinstance(value, dict):
+        return None
+    user_id = str(value.get("user_id") or "").strip()
+    conversation_id = str(value.get("conversation_id") or "").strip()
+    session_id = str(value.get("session_id") or "").strip()
+    expected = str(expected_user_id or "").strip()
+    if not expected or user_id != expected:
+        return None
+    if not re.fullmatch(r"[0-9a-f]{32}", conversation_id):
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", session_id):
+        return None
+    return {"user_id": expected, "conversation_id": conversation_id, "session_id": session_id}
+
+
 def _seal_browser_session_state(
     st: Any,
     session_state: dict[str, Any],
@@ -513,14 +537,20 @@ def _seal_browser_session_state(
     if pending_github_link is not None:
         # PKCE verifier and authorization URL remain inside Fernet ciphertext.
         envelope["pending_github_link"] = dict(pending_github_link)
+    active_conversation = _validated_active_conversation(
+        getattr(st, "session_state", {}).get(ACTIVE_CONVERSATION_KEY),
+        expected_user_id=str(session_state.get("user_id") or ""),
+    )
+    if active_conversation is not None:
+        envelope["active_conversation"] = active_conversation
     serialized = json.dumps(envelope, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     return cipher.encrypt(serialized.encode("utf-8")).decode("ascii")
 
 
 def _unseal_browser_session_envelope(
     st: Any, token: str
-) -> tuple[dict[str, Any], dict[str, Any] | None] | None:
-    """Decrypt and validate the Auth session and optional pending OAuth transaction."""
+) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, str] | None] | None:
+    """Decrypt and validate Auth, the optional OAuth transaction, and active workspace."""
     cipher, status = _session_fernet(st)
     if cipher is None or status != "READY" or not isinstance(token, str) or not token:
         return None
@@ -572,7 +602,11 @@ def _unseal_browser_session_envelope(
             )
         except (TypeError, ValueError):
             pending = None
-    return dict(session_state), pending
+    active_conversation = _validated_active_conversation(
+        envelope.get("active_conversation"),
+        expected_user_id=str(session_state.get("user_id") or ""),
+    )
+    return dict(session_state), pending, active_conversation
 
 
 def _unseal_browser_session_state(st: Any, token: str) -> dict[str, Any] | None:
@@ -629,6 +663,16 @@ def _render_recovery_callback_component(
         and not isinstance(state.get(AUTH_SESSION_KEY), dict)
         and not clear_pending
     )
+    active_component_key = str(
+        state.get(_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY) or _AUTH_BROWSER_BRIDGE_COMPONENT_KEY
+    )
+    if clear_pending:
+        # A fresh V2 component instance prevents a stale ready-envelope value
+        # from the prior authenticated room from masking the browser clear ack.
+        active_component_key = f"{_AUTH_BROWSER_BRIDGE_COMPONENT_KEY}_clear_{clear_id}"
+        state[_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] = active_component_key
+    else:
+        state[_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] = active_component_key
     component_data = {
         "storage_key": _BROWSER_STORAGE_KEY,
         "persisted_payload": pending_payload if not clear_pending and not skip_saved_restore else "",
@@ -646,7 +690,7 @@ def _render_recovery_callback_component(
             on_recovery_checked_change=lambda: None,
             on_recovery_payload_change=lambda: None,
             on_browser_session_result_change=lambda: None,
-            key=_AUTH_BROWSER_BRIDGE_COMPONENT_KEY,
+            key=active_component_key,
         )
     except Exception:
         state[_AUTH_NOTICE_KEY] = (
@@ -694,6 +738,14 @@ def _render_recovery_callback_component(
             and browser_result.get("payload") == pending_payload
         )
         if payload_acknowledged:
+            state.pop(_PENDING_BROWSER_PAYLOAD, None)
+        elif (
+            isinstance(browser_result, dict)
+            and browser_result.get("status") == "unavailable"
+        ):
+            # Storage denial is a terminal result, not an endless pending write.
+            # Keep the authenticated in-memory session usable and surface the
+            # existing browser-storage warning; never claim the selection is durable.
             state.pop(_PENDING_BROWSER_PAYLOAD, None)
         else:
             browser_result = None
@@ -909,6 +961,37 @@ def _schedule_browser_write(
         st.session_state[_PENDING_BROWSER_PAYLOAD] = sealed
 
 
+def persist_active_conversation_selection(
+    st: Any,
+    *,
+    conversation_id: str,
+    session_id: str,
+) -> bool:
+    """Persist only the verified owner's active workspace inside Fernet ciphertext."""
+    state = st.session_state
+    auth_state = state.get(AUTH_SESSION_KEY)
+    if not isinstance(auth_state, dict):
+        return False
+    selection = _validated_active_conversation(
+        {
+            "user_id": auth_state.get("user_id"),
+            "conversation_id": conversation_id,
+            "session_id": session_id,
+        },
+        expected_user_id=str(auth_state.get("user_id") or ""),
+    )
+    if selection is None:
+        return False
+    state[ACTIVE_CONVERSATION_KEY] = selection
+    pending = state.get(GITHUB_LINK_PENDING_KEY)
+    _schedule_browser_write(
+        st,
+        auth_state,
+        pending_github_link=pending if isinstance(pending, dict) else None,
+    )
+    return bool(state.get(_PENDING_BROWSER_PAYLOAD))
+
+
 def _schedule_browser_clear(st: Any) -> None:
     st.session_state.pop(_PENDING_BROWSER_PAYLOAD, None)
     st.session_state[_PENDING_BROWSER_CLEAR] = True
@@ -1030,6 +1113,7 @@ def _clear_session_data(state: Any, *, keep_auth: dict[str, Any] | None = None, 
     # account data. Preserve this one validated report so restoring/switching
     # an Auth subject cannot erase the first script-entry timestamp.
     startup_metrics = state.get(_STARTUP_PHASE_METRICS_KEY)
+    active_browser_component_key = state.get(_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY)
     if (
         not isinstance(startup_metrics, dict)
         or startup_metrics.get("schema") != "ai-council-startup-phase-telemetry/v2"
@@ -1042,7 +1126,7 @@ def _clear_session_data(state: Any, *, keep_auth: dict[str, Any] | None = None, 
         # Streamlit forbids changing a component widget's state after it has
         # been instantiated in the current run. Keep its opaque browser result;
         # the pending write/clear operation below replaces it on the next run.
-        if key == _BROWSER_COMPONENT_KEY:
+        if key in {_BROWSER_COMPONENT_KEY, active_browser_component_key}:
             continue
         try:
             del state[key]
@@ -1053,6 +1137,8 @@ def _clear_session_data(state: Any, *, keep_auth: dict[str, Any] | None = None, 
     # prompts, conversation records, Auth tokens or widget values.
     if startup_metrics is not None:
         state[_STARTUP_PHASE_METRICS_KEY] = startup_metrics
+    if isinstance(active_browser_component_key, str) and active_browser_component_key:
+        state[_AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] = active_browser_component_key
     if keep_auth is not None:
         state[AUTH_SESSION_KEY] = keep_auth
     if subject:
@@ -1476,6 +1562,16 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             else "RETURNED"
         )
     _record_startup_phase(st, "supabase_browser_session_bridge", browser_bridge_started, browser_bridge_status)
+    if (
+        st.session_state.get(_PENDING_BROWSER_PAYLOAD)
+        and not st.session_state.get(_PENDING_BROWSER_CLEAR)
+        and recovery_payload is None
+    ):
+        # A chat/account selection is not considered durable until the same-page
+        # component confirms that the encrypted envelope reached browser storage.
+        # Keep the room/auth controls hidden during this single acknowledgement turn.
+        st.info("جارٍ حفظ اختيار المحادثة داخل الجلسة المشفّرة لهذا المتصفح…")
+        return False
     if cipher_status != "READY":
         st.warning(
             "استعادة الدخول عند فتح اتصال جديد غير مفعّلة بعد. أضف سر "
@@ -1484,12 +1580,13 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         )
     elif isinstance(browser_result, dict) and browser_result.get("status") == "unavailable":
         st.warning(
-            "تعذّر الوصول إلى التخزين المحلي للمتصفح؛ سيعمل الدخول للجلسة الحالية فقط "
-            "ما لم يسمح المتصفح بتخزين بيانات الموقع."
+            "تعذّر الوصول إلى التخزين المحلي للمتصفح؛ سيعمل الدخول واختيار المحادثة "
+            "في الجلسة الحالية فقط، وقد لا تبقى المحادثة النشطة بعد إغلاق التطبيق."
         )
 
     stored = st.session_state.get(AUTH_SESSION_KEY)
     recovered_from_browser = False
+    restored_active_conversation = None
     if not isinstance(stored, dict) and cipher is not None and cipher_status == "READY":
         browser_payload = _browser_payload_from_result(browser_result)
         if browser_payload:
@@ -1498,7 +1595,7 @@ def ensure_supabase_auth(st: Any) -> bool | None:
                 _schedule_browser_clear(st)
                 st.rerun()
                 return False
-            stored, pending_github_link = recovered_envelope
+            stored, pending_github_link, restored_active_conversation = recovered_envelope
             if pending_github_link is not None:
                 st.session_state[GITHUB_LINK_PENDING_KEY] = pending_github_link
             recovered_from_browser = True
@@ -1536,6 +1633,13 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             session_status = "REFRESHED" if needs_browser_update else "SESSION_VALID"
             _record_startup_phase(st, "supabase_saved_session_revalidation", session_restore_started, session_status)
             _activate_session(st, session)
+            if (
+                recovered_from_browser
+                and restored_active_conversation is not None
+                and restored_active_conversation.get("user_id") == session.user_id
+            ):
+                # Rehydrate only after Supabase /user validates the same owner.
+                st.session_state[ACTIVE_CONVERSATION_KEY] = restored_active_conversation
             st.session_state.pop(_SKIP_BROWSER_SESSION_RESTORE_KEY, None)
             # Consume the callback before any refresh-triggered rerun; the
             # one-time authorization code is scrubbed from the URL already.

@@ -496,9 +496,59 @@ def _sign_in(page, email: str, password: str, browser_diagnostics=None) -> None:
         raise AssertionError("The authenticated account identity was not displayed.")
 
 
+def _wait_for_streamlit_idle(page, *, quiet_ms: int = 450, timeout_ms: int = 10_000) -> None:
+    """Wait for a quiet DOM interval so a component ack rerun cannot swallow the next click."""
+    page.evaluate(
+        """async ({quietMs, timeoutMs}) => {
+          const root = document.querySelector('[data-testid="stAppViewContainer"]');
+          if (!root) throw new Error('Streamlit app container is unavailable');
+          await new Promise((resolve, reject) => {
+            let settled = false;
+            let quietTimer = null;
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              observer.disconnect();
+              clearTimeout(quietTimer);
+              clearTimeout(deadline);
+              resolve();
+            };
+            const scheduleQuiet = () => {
+              clearTimeout(quietTimer);
+              quietTimer = setTimeout(finish, quietMs);
+            };
+            const observer = new MutationObserver(scheduleQuiet);
+            observer.observe(root, {
+              childList: true, subtree: true, attributes: true, characterData: true
+            });
+            const deadline = setTimeout(() => {
+              if (settled) return;
+              settled = true;
+              observer.disconnect();
+              clearTimeout(quietTimer);
+              reject(new Error('Streamlit DOM did not become quiet'));
+            }, timeoutMs);
+            scheduleQuiet();
+          });
+        }""",
+        {"quietMs": quiet_ms, "timeoutMs": timeout_ms},
+    )
+
+
 def _sign_out(page) -> None:
     _open_sidebar(page)
-    page.get_by_role("button", name="تسجيل الخروج من التخزين السحابي").click()
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    button = sidebar.get_by_role(
+        "button", name="تسجيل الخروج من التخزين السحابي", exact=True
+    )
+    button.wait_for(state="visible", timeout=10_000)
+    button.scroll_into_view_if_needed()
+    _wait_for_streamlit_idle(page)
+    page.wait_for_timeout(750)
+    if button.is_disabled():
+        raise AssertionError("The authenticated sidebar logout control is unexpectedly disabled.")
+    # Use a real pointer interaction on the exact authenticated sidebar button.
+    button.click(timeout=10_000)
 
     # Test the browser-side encrypted session clear independently from the
     # Streamlit rerun back to the login screen. This distinguishes a component
@@ -814,6 +864,11 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                 )
             )
 
+            # Capture the old envelope so the test proves that the active-room
+            # selection has actually been written, not merely queued in Python.
+            browser_session_before_new_chat = page.evaluate(
+                "(key) => localStorage.getItem(key)", BROWSER_STORAGE_KEY
+            )
             # Create only a local empty draft; never submit a prompt or call a model.
             page.locator('[data-testid="stSidebar"]').get_by_role(
                 "button", name="➕ محادثة جديدة مستقلة", exact=True
@@ -821,6 +876,30 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
             page.get_by_text(NEW_CHAT_NOTICE, exact=False).wait_for(
                 state="visible", timeout=15_000
             )
+            # Do not proceed to sign-out until the encrypted envelope containing
+            # the new active workspace has replaced the previous browser envelope.
+            page.wait_for_function(
+                """(args) => {
+                  const current = localStorage.getItem(args.key);
+                  return typeof current === "string" && current.length > 0
+                    && current !== args.previous;
+                }""",
+                arg={
+                    "key": BROWSER_STORAGE_KEY,
+                    "previous": browser_session_before_new_chat,
+                },
+                timeout=20_000,
+            )
+            # Browser storage may change just before its component acknowledgement
+            # reaches Python. Wait until the app releases its Auth gate, otherwise
+            # the logout click can race that acknowledgement rerun and be dropped.
+            page.get_by_text(
+                "جارٍ حفظ اختيار المحادثة داخل الجلسة المشفّرة لهذا المتصفح",
+                exact=False,
+            ).wait_for(state="hidden", timeout=20_000)
+            page.get_by_role(
+                "button", name="تسجيل الخروج من التخزين السحابي", exact=True
+            ).wait_for(state="visible", timeout=10_000)
             _sign_out(page)
 
             # Switching to B must not inherit A's local draft or account identity.

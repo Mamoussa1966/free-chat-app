@@ -1266,7 +1266,7 @@ def test_composer_shows_selected_attachment_previews_and_places_delete_beside_pl
     assert actions < plus < new_chat < delete < preview < send_actions
     assert 'st.caption(f"📎 المرفقات المحددة ({len(preview_files)}) — ستُرسل مع الرسالة")' in source
     assert 'st.image(attachment, caption=attachment_name, width=150)' in source
-    assert 'grid-template-columns: 3.75rem minmax(8.8rem, 1fr) 2.65rem minmax(0, 1fr) !important;' in source
+    assert 'grid-template-columns: 3.75rem minmax(7.6rem, 1fr) 2.65rem minmax(0, 1fr) !important;' in source
     assert '[data-testid="stPopover"] > div > button' in source
     assert '.st-key-council-composer-attachment-actions [data-testid="stColumn"]:first-child button {' not in source
 
@@ -1283,14 +1283,24 @@ def test_composer_new_chat_button_duplicates_sidebar_action_and_cancels_restore(
     assert 'key="create_independent_conversation"' in sidebar
     assert 'key="composer_create_independent_conversation"' in composer
     assert 'key="council-composer-new-chat-control"' in composer
-    assert 'if st.button(\n                        "🆕 محادثة جديدة مستقلة"' in composer
+    assert 'if st.button(\n                        "✦ محادثة جديدة"' in composer
     assert "_start_new_chat_session_state(st.session_state)" in composer
     assert "st.rerun()" in composer
-    assert "ينشئ غرفة فارغة بمعرّفات مستقلة" in composer
-    # The new action is intentionally vivid and visibly distinct from the attachment plus.
-    assert "background: linear-gradient(112deg, #7c3aed 0%, #2563eb 52%, #06b6d4 100%)" in source
+    assert "_persist_active_chat_selection(new_chat)" in composer
+    assert "حفظ اختيارها المشفّر لهذا الحساب على هذا المتصفح" in composer
+    assert "use_container_width=False" in composer
+    # The button is deliberately content-sized and centered, not stretched
+    # across the whole composer column. Keep the bright gradient identity.
+    assert "width: 7.35rem !important;" in source
+    assert "height: 2.2rem !important;" in source
+    assert "max-width: 100% !important;" in source
+    assert "background: linear-gradient(112deg, #f97316 0%, #db2777 48%, #6d28d9 100%)" in source
+    assert ".st-key-council-composer-new-chat-control button::before" not in source
     assert "color: #ffffff !important;" in source
     assert ".st-key-council-composer-new-chat-control button:focus-visible" in source
+    assert "_render_new_chat_created_toast(chat, st.session_state)" in source
+    assert 'duration=5' in source
+    assert 'st.success("محادثة جديدة مستقلة وجاهزة.' not in source
 
 
 def test_new_chat_action_preserves_the_existing_sidebar_button():
@@ -1362,3 +1372,40 @@ def test_running_request_labels_missing_participant_output_as_pending_not_missin
     assert "لا تُعد إرسال السؤال." in renderer
     assert 'st.info("لم تُسجّل نتيجة لهذا النموذج ضمن هذا الطلب.")' in renderer
     assert 'if state in {"RUNNING", "STARTED", "IN_PROGRESS"} and not saved_for_request:' in renderer
+
+
+def test_sidebar_logout_callback_runs_before_the_next_auth_gate(monkeypatch):
+    state = {
+        "_council_backup_json": "old-backup",
+        "_council_backup_count": 3,
+        "_council_backup_truncated": True,
+        "_council_restore_uploader_nonce": 4,
+        "_council_restore_summary": {"old": True},
+    }
+    fake_st = type("FakeStreamlit", (), {"session_state": state})()
+    logout_calls = []
+    monkeypatch.setattr(main, "st", fake_st)
+    monkeypatch.setattr(main, "logout_supabase_user", lambda supplied_st: logout_calls.append(supplied_st))
+
+    main._logout_supabase_user_from_sidebar()
+
+    assert logout_calls == [fake_st]
+    assert "_council_backup_json" not in state
+    assert "_council_backup_count" not in state
+    assert "_council_backup_truncated" not in state
+    assert state["_council_restore_uploader_nonce"] == 5
+    assert "_council_restore_summary" not in state
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    sidebar_start = source.index("def _render_sidebar(rounds:")
+    run_app_start = source.index("def run_app() -> None:")
+    sidebar = source[sidebar_start:run_app_start]
+    run_app = source[run_app_start:]
+    callback_start = source.index("def _logout_supabase_user_from_sidebar() -> None:")
+    callback = source[callback_start:sidebar_start]
+
+    assert "on_click=_logout_supabase_user_from_sidebar" in sidebar
+    assert 'if st.button("تسجيل الخروج من التخزين السحابي"' not in sidebar
+    assert "logout_supabase_user(st)" in callback
+    assert "st.rerun()" not in callback
+    assert run_app.index("auth_gate = ensure_supabase_auth(st)") < run_app.index("_render_sidebar(")
