@@ -1496,7 +1496,7 @@ def test_send_run_replaces_request_rooms_with_completed_answers_before_optional_
     # The live response surface must sit directly after the user's message
     # timeline, before round diagnostics and the large operational evidence panel.
     round_diagnostics = run_app.index(
-        "# Render round reconciliation diagnostics below the composer.",
+        'round_repair = st.session_state.get("_canonical_round_status_repair")',
         initial_request_rooms,
     )
     operational_cockpit = run_app.index("_render_operational_evidence_cockpit(", round_diagnostics)
