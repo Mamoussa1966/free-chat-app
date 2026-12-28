@@ -1211,8 +1211,11 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert "font-size: 1rem !important" in source
     assert "font-weight: 800 !important" in source
     assert "white-space: nowrap !important" in source
-    assert 'key=f"discard_voice_transcripts_' in source
-    assert 'help="حذف التسجيلات والتفريغات الصوتية غير المرسلة لهذه المحادثة."' in source
+    assert "clear_composer_text_" in source
+    assert 'clear_button_label = (' in source
+    assert '"🗑️ مسح النص · حذف التسجيلات والتفريغات"' in source
+    assert 'if voice_delete_available else "🗑️ مسح النص"' in source
+    assert "مسح جميع النصوص في مربع الرسالة" in source
     assert "width: 8rem !important;" in source
     native_audio_call = source[source.index("composer_voice_audio = st.audio_input("):source.index("if composer_voice_audio is not None:")]
     assert "width=" not in native_audio_call
