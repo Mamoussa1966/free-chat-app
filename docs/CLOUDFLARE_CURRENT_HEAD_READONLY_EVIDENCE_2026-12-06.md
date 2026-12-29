@@ -35,3 +35,26 @@ The separate workflow `.github/workflows/controlled-account-acceptance.yml` alre
 
 
 Cloudflare API reference verified 2026-12-06: the read-only query endpoint documents that setting cost granularity can aggregate across tiers and only sum USD-held cost, while an ungrouped cost query returns each rated breakdown. Source: https://developers.cloudflare.com/api/resources/billing/subresources/usage/methods/query_account_usage_v2/.
+
+
+---
+
+## 2026-12-29 follow-up — current-head Cloudflare account evidence remains unavailable
+
+The earlier sections describing push-triggered current-head collection were proposals/historical context, not the active workflow trigger at this checkpoint.
+
+- The production copy of `.github/workflows/controlled-account-acceptance.yml` is currently `workflow_dispatch` only. Its job is owner-gated to the repository, Production branch `gitops-v0.4-final`, actor `Mamoussa1966`, and the `acceptance-readonly` environment.
+- PR #547 merge SHA is `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`. No controlled-account workflow run or fresh account/billing artifact for that SHA was found in the inspected production runs.
+- The latest available account evidence remains this 2026-12-06 read-only snapshot. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Account-wide zero-usage/zero-cost is not newly proven; retain `PARTIAL_UNVERIFIED` where specified.
+- The separate read-only production status report #52402408738 reads GitHub workflow metadata only; it does not query Cloudflare account or billing data.
+- No Cloudflare Worker deploy, traffic/configuration change, billing/secret/permission change, inference or database write was performed for PR #547. This follow-up records the evidence gap and does not trigger the owner-only account workflow or alter Cloudflare.
+
+
+
+## 2026-12-29 follow-up — PR #548 merge does not change Cloudflare account evidence
+
+- PR #548 merged the Chairman timeline display-only fix at Production SHA `b72170210097df5a64693429767e0b23d476e119`. No Cloudflare Worker code, traffic, settings, account, billing, secrets, permissions, inference or controlled-account workflow was changed or invoked.
+- The live public Runtime Identity page reports the exact Production Git SHA and complete application source bundle; this is application deployment evidence only, not Cloudflare account/billing evidence.
+- The production controlled-account acceptance workflow remains owner-gated/manual `workflow_dispatch`. No new account-level usage or billing read was performed for PR #548.
+- Latest account evidence remains the 2026-12-06 read-only snapshot. G9 remains CLOSED — PASS WITH RECORDED RESIDUALS. Account-wide Free/zero-billing remains `PARTIAL_UNVERIFIED`; no empty report or app runtime probe is treated as proof of zero cost.
+- Strict $0 / no Paid fallback / no Local Engine remains mandatory. No Cloudflare, billing, secrets, permission, Worker, traffic or Supabase mutation was made.
