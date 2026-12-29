@@ -939,3 +939,18 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Cloudflare account evidence remains the existing 2026-12-06 read-only snapshot. No new account-wide billing/usage assertion is made. The Free-plan confirmation is an owner attestation, not independent live billing verification.
 - Strict $0: no provider inference was run for this correction. No secrets, credentials, Cloudflare account/plan/billing/permissions, Worker deployment/settings, hosting controls, Supabase/Auth/RLS/schema, or production data were changed. Keep Workers Free fail-closed; no Paid fallback, Local Engine, or quota bypass.
 - New regression coverage is scoped to ordered normal dispatch, one-at-a-time fallback only for the model-specific unavailable classification, stop behavior for all other failures, exact provider-reported identity, standard Cloudflare payload and absence of standalone comparison UI/path. Exact-head CI/review gates are pending until the PR is opened.
+
+
+---
+
+## 2026-12-30 — Owner-approved explicit participant selection and opt-in Chairman
+
+- Owner approval recorded in Issue #79 comment `8203656585`; this implementation is limited to the three approved behaviors.
+- Production base is `a921bf7129c39fbde68f19313a7bfc27b177b1bc`; candidate branch is `fix/explicit-participant-selection-opt-in-chairman-20261230`. Production remains unchanged while this PR is validated.
+- The participant multiselect now defaults to an empty selection. Every message requires explicit provider selection; the existing explicit “save without AI” path remains available. The widget key was versioned to `v3` to prevent an already-open browser session from reusing prior auto-selected provider state.
+- Chairman synthesis is now off by default. It runs only after the owner checks its option. Gemini remains the preferred eligible Chairman engine when it is distinct from the selected participant seats. The Chairman checkbox and provider selector keys were versioned to `v4` to clear prior default-on state.
+- Internal `NOT_SELECTED / OPERATOR_DID_NOT_SELECT_PROVIDER` rows remain in the request ledger for accurate execution accounting. They are excluded from participant answer projection and from user-facing result/attempt cards, rather than rendered as generic provider failures.
+- Added regression coverage for empty participant defaults, Chairman opt-in, strict selected-seat answer projection, and suppression of `NOT_SELECTED` result/telemetry cards.
+- Message→Request→Round persistence, one-round behavior, provider cascade rules, Gemini Chairman eligibility, existing audit ledgers, and Android composer behavior remain unchanged.
+- No provider inference was run. No secrets, credentials, billing, Cloudflare account/plan/settings, permissions, hosting controls, Auth/RLS, schema or production data were changed. Strict $0 remains mandatory.
+- The owner’s ask-before-unrequested-scope rule remains active: no unrelated idea, UI, workflow, diagnostic or feature may be introduced without asking and waiting for clarification.
