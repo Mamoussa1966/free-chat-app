@@ -983,17 +983,17 @@ def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     assert chairman_execution < checkpoint_projection < chairman_result_checkpoint < final_round_checkpoint
 
 
-def test_chairman_is_enabled_by_default_with_two_participants_and_a_reserved_engine():
+def test_chairman_is_opt_in_with_two_participants_and_a_reserved_engine():
     source = Path(main.__file__).read_text(encoding="utf-8")
-    marker = source.index('key=f"council_chairman_enabled_v3_{selection_nonce}"')
-    assert "value=True" in source[marker - 500:marker + 200]
-    assert "default=default_participant_keys" in source
-    assert 'key=f"council_selected_providers_v2_{selection_nonce}"' in source
+    marker = source.index('key=f"council_chairman_enabled_v4_{selection_nonce}"')
+    assert "value=False" in source[marker - 500:marker + 200]
+    assert "default=()" in source
+    assert 'key=f"council_selected_providers_v3_{selection_nonce}"' in source
     assert '_gemini_chairman_candidate_pool(eligible_provider_seats)' in source
     assert 'key for key in ("gemini",)' not in source
-    assert "default_chairman_key" in source
-    assert "default_participant_keys" in source
-    assert "رئيس المجلس مفعّل تلقائيًا لهذه الرسالة" in source
+    assert "default_chairman_key" not in source
+    assert "default_participant_keys" not in source
+    assert "رئيس المجلس مفعّل تلقائيًا لهذه الرسالة" not in source
     assert 'len(selected_provider_keys) < 2' in source
     assert 'and _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
@@ -1017,7 +1017,7 @@ def test_chairman_defaults_to_gemini_without_changing_provider_eligibility_or_bu
     assert "preferred = DEFAULT_CHAIRMAN_SEAT_KEY" in source
     assert 'DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"' in source
     assert 'لن يُستبدل تلقائيًا بـ Groq أو أي مزوّد آخر.' in source
-    assert 'key=f"council_chairman_provider_v3_{selection_nonce}_{options_key}"' in source
+    assert 'key=f"council_chairman_provider_v4_{selection_nonce}_{options_key}"' in source
     assert 'key=f"council_chairman_provider_{selection_nonce}_{options_key}"' not in source
 
 
@@ -1589,9 +1589,9 @@ def test_chairman_orchestrator_uses_single_round_and_shared_prior_results():
     assert "total_rounds = _single_pass_round_count(rounds)" in orchestrator
     assert orchestrator.count("independent_provider_context=False") == 3
     assert "require_independent_context=True" not in source
-    checkbox = source[source.index('key=f"council_chairman_enabled_v3_{selection_nonce}"') - 300:
-                      source.index('key=f"council_chairman_enabled_v3_{selection_nonce}"') + 500]
-    assert "value=True" in checkbox
+    checkbox = source[source.index('key=f"council_chairman_enabled_v4_{selection_nonce}"') - 300:
+                      source.index('key=f"council_chairman_enabled_v4_{selection_nonce}"') + 500]
+    assert "value=False" in checkbox
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
     assert "_run_round(\n                        participant_prompt, chat" in orchestrator
     assert "_run_council_chairman(\n                    user_prompt," in orchestrator
