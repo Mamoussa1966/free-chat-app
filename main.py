@@ -9219,7 +9219,8 @@ def _conversation_timeline_messages(chat: dict) -> list[dict]:
         if any(
             str(message.get("request_id") or "").strip() == request_id
             and (
-                str(message.get("seat_key") or message.get("provider_key") or "").strip()
+                message.get("message_kind") == "chairman_synthesis_projection"
+                or str(message.get("seat_key") or message.get("provider_key") or "").strip()
                 in {"chairman", "council_chairman"}
                 or "رئيس المجلس" in str(message.get("seat") or message.get("provider_identity") or "")
             )
