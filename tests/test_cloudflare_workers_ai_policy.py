@@ -143,7 +143,7 @@ def test_cloudflare_free_plan_attestation_requires_the_account_id_copy(monkeypat
     assert "CONFIRMED_ACCOUNT_ID" in providers.provider_zero_cost_policy_block_reason(seat)
 
 
-def test_cloudflare_allowlist_dispatches_only_the_verified_free_model(monkeypatch):
+def test_cloudflare_dispatch_uses_the_fixed_five_model_order_not_the_legacy_secret(monkeypatch):
     values = _configured_values(
         CLOUDFLARE_WORKERS_AI_FREE_MODELS=(
             "@cf/zai-org/glm-4.7-flash,@cf/zai-org/glm-5.3,"
@@ -153,8 +153,22 @@ def test_cloudflare_allowlist_dispatches_only_the_verified_free_model(monkeypatc
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
 
-    assert MODEL in providers.CLOUDFLARE_WORKERS_AI_MODEL_ALLOWLIST
-    assert providers.get_model_candidates_for_dispatch(seat) == (MODEL,)
+    assert providers.CLOUDFLARE_WORKERS_AI_MODELS == (
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/openai/gpt-oss-120b",
+    "@cf/qwen/qwen3.8-27b",
+    "@cf/ibm-granite/granite-4.0-h-micro",
+    "@cf/zai-org/glm-4.7-flash",
+)
+    assert providers.CLOUDFLARE_WORKERS_AI_MODEL_ALLOWLIST == frozenset((
+    "@cf/google/gemma-4-26b-a4b-it",
+    "@cf/openai/gpt-oss-120b",
+    "@cf/qwen/qwen3.8-27b",
+    "@cf/ibm-granite/granite-4.0-h-micro",
+    "@cf/zai-org/glm-4.7-flash",
+))
+    assert providers.get_model_candidates(seat) == (MODEL,)
+    assert providers.get_model_candidates_for_dispatch(seat) == providers.CLOUDFLARE_WORKERS_AI_MODELS
     assert providers.provider_zero_cost_policy_block_reason(seat) == ""
 
 
@@ -414,7 +428,7 @@ def test_cloudflare_direct_call_cannot_bypass_the_free_model_allowlist(monkeypat
     assert result["attempted_models"] == []
 
 
-def test_cloudflare_rate_or_quota_exhaustion_does_not_try_another_model(monkeypatch):
+def test_cloudflare_rate_or_quota_exhaustion_stops_the_five_model_cascade(monkeypatch):
     values = _configured_values()
     monkeypatch.setattr(providers, "_setting", _settings(values))
     seat = _cloudflare_seat()
@@ -430,12 +444,12 @@ def test_cloudflare_rate_or_quota_exhaustion_does_not_try_another_model(monkeypa
             1,
             False,
             TOKEN,
-            model_candidates=(MODEL,),
+            model_candidates=providers.CLOUDFLARE_WORKERS_AI_MODELS,
         )
 
     assert call.call_count == 1
     assert result["status"] == "FAILED"
-    assert result["attempted_models"] == [MODEL]
+    assert result["attempted_models"] == [providers.CLOUDFLARE_WORKERS_AI_MODELS[0]]
     assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_STOP"
 
 
@@ -501,12 +515,12 @@ def test_cloudflare_paid_plan_error_stops_without_model_fallback(monkeypatch):
             1,
             False,
             TOKEN,
-            model_candidates=(MODEL,),
+            model_candidates=providers.CLOUDFLARE_WORKERS_AI_MODELS,
         )
 
     assert post.call_count == 1
     assert result["status"] == "FAILED"
-    assert result["attempted_models"] == [MODEL]
+    assert result["attempted_models"] == [providers.CLOUDFLARE_WORKERS_AI_MODELS[0]]
     assert result["attempt_diagnostics"][0]["classification"] == "PAID_PLAN_REQUIRED"
     assert result["attempt_diagnostics"][0]["cascade_action"] == "CASCADE_STOP"
     assert result["attempt_summaries"][0]["classification"] == "PAID_PLAN_REQUIRED"
