@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 import streamlit as st
 
 from attachment_utils import normalize_uploaded_files, public_metadata
-from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS, PROVIDER_SEAT_BUDGET_SECONDS
+from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, diagnostic_cloudflare_comparison_model, CLOUDFLARE_WORKERS_AI_COMPARISON_MODELS, CLOUDFLARE_WORKERS_AI_COMPARISON_MAX_PROMPT_CHARS, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS, PROVIDER_SEAT_BUDGET_SECONDS
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
@@ -7669,6 +7669,70 @@ def _run_cloudflare_only_diagnostic(credentials: dict, model_candidates: dict) -
 
 
 
+def _run_cloudflare_model_comparison_diagnostic(credentials: dict, prompt: str) -> list[dict]:
+    """Run the four comparison models sequentially without creating Council records."""
+    seat = next(
+        (item for item in get_seats() if item.key == "cloudflare_workers_ai"),
+        None,
+    )
+    if seat is None:
+        return [{
+            "seat": "cloudflare_workers_ai",
+            "name": "Cloudflare Workers AI",
+            "label": "🔑 Cloudflare Workers AI",
+            "status": "NOT_CONFIGURED",
+            "classification": "NOT_CONFIGURED",
+            "model": model,
+            "executed_model": "",
+            "content": "",
+            "error": "Cloudflare Workers AI seat is not configured",
+            "latency": 0.0,
+            "attempted_models": [],
+            "attempt_summaries": [],
+            "attempt_telemetry": [],
+            "runtime_execution_events": [],
+            "request_id": "",
+            "round": 0,
+            "comparison_only": True,
+        } for model in CLOUDFLARE_WORKERS_AI_COMPARISON_MODELS]
+
+    results = []
+    stopped = False
+    for index, model in enumerate(CLOUDFLARE_WORKERS_AI_COMPARISON_MODELS):
+        if stopped:
+            results.append({
+                "seat": seat.key,
+                "name": seat.name,
+                "label": seat.label,
+                "status": "NOT_EXECUTED",
+                "classification": "NOT_EXECUTED",
+                "model": model,
+                "executed_model": "",
+                "content": "",
+                "error": "Not executed because the preceding comparison request did not complete successfully; no retry or fallback was attempted.",
+                "latency": 0.0,
+                "attempted_models": [],
+                "attempt_summaries": [],
+                "attempt_telemetry": [],
+                "runtime_execution_events": [],
+                "request_id": "",
+                "round": 0,
+                "comparison_only": True,
+                "diagnostic_scope": "CLOUDFLARE_FOUR_MODEL_COMPARISON/v1",
+            })
+            continue
+        result = diagnostic_cloudflare_comparison_model(
+            seat,
+            credentials.get(seat.key),
+            prompt,
+            model,
+        )
+        results.append(result)
+        if str(result.get("status") or "").upper() != "SUCCESS":
+            stopped = True
+    return results
+
+
 def _run_gemini_only_diagnostic(credentials: dict, model_candidates: dict) -> dict:
     """Run one policy-gated Gemini diagnostic without Cloudflare or a Council Request.
 
@@ -8173,11 +8237,40 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
                 with st.spinner("تشخيص المزودين بالتوازي…"):
                     st.session_state.last_diagnostics = [_public_result(r) for r in _run_provider_diagnostics(credentials, model_candidates)]
                 st.rerun()
+            comparison_prompt = st.text_area(
+                "سؤال المقارنة نفسه للنماذج الأربعة",
+                key="cloudflare_four_model_comparison_prompt",
+                max_chars=CLOUDFLARE_WORKERS_AI_COMPARISON_MAX_PROMPT_CHARS,
+                height=110,
+                placeholder="اكتب سؤالًا واحدًا لإرساله بالنص نفسه إلى النماذج الأربعة…",
+            )
+            st.caption(
+                "مقارنة تشخيصية منفصلة: استدعاء واحد متتابع لكل نموذج، "
+                "دون إنشاء Message أو Request أو Round. تتوقف عند أول خطأ؛ "
+                "لا إعادة محاولة ولا fallback."
+            )
+            if st.button(
+                "🧪 مقارنة نماذج Cloudflare الأربعة (Workers Free فقط)",
+                key="cloudflare_four_model_comparison_diagnostic",
+                use_container_width=True,
+                disabled=not bool(comparison_prompt.strip()),
+            ):
+                with st.spinner("مقارنة النماذج الأربعة بالتتابع ضمن حدود Workers Free…"):
+                    st.session_state.last_cloudflare_model_comparison_prompt = comparison_prompt
+                    comparison_results = _run_cloudflare_model_comparison_diagnostic(
+                        credentials,
+                        comparison_prompt,
+                    )
+                    st.session_state.last_diagnostics = [
+                        _public_result(result) for result in comparison_results
+                    ]
+                st.rerun()
             if st.button(
                 "🧪 اختبار Cloudflare Workers AI فقط",
                 key="cloudflare_workers_ai_single_provider_diagnostic",
                 use_container_width=True,
             ):
+                st.session_state.pop("last_cloudflare_model_comparison_prompt", None)
                 with st.spinner("اختبار Cloudflare فقط عبر Workers AI Free…"):
                     cloudflare_result = _run_cloudflare_only_diagnostic(credentials, model_candidates)
                     st.session_state.last_diagnostics = [_public_result(cloudflare_result)]
