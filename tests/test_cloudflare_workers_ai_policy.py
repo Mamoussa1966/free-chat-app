@@ -167,7 +167,11 @@ def test_cloudflare_dispatch_uses_the_fixed_five_model_order_not_the_legacy_secr
     "@cf/ibm-granite/granite-4.0-h-micro",
     "@cf/zai-org/glm-4.7-flash",
 ))
-    assert providers.get_model_candidates(seat) == (MODEL,)
+    assert providers.get_model_candidates(seat) == (
+        MODEL,
+        "@cf/zai-org/glm-5.3",
+        "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+    )  # Legacy Secret is not authoritative for the fixed normal cascade.
     assert providers.get_model_candidates_for_dispatch(seat) == providers.CLOUDFLARE_WORKERS_AI_MODELS
     assert providers.provider_zero_cost_policy_block_reason(seat) == ""
 
