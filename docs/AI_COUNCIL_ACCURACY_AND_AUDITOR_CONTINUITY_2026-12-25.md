@@ -290,3 +290,54 @@ The earlier Phase 1/Phase 2 sections describe the historical design in which a c
 - The post-request sidecar is bounded to one worker and four queued/active jobs; it is started by UI finalization only after the completed Request's final-save attempt. Findings are additive and advisory.
 - Sidecar reports are currently process-local only. Do not write them through a full-snapshot upsert from a stale background copy; that could overwrite newer conversation state. Durable report storage remains a separate owner-scoped, concurrency-safe/RLS-gated task.
 - The owner acceptance contract and current implementation status are tracked in Issue #79 comments `8165723599` and the follow-up entry added for this branch.
+
+
+---
+
+## 2026-12-29 — PR #547 merged: Auditor separation is now in Production source
+
+The 2026-12-29 owner direction supersedes prior architecture sections that allowed compact Auditor findings into Chairman context. PR #547 merged at Production SHA `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`.
+
+- `_run_council` performs no Independent Auditor report generation or Crossref discovery. The Chairman prompt receives no Auditor payload, argument or Auditor instructions.
+- The Auditor runs only after the final owner-scoped persistence is confirmed and Request is COMPLETED, in a bounded independent background sidecar (one worker, maximum four queued/active). If final persistence is not confirmed, sidecar state is `DEFERRED_PERSISTENCE` and it does not run.
+- Auditor findings cannot constrain participants or Chairman, delay answer visibility, mutate Request/Round or participant/Chairman bytes, or introduce extra model calls/rounds.
+- Exact PR-head suite was 1,807 passed / 3 skipped with ZIP/SHA verification; Mobile/Auth restore/account switch, Voice and RLS passed. Merge-SHA CI/Mobile/Voice/HOTFIX164.15/16/17 all passed.
+- Live runtime source attestation remains pending in run #52402189040. Do not claim deployed runtime identity until exact merge SHA and source bundle match.
+- The report is process-local only; it is not durable through restart. Any future persistence must use a separate concurrency-safe owner-scoped write with RLS coverage, never a stale full-conversation snapshot.
+- See Issue #79 comment #8166981165 for exact evidence, public health/CSS observation, and Cloudflare caveat.
+
+
+---
+
+## 2026-12-29 — Live Send and Auditor interpretation checkpoint
+
+- Owner supplied Production runtime proof for PID 244 at 2026-12-29 07:04 AST: checkout `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`, `git_rev_parse_HEAD`, HOTFIX123 PASS, Runtime Match=True, public probe PASS, matching attestation and complete HOTFIX164.30 source bundle (SHA-256 `12cac504c59034c084a7f6c569ac88ab01664ff43afc6bd44ac921c036ca2c01`).
+- Owner supplied a completed active-room test for Request `1b99d572109e46f0930d674dde21e798`, Round 1. Groq `openai/gpt-oss-120b` and Cloudflare `@cf/zai-org/glm-4.7-flash` both returned SUCCESS / HTTP 200 / STOP; the exact participant answers are visible in the same room. Chairman `gemini-3.6-flash` made one successful call and its output remains visibly partial/unapproved because evidence attribution did not fully pass.
+- Auditor correctly remains non-governing and post-request: two responses assessed, four extracted material-claim candidates awaiting source review, zero deterministic findings and no external requests. Zero findings must not be represented as scientific validation; NOT_VERIFIED is not false, and a recognized quote/attribution is not source-authority or truth proof.
+- Quality risk observed in the participant content: exact corrosion-rate numbers appeared without defined temperature/electrolyte/concentration/exposure conditions, and the Cloudflare-generated Arabic answer included malformed technical phrases and unsupported statements. These are concrete reasons for human/source review, not permission to rewrite participant output, inject Auditor findings into Chairman, add another Chairman/model call, or turn the Auditor into a blocking gate.
+- Preserve the distinction: this Request confirms completed same-room display; it does not itself contain first-visible timestamps or a page-close/reopen restoration observation. Earlier progressive-render owner evidence for Request `be5d7505af094de59f82472e5114566f` remains separate.
+- PR #547 remains Production at `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`; exact merge-SHA Production AI Council CI #52402188874 passed. Additional run #52403350104 also completed successfully on the same source SHA, but its artifact identifies the evidence-only branch and it is not counted as Production-branch CI proof. Older automated runtime identity run #52402189040 remains a probe collection timeout; owner PID 244's later live report provides the exact source SHA and source-bundle proof. No new provider, API or network verification was triggered by this checkpoint.
+- See Issue #79 comment #8174093470 for the complete owner-supplied request evidence and acceptance interpretation. Strict $0 / no Paid fallback / no Local Engine remains mandatory.
+
+
+---
+
+## 2026-12-29 — Owner-confirmed restored conversation after app restart
+
+- The owner closed the AI Council application, left it closed while away/asleep, then reopened it; the same latest conversation was already displayed without using the History control.
+- The restored conversation was identified by Request `1b99d572109e46f0930d674dde21e798`. This is owner-observed PASS for automatic latest-conversation restoration after app close/reopen, not merely a page rerender or automated browser simulation.
+- This adds restore evidence to the previously recorded completed Send result for the same Request. It does not extend the Auditor's authority or upgrade any material claim to verified: the four extracted candidates remain REQUIRES_SOURCE_REVIEW / NOT_VERIFIED, and zero local findings is not scientific proof.
+- Do not imply additional unreported assertions such as exact restoration time, second-account isolation, or inspection of every answer panel after restart. Earlier progressive in-flight display evidence remains separately bound to Request `be5d7505af094de59f82472e5114566f`.
+- Production source remains `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`. No code, API/provider, secret, billing, Cloudflare, hosting, Supabase Auth/RLS/schema/data or conversation data mutation was needed. Strict $0 / no Paid fallback / no Local Engine. See Issue #79 comment #8185979157.
+
+
+---
+
+
+## 2026-12-29 — Chairman timeline fix does not widen Auditor authority
+
+- PR #548 fixes only the conversation timeline display projection: it reads the already-saved `request_records[].synthesis.chairman` for the matching Request and renders a display-only entry.
+- It does not feed Auditor output into Chairman, alter participant prompts or outputs, introduce a new Chairman or participant call, create a new Round, or change the post-request Auditor sidecar architecture from PR #547.
+- PARTIAL Chairman material remains explicitly a non-approved draft; its appearance in the transcript is not evidence certification or independent scientific verification. The Auditor remains advisory, non-governing and process-local only.
+- Production merge SHA after PR #548: `b72170210097df5a64693429767e0b23d476e119`. Exact post-merge AI Council CI #52527300320 (1,813 passed / 3 skipped), Mobile #52527300255, Voice #52527300341 and HOTFIX164.15/16/17 #52527300274/#52527300407/#52527300258 all passed. Source-bundle and public runtime probe evidence is recorded in Issue #79 follow-up #8186579909 and the next deployment-attestation comment.
+- The display-only projection does not persist an Auditor artifact and does not make the currently process-local Auditor report durable. Any future Auditor persistence remains a separate concurrency-safe owner-scoped/RLS-reviewed task.
