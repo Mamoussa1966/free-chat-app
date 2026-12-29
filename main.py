@@ -9159,18 +9159,37 @@ def _display_safe_agent_content(content: str) -> str:
 
 
 def _chairman_timeline_content(chairman: dict) -> str:
-    """Build a read-only timeline representation from the saved Chairman synthesis."""
+    """Build a bounded, read-only timeline rendering from the saved Chairman synthesis."""
     if not isinstance(chairman, dict):
         return ""
-    sections = []
+    status = str(chairman.get("status") or "UNKNOWN").strip().upper()
+    sections: list[str] = []
+    if status == "PARTIAL":
+        sections.append(
+            "**مسودة رئيس المجلس — غير معتمدة بالكامل**\n\n"
+            "هذا محتوى مولّد ومحفوظ للمعاينة؛ لا يمثل تحققًا علميًا مستقلًا."
+        )
+    elif status == "UNSTRUCTURED":
+        sections.append("**رد رئيس المجلس — إخراج غير منظم**")
+        raw_text = str(chairman.get("raw_text") or "").strip()
+        if raw_text:
+            sections.append(raw_text)
+        content = "\n\n".join(sections).strip()
+        return content[:20_000]
+
     summary = str(chairman.get("executive_summary") or "").strip()
     if summary:
         sections.append("**الخلاصة التنفيذية**\n\n" + summary)
     assumptions = str(chairman.get("assumptions_and_method") or "").strip()
     if assumptions:
         sections.append("**الافتراضات والمنهج**\n\n" + assumptions)
+
+    draft = chairman.get("chairman_draft") if status == "PARTIAL" else None
+    detail = draft if isinstance(draft, dict) else chairman
     for field, title in (
-        ("key_findings", "النتائج الرئيسية"),
+        ("key_findings", "النتائج والتحليلات"),
+        ("comparison_matrix", "المقارنة بين المشاركين"),
+        ("source_quality", "تقييم جودة إجابات المشاركين"),
         ("consensus_points", "نقاط الاتفاق"),
         ("disagreements", "نقاط الاختلاف"),
         ("evidence_assessment", "تقييم الأدلة"),
@@ -9179,20 +9198,72 @@ def _chairman_timeline_content(chairman: dict) -> str:
         ("recommendations", "التوصيات"),
         ("next_steps", "الخطوات التالية"),
     ):
-        values = chairman.get(field)
+        values = detail.get(field)
         if not isinstance(values, list):
             continue
-        lines = []
+        rendered: list[str] = []
         for item in values:
             if isinstance(item, str) and item.strip():
-                lines.append("- " + item.strip())
-            elif isinstance(item, dict):
-                value = str(item.get("finding") or item.get("detail") or item.get("text") or "").strip()
-                if value:
-                    lines.append("- " + value)
-        if lines:
-            sections.append("**" + title + "**\n\n" + "\n".join(lines))
-    return "\n\n".join(sections).strip()
+                rendered.append("- " + item.strip())
+                continue
+            if not isinstance(item, dict):
+                continue
+            summary_text = str(
+                item.get("finding") or item.get("statement") or item.get("detail")
+                or item.get("text") or item.get("aspect") or item.get("rationale")
+                or item.get("assessment") or ""
+            ).strip()
+            classification = str(item.get("classification") or "").strip()
+            if summary_text:
+                rendered.append("- " + summary_text + (f" — {classification}" if classification else ""))
+            elif classification:
+                rendered.append("- " + classification)
+            source_ids = item.get("source_ids")
+            if isinstance(source_ids, list) and source_ids:
+                rendered.append("  - المصادر: " + "، ".join(str(value) for value in source_ids if value))
+            source_id = str(item.get("source_id") or "").strip()
+            if source_id:
+                rendered.append("  - المصدر: " + source_id)
+            for participant in item.get("participants", []) if isinstance(item.get("participants"), list) else []:
+                if not isinstance(participant, dict):
+                    continue
+                participant_parts = [
+                    str(participant.get(key) or "").strip()
+                    for key in ("source_id", "coverage", "accuracy_assessment", "language_compliance", "note")
+                ]
+                participant_text = " · ".join(part for part in participant_parts if part)
+                if participant_text:
+                    rendered.append("  - " + participant_text)
+                for quote in participant.get("evidence_quotes", []) if isinstance(participant.get("evidence_quotes"), list) else []:
+                    quote_text = str(quote.get("excerpt") or quote.get("text") or "").strip() if isinstance(quote, dict) else str(quote or "").strip()
+                    if quote_text:
+                        rendered.append("    - اقتباس: " + quote_text)
+            for quote in item.get("evidence_quotes", []) if isinstance(item.get("evidence_quotes"), list) else []:
+                quote_text = str(quote.get("excerpt") or quote.get("text") or "").strip() if isinstance(quote, dict) else str(quote or "").strip()
+                if quote_text:
+                    quote_source = str(quote.get("source_id") or "").strip() if isinstance(quote, dict) else ""
+                    rendered.append("  - " + (f"{quote_source}: " if quote_source else "اقتباس: ") + quote_text)
+            evidence_quote = str(item.get("evidence_quote") or "").strip()
+            if evidence_quote:
+                rendered.append("  - اقتباس المصدر: " + evidence_quote)
+        if rendered:
+            sections.append("**" + title + "**\n\n" + "\n".join(rendered))
+
+    confidence = str(
+        detail.get("confidence_rationale") or chairman.get("confidence_rationale") or ""
+    ).strip()
+    if confidence:
+        sections.append("**تفسير الثقة الذي أعاده Chairman — غير متحقق مستقلًا**\n\n" + confidence)
+    if not sections:
+        fallback = str(chairman.get("raw_text") or chairman.get("summary") or "").strip()
+        if fallback:
+            sections.append(fallback)
+    content = "\n\n".join(sections).strip()
+    if len(content) > 20_000:
+        content = content[:20_000].rstrip() + (
+            "\n\n[تم اختصار عرض Chairman داخل التسلسل؛ التقرير المحفوظ الكامل ظاهر في لوحة الخلاصة.]"
+        )
+    return content
 
 
 def _conversation_timeline_messages(chat: dict) -> list[dict]:
@@ -9230,6 +9301,23 @@ def _conversation_timeline_messages(chat: dict) -> list[dict]:
         content = _chairman_timeline_content(chairman)
         if not content:
             continue
+
+        matching_indexes = [
+            index for index, existing in enumerate(messages)
+            if str(existing.get("request_id") or "").strip() == request_id
+        ]
+        if not matching_indexes:
+            message_id = str(record.get("message_id") or "").strip()
+            if message_id:
+                matching_indexes = [
+                    index for index, existing in enumerate(messages)
+                    if str(existing.get("id") or existing.get("message_id") or "").strip() == message_id
+                ]
+        # Do not detach a Chairman result from an identifiable user/participant
+        # message when an older or incomplete projection omits the Request link.
+        if not matching_indexes:
+            continue
+
         status = str(chairman.get("status") or "UNKNOWN").strip().upper()
         message = {
             "role": "assistant",
@@ -9238,20 +9326,20 @@ def _conversation_timeline_messages(chat: dict) -> list[dict]:
             "seat": "🧠 رئيس المجلس",
             "seat_key": "council_chairman",
             "provider_identity": str(chairman.get("provider") or chairman.get("seat_key") or "").strip(),
-            "round": record.get("rounds_executed") or record.get("round") or "",
-            "model": str(chairman.get("model") or "").strip(),
+            "round": chairman.get("round") or record.get("rounds_executed") or record.get("round") or "",
+            "model": str(chairman.get("model") or chairman.get("executed_model") or "").strip(),
             "content": content,
             "chairman_status": status,
-            "created_at": str(chairman.get("created_at") or record.get("completed_at") or "").strip(),
+            "created_at": str(
+                record.get("council_chairman_finished_at")
+                or chairman.get("finished_at")
+                or chairman.get("created_at")
+                or record.get("completed_at")
+                or ""
+            ).strip(),
         }
-        matching_indexes = [
-            index for index, existing in enumerate(messages)
-            if str(existing.get("request_id") or "").strip() == request_id
-        ]
-        insert_at = matching_indexes[-1] + 1 if matching_indexes else len(messages)
-        messages.insert(insert_at, message)
+        messages.insert(matching_indexes[-1] + 1, message)
     return messages
-
 
 def _render_conversation_timeline(chat: dict) -> None:
     """Show every persisted user/seat response together, without merging seat identities."""
