@@ -209,3 +209,22 @@ def test_not_selected_result_never_renders_live_attempt_telemetry(monkeypatch):
             "classification": "NOT_SELECTED",
         }],
     })
+
+
+
+def test_public_result_preserves_not_selected_instead_of_converting_to_failure():
+    projected = main._public_result({
+        "seat": "groq_cloud",
+        "name": "Groq Cloud",
+        "label": "Groq Cloud",
+        "status": "NOT_SELECTED",
+        "classification": "NOT_SELECTED",
+        "dispatch_reason": "OPERATOR_DID_NOT_SELECT_PROVIDER",
+        "attempted_models": [],
+        "attempt_telemetry": [],
+        "attempt_summaries": [],
+    })
+
+    assert projected["status"] == "NOT_SELECTED"
+    assert projected["classification"] == "NOT_SELECTED"
+    assert projected["attempted_models"] == []
