@@ -665,3 +665,17 @@ This checkpoint supersedes earlier pre-merge statements in this file about PR #5
 - Additional CI #52403350104 completed SUCCESS on the same source SHA, but its artifact labels the branch as the evidence-only branch; it is not counted as Production-branch CI proof. The exact merge-SHA Production CI #52402188874 remains PASS. Existing exact-merge Mobile/Voice/HOTFIX164.15–17 checks remain PASS. Automated Runtime Identity #52402189040 remains a historical FAILURE due solely to probe code-block timeout; the newer owner in-app identity report is affirmative evidence for the exact runtime SHA and source bundle. Preserve both facts.
 - PR #546 remains open/unmerged with a failed continuity-preflight run that skipped dependency installation and full tests; PR #530 remains open/unmerged and unrelated. No merge or deployment needed for this acceptance.
 - Next engineering posture: no new source change is justified for this completed Send test. Proceed only against a concrete regression or an additional explicitly scoped acceptance gap. Maintain $0, Free-only, no paid fallback, no Local Engine, and all six platform axes. No Production, provider, secret, billing, Cloudflare, hosting permission, Supabase Auth/RLS/schema/data or conversation mutation was performed. Evidence: Issue #79 comment #8174093470.
+
+
+---
+
+## 2026-12-29 — Physical owner acceptance: restore latest conversation after app closure
+
+- Owner explicitly confirms: closed the AI Council application, left it closed while away/asleep, reopened it, and found the same latest conversation already displayed **without pressing or opening "سجل المحادثات"**.
+- Restored conversation identity: Request `1b99d572109e46f0930d674dde21e798`.
+- Status: **PASS — latest conversation auto-restored on app reopen without manual History navigation.** This is real owner-observed lifecycle evidence, not a simulated browser test.
+- Acceptance boundary: confirms the same latest conversation and Request identity returned. Do not add a duration, second-account test, or separately inspected response-panel state not stated by the owner.
+- Together with the recorded COMPLETED Send and same-room participant/Chairman outcomes, this closes the owner acceptance for latest-conversation restoration. The separate progressive in-flight publication test remains Request `be5d7505af094de59f82472e5114566f`.
+- Production branch remains `gitops-v0.4-final` at `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`; Owner Runtime Identity PID 244 exact-SHA and complete source bundle are recorded in Issue #79 comment #8173803881. Existing exact-merge CI/Mobile/Voice/HOTFIX acceptance remains applicable and should not be repeated without regression.
+- Preserve older automated identity run #52402189040 as FAILURE / `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT`; it is not rewritten as SUCCESS. PR #546 and #530 remain open/unmerged; not required for this acceptance.
+- Cloudflare evidence remains stale 2026-12-06; G9 remains CLOSED with recorded residuals; account-wide zero-cost remains PARTIAL_UNVERIFIED. No Production/app code/deploy, provider/API, secrets, billing, Cloudflare, hosting, Supabase Auth/RLS/schema/data or conversation mutation took place. Strict $0 / no Paid fallback / no Local Engine remains. Evidence: Issue #79 comment #8185979157.
