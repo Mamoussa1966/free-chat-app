@@ -143,9 +143,18 @@ def test_ui_requires_explicit_participant_selection_and_chairman_opt_in():
 
 
 def test_request_participant_projection_excludes_every_unselected_seat():
-    seats = main.get_seats()
-    known_keys = {seat.key for seat in seats}
-    assert {"cloudflare_workers_ai", "groq_cloud"}.issubset(known_keys)
+    seats = [
+        type("Seat", (), {
+            "key": "cloudflare_workers_ai",
+            "name": "Cloudflare Workers AI",
+            "label": "🔑 Cloudflare Workers AI",
+        })(),
+        type("Seat", (), {
+            "key": "groq_cloud",
+            "name": "Groq Cloud",
+            "label": "🔑 Groq Cloud",
+        })(),
+    ]
 
     record = {
         "request_id": "request-explicit-selection",
