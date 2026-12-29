@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from pathlib import Path
 
 import main
+import providers
 
 
 def _seat(key: str, slot: int):
@@ -21,11 +22,11 @@ def test_cloudflare_only_diagnostic_calls_only_cloudflare(monkeypatch):
     monkeypatch.setattr(main, "diagnostic_seat", fake_diagnostic)
     result = main._run_cloudflare_only_diagnostic(
         {"gemini": "must-not-be-used", "cloudflare_workers_ai": "cf-token"},
-        {"gemini": ("gemini-3.6-flash",), "cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",)},
+        {"gemini": ("gemini-3.6-flash",), "cloudflare_workers_ai": providers.CLOUDFLARE_WORKERS_AI_MODELS},
     )
 
     assert calls == [
-        ("cloudflare_workers_ai", "cf-token", ("@cf/zai-org/glm-4.7-flash",))
+        ("cloudflare_workers_ai", "cf-token", providers.CLOUDFLARE_WORKERS_AI_MODELS)
     ]
     assert result["seat"] == "cloudflare_workers_ai"
     assert result["status"] == "SUCCESS"

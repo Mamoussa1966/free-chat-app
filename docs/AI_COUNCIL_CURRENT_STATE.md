@@ -912,3 +912,30 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Important storage boundary: this first isolation slice deliberately does **not** upsert a stale full-conversation snapshot from the Auditor thread. The report is linked by exact Request ID and owner conversation/session IDs in the current process only; it is not yet durable across service restart. The existing repository saves a whole canonical conversation snapshot, so a sidecar upsert could overwrite a newer message. A durable report artifact requires a separate concurrency-safe owner-scoped update path and its own RLS acceptance; do not claim durable Auditor history until that work passes.
 - Regression tests added for slow Auditor and forced exception while asserting Request terminal state, participant bytes/content and Chairman result remain unchanged; successful reports are checked as process-local additive artifacts. Chairman prompt regression asserts that Auditor payload/instructions are absent.
 - Exact-head CI, security/RLS, mobile, voice, release ZIP/SHA and post-merge exact-SHA Runtime Identity are still required. No merge or deployment is claimed.
+
+
+---
+
+## 2026-12-30 — Owner-directed Cloudflare normal five-model cascade correction
+
+### Owner clarification rule
+- The owner requires that, before introducing any new idea, design, UI, feature, workflow or scope not expressly stated, the assistant must ask what the owner means and wait for clarification. Do not infer intent or independently invent an alternate solution. Apply already-clear explicit instructions without asking the same question again. This rule is recorded in personal memory and Issue #79 comment `8201860820`.
+
+### Scope and correction
+- Owner-confirmed request: remove the standalone Cloudflare comparison concept introduced by PR #549, including its separate comparison button/prompt, runner, renderer, adapter/helper, diagnostic constants/allowlist, comparison-only tests and comparison specification. Do not roll back unrelated changes from PR #549 or any earlier production commits.
+- Restore Cloudflare Workers AI to the existing normal Council participant path using one ordered candidate list:
+  1. Gemma 4 — `@cf/google/gemma-4-26b-a4b-it`
+  2. GPT-OSS 120B — `@cf/openai/gpt-oss-120b`
+  3. Qwen 3.8 27B — `@cf/qwen/qwen3.8-27b`
+  4. IBM Granite 4.0 H-Micro — `@cf/ibm-granite/granite-4.0-h-micro`
+  5. GLM-4.7-Flash — `@cf/zai-org/glm-4.7-flash`
+- Use the existing Message→Request→Round participant dispatch and save/render path. Invoke candidates one at a time and stop at first valid success. Cloudflare advances only when the internal error is explicitly `model_not_found_or_invalid` and the public classification is `MODEL_UNAVAILABLE`. Quota/rate/busy/capacity, paid-plan/billing, authentication/permission, timeout/deadline, network/transport, generic API, configuration, generic HTTP 404 and every other error stop the Cloudflare cascade. No same-model transport retry; the existing transport retry budget remains zero.
+- The returned response identity remains checked against the requested candidate. The normal participant result displays and persists the provider-reported/executed model ID. Gemini and all other provider cascade policies are unchanged.
+
+### Governance and safety boundary
+- Immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284`; do not edit or re-anchor it.
+- Starting Production HEAD for this correction: `e5f18377141dc7d9f98b09af427d66099136a137`. Isolated correction branch: `fix/cloudflare-normal-five-model-cascade-20261230`. No production merge or deployment is claimed at this checkpoint.
+- PR #549's post-merge Runtime Identity run #52611506709 ended FAILURE `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT`; an exact live Runtime Match/source-bundle match is not proven. Keep this failure visible; do not relabel it as deployment PASS.
+- Cloudflare account evidence remains the existing 2026-12-06 read-only snapshot. No new account-wide billing/usage assertion is made. The Free-plan confirmation is an owner attestation, not independent live billing verification.
+- Strict $0: no provider inference was run for this correction. No secrets, credentials, Cloudflare account/plan/billing/permissions, Worker deployment/settings, hosting controls, Supabase/Auth/RLS/schema, or production data were changed. Keep Workers Free fail-closed; no Paid fallback, Local Engine, or quota bypass.
+- New regression coverage is scoped to ordered normal dispatch, one-at-a-time fallback only for the model-specific unavailable classification, stop behavior for all other failures, exact provider-reported identity, standard Cloudflare payload and absence of standalone comparison UI/path. Exact-head CI/review gates are pending until the PR is opened.

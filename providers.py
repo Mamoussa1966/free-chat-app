@@ -97,33 +97,24 @@ GEMINI_CONFIRMED_BILLING_TIER_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_BILLING_
 GEMINI_CONFIRMED_KEY_TYPE_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_KEY_TYPE"
 GEMINI_PROJECT_ID_PATTERN = re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
 
-# Cloudflare Workers AI: only the non-frontier model explicitly documented as
-# available on Workers Free is enabled. The 10,000-Neuron daily allocation is
-# shared across models and resets at 00:00 UTC. A Free account fails closed at
-# its limit; a Workers Paid account can incur overage charges, so an explicit
-# operator attestation is mandatory and is never inferred from an API token.
+# Cloudflare Workers AI uses only the five explicitly allowlisted model IDs
+# below. Workers Free allocation is shared across all models and resets at
+# 00:00 UTC. A Free account fails closed at its limit; a Workers Paid account
+# can incur overage charges, so owner attestation is mandatory and is never
+# inferred from an API token.
 CLOUDFLARE_WORKERS_AI_KEY = "cloudflare_workers_ai"
 CLOUDFLARE_WORKERS_AI_ENDPOINT = (
     "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions"
 )
-# Normal Council dispatch remains pinned to its one existing model.
-# The four-model list below is a separate, explicit diagnostic-only allowlist.
-# It must never become a participant cascade or a normal dispatch fallback.
-CLOUDFLARE_WORKERS_AI_MODEL_ALLOWLIST = frozenset({
-    "@cf/zai-org/glm-4.7-flash",
-})
-CLOUDFLARE_WORKERS_AI_COMPARISON_MODELS = (
+# One normal Cloudflare participant seat with a deterministic ordered Free cascade.
+CLOUDFLARE_WORKERS_AI_MODELS = (
     "@cf/google/gemma-4-26b-a4b-it",
     "@cf/openai/gpt-oss-120b",
     "@cf/qwen/qwen3.8-27b",
     "@cf/ibm-granite/granite-4.0-h-micro",
+    "@cf/zai-org/glm-4.7-flash",
 )
-CLOUDFLARE_WORKERS_AI_COMPARISON_MODEL_ALLOWLIST = frozenset(
-    CLOUDFLARE_WORKERS_AI_COMPARISON_MODELS
-)
-CLOUDFLARE_WORKERS_AI_COMPARISON_MAX_PROMPT_CHARS = 4000
-CLOUDFLARE_WORKERS_AI_COMPARISON_MAX_OUTPUT_TOKENS = 384
-CLOUDFLARE_WORKERS_AI_COMPARISON_TIMEOUT_SECONDS = 60.0
+CLOUDFLARE_WORKERS_AI_MODEL_ALLOWLIST = frozenset(CLOUDFLARE_WORKERS_AI_MODELS)
 CLOUDFLARE_WORKERS_FREE_CONFIRMATION_SETTING = "CLOUDFLARE_WORKERS_FREE_PLAN_CONFIRMED"
 CLOUDFLARE_ACCOUNT_ID_SETTING = "CLOUDFLARE_ACCOUNT_ID"
 CLOUDFLARE_WORKERS_FREE_CONFIRMED_ACCOUNT_SETTING = "CLOUDFLARE_WORKERS_FREE_CONFIRMED_ACCOUNT_ID"
@@ -858,12 +849,9 @@ def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
             if model in GROQ_CLOUD_MODEL_ALLOWLIST
         )[:MAX_MODELS_PER_SEAT]
     if seat.key == CLOUDFLARE_WORKERS_AI_KEY and seat.kind == "cloudflare_workers_ai":
-        # One model only: no intra-provider model fallback when the daily Free
-        # allocation or transient capacity limit is reached.
-        return tuple(
-            model for model in configured_models
-            if model in CLOUDFLARE_WORKERS_AI_MODEL_ALLOWLIST
-        )[:1]
+        # Keep the owner-specified order in code; the existing account-bound
+        # Workers Free credential/attestation gate above remains mandatory.
+        return CLOUDFLARE_WORKERS_AI_MODELS
     return ()
 
 
@@ -1784,30 +1772,15 @@ def _cloudflare_structured_error(data: dict) -> ProviderError | None:
     return ProviderError(f"{message}{code_suffix}", 200, internal)
 
 
-def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str], timeout: Optional[float] = REQUEST_TIMEOUT, attachments: Optional[list[dict]] = None, deadline: Optional[float] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, thinking_level: Optional[str] = None, cloudflare_comparison: bool = False) -> str:
+def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str], timeout: Optional[float] = REQUEST_TIMEOUT, attachments: Optional[list[dict]] = None, deadline: Optional[float] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, thinking_level: Optional[str] = None) -> str:
     _RUNTIME_ATTESTATION_LOCAL.value = {}
     key = (credential or "").strip()
     if not key:
         raise ProviderError("no official credential configured", error_class="not_configured")
     model = str(model or "").strip()
-    if cloudflare_comparison:
-        if (
-            seat.key != CLOUDFLARE_WORKERS_AI_KEY
-            or seat.kind != "cloudflare_workers_ai"
-            or model not in CLOUDFLARE_WORKERS_AI_COMPARISON_MODEL_ALLOWLIST
-            or not isinstance(max_output_tokens, int)
-            or not 128 <= max_output_tokens <= CLOUDFLARE_WORKERS_AI_COMPARISON_MAX_OUTPUT_TOKENS
-            or len(str(prompt or "")) > CLOUDFLARE_WORKERS_AI_COMPARISON_MAX_PROMPT_CHARS
-            or attachments
-            or provider_zero_cost_policy_block_reason(seat)
-        ):
-            raise ProviderError(
-                "Cloudflare comparison is blocked by its diagnostic-only Workers Free policy",
-                error_class="configuration",
-            )
-    structured_mode = (
-        any(value is not None for value in (response_format, reasoning_effort, thinking_level))
-        or (max_output_tokens is not None and not cloudflare_comparison)
+    structured_mode = any(
+        value is not None
+        for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
     )
     # Every orchestrated provider request receives a finite caller-owned seat/request
     # deadline. Enforce it as an absolute wall-clock bound, not only a read-idle timeout.
@@ -1984,17 +1957,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         # This adapter is safe even when called directly: re-check the Free
         # plan attestation, account ID, credential, and exact model allowlist
         # immediately before constructing a request.
-        if cloudflare_comparison:
-            if (
-                model not in CLOUDFLARE_WORKERS_AI_COMPARISON_MODEL_ALLOWLIST
-                or not cloudflare_workers_free_plan_is_confirmed()
-                or not cloudflare_account_id_is_configured()
-            ):
-                raise ProviderError(
-                    "Cloudflare comparison model is not approved by the Workers Free policy",
-                    error_class="configuration",
-                )
-        elif model not in get_model_candidates_for_dispatch(seat):
+        if model not in get_model_candidates_for_dispatch(seat):
             raise ProviderError("Cloudflare model is not approved by the Workers Free policy", error_class="configuration")
         # Cloudflare's documented OpenAI-compatible Workers AI endpoint. The
         # account ID is read only from a named Secret/environment setting;
@@ -2018,16 +1981,12 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": content}],
-            "max_completion_tokens": (
-                max_output_tokens
-                if cloudflare_comparison
-                else CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS
-            ),
+            "max_completion_tokens": CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS,
             # Fail fast instead of queueing a request when Workers AI is busy.
             "options": {"rejectIfBusy": True},
         }
-        if not cloudflare_comparison:
-            # Preserve the existing GLM participant-seat request contract.
+        if model == "@cf/zai-org/glm-4.7-flash":
+            # Keep the existing GLM-specific participant request contract.
             payload["chat_template_kwargs"] = {"enable_thinking": False}
         data = _post(
             endpoint,
@@ -2052,15 +2011,6 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 _current_transport_http_status_code(),
                 "execution_identity_mismatch",
             )
-        provider_usage_metadata = {}
-        if cloudflare_comparison:
-            usage = data.get("usage") if isinstance(data, dict) else None
-            if isinstance(usage, dict):
-                for usage_key in ("prompt_tokens", "completion_tokens", "total_tokens"):
-                    value = usage.get(usage_key)
-                    if isinstance(value, int) and value >= 0:
-                        provider_usage_metadata[usage_key] = value
-
     elif seat.kind == "deepseek_chat":
         # DeepSeek official OpenAI-compatible Chat Completions API.
         # Free eligibility is NEVER inferred here; only explicitly configured
@@ -2242,8 +2192,6 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             )
             if provider_usage_metadata:
                 result["provider_usage_metadata"] = provider_usage_metadata
-        if cloudflare_comparison and provider_usage_metadata:
-            result["provider_usage_metadata"] = provider_usage_metadata
         if attestation:
             result["__runtime_attestation"] = attestation
         return result
@@ -2595,18 +2543,22 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
 
     last_error: Optional[ProviderError] = None
     attempt_diagnostics: list[dict] = []
-    # Only these conditions are terminal. A provider/API failure must always
-    # advance to the next explicitly configured Free candidate. DeepSeek is
-    # intentionally included here to make the API_ERROR -> next-model contract
-    # explicit at the cascade boundary. Execution identity mismatches remain
-    # terminal because they indicate that the provider did not execute the
-    # requested model identity.
+    # Provider-specific terminal rules are applied before the shared cascade
+    # policy. Cloudflare advances only on explicit model unavailability; every
+    # quota, billing, auth, capacity, transport, timeout or other error stops.
     terminal = {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch", "gemini_execution_identity_mismatch"}
 
     def _cascade_decision(exc: ProviderError, classification: str, index: int) -> tuple[str, str]:
         has_next = index < len(candidates) - 1
         if exc.error_class in {"execution_identity_mismatch", "gemini_execution_identity_mismatch"}:
             return ("CASCADE_STOP", "EXECUTION_IDENTITY_MISMATCH")
+        if seat.key == CLOUDFLARE_WORKERS_AI_KEY:
+            if (
+                classification == "MODEL_UNAVAILABLE"
+                and exc.error_class == "model_not_found_or_invalid"
+            ):
+                return ("CASCADE_CONTINUE", "MODEL_UNAVAILABLE_ADVANCE_TO_NEXT_MODEL")
+            return ("CASCADE_STOP", "CLOUDFLARE_NON_MODEL_UNAVAILABILITY_TERMINAL")
         # Chairman is a single synthesis operation under the strict $0 policy.
         # A Groq 429/quota response is an account/model capacity boundary, not
         # permission to spend another provider request on a second model.
@@ -2681,11 +2633,10 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 seat.key == CLOUDFLARE_WORKERS_AI_KEY
                 and _setting(("COUNCIL_PROVIDER_TIMEOUT_SECONDS",)) is None
             ):
-                # GLM-4.7-Flash is the only approved Cloudflare model and is
-                # dispatched once (no model cascade or transport retry). Give
-                # that single response a dedicated bounded window instead of
-                # the 25-second default used by the multi-model Gemini cascade.
-                # An explicit owner-wide timeout setting remains authoritative.
+                # Cloudflare model candidates share the existing bounded seat
+                # budget and advance only on a confirmed model-unavailable error.
+                # Transport retries remain disabled; owner-wide timeout overrides
+                # retain their existing authority.
                 configured_timeout = CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS
             else:
                 configured_timeout = _configured_provider_timeout_seconds()
@@ -3083,130 +3034,6 @@ def diagnostic_seat(seat: Seat, credential: Optional[str], model_candidates: Opt
         # candidate approval. It never runs for disabled paid API providers.
         pass
     return call_seat(seat, "Reply with exactly: DIAGNOSTIC_OK", "", 0, False, credential, [], candidates)
-
-
-def diagnostic_cloudflare_comparison_model(
-    seat: Seat,
-    credential: Optional[str],
-    prompt: str,
-    model: str,
-) -> dict:
-    """Run exactly one approved comparison model, outside the Council lifecycle.
-
-    This deliberately bypasses only the normal one-model candidate projection;
-    the diagnostic-only allowlist, account-bound Workers Free attestation,
-    official endpoint, bounded prompt/output, one HTTP attempt and fail-closed
-    quota/capacity behavior remain mandatory.
-    """
-    started = time.perf_counter()
-    normalized_model = str(model or "").strip()
-    supplied_prompt = str(prompt or "")
-    block_reason = provider_zero_cost_policy_block_reason(seat)
-
-    if (
-        seat.key != CLOUDFLARE_WORKERS_AI_KEY
-        or seat.kind != "cloudflare_workers_ai"
-        or seat.endpoint != CLOUDFLARE_WORKERS_AI_ENDPOINT
-    ):
-        return _result(
-            seat, "DISPATCH_REJECTED", normalized_model, "",
-            "class=configuration; comparison is restricted to the reserved Cloudflare seat",
-            started, [], authenticated=bool(credential),
-        )
-    if block_reason:
-        result = _result(
-            seat, "NO_FREE_MODEL_CONFIGURED", "", "",
-            "class=zero_cost_policy_blocked; " + block_reason,
-            started, [], authenticated=bool(credential),
-        )
-        result["dispatch_reason"] = "ZERO_COST_API_POLICY_BLOCKED"
-        result["model_candidates_configured"] = False
-        return result
-    if not credential:
-        result = _result(
-            seat, "NO_FREE_MODEL_CONFIGURED", "", "",
-            "class=not_configured; Cloudflare API token is missing",
-            started, [], authenticated=False,
-        )
-        result["dispatch_reason"] = "CREDENTIAL_MISSING"
-        result["model_candidates_configured"] = False
-        return result
-    if normalized_model not in CLOUDFLARE_WORKERS_AI_COMPARISON_MODEL_ALLOWLIST:
-        return _result(
-            seat, "DISPATCH_REJECTED", normalized_model, "",
-            "class=configuration; model is not in the four-model comparison allowlist",
-            started, [], authenticated=True,
-        )
-    if not supplied_prompt.strip() or len(supplied_prompt) > CLOUDFLARE_WORKERS_AI_COMPARISON_MAX_PROMPT_CHARS:
-        return _result(
-            seat, "DISPATCH_REJECTED", normalized_model, "",
-            "class=invalid_request; comparison prompt must contain 1–4000 characters",
-            started, [], authenticated=True,
-        )
-
-    try:
-        response = call_official(
-            seat,
-            supplied_prompt,
-            normalized_model,
-            credential,
-            timeout=CLOUDFLARE_WORKERS_AI_COMPARISON_TIMEOUT_SECONDS,
-            attachments=[],
-            max_output_tokens=CLOUDFLARE_WORKERS_AI_COMPARISON_MAX_OUTPUT_TOKENS,
-            cloudflare_comparison=True,
-        )
-        if not isinstance(response, dict):
-            raise ProviderError("Cloudflare comparison response was invalid", error_class="invalid_response")
-        result = _result(
-            seat,
-            "SUCCESS",
-            normalized_model,
-            str(response.get("text") or ""),
-            None,
-            started,
-            [normalized_model],
-            authenticated=True,
-            provider_reported_model=str(response.get("provider_reported_model") or ""),
-            provider_usage_metadata=(
-                response.get("provider_usage_metadata")
-                if isinstance(response.get("provider_usage_metadata"), dict)
-                else {}
-            ),
-            successful_attempt_latency=time.perf_counter() - started,
-        )
-        finish_reason = str(response.get("provider_finish_reason") or "").strip().upper()
-        if finish_reason in {"LENGTH", "MAX_TOKENS"}:
-            termination = "TRUNCATED"
-            quality = "PARTIAL_OUTPUT"
-        elif finish_reason in {"STOP", "END_TURN", "STOP_SEQUENCE"}:
-            termination = "COMPLETED"
-            quality = "REPORTED_COMPLETE"
-        else:
-            termination = "UNKNOWN"
-            quality = "COMPLETION_UNCONFIRMED"
-        result["provider_finish_reason"] = finish_reason or "NOT_REPORTED"
-        result["generation_termination_status"] = termination
-        result["comparison_quality"] = quality
-        result["comparison_only"] = True
-        result["diagnostic_scope"] = "CLOUDFLARE_FOUR_MODEL_COMPARISON/v1"
-        return result
-    except ProviderError as exc:
-        result = _result(
-            seat, "FAILED", normalized_model, "",
-            _diagnostic(exc, credential), started, [normalized_model], authenticated=True,
-        )
-        result["comparison_only"] = True
-        result["diagnostic_scope"] = "CLOUDFLARE_FOUR_MODEL_COMPARISON/v1"
-        return result
-    except Exception:
-        result = _result(
-            seat, "FAILED", normalized_model, "",
-            "class=api_error; Cloudflare comparison failed; later models were not attempted",
-            started, [normalized_model], authenticated=bool(credential),
-        )
-        result["comparison_only"] = True
-        result["diagnostic_scope"] = "CLOUDFLARE_FOUR_MODEL_COMPARISON/v1"
-        return result
 
 
 def get_gemini_transcriber_model(model_candidates: Optional[Tuple[str, ...]] = None) -> str:
