@@ -97,6 +97,9 @@ def test_single_comparison_model_uses_one_bounded_diagnostic_call(monkeypatch):
     assert result["diagnostic_scope"] == "CLOUDFLARE_FOUR_MODEL_COMPARISON/v1"
     assert result["model"] == EXPECTED_MODELS[0]
     assert result["provider_usage_metadata"]["total_tokens"] == 165
+    assert result["provider_finish_reason"] == "NOT_REPORTED"
+    assert result["generation_termination_status"] == "UNKNOWN"
+    assert result["comparison_quality"] == "COMPLETION_UNCONFIRMED"
     assert len(calls) == 1
     args, kwargs = calls[0]
     assert args[:4] == (seat, PROMPT, EXPECTED_MODELS[0], TOKEN)
@@ -273,3 +276,40 @@ def test_sidebar_exposes_the_four_model_comparison_prompt_and_button():
     assert "سؤال المقارنة نفسه للنماذج الأربعة" in source
     assert 'key="cloudflare_four_model_comparison_diagnostic"' in source
     assert "مقارنة نماذج Cloudflare الأربعة (Workers Free فقط)" in source
+
+
+def test_comparison_marks_length_finish_reason_as_truncated_without_rewriting_answer(monkeypatch):
+    monkeypatch.setattr(providers, "_setting", _settings())
+    seat = _seat()
+    original_answer = "Original provider answer ending at the token ceiling."
+
+    monkeypatch.setattr(
+        providers,
+        "call_official",
+        lambda *args, **kwargs: {
+            "text": original_answer,
+            "provider_reported_model": EXPECTED_MODELS[0],
+            "provider_finish_reason": "LENGTH",
+        },
+    )
+
+    result = providers.diagnostic_cloudflare_comparison_model(
+        seat, TOKEN, PROMPT, EXPECTED_MODELS[0]
+    )
+
+    assert result["status"] == "SUCCESS"
+    assert result["content"] == original_answer
+    assert result["provider_finish_reason"] == "LENGTH"
+    assert result["generation_termination_status"] == "TRUNCATED"
+    assert result["comparison_quality"] == "PARTIAL_OUTPUT"
+
+
+def test_comparison_renderer_shows_original_answers_in_main_room_and_marks_truncation():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    assert "def _render_cloudflare_model_comparison_results" in source
+    assert "st.code(content)" in source
+    assert "الإجابة مبتورة بسبب بلوغ حد التوليد" in source
+    assert "_render_cloudflare_model_comparison_results(" in source
+
