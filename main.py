@@ -2445,6 +2445,14 @@ def _hotfix128_result_semantics(result: dict) -> dict:
     configured_marker = out.get("model_candidates_configured", None)
     candidates_configured = bool(configured_marker) if configured_marker is not None else True
     status = str(out.get("status") or "").upper()
+    # NOT_SELECTED is an intentional operator choice, not a provider execution failure.
+    # Preserve this classification through the UI-safe projection and do not relabel it
+    # as NOT_EXECUTED merely because it has no attempted models.
+    if status == "NOT_SELECTED":
+        out["status"] = "NOT_SELECTED"
+        out["classification"] = "NOT_SELECTED"
+        out["attempted_models"] = []
+        return out
     if configured_marker is False or status == "NO_FREE_MODEL_CONFIGURED":
         out["status"] = "NOT_CONFIGURED"
         out["classification"] = "NOT_CONFIGURED"
