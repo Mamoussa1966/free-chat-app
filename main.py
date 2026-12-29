@@ -9158,16 +9158,98 @@ def _display_safe_agent_content(content: str) -> str:
     return value.replace(marker, notice)
 
 
+def _chairman_timeline_content(chairman: dict) -> str:
+    """Build a read-only timeline representation from the saved Chairman synthesis."""
+    if not isinstance(chairman, dict):
+        return ""
+    sections = []
+    summary = str(chairman.get("executive_summary") or "").strip()
+    if summary:
+        sections.append("**الخلاصة التنفيذية**\n\n" + summary)
+    assumptions = str(chairman.get("assumptions_and_method") or "").strip()
+    if assumptions:
+        sections.append("**الافتراضات والمنهج**\n\n" + assumptions)
+    for field, title in (
+        ("key_findings", "النتائج الرئيسية"),
+        ("consensus_points", "نقاط الاتفاق"),
+        ("disagreements", "نقاط الاختلاف"),
+        ("evidence_assessment", "تقييم الأدلة"),
+        ("risks_and_limitations", "المخاطر والقيود"),
+        ("uncertainties", "المعلومات غير المحسومة"),
+        ("recommendations", "التوصيات"),
+        ("next_steps", "الخطوات التالية"),
+    ):
+        values = chairman.get(field)
+        if not isinstance(values, list):
+            continue
+        lines = []
+        for item in values:
+            if isinstance(item, str) and item.strip():
+                lines.append("- " + item.strip())
+            elif isinstance(item, dict):
+                value = str(item.get("finding") or item.get("detail") or item.get("text") or "").strip()
+                if value:
+                    lines.append("- " + value)
+        if lines:
+            sections.append("**" + title + "**\n\n" + "\n".join(lines))
+    return "\n\n".join(sections).strip()
+
+
 def _conversation_timeline_messages(chat: dict) -> list[dict]:
-    """Return the saved presentation messages in original chronological order."""
+    """Return saved user/participant messages plus read-only Chairman summaries in request order."""
     source = chat.get("messages") if isinstance(chat, dict) else None
-    if not isinstance(source, list):
-        return []
-    return [
+    messages = [
         message for message in source
         if isinstance(message, dict)
         and str(message.get("role") or "").strip().lower() in {"user", "assistant"}
-    ]
+    ] if isinstance(source, list) else []
+    records = chat.get("request_records") if isinstance(chat, dict) else None
+    if not isinstance(records, list):
+        return messages
+
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        request_id = str(record.get("request_id") or "").strip()
+        synthesis = record.get("synthesis")
+        synthesis = synthesis if isinstance(synthesis, dict) else {}
+        chairman = synthesis.get("chairman")
+        if not request_id or not isinstance(chairman, dict):
+            continue
+        if any(
+            str(message.get("request_id") or "").strip() == request_id
+            and (
+                str(message.get("seat_key") or message.get("provider_key") or "").strip()
+                in {"chairman", "council_chairman"}
+                or "رئيس المجلس" in str(message.get("seat") or message.get("provider_identity") or "")
+            )
+            for message in messages
+        ):
+            continue
+        content = _chairman_timeline_content(chairman)
+        if not content:
+            continue
+        status = str(chairman.get("status") or "UNKNOWN").strip().upper()
+        message = {
+            "role": "assistant",
+            "message_kind": "chairman_synthesis_projection",
+            "request_id": request_id,
+            "seat": "🧠 رئيس المجلس",
+            "seat_key": "council_chairman",
+            "provider_identity": str(chairman.get("provider") or chairman.get("seat_key") or "").strip(),
+            "round": record.get("rounds_executed") or record.get("round") or "",
+            "model": str(chairman.get("model") or "").strip(),
+            "content": content,
+            "chairman_status": status,
+            "created_at": str(chairman.get("created_at") or record.get("completed_at") or "").strip(),
+        }
+        matching_indexes = [
+            index for index, existing in enumerate(messages)
+            if str(existing.get("request_id") or "").strip() == request_id
+        ]
+        insert_at = matching_indexes[-1] + 1 if matching_indexes else len(messages)
+        messages.insert(insert_at, message)
+    return messages
 
 
 def _render_conversation_timeline(chat: dict) -> None:
@@ -9180,8 +9262,8 @@ def _render_conversation_timeline(chat: dict) -> None:
         expanded=False,
     ):
         st.caption(
-            "هذا عرض موحد لكل الرسائل المحفوظة بالترتيب الأصلي. "
-            "تُعرض إجابات Gemini وCloudflare منفصلة حتى عندما يتطابق نص الرد."
+            "هذا عرض موحد لرسائل المستخدم وإجابات المشاركين وخلاصة رئيس المجلس بالترتيب. "
+            "تُستخرج خلاصة Chairman للعرض من سجل الطلب المحفوظ دون إنشاء رسالة أو Request أو Round جديد."
         )
         for message in messages:
             role = str(message.get("role") or "").strip().lower()
