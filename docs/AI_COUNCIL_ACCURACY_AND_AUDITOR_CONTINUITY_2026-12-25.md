@@ -318,3 +318,14 @@ The 2026-12-29 owner direction supersedes prior architecture sections that allow
 - Preserve the distinction: this Request confirms completed same-room display; it does not itself contain first-visible timestamps or a page-close/reopen restoration observation. Earlier progressive-render owner evidence for Request `be5d7505af094de59f82472e5114566f` remains separate.
 - PR #547 remains Production at `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`; exact merge-SHA Production AI Council CI #52402188874 passed. Additional run #52403350104 also completed successfully on the same source SHA, but its artifact identifies the evidence-only branch and it is not counted as Production-branch CI proof. Older automated runtime identity run #52402189040 remains a probe collection timeout; owner PID 244's later live report provides the exact source SHA and source-bundle proof. No new provider, API or network verification was triggered by this checkpoint.
 - See Issue #79 comment #8174093470 for the complete owner-supplied request evidence and acceptance interpretation. Strict $0 / no Paid fallback / no Local Engine remains mandatory.
+
+
+---
+
+## 2026-12-29 — Owner-confirmed restored conversation after app restart
+
+- The owner closed the AI Council application, left it closed while away/asleep, then reopened it; the same latest conversation was already displayed without using the History control.
+- The restored conversation was identified by Request `1b99d572109e46f0930d674dde21e798`. This is owner-observed PASS for automatic latest-conversation restoration after app close/reopen, not merely a page rerender or automated browser simulation.
+- This adds restore evidence to the previously recorded completed Send result for the same Request. It does not extend the Auditor's authority or upgrade any material claim to verified: the four extracted candidates remain REQUIRES_SOURCE_REVIEW / NOT_VERIFIED, and zero local findings is not scientific proof.
+- Do not imply additional unreported assertions such as exact restoration time, second-account isolation, or inspection of every answer panel after restart. Earlier progressive in-flight display evidence remains separately bound to Request `be5d7505af094de59f82472e5114566f`.
+- Production source remains `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`. No code, API/provider, secret, billing, Cloudflare, hosting, Supabase Auth/RLS/schema/data or conversation data mutation was needed. Strict $0 / no Paid fallback / no Local Engine. See Issue #79 comment #8185979157.
