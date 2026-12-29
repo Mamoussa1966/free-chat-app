@@ -2564,6 +2564,10 @@ def _render_live_cascade_telemetry(result: dict) -> None:
     """
     if not isinstance(result, dict):
         return
+    # Preserve the authoritative NOT_SELECTED ledger row without presenting it
+    # as a participant or provider attempt.
+    if str(result.get("status") or "").strip().upper() == "NOT_SELECTED":
+        return
     details = list(result.get("attempt_diagnostics", []) or [])
     telemetry = list(result.get("attempt_telemetry", []) or _safe_attempt_telemetry(details, result))
     if not telemetry:
@@ -9884,6 +9888,10 @@ def _result_error_classification(result: dict) -> str:
 
 def _render_result_line(result: dict, diagnostic_only: bool = False) -> None:
     status = result.get("status")
+    # Unselected seats remain in internal request diagnostics, but must never
+    # render as a failed participant card in the user-facing result surfaces.
+    if str(status or "").strip().upper() == "NOT_SELECTED":
+        return
     summaries = list(result.get("attempt_telemetry") or result.get("attempt_summaries", []) or [])
 
     def render_attempts() -> None:
@@ -15242,10 +15250,7 @@ def run_app() -> None:
     # Gemini is the only Chairman engine. If Gemini is not currently eligible,
     # do not silently substitute Groq or another provider; keep Chairman unavailable.
     chairman_candidate_pool = _gemini_chairman_candidate_pool(eligible_provider_seats)
-    default_chairman_key = "gemini" if chairman_candidate_pool else ""
-    default_participant_keys = [
-        key for key in eligible_provider_keys if key != default_chairman_key
-    ][:2]
+    # Participants are never preselected; each Request requires explicit operator choice.
     enable_council_chairman = False
     chairman_seat_key = ""
     free_evidence_search_enabled = False
@@ -15263,10 +15268,11 @@ def run_app() -> None:
                 selected_provider_keys = tuple(st.multiselect(
                     "اختر النماذج التي تريد أن تجيب عن رسالتك",
                     options=eligible_provider_keys,
-                    default=default_participant_keys,
+                    default=(),
                     format_func=lambda key: provider_labels.get(key, key),
-                    placeholder="المشاركون المحددون تلقائيًا مع رئيس المجلس...",
-                    key=f"council_selected_providers_v2_{selection_nonce}",
+                    placeholder="اختر النماذج التي تريدها لهذه الرسالة...",
+                    # v3 deliberately resets legacy sessions that carried the old auto-selected values.
+                    key=f"council_selected_providers_v3_{selection_nonce}",
                     disabled=save_without_ai,
                     help="لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
                 ))
@@ -15350,8 +15356,9 @@ def run_app() -> None:
             )
             enable_council_chairman = bool(st.checkbox(
                 "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
-                value=True,
-                key=f"council_chairman_enabled_v3_{selection_nonce}",
+                value=False,
+                # v4 resets legacy sessions where Chairman had been enabled by default.
+                key=f"council_chairman_enabled_v4_{selection_nonce}",
                 disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
                 help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
             ))
@@ -15376,7 +15383,7 @@ def run_app() -> None:
                     options=chairman_options,
                     index=chairman_options.index(preferred) if preferred in chairman_options else 0,
                     format_func=lambda key: provider_labels.get(key, key),
-                    key=f"council_chairman_provider_v3_{selection_nonce}_{options_key}",
+                    key=f"council_chairman_provider_v4_{selection_nonce}_{options_key}",
                 )
                 st.caption("المشاركون الفعليون: " + "، ".join(provider_labels.get(key, key) for key in selected_provider_keys) + " · رئيس المجلس: " + provider_labels.get(chairman_seat_key, chairman_seat_key))
                 st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
