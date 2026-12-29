@@ -7729,7 +7729,14 @@ def _run_cloudflare_model_comparison_diagnostic(credentials: dict, prompt: str) 
         )
         results.append(result)
         if str(result.get("status") or "").upper() != "SUCCESS":
-            stopped = True
+            # A model-specific "not found/unavailable" result does not consume
+            # a second attempt for that model and should not suppress the other
+            # explicitly selected comparison rows. Quota, rate, billing,
+            # authentication, timeout, transport and all other failures stop
+            # the sequence immediately to protect the shared Free allocation.
+            classification = str(result.get("classification") or "").strip().upper()
+            if classification != "MODEL_UNAVAILABLE":
+                stopped = True
     return results
 
 
