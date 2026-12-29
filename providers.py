@@ -97,11 +97,11 @@ GEMINI_CONFIRMED_BILLING_TIER_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_BILLING_
 GEMINI_CONFIRMED_KEY_TYPE_SETTING = "GEMINI_API_ZERO_COST_CONFIRMED_KEY_TYPE"
 GEMINI_PROJECT_ID_PATTERN = re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
 
-# Cloudflare Workers AI: only the non-frontier model explicitly documented as
-# available on Workers Free is enabled. The 10,000-Neuron daily allocation is
-# shared across models and resets at 00:00 UTC. A Free account fails closed at
-# its limit; a Workers Paid account can incur overage charges, so an explicit
-# operator attestation is mandatory and is never inferred from an API token.
+# Cloudflare Workers AI uses only the five explicitly allowlisted model IDs
+# below. Workers Free allocation is shared across all models and resets at
+# 00:00 UTC. A Free account fails closed at its limit; a Workers Paid account
+# can incur overage charges, so owner attestation is mandatory and is never
+# inferred from an API token.
 CLOUDFLARE_WORKERS_AI_KEY = "cloudflare_workers_ai"
 CLOUDFLARE_WORKERS_AI_ENDPOINT = (
     "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions"
