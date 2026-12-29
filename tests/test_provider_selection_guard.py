@@ -1,5 +1,7 @@
 """Regression tests for explicit per-message provider selection and fail-closed dispatch."""
 
+from pathlib import Path
+
 import main
 
 
@@ -117,3 +119,93 @@ def test_empty_selection_is_blocked_before_lifecycle_unless_user_only_is_explici
     allowed, reason = main._provider_selection_preflight((), allow_user_only=True)
     assert allowed is True
     assert reason == ""
+
+
+
+def test_ui_requires_explicit_participant_selection_and_chairman_opt_in():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+
+    participant_start = source.index("selected_provider_keys = tuple(st.multiselect(")
+    participant_end = source.index("\n                ))", participant_start)
+    participant_widget = source[participant_start:participant_end]
+
+    assert "default=()" in participant_widget
+    assert 'key=f"council_selected_providers_v3_{selection_nonce}"' in participant_widget
+    assert "default_participant_keys" not in source
+
+    chairman_start = source.index("enable_council_chairman = bool(st.checkbox(")
+    chairman_end = source.index("\n            ))", chairman_start)
+    chairman_widget = source[chairman_start:chairman_end]
+
+    assert "value=False" in chairman_widget
+    assert 'key=f"council_chairman_enabled_v4_{selection_nonce}"' in chairman_widget
+    assert 'key=f"council_chairman_provider_v4_{selection_nonce}_{options_key}"' in source
+
+
+def test_request_participant_projection_excludes_every_unselected_seat():
+    seats = main.get_seats()
+    known_keys = {seat.key for seat in seats}
+    assert {"cloudflare_workers_ai", "groq_cloud"}.issubset(known_keys)
+
+    record = {
+        "request_id": "request-explicit-selection",
+        "selected_seat_keys": ["cloudflare_workers_ai"],
+        "results": [
+            {
+                "request_id": "request-explicit-selection",
+                "seat": "cloudflare_workers_ai",
+                "status": "SUCCESS",
+            },
+            {
+                "request_id": "request-explicit-selection",
+                "seat": "groq_cloud",
+                "status": "NOT_SELECTED",
+                "dispatch_reason": "OPERATOR_DID_NOT_SELECT_PROVIDER",
+            },
+        ],
+    }
+
+    projected = main._request_room_participant_keys(
+        {"messages": []},
+        record,
+        seats,
+    )
+
+    assert projected == ("cloudflare_workers_ai",)
+    assert "groq_cloud" not in projected
+
+
+def test_not_selected_result_never_renders_as_a_participant_failure_card(monkeypatch):
+    def unexpected_card(*args, **kwargs):
+        raise AssertionError("NOT_SELECTED must not render as a participant card")
+
+    monkeypatch.setattr(main.st, "expander", unexpected_card)
+
+    main._render_result_line({
+        "seat": "groq_cloud",
+        "name": "Groq Cloud",
+        "label": "Groq Cloud",
+        "status": "NOT_SELECTED",
+        "classification": "NOT_SELECTED",
+        "dispatch_reason": "OPERATOR_DID_NOT_SELECT_PROVIDER",
+        "attempt_telemetry": [],
+        "attempt_summaries": [],
+    })
+
+
+def test_not_selected_result_never_renders_live_attempt_telemetry(monkeypatch):
+    def unexpected_caption(*args, **kwargs):
+        raise AssertionError("NOT_SELECTED must not render provider-attempt telemetry")
+
+    monkeypatch.setattr(main.st, "caption", unexpected_caption)
+
+    main._render_live_cascade_telemetry({
+        "seat": "groq_cloud",
+        "name": "Groq Cloud",
+        "status": "NOT_SELECTED",
+        "attempt_telemetry": [{
+            "attempt": 1,
+            "model": "must-not-be-visible",
+            "classification": "NOT_SELECTED",
+        }],
+    })
