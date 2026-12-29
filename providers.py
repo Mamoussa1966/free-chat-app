@@ -3174,6 +3174,19 @@ def diagnostic_cloudflare_comparison_model(
             ),
             successful_attempt_latency=time.perf_counter() - started,
         )
+        finish_reason = str(response.get("provider_finish_reason") or "").strip().upper()
+        if finish_reason in {"LENGTH", "MAX_TOKENS"}:
+            termination = "TRUNCATED"
+            quality = "PARTIAL_OUTPUT"
+        elif finish_reason in {"STOP", "END_TURN", "STOP_SEQUENCE"}:
+            termination = "COMPLETED"
+            quality = "REPORTED_COMPLETE"
+        else:
+            termination = "UNKNOWN"
+            quality = "COMPLETION_UNCONFIRMED"
+        result["provider_finish_reason"] = finish_reason or "NOT_REPORTED"
+        result["generation_termination_status"] = termination
+        result["comparison_quality"] = quality
         result["comparison_only"] = True
         result["diagnostic_scope"] = "CLOUDFLARE_FOUR_MODEL_COMPARISON/v1"
         return result
