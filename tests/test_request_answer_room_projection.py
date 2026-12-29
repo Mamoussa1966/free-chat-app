@@ -286,3 +286,75 @@ def test_conversation_timeline_does_not_duplicate_an_existing_chairman_message()
 
     assert len(timeline) == 3
     assert sum(row.get("seat_key") == "council_chairman" for row in timeline) == 0
+
+
+def test_partial_chairman_timeline_includes_saved_draft_sections_and_unapproved_label():
+    chat = _completed_chat()
+    chairman = {
+        "status": "PARTIAL",
+        "model": "gemini-3.6-flash",
+        "executive_summary": "PARTIAL EXECUTIVE SUMMARY",
+        "chairman_draft": {
+            "key_findings": [
+                {"finding": "DRAFT FINDING", "source_ids": ["source-1"]},
+            ],
+            "comparison_matrix": [
+                {
+                    "aspect": "DRAFT COMPARISON",
+                    "classification": "PARTIAL_OVERLAP",
+                    "participants": [
+                        {
+                            "source_id": "source-2",
+                            "coverage": "UNCLEAR",
+                            "accuracy_assessment": "UNVERIFIED",
+                            "note": "DRAFT PARTICIPANT NOTE",
+                            "evidence_quotes": ["DRAFT QUOTE"],
+                        }
+                    ],
+                }
+            ],
+            "source_quality": [
+                {"source_id": "source-2", "assessment": "PARTLY_INCOHERENT", "rationale": "DRAFT QUALITY NOTE"},
+            ],
+            "recommendations": ["DRAFT RECOMMENDATION"],
+            "confidence_rationale": "DRAFT CONFIDENCE NOTE",
+        },
+    }
+    chat["request_records"][0]["synthesis"]["chairman"] = chairman
+
+    timeline = main._conversation_timeline_messages(chat)
+
+    content = timeline[-1]["content"]
+    assert "مسودة رئيس المجلس — غير معتمدة بالكامل" in content
+    assert "PARTIAL EXECUTIVE SUMMARY" in content
+    assert "DRAFT FINDING" in content
+    assert "DRAFT COMPARISON" in content
+    assert "DRAFT PARTICIPANT NOTE" in content
+    assert "DRAFT QUOTE" in content
+    assert "DRAFT QUALITY NOTE" in content
+    assert "DRAFT RECOMMENDATION" in content
+    assert "DRAFT CONFIDENCE NOTE" in content
+
+
+def test_unstructured_chairman_timeline_preserves_raw_saved_response():
+    chat = _completed_chat()
+    chat["request_records"][0]["synthesis"]["chairman"] = {
+        "status": "UNSTRUCTURED",
+        "raw_text": "SAVED UNSTRUCTURED CHAIRMAN RESPONSE",
+    }
+
+    timeline = main._conversation_timeline_messages(chat)
+
+    assert len(timeline) == 3
+    assert "SAVED UNSTRUCTURED CHAIRMAN RESPONSE" in timeline[-1]["content"]
+
+
+def test_chairman_timeline_skips_saved_result_when_no_matching_request_or_user_message_anchor():
+    chat = _completed_chat()
+    chat["messages"] = [{"id": "unrelated-user", "role": "user", "content": "Different request"}]
+    chat["request_records"][0]["synthesis"]["chairman"] = {
+        "status": "READY",
+        "executive_summary": "ORPHANED CHAIRMAN RESPONSE",
+    }
+
+    assert main._conversation_timeline_messages(chat) == chat["messages"]
