@@ -993,7 +993,12 @@ def test_chairman_is_opt_in_with_two_participants_and_a_reserved_engine():
     assert 'key for key in ("gemini",)' not in source
     assert "default_chairman_key" not in source
     assert "default_participant_keys" not in source
-    assert "رئيس المجلس مفعّل تلقائيًا لهذه الرسالة" not in source
+    chairman_active_caption = source.index("رئيس المجلس مفعّل تلقائيًا لهذه الرسالة")
+    chairman_active_guard = source.rfind(
+        "if enable_council_chairman and chairman_seat_key:", 0, chairman_active_caption
+    )
+    assert chairman_active_guard >= 0
+    assert chairman_active_caption > chairman_active_guard
     assert 'len(selected_provider_keys) < 2' in source
     assert 'and _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
