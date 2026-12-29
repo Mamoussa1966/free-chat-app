@@ -226,3 +226,63 @@ def test_production_send_captures_and_consumes_the_exact_request_projection():
     orchestrator = source[orchestrator_start:orchestrator_end]
     assert "_render_live_request_participant_checkpoint(" not in orchestrator
     assert "_request_answer_room_display_chat(" not in orchestrator
+
+
+def test_conversation_timeline_includes_saved_chairman_synthesis_without_mutating_canonical_messages():
+    chat = _completed_chat()
+    chat["request_records"][0]["synthesis"]["chairman"] = {
+        "status": "PARTIAL",
+        "provider": "gemini",
+        "model": "gemini-free-model",
+        "executive_summary": "SYNTHETIC CHAIRMAN EXECUTIVE SUMMARY",
+        "assumptions_and_method": "SYNTHETIC CHAIRMAN METHOD",
+        "recommendations": ["SYNTHETIC CHAIRMAN RECOMMENDATION"],
+    }
+    original_messages = [dict(row) for row in chat["messages"]]
+
+    timeline = main._conversation_timeline_messages(chat)
+
+    assert len(timeline) == 3
+    chairman = timeline[-1]
+    assert chairman["message_kind"] == "chairman_synthesis_projection"
+    assert chairman["seat_key"] == "council_chairman"
+    assert chairman["chairman_status"] == "PARTIAL"
+    assert chairman["request_id"] == chat["request_records"][0]["request_id"]
+    assert "SYNTHETIC CHAIRMAN EXECUTIVE SUMMARY" in chairman["content"]
+    assert "SYNTHETIC CHAIRMAN METHOD" in chairman["content"]
+    assert "SYNTHETIC CHAIRMAN RECOMMENDATION" in chairman["content"]
+    assert chat["messages"] == original_messages
+    assert len(chat["messages"]) == 2
+
+
+def test_conversation_timeline_does_not_invent_chairman_message_without_saved_content():
+    chat = _completed_chat()
+    chat["request_records"][0]["synthesis"]["chairman"] = {
+        "status": "INTERRUPTED_UNCONFIRMED",
+        "executive_summary": "",
+    }
+
+    timeline = main._conversation_timeline_messages(chat)
+
+    assert len(timeline) == 2
+    assert all(row.get("message_kind") != "chairman_synthesis_projection" for row in timeline)
+
+
+def test_conversation_timeline_does_not_duplicate_an_existing_chairman_message():
+    chat = _completed_chat()
+    request_id = chat["request_records"][0]["request_id"]
+    chat["request_records"][0]["synthesis"]["chairman"] = {
+        "status": "READY",
+        "executive_summary": "SYNTHETIC CHAIRMAN SUMMARY",
+    }
+    chat["messages"].append({
+        "role": "assistant",
+        "request_id": request_id,
+        "seat": "🧠 رئيس المجلس",
+        "content": "SYNTHETIC CHAIRMAN SUMMARY",
+    })
+
+    timeline = main._conversation_timeline_messages(chat)
+
+    assert len(timeline) == 3
+    assert sum(row.get("seat_key") == "council_chairman" for row in timeline) == 0
