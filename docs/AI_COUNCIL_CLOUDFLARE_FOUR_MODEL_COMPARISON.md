@@ -38,3 +38,9 @@ Each row retains model identity, status/classification, unmodified response text
 - [Qwen 3.8 27B model page](https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/).
 - [IBM Granite 4.0 H-Micro model page](https://developers.cloudflare.com/workers-ai/models/granite-4.0-h-micro/).
 - Cloudflare's pricing page lists models that require paid billing separately; the four model IDs above do not appear in that paid-required list as checked on this date. A model's published per-token rate is not a statement that usage is unlimited or free outside the Workers Free daily allocation.
+
+## Result presentation
+
+- Original model response text is displayed unmodified in a separate main-room comparison panel, not only as a hidden sidebar diagnostic.
+- Each row displays the exact model ID, execution latency, Cloudflare-reported token usage when present, and provider finish reason.
+- `LENGTH` / `MAX_TOKENS` is explicitly marked as truncated; missing/unrecognized finish reason is marked completion-unconfirmed. A transport SUCCESS is not represented as proof that the generated answer is complete or correct.
