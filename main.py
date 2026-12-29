@@ -8241,6 +8241,7 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
             st.subheader("🔬 تشخيص المزودين")
             st.caption("API رسمي فقط؛ لا Local Engine ولا نموذج تلقائي.")
             if st.button("🔍 فحص جميع الوكلاء الآن", use_container_width=True):
+                st.session_state.pop("last_cloudflare_model_comparison_results", None)
                 with st.spinner("تشخيص المزودين بالتوازي…"):
                     st.session_state.last_diagnostics = [_public_result(r) for r in _run_provider_diagnostics(credentials, model_candidates)]
                 st.rerun()
@@ -8268,9 +8269,11 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
                         credentials,
                         comparison_prompt,
                     )
-                    st.session_state.last_diagnostics = [
+                    public_comparison_results = [
                         _public_result(result) for result in comparison_results
                     ]
+                    st.session_state.last_cloudflare_model_comparison_results = public_comparison_results
+                    st.session_state.last_diagnostics = public_comparison_results
                 st.rerun()
             if st.button(
                 "🧪 اختبار Cloudflare Workers AI فقط",
@@ -8278,6 +8281,7 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
                 use_container_width=True,
             ):
                 st.session_state.pop("last_cloudflare_model_comparison_prompt", None)
+                st.session_state.pop("last_cloudflare_model_comparison_results", None)
                 with st.spinner("اختبار Cloudflare فقط عبر Workers AI Free…"):
                     cloudflare_result = _run_cloudflare_only_diagnostic(credentials, model_candidates)
                     st.session_state.last_diagnostics = [_public_result(cloudflare_result)]
@@ -8287,6 +8291,7 @@ def _render_sidebar(rounds: int, credentials: dict, model_candidates: dict) -> i
                 key="gemini_single_provider_diagnostic",
                 use_container_width=True,
             ):
+                st.session_state.pop("last_cloudflare_model_comparison_results", None)
                 with st.spinner("اختبار Gemini فقط — Free Tier والنماذج المجانية المعتمدة…"):
                     gemini_result = _run_gemini_only_diagnostic(credentials, model_candidates)
                     st.session_state.last_diagnostics = [_public_result(gemini_result)]
@@ -10297,6 +10302,59 @@ def _render_diagnostics(results: list[dict], title: str = "🔎 نتائج ال�
         )
     for result in results:
         _render_result_line(result)
+
+
+def _render_cloudflare_model_comparison_results(results: list[dict]) -> None:
+    """Render original comparison answers in the main room, separately from Council history."""
+    rows = [row for row in (results or []) if isinstance(row, dict)]
+    if not rows:
+        return
+    model_labels = {
+        "@cf/google/gemma-4-26b-a4b-it": "Gemma 4",
+        "@cf/openai/gpt-oss-120b": "GPT-OSS 120B",
+        "@cf/qwen/qwen3.8-27b": "Qwen 3.8 27B",
+        "@cf/ibm-granite/granite-4.0-h-micro": "IBM Granite 4.0 H-Micro",
+    }
+    st.divider()
+    st.subheader("🧪 نتائج المقارنة المستقلة — Cloudflare Workers AI")
+    st.caption(
+        "كل نموذج استقبل نص السؤال نفسه مرة واحدة. هذه النتائج تشخيصية مستقلة "
+        "ولا تُضاف إلى رسائل المجلس أو Request/Round أو Chairman."
+    )
+    for row in rows:
+        model = str(row.get("model") or row.get("executed_model") or "").strip()
+        label = model_labels.get(model, model or "نموذج غير محدد")
+        status = str(row.get("status") or "UNKNOWN").upper()
+        latency = row.get("latency", 0)
+        quality = str(row.get("comparison_quality") or "NOT_APPLICABLE").upper()
+        finish_reason = str(row.get("provider_finish_reason") or "NOT_REPORTED")
+        usage = row.get("provider_usage_metadata")
+        usage = usage if isinstance(usage, dict) else {}
+        token_summary = (
+            f"Input {usage.get('prompt_tokens', '—')} · "
+            f"Output {usage.get('completion_tokens', '—')} · "
+            f"Total {usage.get('total_tokens', '—')}"
+        )
+        with st.expander(f"{label} · {status}", expanded=True):
+            st.caption(f"Model ID: {model or '—'}")
+            st.caption(f"Execution: {latency}s · Completion: {quality} · finish_reason={finish_reason}")
+            st.caption(f"Token usage reported by Cloudflare: {token_summary}")
+            if status == "SUCCESS":
+                content = str(row.get("content") or "")
+                if content:
+                    st.code(content)
+                else:
+                    st.warning("نجح الاتصال تقنيًا لكن لم يصل نص إجابة.")
+                if quality == "PARTIAL_OUTPUT":
+                    st.warning("الإجابة مبتورة بسبب بلوغ حد التوليد؛ لا تُعامل كإجابة مكتملة.")
+                elif quality == "COMPLETION_UNCONFIRMED":
+                    st.warning("لم يرسل المزوّد سبب انتهاء واضحًا؛ اكتمال الإجابة غير مؤكد.")
+            elif status == "NOT_EXECUTED":
+                st.info("لم يُستدعَ هذا النموذج لأن الحماية أوقفت بقية المقارنة.")
+            else:
+                classification = str(row.get("classification") or status).upper()
+                st.warning(f"لم تكتمل استجابة هذا النموذج: {classification}.")
+                st.caption("لم يُنفذ fallback أو إعادة محاولة لهذا النموذج.")
 
 
 def _render_provider_diagnostics(results: list[dict]) -> None:
@@ -15255,6 +15313,9 @@ def run_app() -> None:
     sidebar_started = time.perf_counter()
     rounds = _render_sidebar(st.session_state.rounds, credentials, model_candidates)
     _startup_phase_record(st.session_state, "sidebar_render", sidebar_started)
+    _render_cloudflare_model_comparison_results(
+        st.session_state.get("last_cloudflare_model_comparison_results") or []
+    )
     active_chat_started = time.perf_counter()
     chat = _active_chat()
     # A Send completion forces one full Streamlit rerun to rotate the composer.
