@@ -305,3 +305,16 @@ The 2026-12-29 owner direction supersedes prior architecture sections that allow
 - Live runtime source attestation remains pending in run #52402189040. Do not claim deployed runtime identity until exact merge SHA and source bundle match.
 - The report is process-local only; it is not durable through restart. Any future persistence must use a separate concurrency-safe owner-scoped write with RLS coverage, never a stale full-conversation snapshot.
 - See Issue #79 comment #8166981165 for exact evidence, public health/CSS observation, and Cloudflare caveat.
+
+
+---
+
+## 2026-12-29 — Live Send and Auditor interpretation checkpoint
+
+- Owner supplied Production runtime proof for PID 244 at 2026-12-29 07:04 AST: checkout `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`, `git_rev_parse_HEAD`, HOTFIX123 PASS, Runtime Match=True, public probe PASS, matching attestation and complete HOTFIX164.30 source bundle (SHA-256 `12cac504c59034c084a7f6c569ac88ab01664ff43afc6bd44ac921c036ca2c01`).
+- Owner supplied a completed active-room test for Request `1b99d572109e46f0930d674dde21e798`, Round 1. Groq `openai/gpt-oss-120b` and Cloudflare `@cf/zai-org/glm-4.7-flash` both returned SUCCESS / HTTP 200 / STOP; the exact participant answers are visible in the same room. Chairman `gemini-3.6-flash` made one successful call and its output remains visibly partial/unapproved because evidence attribution did not fully pass.
+- Auditor correctly remains non-governing and post-request: two responses assessed, four extracted material-claim candidates awaiting source review, zero deterministic findings and no external requests. Zero findings must not be represented as scientific validation; NOT_VERIFIED is not false, and a recognized quote/attribution is not source-authority or truth proof.
+- Quality risk observed in the participant content: exact corrosion-rate numbers appeared without defined temperature/electrolyte/concentration/exposure conditions, and the Cloudflare-generated Arabic answer included malformed technical phrases and unsupported statements. These are concrete reasons for human/source review, not permission to rewrite participant output, inject Auditor findings into Chairman, add another Chairman/model call, or turn the Auditor into a blocking gate.
+- Preserve the distinction: this Request confirms completed same-room display; it does not itself contain first-visible timestamps or a page-close/reopen restoration observation. Earlier progressive-render owner evidence for Request `be5d7505af094de59f82472e5114566f` remains separate.
+- PR #547 remains Production at `c7de0d9b35d0aa410c94cf3547b171ac10bbab09`; exact Production AI Council CI #52403350104 passed. Older automated runtime identity run #52402189040 remains a probe collection timeout; owner PID 244's later live report provides the exact source SHA and source-bundle proof. No new provider, API or network verification was triggered by this checkpoint.
+- See Issue #79 comment #8174093470 for the complete owner-supplied request evidence and acceptance interpretation. Strict $0 / no Paid fallback / no Local Engine remains mandatory.
