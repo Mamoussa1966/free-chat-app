@@ -9276,6 +9276,10 @@ def _render_conversation_timeline(chat: dict) -> None:
                     round_value = str(message.get("round") or "").strip()
                     if round_value:
                         metadata.append(f"الجولة {round_value}")
+                    if message.get("message_kind") == "chairman_synthesis_projection":
+                        metadata.append(
+                            "حالة تقرير Chairman: " + str(message.get("chairman_status") or "UNKNOWN")
+                        )
                     model = str(message.get("executed_model") or message.get("model") or "").strip()
                     if model:
                         metadata.append(model)
