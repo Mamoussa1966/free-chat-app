@@ -46,9 +46,9 @@ public final class MainActivity extends Activity {
     // by that legacy platform, while the Worker route is trusted and shows the tested fallback.
     // Update metadata and APK downloads remain on AndroidUpdateRelay for every API level.
     private static final String STREAMLIT_APP_URL =
-            "https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app";
+            "https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app";
     private static final String STREAMLIT_APP_HOST =
-            "free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app";
+            "free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app";
     private static final String API23_COMPAT_WORKER_APP_URL =
             "https://ai-council-streamlit-compat.electroplating-engineer.workers.dev";
     private static final String API23_COMPAT_WORKER_APP_HOST =

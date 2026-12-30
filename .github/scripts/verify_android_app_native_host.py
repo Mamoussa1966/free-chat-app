@@ -13,8 +13,8 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-APP_URL = "https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app/"
-EXPECTED_HOST = "free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app"
+APP_URL = "https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app/"
+EXPECTED_HOST = "free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app"
 OUT = Path("artifacts/android-native-streamlit-origin")
 OUT.mkdir(parents=True, exist_ok=True)
 

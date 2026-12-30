@@ -121,8 +121,8 @@ assert "isMinifyEnabled = false" in build_gradle
 assert "WebView.setWebContentsDebuggingEnabled(false);" in SOURCE.read_text(encoding="utf-8")
 
 source = SOURCE.read_text(encoding="utf-8")
-assert '"https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app"' in source
-assert '"free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app"' in source
+assert '"https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app"' in source
+assert '"free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app"' in source
 assert '"https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in source
 assert '"ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in source
 assert "Build.VERSION.SDK_INT <= Build.VERSION_CODES.M" in source
