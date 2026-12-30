@@ -1,6 +1,7 @@
 """Regression coverage for the Send -> Streamlit rerun -> active answer-room path."""
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -75,6 +76,10 @@ def test_running_background_job_never_projects_an_initial_request_as_terminal_no
     original_record = chat["request_records"][0]
     original_record.pop("state", None)
     original_record["results"] = []
+    chat["messages"] = [
+        row for row in chat["messages"]
+        if str(row.get("role") or "").lower() != "assistant"
+    ]
     original_messages = [dict(row) for row in chat["messages"]]
     seats = (
         SimpleNamespace(key="groq_cloud", name="Groq Cloud", label="Groq Cloud"),
@@ -114,6 +119,10 @@ def test_running_background_job_preserves_confirmed_answers_and_marks_only_missi
     record = chat["request_records"][0]
     record["state"] = "CREATED"
     record["selected_seat_keys"] = ["groq_cloud", "cloudflare_workers_ai"]
+    chat["messages"] = [
+        row for row in chat["messages"]
+        if str(row.get("role") or "").lower() != "assistant"
+    ]
     record["results"] = [{
         "seat": "cloudflare_workers_ai",
         "name": "Cloudflare Workers AI",
@@ -123,7 +132,7 @@ def test_running_background_job_preserves_confirmed_answers_and_marks_only_missi
         "request_id": request_id,
         "round": 1,
     }]
-    original_record = __import__("copy").deepcopy(record)
+    original_record = copy.deepcopy(record)
     seats = (
         SimpleNamespace(key="groq_cloud", name="Groq Cloud", label="Groq Cloud"),
         SimpleNamespace(
