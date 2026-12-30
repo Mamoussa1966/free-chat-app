@@ -186,6 +186,7 @@ def run_progressive_chairman_session(
         "progress_update_count": 0,
         "final_synthesis_count": 0,
         "attempted_models": [],
+        "interaction_models": [],
         "model": "",
         "source_manifest": [],
         "generation_termination_status": "UNCONFIRMED",
@@ -283,6 +284,7 @@ def run_progressive_chairman_session(
             if not candidate:
                 continue
             interaction_calls += 1
+            outcome["interaction_models"].append(candidate)
             raw_chunks: list[str] = []
 
             def on_delta(chunk: str) -> None:
@@ -311,7 +313,8 @@ def run_progressive_chairman_session(
             except GeminiInteractionError as exc:
                 last_error = str(exc)[:180]
                 last_class = exc.error_class
-                outcome["attempted_models"].append(candidate)
+                if candidate not in outcome["attempted_models"]:
+                    outcome["attempted_models"].append(candidate)
                 # A cascade transition is allowed only before an interaction was
                 # created; after that, a stateful conversation cannot be replayed
                 # or transplanted to another model.
@@ -323,7 +326,8 @@ def run_progressive_chairman_session(
                 ):
                     continue
                 return None, ""
-            outcome["attempted_models"].append(candidate)
+            if candidate not in outcome["attempted_models"]:
+                outcome["attempted_models"].append(candidate)
             reported = str(response.get("model") or "").strip()
             if not reported or not _gemini_model_identity_matches(candidate, reported):
                 last_error = "Gemini Interactions model identity did not match the requested Free cascade candidate."
@@ -413,6 +417,7 @@ def run_progressive_chairman_session(
             "model": selected_model,
             "configured_model": selected_model,
             "attempted_models": list(outcome["attempted_models"]),
+            "interaction_models": list(outcome["interaction_models"]),
             "attempt_count": len(outcome["attempted_models"]),
             "invocation_count": interaction_calls,
             "progress_update_count": int(outcome["progress_update_count"]),
@@ -532,6 +537,7 @@ def run_progressive_chairman_session(
         outcome["invocation_count"] = interaction_calls
         outcome["progress_update_count"] = int(outcome["progress_update_count"])
         outcome["attempted_models"] = list(outcome["attempted_models"])
+        outcome["interaction_models"] = list(outcome["interaction_models"])
         publish(str(outcome["status"]), latest_preview, classification=outcome.get("classification", last_class))
         return outcome
     except BaseException as exc:
