@@ -1,5 +1,8 @@
+from contextlib import nullcontext
+import copy
 from types import SimpleNamespace
 
+import main
 from main import (
     _latest_seat_execution_result,
     _seat_execution_status,
@@ -625,3 +628,68 @@ def test_latest_result_recovers_from_canonical_request_when_live_projection_is_s
     assert cloudflare is not None
     assert cloudflare["status"] == "SUCCESS"
     assert cloudflare["content"] == cloudflare_text
+
+
+def test_render_agent_rooms_recovers_canonical_answers_without_mutating_source_records(monkeypatch):
+    request_id = "request-canonical-room-recovery"
+    seats = [
+        SimpleNamespace(key="groq_cloud", name="Groq Cloud", label="Groq Cloud"),
+        SimpleNamespace(
+            key="cloudflare_workers_ai",
+            name="Cloudflare Workers AI",
+            label="Cloudflare Workers AI",
+        ),
+    ]
+    canonical_results = [
+        _result(
+            "groq_cloud", request_id, 3, "SUCCESS",
+            classification="SUCCESS", content="saved Groq answer",
+        ),
+        _result(
+            "cloudflare_workers_ai", request_id, 3, "SUCCESS",
+            classification="SUCCESS", content="saved Cloudflare answer",
+        ),
+    ]
+    chat = {
+        "messages": [],
+        "request_records": [{
+            "request_id": request_id,
+            "state": "UNKNOWN",
+            "selected_seat_keys": ["groq_cloud", "cloudflare_workers_ai"],
+            "results": [],
+        }],
+        "conversation_record": {
+            "requests": [{
+                "request_id": request_id,
+                "state": "COMPLETED",
+                "selected_seat_keys": ["groq_cloud", "cloudflare_workers_ai"],
+                "results": copy.deepcopy(canonical_results),
+            }],
+        },
+    }
+    original_chat = copy.deepcopy(chat)
+    rendered = []
+
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+    monkeypatch.setattr(
+        main, "_request_room_participant_keys",
+        lambda _chat, record, _seats: tuple(record["selected_seat_keys"]),
+    )
+    monkeypatch.setattr(
+        main, "_render_ai_room",
+        lambda _chat, seat, _models, request_id=None: rendered.append((seat.key, request_id)),
+    )
+    monkeypatch.setattr(main.st, "expander", lambda *args, **kwargs: nullcontext())
+    monkeypatch.setattr(main.st, "container", lambda *args, **kwargs: nullcontext())
+    for name in ("subheader", "caption", "markdown", "info", "warning"):
+        monkeypatch.setattr(main.st, name, lambda *args, **kwargs: None)
+
+    main._render_agent_rooms(chat, {}, {}, render_user_room=False)
+
+    assert rendered == [
+        ("groq_cloud", request_id),
+        ("cloudflare_workers_ai", request_id),
+    ]
+    # The renderer must merge into detached display copies only. Neither the live
+    # RequestRecord nor the canonical Conversation record may be mutated.
+    assert chat == original_chat
