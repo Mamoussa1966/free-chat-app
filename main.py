@@ -2887,6 +2887,224 @@ def hotfix1634_bridge_boundary_self_test() -> dict:
 
 
 
+def _run_round_parallel_provider_seats(
+    user_prompt: str,
+    chat: dict,
+    round_no: int,
+    credentials: dict,
+    attachments: list[dict],
+    model_candidates: dict,
+    current_user_message_id: str,
+    deadline: float | None,
+    request_id: str,
+    bridge_controls,
+    selected_seat_keys,
+    enforce_zero_cost_model_policy: bool,
+    independent_provider_context: bool,
+    on_seat_result=None,
+    on_seat_stage=None,
+) -> list[dict]:
+    """Run selected independent participant seats concurrently and publish serially.
+
+    Each isolated worker receives only one selected seat, so its own provider-seat
+    deadline is not divided by the number of other participants. Provider work
+    runs concurrently; canonical checkpoints and UI progress callbacks stay on
+    this coordinating thread to avoid concurrent conversation writes.
+    """
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    from queue import Empty, Queue
+
+    seats = get_seats()
+    ordered_seats = _round_provider_execution_order(seats, strict_live_bridge=False)
+    selected_set = {str(key).strip() for key in selected_seat_keys if str(key).strip()}
+    selected_seats = [seat for seat in ordered_seats if seat.key in selected_set]
+    if len(selected_seats) < 2:
+        raise RuntimeError("PARALLEL_COUNCIL_REQUIRES_MULTIPLE_SELECTED_SEATS")
+
+    # The current zero-cost policy permits at most three API participants
+    # (Gemini, Groq Cloud and Cloudflare Workers AI). Keep concurrency bounded
+    # to that policy ceiling rather than creating one thread per model cascade.
+    max_workers = min(3, len(selected_seats))
+    stage_events: Queue = Queue()
+    result_by_key: dict[str, dict] = {}
+    placeholder_by_key: dict[str, dict] = {}
+    callback_error: BaseException | None = None
+
+    def worker_stage_callback(event: dict) -> None:
+        if isinstance(event, dict):
+            stage_events.put(copy.deepcopy(event))
+
+    def flush_stage_events() -> None:
+        nonlocal callback_error
+        while True:
+            try:
+                event = stage_events.get_nowait()
+            except Empty:
+                break
+            # Each isolated worker reports its own Round entry. The parent Round
+            # already emitted the one authoritative ROUND_EXECUTION_ENTERED event.
+            if str(event.get("seat") or "").strip().upper() == "ROUND":
+                continue
+            if callable(on_seat_stage):
+                try:
+                    on_seat_stage(copy.deepcopy(event))
+                except BaseException as exc:
+                    if callback_error is None:
+                        callback_error = exc
+
+    def run_one_seat(seat):
+        worker_chat = copy.deepcopy(chat)
+        return _run_round(
+            user_prompt,
+            worker_chat,
+            round_no,
+            credentials,
+            attachments,
+            model_candidates,
+            current_user_message_id,
+            deadline,
+            request_id,
+            bridge_controls=bridge_controls,
+            selected_seat_keys=(seat.key,),
+            enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+            independent_provider_context=independent_provider_context,
+            peer_review_context_by_seat=None,
+            on_seat_result=None,
+            on_seat_stage=worker_stage_callback,
+        )
+
+    future_to_seat = {}
+    with ThreadPoolExecutor(
+        max_workers=max_workers,
+        thread_name_prefix="ai-council-participant",
+    ) as executor:
+        # Submit all selected seats before waiting for any result. Each child sees
+        # the same pre-round conversation snapshot; current-round peer answers are
+        # gathered by the Chairman after all participants have completed.
+        for seat in selected_seats:
+            future = executor.submit(run_one_seat, seat)
+            future_to_seat[future] = seat
+
+        pending = set(future_to_seat)
+        while pending:
+            done, pending = wait(
+                pending,
+                timeout=0.1,
+                return_when=FIRST_COMPLETED,
+            )
+            flush_stage_events()
+            for future in done:
+                seat = future_to_seat[future]
+                try:
+                    worker_rows = future.result()
+                    if not isinstance(worker_rows, list):
+                        worker_rows = []
+                except Exception as exc:
+                    worker_rows = []
+                    selected_result = _worker_failure(
+                        seat, exc, model_candidates, request_id, round_no
+                    )
+                else:
+                    if not placeholder_by_key:
+                        for row in worker_rows:
+                            if not isinstance(row, dict):
+                                continue
+                            row_key = str(row.get("seat") or "").strip()
+                            row_status = str(row.get("status") or "").strip().upper()
+                            if (
+                                row_key
+                                and row_key not in selected_set
+                                and row_status in {
+                                    "NOT_SELECTED",
+                                    "NOT_REQUESTED_FOR_STRICT_BRIDGE_CLOSURE",
+                                }
+                            ):
+                                placeholder_by_key[row_key] = copy.deepcopy(row)
+                    selected_result = next(
+                        (
+                            copy.deepcopy(row)
+                            for row in worker_rows
+                            if isinstance(row, dict)
+                            and str(row.get("seat") or "").strip() == seat.key
+                            and str(row.get("status") or "").strip().upper() != "NOT_SELECTED"
+                        ),
+                        None,
+                    )
+                    if selected_result is None:
+                        selected_result = _worker_failure(
+                            seat,
+                            RuntimeError("PARALLEL_PARTICIPANT_RESULT_MISSING"),
+                            model_candidates,
+                            request_id,
+                            round_no,
+                        )
+
+                result_by_key[seat.key] = selected_result
+                # Checkpoint each completed participant in completion order, but
+                # always from this single coordinator thread. The background UI
+                # fragment can therefore display the first durable answer without
+                # waiting for the slowest participant or racing another DB write.
+                if callable(on_seat_result):
+                    try:
+                        on_seat_result(copy.deepcopy(selected_result))
+                    except BaseException as exc:
+                        if callback_error is None:
+                            callback_error = exc
+                flush_stage_events()
+
+        flush_stage_events()
+
+    def not_selected_result(seat) -> dict:
+        return {
+            "seat": seat.key,
+            "name": seat.name,
+            "label": seat.label,
+            "status": "NOT_SELECTED",
+            "classification": "NOT_SELECTED",
+            "dispatch_decision": "DISPATCH_SUPPRESSED",
+            "dispatch_reason": "OPERATOR_DID_NOT_SELECT_PROVIDER",
+            "dispatch_accepted": False,
+            "dispatch_gate": "EXPLICIT_PROVIDER_SELECTION",
+            "mode": "internal",
+            "model": "",
+            "executed_model": "",
+            "content": "",
+            "attempt_summaries": [],
+            "attempt_telemetry": [],
+            "attempted_models": [],
+            "official_authenticated": False,
+            "execution_started": False,
+            "runtime_execution_events": [],
+            "request_id": request_id,
+            "round": round_no,
+            "request_routed": False,
+            "model_candidates_configured": bool(model_candidates.get(seat.key)),
+        }
+
+    round_results = []
+    for seat in ordered_seats:
+        if seat.key in result_by_key:
+            round_results.append(result_by_key[seat.key])
+        elif seat.key in placeholder_by_key:
+            round_results.append(placeholder_by_key[seat.key])
+        elif seat.key not in selected_set:
+            round_results.append(not_selected_result(seat))
+        else:
+            round_results.append(
+                _worker_failure(
+                    seat,
+                    RuntimeError("PARALLEL_PARTICIPANT_RESULT_MISSING"),
+                    model_candidates,
+                    request_id,
+                    round_no,
+                )
+            )
+
+    if callback_error is not None:
+        raise RuntimeError("PARALLEL_PARTICIPANT_CHECKPOINT_CALLBACK_FAILED") from callback_error
+    return round_results
+
+
 def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None, on_seat_stage=None) -> list[dict]:
     # HOTFIX125.4: a continuation may never reach the round/provider layer.  The
     # orchestrator gate normally catches this earlier; this invariant is defense-in-depth.
@@ -2922,6 +3140,50 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
     # Legacy isolated diagnostics may use an application-owned test value; final
     # runtime closure must use only a proven live DeepSeek execution as its source.
     strict_live_bridge = _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
+    selected_set = (
+        None
+        if selected_seat_keys is None
+        else {str(key).strip() for key in selected_seat_keys if str(key).strip()}
+    )
+    from attachment_utils import is_image as _is_image_attachment
+    has_image_input = any(
+        _is_image_attachment(item) for item in (attachments or [])
+    )
+    parallel_order = (
+        [
+            seat
+            for seat in _round_provider_execution_order(seats, strict_live_bridge=False)
+            if selected_set is not None and seat.key in selected_set
+        ]
+        if selected_set is not None else []
+    )
+    # Parallelize ordinary text-only participant requests. Strict Bridge tests
+    # retain their source->target dependency, image requests retain Gemini-first
+    # vision handoff, and peer-review contexts retain their explicit ordering.
+    if (
+        len(parallel_order) > 1
+        and not bridge_test_active
+        and not strict_live_bridge
+        and not has_image_input
+        and not peer_review_context_by_seat
+    ):
+        return _run_round_parallel_provider_seats(
+            user_prompt,
+            chat,
+            round_no,
+            credentials,
+            attachments,
+            model_candidates,
+            current_user_message_id,
+            deadline,
+            request_id,
+            bridge_controls,
+            selected_set,
+            enforce_zero_cost_model_policy,
+            independent_provider_context,
+            on_seat_result=on_seat_result,
+            on_seat_stage=on_seat_stage,
+        )
     bridge = SharedContextBridge(
         (
             ""
