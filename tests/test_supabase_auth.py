@@ -5,9 +5,10 @@ import time
 import uuid
 
 import pytest
+import requests
 
 import supabase_auth as auth_module
-from supabase_auth import SupabaseAuthClient, SupabaseAuthError
+from supabase_auth import SupabaseAuthClient, SupabaseAuthError, SupabaseAuthTransientError
 
 
 PROJECT_URL = "https://council-auth-test.supabase.co"
@@ -409,3 +410,109 @@ def test_login_requires_a_non_empty_password_before_network():
         client.sign_in("a@gmail.com", "")
 
     assert transport.calls == []
+
+def test_restore_classifies_network_timeout_as_transient_and_never_as_session_rejection():
+    class TimeoutOnUser(FakeAuthTransport):
+        def request(self, method, url, **kwargs):
+            if method == "GET" and url.endswith("/auth/v1/user"):
+                raise requests.Timeout("sensitive transport detail")
+            return super().request(method, url, **kwargs)
+
+    client, _ = make_client(TimeoutOnUser())
+    state = {
+        "access_token": ACCESS_A,
+        "refresh_token": REFRESH_A,
+        "expires_at": int(time.time()) + 3600,
+        "user_id": USER_ID,
+        "email": "a@gmail.com",
+        "verified_at": int(time.time()) - 600,
+    }
+
+    with pytest.raises(SupabaseAuthTransientError) as caught:
+        client.restore_or_refresh(state)
+
+    assert caught.value.operation == "GET /user"
+    assert "sensitive transport detail" not in str(caught.value)
+    assert "access-user-a" not in str(caught.value)
+    assert caught.value.pending_session_state is None
+
+
+def test_restore_classifies_auth_503_as_transient_not_as_a_revoked_session():
+    class UnavailableUser(FakeAuthTransport):
+        def request(self, method, url, **kwargs):
+            if method == "GET" and url.endswith("/auth/v1/user"):
+                return FakeResponse(503, {"msg": "token=DO_NOT_LEAK"})
+            return super().request(method, url, **kwargs)
+
+    client, _ = make_client(UnavailableUser())
+    state = {
+        "access_token": ACCESS_A,
+        "refresh_token": REFRESH_A,
+        "expires_at": int(time.time()) + 3600,
+        "user_id": USER_ID,
+        "email": "a@gmail.com",
+        "verified_at": int(time.time()) - 600,
+    }
+
+    with pytest.raises(SupabaseAuthTransientError) as caught:
+        client.restore_or_refresh(state)
+
+    assert caught.value.operation == "GET /user"
+    assert "DO_NOT_LEAK" not in str(caught.value)
+
+
+def test_refresh_keeps_rotated_tokens_when_following_identity_read_times_out():
+    class RotatedButUserUnavailable(FakeAuthTransport):
+        def request(self, method, url, **kwargs):
+            if method == "GET" and url.endswith("/auth/v1/user"):
+                authorization = (kwargs.get("headers") or {}).get("Authorization", "")
+                if authorization == "Bearer new-access":
+                    raise requests.Timeout("identity verification timed out")
+            return super().request(method, url, **kwargs)
+
+    client, _ = make_client(RotatedButUserUnavailable())
+    state = {
+        "access_token": ACCESS_A,
+        "refresh_token": REFRESH_A,
+        "expires_at": 1,
+        "user_id": USER_ID,
+        "email": "owner@example.org",
+        "verified_at": 0,
+    }
+
+    with pytest.raises(SupabaseAuthTransientError) as caught:
+        client.restore_or_refresh(state)
+
+    pending = caught.value.pending_session_state
+    assert pending is not None
+    assert pending["access_token"] == "new-access"
+    assert pending["refresh_token"] == "new-refresh"
+    assert pending["user_id"] == USER_ID
+    assert pending["email"] == "owner@example.org"
+    assert pending["issuer"] == PROJECT_URL + "/auth/v1"
+    assert pending["expires_at"] > int(time.time())
+    assert pending["verified_at"] == 0
+    assert "new-access" not in str(caught.value)
+    assert "new-refresh" not in str(caught.value)
+
+def test_explicit_auth_401_still_rejects_a_saved_session():
+    class RejectedUser(FakeAuthTransport):
+        def request(self, method, url, **kwargs):
+            if method == "GET" and url.endswith("/auth/v1/user"):
+                return FakeResponse(401, {"msg": "invalid token"})
+            return super().request(method, url, **kwargs)
+
+    client, _ = make_client(RejectedUser())
+    state = {
+        "access_token": ACCESS_A,
+        "refresh_token": REFRESH_A,
+        "expires_at": int(time.time()) + 3600,
+        "user_id": USER_ID,
+        "email": "a@gmail.com",
+        "verified_at": int(time.time()) - 600,
+    }
+
+    with pytest.raises(SupabaseAuthError) as caught:
+        client.restore_or_refresh(state)
+
+    assert not isinstance(caught.value, SupabaseAuthTransientError)

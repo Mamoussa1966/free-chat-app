@@ -125,6 +125,24 @@ class SupabaseAuthError(RuntimeError):
     """Expected, user-safe authentication failure (never contains response bodies)."""
 
 
+class SupabaseAuthTransientError(SupabaseAuthError):
+    """A temporary Auth transport/service failure; the saved session is not rejected."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        operation: str = "",
+        pending_session_state: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(str(message or "تعذر التحقق من جلسة الدخول مؤقتًا."))
+        self.operation = str(operation or "")[:96]
+        # This remains server-side only. Exception args/repr never contain tokens.
+        self.pending_session_state = (
+            dict(pending_session_state) if isinstance(pending_session_state, dict) else None
+        )
+
+
 @dataclass(frozen=True)
 class SupabaseAuthSession:
     access_token: str
@@ -256,6 +274,9 @@ class SupabaseAuthClient:
             headers["User-Agent"] = auth_user_agent
         if access_token:
             headers["Authorization"] = f"Bearer {access_token}"
+        operation = (
+            f"{str(method or '').upper()} /{str(path or '').split('?', 1)[0].lstrip('/')}"
+        )[:96]
         try:
             response = self._session.request(
                 method,
@@ -265,11 +286,35 @@ class SupabaseAuthClient:
                 timeout=self.timeout,
             )
         except requests.RequestException:
-            raise SupabaseAuthError("تعذر الاتصال بخدمة تسجيل الدخول. حاول مرة أخرى.") from None
+            # A timeout/network error is not proof that an Auth session was revoked.
+            # In particular, a refresh POST may have reached GoTrue even if its
+            # response was lost; preserve the parent refresh token for safe recovery.
+            raise SupabaseAuthTransientError(
+                "تعذر الاتصال بخدمة تسجيل الدخول مؤقتًا. لم يتم اعتبار الجلسة منتهية.",
+                operation=operation
+            ) from None
         except Exception:
-            raise SupabaseAuthError("تعذر إكمال طلب تسجيل الدخول.") from None
+            # Exceptions raised by the transport adapter are also non-authoritative:
+            # keep the encrypted session and let the caller retry deliberately.
+            raise SupabaseAuthTransientError(
+                "تعذر إكمال طلب التحقق من تسجيل الدخول مؤقتًا.",
+                operation=operation
+            ) from None
 
         status = int(getattr(response, "status_code", 0) or 0)
+        request_path = str(path or "").split("?", 1)[0].strip("/").lower()
+        transient_status = (
+            status <= 0
+            or status in {408, 425, 429}
+            or 500 <= status <= 599
+            # GoTrue documents 403 as a feature/permission denial in some cases;
+            # it is not sufficient evidence that a saved user session is revoked.
+            or (
+                status in {403, 404}
+                and str(method or "").upper() == "GET"
+                and request_path == "user"
+            )
+        )
         if not 200 <= status < 300:
             # Inspect only an allowlisted pattern to give actionable errors.
             # Never return or log raw response data, which can contain user values.
@@ -435,6 +480,8 @@ class SupabaseAuthClient:
                 message = "تعذر إنشاء الحساب بهذه البيانات."
             else:
                 message = f"تعذر إكمال المصادقة (HTTP {status or 'unknown'})."
+            if transient_status and provider_error_code not in {"invalid_credentials", "invalid_grant"}:
+                raise SupabaseAuthTransientError(message, operation=operation)
             raise SupabaseAuthError(message)
 
         # Supabase Auth sign-out commonly returns HTTP 204 with no JSON body.
@@ -444,9 +491,15 @@ class SupabaseAuthClient:
         try:
             data = response.json()
         except Exception:
-            raise SupabaseAuthError("أرجعت خدمة المصادقة استجابة غير صالحة.") from None
+            raise SupabaseAuthTransientError(
+                "أرجعت خدمة المصادقة استجابة غير مكتملة مؤقتًا. أعد المحاولة.",
+                operation=operation
+            ) from None
         if not isinstance(data, dict):
-            raise SupabaseAuthError("أرجعت خدمة المصادقة استجابة غير صالحة.")
+            raise SupabaseAuthTransientError(
+                "أرجعت خدمة المصادقة استجابة غير مكتملة مؤقتًا. أعد المحاولة.",
+                operation=operation
+            )
         return data
 
     @staticmethod
@@ -645,7 +698,13 @@ class SupabaseAuthClient:
             return
         self._request("POST", "logout?scope=local", access_token=token)
 
-    def refresh_session(self, refresh_token: str) -> SupabaseAuthSession:
+    def refresh_session(
+        self,
+        refresh_token: str,
+        *,
+        expected_user_id: str = "",
+        previous_email: str = "",
+    ) -> SupabaseAuthSession:
         token = str(refresh_token or "").strip()
         if not token:
             raise SupabaseAuthError("انتهت الجلسة؛ سجّل الدخول من جديد.")
@@ -657,8 +716,17 @@ class SupabaseAuthClient:
         access = str(data.get("access_token") or "").strip()
         refresh = str(data.get("refresh_token") or "").strip()
         if not access or not refresh:
-            raise SupabaseAuthError("تعذر تجديد الجلسة؛ سجّل الدخول من جديد.")
-        return self._session_from_tokens(data, access, refresh)
+            raise SupabaseAuthTransientError(
+                "تعذر تأكيد استجابة تجديد الجلسة. احتفظنا بالجلسة السابقة؛ أعد المحاولة.",
+                operation="POST /token",
+            )
+        return self._session_from_tokens(
+            data,
+            access,
+            refresh,
+            expected_user_id=expected_user_id,
+            previous_email=previous_email,
+        )
 
     def get_verified_user(self, access_token: str) -> dict[str, Any]:
         token = str(access_token or "").strip()
@@ -669,18 +737,28 @@ class SupabaseAuthClient:
         try:
             normalized_id = str(uuid.UUID(user_id))
         except (TypeError, ValueError, AttributeError):
-            raise SupabaseAuthError("لم تستطع خدمة المصادقة إثبات هوية المستخدم.") from None
+            raise SupabaseAuthTransientError(
+                "تعذر التحقق من هوية المستخدم من استجابة المصادقة. أعد المحاولة.",
+                operation="GET /user"
+            ) from None
         if normalized_id != user_id.lower():
-            raise SupabaseAuthError("لم تستطع خدمة المصادقة إثبات هوية المستخدم.")
+            raise SupabaseAuthTransientError(
+                "تعذر التحقق من هوية المستخدم من استجابة المصادقة. أعد المحاولة.",
+                operation="GET /user"
+            )
         # The ID is accepted only from the authenticated Auth /user response;
         # never derive authorization identity from an email or decoded JWT claim.
         return {**user, "id": normalized_id}
 
     def _session_from_tokens(
-        self, response_data: dict[str, Any], access_token: str, refresh_token: str
+        self,
+        response_data: dict[str, Any],
+        access_token: str,
+        refresh_token: str,
+        *,
+        expected_user_id: str = "",
+        previous_email: str = "",
     ) -> SupabaseAuthSession:
-        user = self.get_verified_user(access_token)
-        user_id = str(user["id"])
         try:
             expires_at = int(
                 response_data.get("expires_at")
@@ -688,6 +766,24 @@ class SupabaseAuthClient:
             )
         except (TypeError, ValueError):
             expires_at = int(time.time()) + 3600
+        try:
+            user = self.get_verified_user(access_token)
+        except SupabaseAuthTransientError as exc:
+            # GoTrue may already have rotated the refresh token. Keep the new pair
+            # encrypted and server-side for a later /user verification; do not treat
+            # these unverified credentials as an authenticated app session.
+            if expected_user_id:
+                exc.pending_session_state = {
+                    "access_token": str(access_token or ""),
+                    "refresh_token": str(refresh_token or ""),
+                    "expires_at": int(expires_at),
+                    "user_id": str(expected_user_id),
+                    "email": str(previous_email or ""),
+                    "issuer": self.issuer,
+                    "verified_at": 0,
+                }
+            raise
+        user_id = str(user["id"])
         return SupabaseAuthSession(
             access_token=access_token,
             refresh_token=refresh_token,
@@ -712,7 +808,11 @@ class SupabaseAuthClient:
             raise SupabaseAuthError("انتهت الجلسة؛ سجّل الدخول من جديد.")
         now = int(time.time())
         if expires_at <= now + 90:
-            renewed = self.refresh_session(refresh)
+            renewed = self.refresh_session(
+                refresh,
+                expected_user_id=old_user_id,
+                previous_email=str(session_state.get("email") or ""),
+            )
             if renewed.user_id != old_user_id:
                 raise SupabaseAuthError("تغيّرت هوية الجلسة؛ سجّل الدخول من جديد.")
             return renewed

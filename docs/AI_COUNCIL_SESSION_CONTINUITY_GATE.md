@@ -727,3 +727,15 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - The anonymous native-host workflow on candidate head `7039320bace8aa89feb01e3934478abdb33c39e0` reached the expected Streamlit Community Cloud host but was redirected through native `/-/auth/app` and `/-/login` endpoints to Streamlit's own access-denied sign-in page. The sanitized evidence artifact is run `52698651746`, artifact ID `18218744032`; screenshot and JSON prove it is Streamlit's sign-in screen, not the Worker 404 shell.
 - Candidate test script change recognizes this exact auth redirect only as `PASS_NATIVE_STREAMLIT_AUTH_GATE`; it does not call it a successful authenticated app-shell render. It still fails unexpected host/redirect paths, application errors or a Worker 404. No hosting, sharing, Auth or permission configuration is modified.
 - A post-merge Runtime Identity run against the exact Production SHA and owner-provided live Runtime Identity remain mandatory; the anonymous auth-gate classification cannot substitute for them.
+
+---
+
+## 2026-12-30 — Auth session preservation after transient Supabase failures (candidate)
+
+- Immutable Acceptance Baseline remains pinned at commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; no re-anchor or edit.
+- Exact Production base: `39efb4217e2f22923a79e0c4427de94ac175cace` on protected `gitops-v0.4-final`. Latest owner incident report/source audit: Issue #79 comment #8213586237.
+- Confirmed source defect: transport/network errors were wrapped as the same exception type as rejected Auth credentials, and the restore gate cleared the encrypted browser session for either. A timeout, rate limit, or Auth server 5xx could therefore erase a recoverable login envelope.
+- Candidate branch `fix/preserve-auth-session-on-transient-supabase-errors-20261230` separates retryable Auth transport/service failures from explicit credential/session rejection. Transient errors keep the browser envelope intact and show a manual retry. A rotated token pair whose subsequent /user validation fails transiently is re-sealed with `verified_at=0`; app access remains blocked until the same owner is confirmed by Auth.
+- Explicit invalid-grant/401, owner identity mismatch and malformed/tampered local envelopes remain fail-closed. No unverified token is accepted as authenticated, and no ambiguous refresh POST is replayed automatically.
+- No live login, token refresh, password reset, service mutation, secret/config change, Auth settings, RLS/schema/data, Cloudflare, or provider inference occurred. No paid API or quota was used; strict $0 maintained.
+- Exact-head regression and release ZIP/SHA, Mobile/Auth, Voice, applicable RLS, merge review and post-merge Runtime Identity are required. Candidate not yet merged/deployed.
