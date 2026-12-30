@@ -74,7 +74,8 @@ def main() -> int:
             response = page.goto(APP_URL, wait_until="domcontentloaded", timeout=60_000)
             report["http_status"] = response.status if response is not None else None
             page.wait_for_function(
-                "() => document.title && document.title.toLowerCase().includes('ai council')",
+                "() => (document.title && document.title.toLowerCase().includes('ai council')) "
+                "|| (document.body && document.body.innerText.toLowerCase().includes('you do not have access to this app'))",
                 timeout=45_000,
             )
             page.wait_for_timeout(3_000)
@@ -86,6 +87,26 @@ def main() -> int:
             streamlit_shell = page.locator("#root").count() == 1 and bool(title.strip())
             unexpected = "Unexpected Application Error" in body
             not_found = "404 Not Found" in body
+            redirects = report.get("redirects") or []
+            saw_streamlit_auth_app = any(
+                item.get("url", {}).get("host") == "share.streamlit.io"
+                and item.get("url", {}).get("path") == "/-/auth/app"
+                and item.get("status") == 303
+                for item in redirects if isinstance(item, dict)
+            )
+            saw_native_login = any(
+                item.get("url", {}).get("host") == EXPECTED_HOST
+                and item.get("url", {}).get("path") == "/-/login"
+                and item.get("status") == 303
+                for item in redirects if isinstance(item, dict)
+            )
+            auth_denial = (
+                "you do not have access to this app" in body.lower()
+                and "please sign in to continue" in body.lower()
+            )
+            native_streamlit_auth_gate = bool(
+                saw_streamlit_auth_app and saw_native_login and auth_denial
+            )
 
             report.update({
                 "final_url": final,
@@ -95,27 +116,43 @@ def main() -> int:
                 "unexpected_application_error": unexpected,
                 "not_found_text": not_found,
                 "streamlit_page_shell": streamlit_shell,
+                "native_streamlit_auth_gate": native_streamlit_auth_gate,
             })
             page.screenshot(
                 path=str(OUT / "native-streamlit-first-view-390x844.png"),
                 full_page=True,
             )
 
-            assert final["host"] == EXPECTED_HOST, (
-                f"App navigation left the native Streamlit host: {final}"
-            )
-            assert response is not None and response.status == 200, (
-                f"Native Streamlit root did not return HTTP 200: {report['http_status']}"
-            )
-            assert root_present and streamlit_shell, (
-                f"Native Streamlit SPA shell did not initialize: {report}"
-            )
-            assert not unexpected and not not_found, (
-                f"Native Streamlit host returned the reported Worker 404 shell: {report}"
-            )
-            assert "AI Council" in title, f"Unexpected hosted app title: {title!r}"
-
-            report["result"] = "PASS_NATIVE_STREAMLIT_SHELL"
+            if native_streamlit_auth_gate:
+                # A private Community Cloud app legitimately returns the native
+                # Streamlit sign-in gate to an anonymous browser. This proves the
+                # configured host and auth redirect path; it does NOT claim the
+                # authenticated AI Council shell was rendered.
+                assert response is not None and response.status in {200, 404}, (
+                    f"Unexpected HTTP status on the native Streamlit auth gate: {report['http_status']}"
+                )
+                assert final["host"] in {EXPECTED_HOST, "share.streamlit.io"}, (
+                    f"Authentication gate left the native Streamlit host: {final}"
+                )
+                assert not unexpected and not not_found, (
+                    f"Native Streamlit auth gate rendered an application/Worker error: {report}"
+                )
+                report["result"] = "PASS_NATIVE_STREAMLIT_AUTH_GATE"
+            else:
+                assert final["host"] == EXPECTED_HOST, (
+                    f"App navigation left the native Streamlit host: {final}"
+                )
+                assert response is not None and response.status == 200, (
+                    f"Native Streamlit root did not return HTTP 200: {report['http_status']}"
+                )
+                assert root_present and streamlit_shell, (
+                    f"Native Streamlit SPA shell did not initialize: {report}"
+                )
+                assert not unexpected and not not_found, (
+                    f"Native Streamlit host returned the reported Worker 404 shell: {report}"
+                )
+                assert "AI Council" in title, f"Unexpected hosted app title: {title!r}"
+                report["result"] = "PASS_NATIVE_STREAMLIT_SHELL"
         except Exception as exc:
             report["result"] = "FAIL"
             report["error_type"] = type(exc).__name__
