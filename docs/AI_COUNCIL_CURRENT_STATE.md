@@ -985,3 +985,55 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Corrective candidate on `fix/preserve-auth-session-on-transient-supabase-errors-20261230`: introduce a distinct transient Auth exception for network/timeout, 408/425/429, 5xx, and malformed service responses. Keep the encrypted session and offer explicit retry for transient errors; only explicit invalid/revoked credentials, owner mismatch, or invalid local envelope remain fail-closed. If refresh returns a new pair but the subsequent identity read fails transiently, persist the new pair encrypted with `verified_at=0` and keep the room gated until a later Auth /user verification succeeds.
 - This is deliberately a code-only correction. No Auth configuration, secret/key, password, token, session revocation, RLS, schema, Supabase data, Cloudflare, provider, billing, or Production service setting is changed. No live provider inference or Auth login/refresh request was performed by CI tests. Strict $0 remains mandatory.
 - PR #557 merged at 3fe14c07c98118a7ceea961b32391553cfda4e3f after exact-head automated acceptance. Production HEAD is verified at that merge SHA; live Streamlit Runtime Identity remains unproven for the owner-confirmed MGB hostname. Required gates include full regression/release ZIP+SHA, Mobile/Auth session restore and account isolation, Voice, applicable RLS, code/review inspection, then post-merge Production HEAD and fresh owner Runtime Identity.
+
+
+---
+
+## 2026-12-30 — Owner Runtime Identity PASS on MGB; explain missing sidebar email; PR #556 and Android root-cause reconciliation
+
+### Authoritative production runtime evidence (owner-supplied in-app report)
+
+- Owner supplied a fresh live Runtime Identity report for the exact protected Production checkout `gitops-v0.4-final` commit `8b258146f3d18667f7886117a9414b554aca71ec`.
+- `observed_git_commit_from_git=true`; `observed_git_commit_source=git_rev_parse_HEAD`; `observed_git_commit_sha=8b258146f3d18667f7886117a9414b554aca71ec`; displayed runtime commit agrees; `Runtime Match=True`.
+- HOTFIX123 Release Identity Gate = PASS; frozen provider = `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`.
+- V26.3 authoritative conversation persistence and Message→Request→Round chain are reported present; HOTFIX145 core preserved.
+- Runtime UI revision = `council-main-room-v4-20261216`.
+- Source-bundle contract = `hotfix164.30-deployment-source-attestation/v1`; `source_bundle_complete=true`; source bundle SHA-256 = `df8cde8f51fc0223ac7deb9fa1447a4c9345e02a3b7a40ee4bbbf69edb5e37d3`.
+- Public runtime probe = PASS and matches runtime attestation; public module SHA-256 = `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; public-probe source-bundle SHA-256 = `b089e9d5133353f41d58ac1155614db23119124c9bfad03dec94a68d064069a0`.
+- Linux process start = 2026-12-30 09:36:17 UTC / 12:36:17 AST, PID 247. Main import completed at 09:36:26.042 UTC. The first owner browser script entry in the provided metrics is 14:59:30.870 UTC; `startup_module_ready_to_run_app_seconds=19384.818` measures the elapsed idle interval from module-ready to that first script execution, not the page's browser loading duration. A normal room script completed in 0.0566 seconds in run 1; browser first-contentful-paint was 3400 ms and the composer was visible at about 5454 ms. Do not interpret the 5h23m elapsed field as a 5h23m page load.
+
+### Sidebar email absence — source-proven explanation; no account deletion
+
+- The same owner report records `supabase_auth_configuration=DISABLED` and `supabase_auth_gate=ALLOWED`. This means the current Streamlit process did not activate Supabase Auth; the normal Council UI was allowed to continue without the Supabase login gate.
+- Source: `supabase_streamlit_auth.py:get_supabase_config()` reads `SUPABASE_AUTH_ENABLED` and treats only `1/true/yes/on` as enabled. `is_supabase_auth_active()` additionally requires the Supabase URL, publishable key, and a verified Auth session object.
+- Source: `main.py:_render_sidebar()` displays `🔐 الحساب: ...` and the Supabase logout button only inside `if is_supabase_auth_active(st)`. The email is read from the active Auth session; it is not a hard-coded label or a separate account record.
+- Therefore the missing sidebar email/logout is explained by the current Auth configuration/session state, not deletion of the user account. The report does not reveal the actual secret value; it is only safe to conclude that the Auth enable flag was not effective in this runtime (e.g. disabled/unset). Do not expose, log, or guess secret values.
+- `docs/SUPABASE_AUTH_ROLLOUT.md` explicitly states Auth is opt-in, defaults `SUPABASE_AUTH_ENABLED` to false, and should only be enabled after the live two-account Auth/PostgREST acceptance gate. `.streamlit/secrets.toml.example` likewise documents the flag as disabled by default.
+- The same third return value from `get_supabase_config()` is used as `storage_enabled` by the canonical conversation checkpoint path. When false, the code returns before creating the owner-bound Supabase repository; account-scoped durable conversation loading/saving is therefore not active in that process. Session-only UI use is distinct from durable cloud persistence.
+- Existing Supabase account and conversation records were not deleted by PR #556, PR #557, or PR #558. The earlier read-only account check found the existing account/email confirmed; no account-delete, password reset, Auth setting mutation, RLS/schema/data mutation, or secret modification was performed in this recovery.
+- Exact reason why the live MGB app's Auth enable setting is currently ineffective is NOT_PROVEN from the runtime report. The connected GitHub tools do not expose Streamlit Secrets values; do not infer that a secret was removed. Do not change Secrets or enable Auth until the app's current Streamlit configuration and required live Auth/PostgREST gate are verified and the owner explicitly authorizes that change.
+- Importance: the sidebar email and logout control are indicators/actions for the authenticated account. Active Supabase Auth is also required for owner-bound cloud history/storage and RLS context. Their absence does not prove data deletion, but means this process is not currently using the authenticated durable-storage path.
+
+### PR #556 causal analysis
+
+- PR #556 (#556, merge SHA `39efb4217e2f22923a79e0c4427de94ac175cace`) introduced parallel participant execution and progressive Chairman/Gemini Interactions supervision. It changed orchestration/Chairman code in `main.py`, `council_chairman.py`, and added `chairman_interactions.py` / `progressive_chairman.py` plus related tests and acceptance documentation.
+- Exact PR #556 changed-file inventory was nine files. It did not change `supabase_auth.py`, `supabase_streamlit_auth.py`, the browser session bridge, the Android `MainActivity.java`, Auth/redirect settings, Streamlit Secrets, RLS/schema, or user account/conversation data. Unified PR diff inspection found no Auth-session/config/clear-session code hunks.
+- Thus PR #556 did not directly delete the email, revoke the account, clear Auth storage, or change Android's native host. Its deployment/restart may have coincided with re-execution of an existing session-restore path, but the precise Auth response during the owner's incident is NOT_PROVEN because no dedicated Auth log stream was available. Preserve this distinction: temporal association is not proof of direct causation.
+- The separate pre-existing Auth defect was independently identified: transport/network errors could be normalized as `SupabaseAuthError`, then treated by the restore gate as definitive credential rejection, clearing the encrypted browser session envelope. PR #557 added `SupabaseAuthTransientError` handling so transient service/network failures preserve the session; explicit invalid credentials/owner mismatch/tampered envelope remain fail-closed. PR #557 remains in Production.
+- The actual Android mobile-host mismatch was independently proven: the pre-PR #558 Android `MainActivity.java` loaded the qmq Streamlit host, while the owner-confirmed host is exactly `https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app/`. PR #556 did not touch Android source. This hard-coded host mismatch explains why the installed Android 1.0.42 could open the wrong Streamlit app/access boundary; it is distinct from the missing sidebar email/Auth configuration.
+
+### PR #558 rollback and Android release outcome
+
+- PR #558 was squash-merged into protected Production as `8b258146f3d18667f7886117a9414b554aca71ec`. It removes the complete PR #556 execution/progressive-Chairman delta, retains PR #557's Auth transient-session fix, and changes Android 7+ native WebView/probes to the exact owner-confirmed MGB origin. Android 6 compatibility Worker path is unchanged.
+- Android version 1.0.43 / versionCode 43 was built on the protected Production commit using the persistent owner signing key. The owner certificate check passed; APK was non-debuggable, zipaligned, checksum-verified, and the Android 15 emulator successfully upgraded from 1.0.42 and launched the app.
+- Immutable GitHub Release `android-v1.0.43` (release ID 504072769) was published successfully: https://github.com/Mamoussa1966/free-chat-app/releases/tag/android-v1.0.43
+- APK: https://github.com/Mamoussa1966/free-chat-app/releases/download/android-v1.0.43/app-debug.apk
+- APK SHA-256: `62a43d49c7a8a2b7fcb7495aab3cd658673ee208fa50ed611fb91e795956bc`.
+- Historical anonymous post-merge Runtime Identity workflow #52772217333 failed with `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT` after 15 attempts despite health HTTP 200. Keep that workflow's failure as historical evidence. The newer owner in-app Runtime Identity above independently proves the exact Production SHA and complete source bundle; therefore current live Runtime Identity is now PASS, without rewriting the old CI result.
+- No Cloudflare account/Worker/deployment, billing, paid provider/API, Local Engine, secrets, Auth settings, password/tokens, RLS/schema, account, or production conversation data were changed. Strict $0 / no Paid fallback remains.
+
+### Required next handling
+
+- Do not tell the owner that the account/email was deleted. The observed cause of the missing sidebar identity is the inactive Supabase Auth configuration/session path.
+- Do not enable `SUPABASE_AUTH_ENABLED`, modify Streamlit/Supabase Secrets, or alter Auth redirects until the current MGB app configuration is inspected without disclosing secret values, the documented live two-account Auth/PostgREST acceptance gate is confirmed, and the owner explicitly authorizes configuration changes.
+- If restoring the email/account indicator is requested, verify Auth enable flag + project URL + publishable key + session-encryption configuration in Streamlit Secrets (read/check only without exposing values), verify the correct existing Supabase project, then perform only the approved live acceptance/configuration steps. Do not create a duplicate account or delete/recreate existing identities.
