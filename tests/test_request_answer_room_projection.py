@@ -1,6 +1,7 @@
 """Regression coverage for the Send -> Streamlit rerun -> active answer-room path."""
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -67,6 +68,106 @@ def _completed_chat(conversation_id: str = "conv-display", request_id: str = "re
             }
         ],
     }
+
+
+def test_running_background_job_never_projects_an_initial_request_as_terminal_no_result():
+    chat = _completed_chat()
+    request_id = chat["request_records"][0]["request_id"]
+    original_record = chat["request_records"][0]
+    original_record.pop("state", None)
+    original_record["selected_seat_keys"] = ["groq_cloud", "cloudflare_workers_ai"]
+    original_record["results"] = []
+    chat["messages"] = [
+        row for row in chat["messages"]
+        if str(row.get("role") or "").lower() != "assistant"
+    ]
+    original_messages = [dict(row) for row in chat["messages"]]
+    seats = (
+        SimpleNamespace(key="groq_cloud", name="Groq Cloud", label="Groq Cloud"),
+        SimpleNamespace(
+            key="cloudflare_workers_ai",
+            name="Cloudflare Workers AI",
+            label="Cloudflare Workers AI",
+        ),
+    )
+
+    display_chat = main._background_request_display_chat(
+        chat, request_id, "RUNNING"
+    )
+
+    assert display_chat is not chat
+    display_record = display_chat["request_records"][0]
+    assert display_record["state"] == "RUNNING"
+    assert main._request_room_participant_keys(
+        display_chat, display_record, seats
+    ) == ("groq_cloud", "cloudflare_workers_ai")
+    assert main._latest_seat_execution_result(
+        display_chat, "groq_cloud", request_id=request_id
+    ) is None
+    assert main._latest_seat_execution_result(
+        display_chat, "cloudflare_workers_ai", request_id=request_id
+    ) is None
+
+    # The overlay is presentation-only; it cannot mutate the live worker snapshot.
+    assert "state" not in original_record
+    assert original_record["results"] == []
+    assert chat["messages"] == original_messages
+
+
+def test_running_background_job_preserves_confirmed_answers_and_marks_only_missing_seats_pending():
+    chat = _completed_chat()
+    request_id = chat["request_records"][0]["request_id"]
+    record = chat["request_records"][0]
+    record["state"] = "CREATED"
+    record["selected_seat_keys"] = ["groq_cloud", "cloudflare_workers_ai"]
+    chat["messages"] = [
+        row for row in chat["messages"]
+        if str(row.get("role") or "").lower() != "assistant"
+    ]
+    record["results"] = [{
+        "seat": "cloudflare_workers_ai",
+        "name": "Cloudflare Workers AI",
+        "status": "SUCCESS",
+        "classification": "SUCCESS",
+        "content": "CONFIRMED CLOUDFLARE CHECKPOINT",
+        "request_id": request_id,
+        "round": 1,
+    }]
+    original_record = copy.deepcopy(record)
+    seats = (
+        SimpleNamespace(key="groq_cloud", name="Groq Cloud", label="Groq Cloud"),
+        SimpleNamespace(
+            key="cloudflare_workers_ai",
+            name="Cloudflare Workers AI",
+            label="Cloudflare Workers AI",
+        ),
+    )
+
+    display_chat = main._background_request_display_chat(
+        chat, request_id, "RUNNING"
+    )
+    display_record = display_chat["request_records"][0]
+    cloudflare = main._latest_seat_execution_result(
+        display_chat, "cloudflare_workers_ai", request_id=request_id
+    )
+    groq = main._latest_seat_execution_result(
+        display_chat, "groq_cloud", request_id=request_id
+    )
+
+    assert display_record["state"] == "RUNNING"
+    assert main._request_room_participant_keys(
+        display_chat, display_record, seats
+    ) == ("groq_cloud", "cloudflare_workers_ai")
+    assert cloudflare is not None
+    assert cloudflare["status"] == "SUCCESS"
+    assert cloudflare["content"] == "CONFIRMED CLOUDFLARE CHECKPOINT"
+    assert groq is None
+    assert record == original_record
+
+    # Terminal workers do not receive a fabricated RUNNING overlay.
+    assert main._background_request_display_chat(
+        chat, request_id, "COMPLETED"
+    ) is chat
 
 
 def test_exact_request_projection_restores_results_after_an_identity_only_rerun(monkeypatch):
