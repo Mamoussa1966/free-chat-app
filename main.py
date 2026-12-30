@@ -7399,6 +7399,25 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                             checkpoint_context.get("progressive_chairman_completed_count") or 0
                         ) + 1
                         checkpoint_context["progressive_chairman_completed_count"] = completed_count
+                        has_source = (
+                            str(raw_result.get("status") or "").upper() in {"SUCCESS", "PARTIAL"}
+                            and bool(str(raw_result.get("content") or "").strip())
+                        )
+                        first_valid_source = bool(
+                            has_source
+                            and not checkpoint_context.get("progressive_chairman_started")
+                        )
+                        if first_valid_source:
+                            checkpoint_context["progressive_chairman_started"] = True
+                    if first_valid_source:
+                        record["council_chairman_started_at"] = _now()
+                        record["council_chairman_dispatch_claimed"] = True
+                        lifecycle.record(
+                            "COUNCIL_CHAIRMAN_START",
+                            round_id=round_no,
+                            status="PROGRESSIVE_STREAMING",
+                            metadata={"chairman_seat_key": "gemini", "progressive_mode": "true"},
+                        )
                     expected_count = max(
                         1, int(checkpoint_context.get("progressive_chairman_expected_count") or 1)
                     )
@@ -7668,9 +7687,11 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # the normal room pass after Chairman and terminal persistence.
                 # Persist the one-shot claim before entering the external Chairman call.
                 # An interrupted/uncertain claim is never replayed automatically.
-                # The Chairman is part of the final Round's execution window:
-                # run it before finish_round() and the durable terminal checkpoint.
-                lifecycle.record("COUNCIL_CHAIRMAN_START", round_id=round_no, status="STARTED")
+                # The Chairman is part of the final Round's execution window.
+                # Progressive mode recorded its start at the first valid participant
+                # checkpoint; legacy mode keeps the original one-shot event here.
+                if progressive_queue is None or progressive_future is None:
+                    lifecycle.record("COUNCIL_CHAIRMAN_START", round_id=round_no, status="STARTED")
                 execution_phase = "CHAIRMAN_DISPATCH"
                 # Chairman runs only after participant results exist. Give its
                 # one strict-schema call a fresh bounded window so slow Free
@@ -7678,12 +7699,6 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # deadline cannot starve synthesis at the end of the Request.
                 chairman_deadline = time.monotonic() + _chairman_execution_timeout_seconds(chairman_seat_key)
                 if progressive_queue is not None and progressive_future is not None:
-                    lifecycle.record(
-                        "COUNCIL_CHAIRMAN_START",
-                        round_id=round_no,
-                        status="PROGRESSIVE_STREAMING",
-                        metadata={"chairman_seat_key": "gemini", "progressive_mode": "true"},
-                    )
                     progressive_queue.put({"type": "STOP"})
                     try:
                         chairman_result = progressive_future.result(
