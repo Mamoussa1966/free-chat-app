@@ -115,6 +115,37 @@ def test_interactions_cascade_classification_is_bounded(status, body, expected, 
     assert allowed is cascade
 
 
+
+def test_delete_interactions_runs_newest_first_and_treats_missing_as_cleaned(monkeypatch):
+    calls = []
+
+    class _DeleteResponse:
+        def __init__(self, status_code):
+            self.status_code = status_code
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    def fake_delete(url, *, headers, timeout):
+        calls.append((url.rsplit("/", 1)[-1], headers, timeout))
+        return _DeleteResponse(404 if len(calls) == 1 else 204)
+
+    monkeypatch.setattr(chairman_interactions.requests, "delete", fake_delete)
+    result = chairman_interactions.delete_gemini_interactions(
+        "test-key",
+        ["v1_interaction_0001", "v1_interaction_0002", "v1_interaction_0001"],
+    )
+
+    assert [item[0] for item in calls] == [
+        "v1_interaction_0002",
+        "v1_interaction_0001",
+    ]
+    assert all(item[1]["x-goog-api-key"] == "test-key" for item in calls)
+    assert all(item[2] == (2.0, 3.0) for item in calls)
+    assert result == {"deleted": 2, "failed": 0}
+
+
 def test_extract_json_string_field_decodes_partial_escaped_text():
     partial = '{"supervisor_update":"خطوة أولى\\nثم اقتباس \\"مهم'
     assert chairman_interactions.extract_json_string_field(
@@ -275,7 +306,9 @@ def test_progressive_chairman_updates_once_per_answer_then_finalizes_once(monkey
     assert "تحليل هندسي مستقل من المشارك الثاني" in dispatches[1]["input"]
     assert "response_text" not in dispatches[2]["input"]
     assert "progressive_session_contract" in dispatches[2]["input"]
-    assert deleted == ["v1_progressive_003", "v1_progressive_002", "v1_progressive_001"]
+    # The session passes known IDs in insertion order; the actual DELETE helper
+    # owns the newest-first provider cleanup policy.
+    assert deleted == ["v1_progressive_001", "v1_progressive_002", "v1_progressive_003"]
     assert any(item.get("status") == "PROVISIONAL" for item in progress)
     assert any(item.get("status") == "FINAL_READY" for item in progress)
 
