@@ -675,3 +675,33 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Message→Request→Round persistence, one-round behavior, provider cascade rules, Gemini Chairman eligibility, existing audit ledgers, and Android composer behavior remain unchanged.
 - No provider inference was run. No secrets, credentials, billing, Cloudflare account/plan/settings, permissions, hosting controls, Auth/RLS, schema or production data were changed. Strict $0 remains mandatory.
 - The owner’s ask-before-unrequested-scope rule remains active: no unrelated idea, UI, workflow, diagnostic or feature may be introduced without asking and waiting for clarification.
+
+
+---
+
+## 2026-12-30 — PR #555 canonical Request answer projection regression
+
+### Authority and exact production base
+- Immutable Acceptance Baseline re-read at commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`; pinned blob remains `0c2958a4c6886a5a169c68c131cd087067b50284`. Do not modify or re-anchor it.
+- Protected Production branch read directly from GitHub: `gitops-v0.4-final` = `ee29a6edeb9553cafbf7461cf9ba51279a9c9770`. Owner Runtime Identity for this exact SHA reports HOTFIX123 PASS, Runtime Match=True, complete source bundle, V26.3 authoritative persistence and Message→Request→Round chain preserved.
+- Latest incident checkpoint and PR scope were recorded in Issue #79 comment #8209716856; preflight audit and blocked CI disposition were recorded in comment #8209814714.
+
+### Root cause evidence and narrow candidate
+- Request `101ce674e2de430ab63af260fe732b8d` (conversation `64d7424313b349cab33507654c3b85f0`) is canonical `COMPLETED`. Groq Cloud and Cloudflare Workers AI are both selected and each has a saved `SUCCESS` result with full content in both canonical `requests` and the `_streamlit_state.request_records` projection. UI showed `UNKNOWN` plus the no-result message under both cards. This localizes the observed defect to visible-room projection/reconciliation.
+- PR #555 source candidate `44b3d061dc275408bf1a6a836b003dc58467cb6d` adds an exact canonical Request fallback to `_latest_seat_execution_result` and a presentation-only merge of terminal state, selected seats and missing result rows in `_render_agent_rooms`. Added focused regression test asserts that both saved Groq and Cloudflare answers are restored from canonical rows while the session projection is stale.
+- No provider calls/inference, model or dispatch changes, ordering, prompt/budget/timeout change, Chairman/Auditor change, Auth/RLS/schema or production data mutation, secrets/billing/Cloudflare/hosting permission action. Strict $0 maintained.
+
+### Exact-head gate disposition at first run
+- PR #555 is OPEN against exact base Production SHA `ee29a6edeb9553cafbf7461cf9ba51279a9c9770`; application candidate head at first run `44b3d061dc275408bf1a6a836b003dc58467cb6d`.
+- Reviews: none; inline review threads: none. Open PR inventory and related closed answer-visibility experiments reviewed; no overlapping open answer-projection implementation identified.
+- AI Council CI #52678109218 failed at step `Enforce mandatory AI Council continuity preflight`, because the PR body did not contain marker `<!-- AI_COUNCIL_CONTINUITY_GATE:v1 -->` or its required fields. The regression/package and release ZIP/SHA steps were SKIPPED. This is a governance-metadata blocker, not a passing code test and not a product-code failure.
+- Runtime Identity shell workflow #52678109073 PASS; its production-vs-PR runtime SHA comparison was SKIPPED because PR #555 was unmerged. Supabase RLS #52678109168 PASS. Voice #52678109116 PASS. Mobile/Auth #52678109083 had authenticated login/encrypted restore/account switching PASS while the phone viewport job was still IN_PROGRESS at the recorded checkpoint.
+- Next step: fill the mandatory PR description fields with the immutable baseline hashes, latest Issue #79 comment, directly verified Production base SHA, inspected review/PR/runtime/cost invariants, exact final PR head, and post-merge identity requirement. The CI workflow triggers on PR `edited`; require a fresh run on final exact PR head. Re-run/confirm mobile exact-head acceptance. Merge remains blocked until all required gates pass.
+
+
+### PR #555 follow-up — display projection must be non-mutating
+- Source review caught shallow copies in the first candidate merge: nested `results` lists could alias the active/canonical Request and be changed by the view merge. This was fixed before merge: `_render_agent_rooms` now deep-copies live Request rows and canonical-only rows before reconciling terminal state, selected seats and result rows.
+- Added `test_render_agent_rooms_recovers_canonical_answers_without_mutating_source_records`: stale live projection + canonical COMPLETED with both saved provider answers; verifies both selected answer rooms are rendered and the original active/canonical chat remains unchanged.
+- Source follow-up commit: `e01aa8d504d2f7c8cc7055805b2aebc71022b2a7`; regression-test commit/final code head before continuity-document refresh: `c2fbf645bf1c89f6e506ff72638045e3880dccde`.
+- This amendment preserves the exact scope: read-only UI projection only; no provider inference/dispatch, request replay, Message/Request/Round mutation, model/order/prompt/budget/timeout/Chairman/Auditor change, secret/billing/Cloudflare/Auth/RLS/schema/production data change. Strict $0 remains in force.
+- Exact final-head CI, Mobile, Voice, RLS and Runtime Identity acceptance must be freshly confirmed after the documentation and PR-body head fields are synchronized. Do not merge on stale candidate runs.

@@ -8675,7 +8675,20 @@ def _latest_seat_execution_result(chat: dict, seat_key: str, request_id: str | N
     """
     request_records = chat.get("request_records", [])
     if not isinstance(request_records, list):
-        return None
+        request_records = []
+    # The canonical Conversation record is the durable source of truth. A live
+    # Streamlit projection can temporarily lag after a background worker has
+    # completed or after a rerun; consult the exact canonical Request rows too.
+    canonical_record = chat.get("conversation_record") if isinstance(chat, dict) else None
+    canonical_requests = (
+        canonical_record.get("requests")
+        if isinstance(canonical_record, dict)
+        and isinstance(canonical_record.get("requests"), list)
+        else []
+    )
+    request_records = list(request_records) + [
+        row for row in canonical_requests if isinstance(row, dict)
+    ]
     target_seat = str(seat_key or "").strip()
     target_request_id = str(request_id or "").strip()
     if not target_seat:
@@ -9772,12 +9785,82 @@ def _render_agent_rooms(
 
     source_records = chat.get("request_records") if isinstance(chat, dict) else None
     request_records = [
-        dict(row) for row in source_records
+        copy.deepcopy(row) for row in source_records
         if isinstance(row, dict) and str(row.get("request_id") or "").strip()
     ] if isinstance(source_records, list) else []
-    seen_request_ids = {
-        str(row.get("request_id") or "").strip() for row in request_records
+    # Merge exact canonical Request rows into the presentation list. This repairs
+    # a stale/incomplete session projection without changing persisted state or
+    # dispatching providers; the canonical record is already application-owned.
+    canonical_record = chat.get("conversation_record") if isinstance(chat, dict) else None
+    canonical_requests = (
+        canonical_record.get("requests")
+        if isinstance(canonical_record, dict)
+        and isinstance(canonical_record.get("requests"), list)
+        else []
+    )
+    records_by_id = {
+        str(row.get("request_id") or "").strip(): row
+        for row in request_records
+        if isinstance(row, dict) and str(row.get("request_id") or "").strip()
     }
+    for canonical_row in canonical_requests:
+        if not isinstance(canonical_row, dict):
+            continue
+        canonical_request_id = str(canonical_row.get("request_id") or "").strip()
+        if not canonical_request_id:
+            continue
+        current_row = records_by_id.get(canonical_request_id)
+        if current_row is None:
+            current_row = copy.deepcopy(canonical_row)
+            request_records.append(current_row)
+            records_by_id[canonical_request_id] = current_row
+            continue
+        terminal_states = {"COMPLETED", "FAILED", "CANCELLED", "CANCELED", "ABORTED", "EXPIRED"}
+        if (
+            str(current_row.get("state") or "UNKNOWN").strip().upper() not in terminal_states
+            and str(canonical_row.get("state") or "").strip().upper() in terminal_states
+        ):
+            current_row["state"] = str(canonical_row.get("state")).strip().upper()
+        current_results = current_row.get("results")
+        if not isinstance(current_results, list):
+            current_results = []
+            current_row["results"] = current_results
+        canonical_results = canonical_row.get("results")
+        if isinstance(canonical_results, list):
+            known_result_keys = {
+                (
+                    str(item.get("request_id") or canonical_request_id).strip(),
+                    str(item.get("seat") or item.get("seat_key") or "").strip(),
+                    str(item.get("round") or "").strip(),
+                )
+                for item in current_results if isinstance(item, dict)
+            }
+            for item in canonical_results:
+                if not isinstance(item, dict):
+                    continue
+                key = (
+                    str(item.get("request_id") or canonical_request_id).strip(),
+                    str(item.get("seat") or item.get("seat_key") or "").strip(),
+                    str(item.get("round") or "").strip(),
+                )
+                existing = next((
+                    row for row in current_results
+                    if isinstance(row, dict)
+                    and (
+                        str(row.get("request_id") or canonical_request_id).strip(),
+                        str(row.get("seat") or row.get("seat_key") or "").strip(),
+                        str(row.get("round") or "").strip(),
+                    ) == key
+                ), None)
+                if existing is None and key not in known_result_keys:
+                    current_results.append(copy.deepcopy(item))
+                    known_result_keys.add(key)
+                elif existing is not None and not str(existing.get("content") or "").strip() and str(item.get("content") or "").strip():
+                    current_results[current_results.index(existing)] = copy.deepcopy(item)
+        if not current_row.get("selected_seat_keys") and canonical_row.get("selected_seat_keys"):
+            current_row["selected_seat_keys"] = copy.deepcopy(canonical_row["selected_seat_keys"])
+
+    seen_request_ids = set(records_by_id)
 
     # Preserve assistant history that predates RequestRecord selection metadata.
     # These synthetic, read-only rows are inferred only from messages carrying the
