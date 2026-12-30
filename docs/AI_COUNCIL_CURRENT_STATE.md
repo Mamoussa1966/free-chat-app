@@ -954,3 +954,15 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Message→Request→Round persistence, one-round behavior, provider cascade rules, Gemini Chairman eligibility, existing audit ledgers, and Android composer behavior remain unchanged.
 - No provider inference was run. No secrets, credentials, billing, Cloudflare account/plan/settings, permissions, hosting controls, Auth/RLS, schema or production data were changed. Strict $0 remains mandatory.
 - The owner’s ask-before-unrequested-scope rule remains active: no unrelated idea, UI, workflow, diagnostic or feature may be introduced without asking and waiting for clarification.
+
+
+---
+
+## 2026-12-30 — PR #555 canonical saved-answer projection recovery (candidate; not merged)
+
+- Production `gitops-v0.4-final` was directly inspected at `ee29a6edeb9553cafbf7461cf9ba51279a9c9770`, matching owner Runtime Identity for PR #554.
+- Incident Request `101ce674e2de430ab63af260fe732b8d` in conversation `64d7424313b349cab33507654c3b85f0` is canonical `COMPLETED`; both selected seats (`groq_cloud`, `cloudflare_workers_ai`) have saved `SUCCESS` results and content. The same two results are present in the saved `_streamlit_state.request_records` projection. The visible room's `UNKNOWN` / no-result status is therefore a presentation/reconciliation regression, not provider execution or data loss.
+- PR #555 `fix(ui): recover saved answers from canonical request records` initially opened at application candidate head `44b3d061dc275408bf1a6a836b003dc58467cb6d`, based exactly on Production `ee29a6e...`. The source change adds a read-only canonical Request fallback to result projection and merges missing canonical Request state/selected-seat/results into a presentation-only room projection. Regression coverage asserts recovery of both Groq and Cloudflare answers from canonical records when the live session projection is stale.
+- No provider dispatch/model/prompt/ordering/budget/timeout/Chairman/Auditor changes; no secrets, Cloudflare account or billing changes, Auth/RLS/schema, or production conversation writes. No live inference or quota consumption. Strict $0 and Free-only constraints remain.
+- Exact-head checks opened for PR #555: AI Council CI #52678109218 stopped at the mandatory continuity preflight because the PR description lacked the required marker/metadata; regression/package steps were SKIPPED, not passed. Runtime Identity shell #52678109073 passed, with production-vs-PR check correctly skipped while unmerged; RLS #52678109168 and Voice #52678109116 passed; Mobile/Auth #52678109083 had Auth encrypted restore/account-switch PASS while phone viewport remained in progress at this checkpoint.
+- No PR reviews or inline threads. Open-PR inventory checked; older answer-visibility experiments are closed and PR #554 is part of the production base. See Issue #79 comment #8209814714 for the preflight audit and exact blocker. PR #555 remains OPEN/UNMERGED; do not merge until the PR-description continuity gate, full exact-head regression/package, and exact-head mobile gate pass.
