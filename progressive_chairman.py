@@ -65,6 +65,37 @@ def _safe_source_row(row: dict) -> dict:
     return safe
 
 
+
+
+
+def _usable_progressive_source(row: Any, request_id: str) -> bool:
+    """Match the exact source eligibility enforced by the final Chairman prompt builder."""
+    if not isinstance(row, dict):
+        return False
+    if str(row.get("request_id") or "").strip() != str(request_id or "").strip():
+        return False
+    status = str(row.get("status") or "").strip().upper()
+    if status == "SUCCESS":
+        eligible_status = True
+    elif status == "PARTIAL":
+        eligible_status = (
+            str(row.get("generation_termination_status") or "").strip().upper() == "TRUNCATED"
+            and str(row.get("provider_finish_reason") or "").strip().lower() in {"length", "max_tokens"}
+        )
+    else:
+        eligible_status = False
+    try:
+        round_no = int(row.get("round") or 0)
+    except (TypeError, ValueError):
+        round_no = 0
+    return bool(
+        eligible_status
+        and str(row.get("seat") or row.get("seat_key") or "").strip()
+        and round_no > 0
+        and str(row.get("content") or "").strip()
+    )
+
+
 def _json_text(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
 
@@ -452,27 +483,27 @@ def run_progressive_chairman_session(
             if item is None or (isinstance(item, dict) and item.get("type") == "STOP"):
                 stop_requested = True
                 latest = current_event
-                if len(sources) >= 2 and final_result is None and not final_requested:
+                allow_final = isinstance(item, dict) and item.get("allow_final") is True
+                if allow_final and len(sources) >= 2 and final_result is None and not final_requested:
                     do_final(sources[-1])
                 elif len(sources) == 1 and final_result is None:
                     last_class = last_class or "TWO_DISTINCT_SUCCESSFUL_PARTICIPANT_SOURCES_REQUIRED"
+                elif not allow_final:
+                    last_class = last_class or "REQUEST_ABORTED_BEFORE_CHAIRMAN_FINALIZATION"
                 break
             if not isinstance(item, dict) or item.get("type") != "PARTICIPANT_RESULT":
                 continue
             current_event = item
             raw_row = item.get("result")
-            if isinstance(raw_row, dict):
-                status = str(raw_row.get("status") or "").strip().upper()
-                if (
-                    status in {"SUCCESS", "PARTIAL"}
-                    and str(raw_row.get("content") or "").strip()
-                    and str(raw_row.get("request_id") or rid).strip() == rid
-                    and not any(
-                        str(existing.get("seat") or "") == str(raw_row.get("seat") or "")
-                        for existing in sources
-                    )
+            source_added = False
+            if _usable_progressive_source(raw_row, rid):
+                seat_key = str(raw_row.get("seat") or raw_row.get("seat_key") or "").strip()
+                if not any(
+                    str(existing.get("seat") or "").strip() == seat_key
+                    for existing in sources
                 ):
                     sources.append(_safe_source_row(raw_row))
+                    source_added = True
             should_finalize = item.get("is_last") is True
             if not sources:
                 if should_finalize:
@@ -480,13 +511,7 @@ def run_progressive_chairman_session(
                 continue
             if final_result is not None or final_requested:
                 continue
-            newly_added = bool(
-                isinstance(raw_row, dict)
-                and sources
-                and str(sources[-1].get("seat") or "") == str(raw_row.get("seat") or "")
-                and str(raw_row.get("status") or "").upper() in {"SUCCESS", "PARTIAL"}
-                and str(raw_row.get("content") or "").strip()
-            )
+            newly_added = source_added
             if not newly_added:
                 if should_finalize and len({str(row.get("seat") or "") for row in sources}) >= 2:
                     do_final(sources[-1])
