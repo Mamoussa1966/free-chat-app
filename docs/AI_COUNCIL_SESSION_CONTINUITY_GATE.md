@@ -705,3 +705,19 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Source follow-up commit: `e01aa8d504d2f7c8cc7055805b2aebc71022b2a7`; regression-test commit/final code head before continuity-document refresh: `c2fbf645bf1c89f6e506ff72638045e3880dccde`.
 - This amendment preserves the exact scope: read-only UI projection only; no provider inference/dispatch, request replay, Message/Request/Round mutation, model/order/prompt/budget/timeout/Chairman/Auditor change, secret/billing/Cloudflare/Auth/RLS/schema/production data change. Strict $0 remains in force.
 - Exact final-head CI, Mobile, Voice, RLS and Runtime Identity acceptance must be freshly confirmed after the documentation and PR-body head fields are synchronized. Do not merge on stale candidate runs.
+
+
+---
+
+## 2026-12-30 continuity gate — concurrent participants / progressive Chairman candidate
+
+- Immutable Baseline: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; unchanged.
+- Exact Production base: `310fde5f0c610f8fdb92b9d08e5073cc6d63a85d`; latest prior Issue #79 comment `8210153640`. Branch `feat/parallel-progressive-chairman-20261230`; isolated candidate only.
+- Owner-approved scope: all selected normal text participants start concurrently and publish after individual validated/durable result checkpoints; Gemini Chairman begins on first valid participant answer, receives each following participant answer in the same stored Interactions conversation, streams provisional supervisory commentary, then returns exactly one final structured synthesis before Round/Request completion.
+- The existing Gemini configured Free cascade order is preserved. No preferred model is moved to the top, no model is hard-coded for the whole application, and the selected successful model is session-local only because a stateful Interactions chain cannot migrate between models. Fresh Free eligibility and owner Free-tier attestation are checked. Ambiguous timeout/transport interruptions are never replayed. Stored interaction IDs are deleted after the request.
+- Participant workers each receive an isolated copy of the same pre-Round chat context. Same-Round peer output is not injected between concurrent participants. Chairman receives source answers through the progressive queue. Strict Bridge, Bridge diagnostics and image-bearing requests remain ordered/legacy to preserve their proven causal dependencies.
+- Existing Message→Request→Round identities, per-seat claims, provider allowlists and cascade code paths remain the underlying participant execution boundary. Progressive Chairman adds no new Request/Round and has no fallback to paid/Local/Live API. Interim output is clearly provisional and is not treated as a final verified report.
+- Progressive calls are bounded to the existing Chairman Free candidate allowlist in configured order, up to eight source turns, 600-token interim outputs, an 8,192-token final output cap, and a finite 420-second session budget. No web grounding or external tools.
+- Provider-free tests added; no live API call or quota use. Mocks verify SSE output-step filtering, interaction chaining, cleanup, error classification, first-session cascade, final synthesis contract, and participant concurrency. Exact-head workflow checks are pending.
+- No production deployment, secret/config/billing/permission/Cloudflare/Auth/RLS/schema change or production-data write is authorized by this candidate. Do not merge until final exact-head CI/release artifact, applicable mobile/voice/runtime/RLS gates, review threads, and exact Production source identity are independently checked.
+- Live Interactions API/account support and live free-tier behavior remain unproven without an owner-approved request. Do not report live functional acceptance before the owner tests the deployed exact SHA and supplies matching Runtime Identity.
