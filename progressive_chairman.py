@@ -149,11 +149,14 @@ def run_progressive_chairman_session(
 ) -> dict:
     """Consume durable participant checkpoints and run one ordered stateful Gemini session.
 
-    Each successful participant is submitted once, in checkpoint-arrival order.
-    The first successful model selected by the existing Free cascade is pinned only
-    for this Request's stateful chain. It is not a global model pin. Rate/quota,
-    authentication, invalid-request and ambiguous transport failures stop without
-    retry or billing fallback. All interaction IDs are deleted at the end.
+    Each successful participant is submitted once, in checkpoint-arrival order,
+    including the final participant before the structured synthesis turn. The first
+    successful model selected by the existing Free cascade is pinned only for this
+    Request's stateful chain. It is not a global model pin. Explicit pre-creation
+    unavailable-model, rate/quota, or transient-provider errors may advance only
+    through the existing configured Free cascade. Authentication, invalid-request,
+    and ambiguous transport failures stop without replay or billing fallback. All
+    interaction IDs are deleted at the end.
     """
     rid = str(request_id or "").strip()
     task, chairman_prompt = split_council_prompt(user_prompt)
@@ -472,16 +475,17 @@ def run_progressive_chairman_session(
                 and str(raw_row.get("status") or "").upper() in {"SUCCESS", "PARTIAL"}
                 and str(raw_row.get("content") or "").strip()
             )
-            if should_finalize and len({str(row.get("seat") or "") for row in sources}) >= 2:
-                do_final(sources[-1])
-                continue
             if not newly_added:
+                if should_finalize and len({str(row.get("seat") or "") for row in sources}) >= 2:
+                    do_final(sources[-1])
                 continue
             if turn_count >= _MAX_CHAIRMAN_TURNS:
                 last_class = "MAX_PROGRESSIVE_TURNS_REACHED"
                 publish("LIMIT_REACHED", latest_preview, classification=last_class)
                 continue
 
+            # Every successful participant answer, including the last one, must
+            # enter the same stateful interaction before the final synthesis turn.
             latest_source = sources[-1]
             provisional_input = _progress_payload(task, latest_source, len(sources))
             turn_response, _ = dispatch_turn(
@@ -501,6 +505,8 @@ def run_progressive_chairman_session(
                 # a stateful chain has started. Drain later queue items without calls.
                 final_requested = True
                 continue
+            if should_finalize and len({str(row.get("seat") or "") for row in sources}) >= 2:
+                do_final(latest_source)
         if final_result is not None:
             outcome.update(final_result)
             outcome["status"] = str(final_result.get("status") or "PARTIAL").upper()
