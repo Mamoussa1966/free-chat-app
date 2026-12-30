@@ -739,10 +739,6 @@ def build_council_chairman_prompt(
     prompt = instructions + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     return {
         "prompt": prompt,
-        # Progressive Chairman reuses the same immutable role instructions and
-        # sends only newly completed participant payloads on subsequent turns.
-        "system_instruction": instructions,
-        "input_payload": payload,
         "task_prompt": task.strip(),
         "source_manifest": source_manifest,
         "source_count": len(source_manifest),

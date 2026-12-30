@@ -1599,11 +1599,7 @@ def test_chairman_orchestrator_uses_single_round_and_shared_prior_results():
     assert "value=False" in checkbox
     assert "participant_prompt, chairman_prompt = split_council_prompt(user_prompt)" in orchestrator
     assert "_run_round(\n                        participant_prompt, chat" in orchestrator
-    # Eligible text requests use the progressive stateful Gemini supervisor;
-    # unsupported/legacy requests retain the one-shot Chairman fallback.
-    assert "progressive_queue is not None and progressive_future is not None" in orchestrator
-    assert "chairman_result = progressive_future.result(" in orchestrator
-    assert "chairman_result = _run_council_chairman(" in orchestrator
+    assert "_run_council_chairman(\n                    user_prompt," in orchestrator
     assert 'record["chairman_only_directive_present"] = bool(chairman_directive_present)' in orchestrator
     assert 'record["council_peer_review_requested"] = False' in orchestrator
 
