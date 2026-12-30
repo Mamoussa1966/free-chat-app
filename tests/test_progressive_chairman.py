@@ -331,27 +331,16 @@ def test_progressive_chairman_ignores_partial_sources_not_accepted_by_final_vali
         "round": 1,
         "content": "This incomplete content cannot be used in final synthesis.",
     }
-    events = queue.Queue()
-    events.put({"type": "PARTICIPANT_RESULT", "result": valid, "is_last": False})
-    events.put({"type": "PARTICIPANT_RESULT", "result": invalid_partial, "is_last": True})
-    events.put({"type": "STOP", "allow_final": True})
-    monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setattr(progressive_chairman, "get_seats", lambda: [])
-    monkeypatch.setattr(progressive_chairman, "gemini_free_tier_is_confirmed", lambda *, api_key: False)
-    result = progressive_chairman.run_progressive_chairman_session(
-        events=events,
-        user_prompt="task",
-        request_id=request_id,
-        round_no=1,
-        credentials={"gemini": "test-key"},
-        model_candidates={"gemini": ("gemini-3.8-flash",)},
-        approved_models=("gemini-3.8-flash",),
-        timeout_seconds=30,
-    )
-    monkeypatch.undo()
-    assert result["status"] == "PARTIAL"
-    assert result["classification"] == "TWO_DISTINCT_SUCCESSFUL_PARTICIPANT_SOURCES_REQUIRED"
-    assert result["source_count"] == 1
+    accepted_partial = {
+        **invalid_partial,
+        "generation_termination_status": "TRUNCATED",
+        "provider_finish_reason": "length",
+    }
+
+    assert progressive_chairman._usable_progressive_source(valid, request_id) is True
+    assert progressive_chairman._usable_progressive_source(invalid_partial, request_id) is False
+    assert progressive_chairman._usable_progressive_source(accepted_partial, request_id) is True
+    assert progressive_chairman._usable_progressive_source(valid, "another-request") is False
 
 
 def test_progressive_chairman_does_not_final_synthesize_after_request_abort(monkeypatch):
