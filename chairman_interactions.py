@@ -48,7 +48,8 @@ def stream_gemini_interaction(
     previous_interaction_id: str = "",
     on_text_delta: Optional[Callable[[str], None]] = None,
     on_interaction_created: Optional[Callable[[str], None]] = None,
-    timeout: tuple[float, float] = (5.0, 12.0),
+    timeout: tuple[float, float] = (4.0, 6.0),
+    max_duration_seconds: float = 10.0,
 ) -> dict:
     """Stream one bounded text turn and return its server-side interaction ID.
 
@@ -71,10 +72,7 @@ def stream_gemini_interaction(
         "store": True,
         "stream": True,
         "system_instruction": instruction,
-        "input": [{
-            "type": "user_input",
-            "content": [{"type": "text", "text": text}],
-        }],
+        "input": text,
         "generation_config": {
             "max_output_tokens": MAX_SUPERVISOR_OUTPUT_TOKENS,
             "thinking_level": "low",
@@ -87,7 +85,6 @@ def stream_gemini_interaction(
         "x-goog-api-key": key,
         "Content-Type": "application/json",
         "Accept": "text/event-stream",
-        "Api-Revision": GEMINI_INTERACTIONS_API_REVISION,
     }
     prepared = requests.Request(
         "POST", GEMINI_INTERACTIONS_URL, headers=headers, json=payload
@@ -164,6 +161,10 @@ def stream_gemini_interaction(
         elif kind in {"error", "interaction.failed"}:
             raise GeminiInteractionError("INTERACTION_PROVIDER_ERROR")
 
+    started_at = __import__("time").monotonic()
+    if not isinstance(max_duration_seconds, (int, float)) or not 1.0 <= float(max_duration_seconds) <= 30.0:
+        raise GeminiInteractionError("INTERACTION_DURATION_INVALID")
+    hard_deadline = started_at + float(max_duration_seconds)
     try:
         response = requests.post(
             GEMINI_INTERACTIONS_URL,
@@ -186,6 +187,8 @@ def stream_gemini_interaction(
             raise GeminiInteractionError(code, response.status_code)
 
         for raw_line in response.iter_lines(decode_unicode=True):
+            if __import__("time").monotonic() >= hard_deadline:
+                raise GeminiInteractionError("INTERACTION_HARD_DEADLINE_EXCEEDED")
             if raw_line is None:
                 continue
             line = raw_line.decode("utf-8", errors="replace") if isinstance(raw_line, bytes) else str(raw_line)
