@@ -44,7 +44,7 @@ from council_evidence_tools import (
 )
 from council_source_verification import verify_source_claim
 from council_free_evidence_discovery import discover_crossref_metadata
-from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_THINKING_LEVEL, CHAIRMAN_REASONING_EFFORT)
+from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_THINKING_LEVEL, CHAIRMAN_REASONING_EFFORT, MAX_SOURCES)
 from council_deterministic_audit import audit_task_sources
 from council_independent_auditor import (
     add_chairman_confidence_review,
@@ -4559,7 +4559,7 @@ def _execute_background_council_request(
         enable_council_chairman
         and str(chairman_seat_key or "").strip() == "gemini"
         and "gemini" not in {str(key).strip() for key in (selected_seat_keys or ())}
-        and len(selected_for_chairman) >= 2
+        and 2 <= len(selected_for_chairman) <= MAX_SOURCES
         and not has_image_input
         and not _is_bridge_test_prompt(user_prompt, bridge_controls)
         and not _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
