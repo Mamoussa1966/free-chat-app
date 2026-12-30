@@ -720,3 +720,19 @@ All checks below are tied to PR head `53e54cec3f5ded067ba72130720df8b9cebdf168`:
 - The owner rule remains: ask and wait for clarification before introducing any new, unrequested feature, UI, design, workflow, diagnostic or scope.
 - Supporting owner approval and merge evidence: Issue #79 comments #8203656585 and #8203963017.
 - This continuity update is delivered as a documentation-only PR (#552) based directly on verified Production SHA `a9d6601fd7b5cf4bbd717d8437c120f4e31cd660`; it does not alter application source or production configuration.
+
+
+---
+
+## 2026-12-30 — Owner-supplied live Runtime Identity PASS for PR #551 Production
+
+- Owner supplied a fresh in-app Runtime Identity report after Streamlit Community Cloud restart, process start `2026-12-30 03:09:46 AST` / `2026-12-30 00:09:46 UTC`.
+- Live `git_rev_parse_HEAD` is `a9d6601fd7b5cf4bbd717d8437c120f4e31cd660` on `gitops-v0.4-final`, exactly matching the protected Production HEAD and PR #551 merge SHA.
+- HOTFIX123 Release Identity Gate is `PASS`; Frozen Provider is `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; `Runtime Match=True`.
+- Runtime source identity schema `ai-council-runtime-source-identity/v1`; source-bundle contract `hotfix164.30-deployment-source-attestation/v1`; `source_bundle_complete=true`.
+- Runtime source bundle SHA-256: `16dc30c2760135075ae4eea442ca82ba7bd33a59adc88fe8762c5f3c4b5f7d1c`.
+- Public runtime probe result: `PASS`; schema `ai-council-public-runtime-identity/v1`; module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; public source-bundle SHA-256 `aff49c158eb8df1a1465652915ba8ea5b6c48f1fda1d0844f320f254951bee2c`; public probe matches runtime attestation and runtime commit display.
+- This owner-supplied in-app report supersedes the earlier anonymous automation probe failure #52640423738 (`RUNTIME_PROBE_CODE_BLOCK_TIMEOUT`). The earlier failure was inability to obtain the anonymous code-block payload, not evidence of an unhealthy or stale application.
+- Separate startup observation: script run 2 recorded `latest_saved_conversation_restore=ERROR` (0.8023 seconds) although the app reached `ROOM_COMPLETED`; script run 3 recorded `latest_saved_conversation_restore=SKIPPED`, with normal room phases continuing. This is an observation only; telemetry does not identify a root cause, and no restoration code change is authorized by this evidence alone. Ask the owner before proposing any new restoration behavior or workflow.
+- No provider inference/model call, secrets, Cloudflare account/plan/billing/permissions/settings, hosting settings, Auth/RLS/schema, or production data were changed for this identity verification. Strict $0 remains.
+- Owner evidence is recorded in Issue #79 comment `8204375995`. Immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
