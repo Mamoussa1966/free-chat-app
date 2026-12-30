@@ -22,7 +22,7 @@ GITHUB_AUTHORIZATION_PATH = "/login/oauth/authorize"
 GITHUB_OWNER_PROVIDER_ID = "319539287"
 GITHUB_LINK_TRANSACTION_VERSION = 1
 GITHUB_LINK_TRANSACTION_TTL_SECONDS = 600
-GITHUB_LINK_CALLBACK_URL = "https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app/"
+GITHUB_LINK_CALLBACK_URL = "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
 
 _CODE_VERIFIER_RE = re.compile(r"^[A-Za-z0-9._~-]{43,128}$")
 _AUTH_CODE_RE = re.compile(r"^[A-Za-z0-9._~-]{1,4096}$")
