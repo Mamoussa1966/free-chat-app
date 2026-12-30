@@ -10,7 +10,6 @@ import requests
 
 INTERACTIONS_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 INTERACTIONS_DELETE_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions/{interaction_id}"
-INTERACTIONS_API_REVISION = "2026-05-20"
 
 
 class GeminiInteractionError(RuntimeError):
@@ -54,6 +53,12 @@ def _error_class(status_code: int | None, body: str) -> tuple[str, bool]:
         return "INVALID_REQUEST", False
     if status_code == 408:
         return "TIMEOUT_UNCONFIRMED", False
+    if any(token in low for token in ("resource_exhausted", "quota", "daily limit")):
+        return "QUOTA_EXCEEDED", False
+    if any(token in low for token in ("rate_limit", "rate limit", "too many requests")):
+        return "RATE_LIMITED", False
+    if any(token in low for token in ("model not found", "model_not_found", "unsupported model")):
+        return "MODEL_UNAVAILABLE", True
     return "UNKNOWN", False
 
 
@@ -133,7 +138,6 @@ def stream_gemini_interaction(
         "x-goog-api-key": credential,
         "Content-Type": "application/json",
         "Accept": "text/event-stream",
-        "Api-Revision": INTERACTIONS_API_REVISION,
     }
     try:
         response = requests.post(
@@ -163,7 +167,7 @@ def stream_gemini_interaction(
     completion_status = ""
     usage: dict[str, Any] = {}
     streamed_text: list[str] = []
-    step_types: dict[str, str] = {}
+    step_types: dict[int, str] = {}
     active_step_type = ""
     sse_event = ""
     data_lines: list[str] = []
@@ -182,15 +186,23 @@ def stream_gemini_interaction(
             return
         if event_type == "step.start":
             step = event.get("step") if isinstance(event.get("step"), dict) else {}
-            step_id = str(step.get("id") or event.get("step_id") or "").strip()
+            step_index = event.get("index")
+            try:
+                step_index = int(step_index)
+            except (TypeError, ValueError):
+                step_index = -1
             active_step_type = str(step.get("type") or "").strip()
-            if step_id:
-                step_types[step_id] = active_step_type
+            if step_index >= 0:
+                step_types[step_index] = active_step_type
             return
         if event_type == "step.delta":
             delta = event.get("delta") if isinstance(event.get("delta"), dict) else {}
-            step_id = str(event.get("step_id") or "").strip()
-            step_type = step_types.get(step_id, active_step_type)
+            step_index = event.get("index")
+            try:
+                step_index = int(step_index)
+            except (TypeError, ValueError):
+                step_index = -1
+            step_type = step_types.get(step_index, active_step_type)
             # Never forward thought, thought_summary, tool-call or non-output steps.
             if step_type == "model_output" and str(delta.get("type") or "") == "text":
                 chunk = str(delta.get("text") or "")
@@ -219,7 +231,12 @@ def stream_gemini_interaction(
                 status_code = int(status) if status is not None else None
             except (TypeError, ValueError):
                 status_code = None
-            cls, may_advance = _error_class(status_code, str(error_value.get("message") or ""))
+            error_text = " ".join(
+                str(value or "") for value in (
+                    status, error_value.get("message"), error_value.get("status"),
+                )
+            )
+            cls, may_advance = _error_class(status_code, error_text)
             raise GeminiInteractionError(
                 "Gemini Interactions stream returned an error event.",
                 error_class=cls,
@@ -313,10 +330,7 @@ def delete_gemini_interactions(api_key: str, interaction_ids: Iterable[str]) -> 
     failed = 0
     if not credential:
         return {"deleted": 0, "failed": len(ids)}
-    headers = {
-        "x-goog-api-key": credential,
-        "Api-Revision": INTERACTIONS_API_REVISION,
-    }
+    headers = {"x-goog-api-key": credential}
     for interaction_id in ids:
         if not re.fullmatch(r"[A-Za-z0-9_-]{8,160}", interaction_id):
             failed += 1
