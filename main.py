@@ -28,6 +28,7 @@ import streamlit as st
 from attachment_utils import normalize_uploaded_files, public_metadata
 from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS, PROVIDER_SEAT_BUDGET_SECONDS
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
+from chairman_interactions import stream_gemini_interaction, delete_gemini_interaction, GeminiInteractionError, GEMINI_INTERACTIONS_MODEL
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
 from v23_audit_export import build_v23_audit_export, serialize_v23_audit_export
@@ -3515,6 +3516,212 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 "AUTHORITATIVE RUNTIME ATTESTATION: القيم أعلاه صادرة من سجل HTTP الفعلي وTransactional Bridge audit، وليست من تخمين النموذج.",
             ])
     return [results[seat.key] for seat in seats]
+
+
+def _run_parallel_selected_round(
+    user_prompt: str,
+    chat: dict,
+    round_no: int,
+    credentials: dict,
+    attachments: list[dict],
+    model_candidates: dict,
+    current_user_message_id: str,
+    deadline: float | None,
+    request_id: str,
+    bridge_controls: list[tuple[str, str]] | None = None,
+    selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None,
+    enforce_zero_cost_model_policy: bool = False,
+    independent_provider_context: bool = False,
+    peer_review_context_by_seat: dict | None = None,
+    on_seat_result=None,
+    on_seat_stage=None,
+    *,
+    parallel_allowed: bool = True,
+) -> list[dict]:
+    """Parallelize independent ordinary text seats; retain ordered paths for dependencies.
+
+    Each worker receives the same immutable pre-Round conversation snapshot and
+    owns exactly one selected seat. Provider results are checkpointed under one
+    callback lock as soon as each seat finishes. Bridge tests, image-bearing
+    Requests, peer-review dependencies and strict live Bridge closure remain on
+    the original sequential _run_round path.
+    """
+    def sequential() -> list[dict]:
+        return _run_round(
+            user_prompt, chat, round_no, credentials, attachments, model_candidates,
+            current_user_message_id, deadline, request_id, bridge_controls,
+            selected_seat_keys,
+            enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+            independent_provider_context=independent_provider_context,
+            peer_review_context_by_seat=peer_review_context_by_seat,
+            on_seat_result=on_seat_result,
+            on_seat_stage=on_seat_stage,
+        )
+
+    seats = get_seats()
+    selected_set = (
+        None if selected_seat_keys is None
+        else {str(key).strip() for key in selected_seat_keys if str(key).strip()}
+    )
+    active_seats = [
+        seat for seat in seats
+        if selected_set is None or str(seat.key) in selected_set
+    ]
+    from attachment_utils import is_image as _is_image_attachment
+    has_image_input = any(
+        _is_image_attachment(item) for item in (attachments or [])
+    )
+    if (
+        not parallel_allowed
+        or len(active_seats) < 2
+        or has_image_input
+        or independent_provider_context
+        or bool(peer_review_context_by_seat)
+        or _is_bridge_test_prompt(user_prompt, bridge_controls)
+        or _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
+    ):
+        return sequential()
+
+    # No worker mutates chat: all calls use the same pre-Round snapshot, so
+    # participants do not accidentally observe race-dependent peer outputs.
+    # A shared deterministic claim ledger proves one owner per Request/Round/seat.
+    claim_ledger = SeatExecutionLedger(request_id, round_no)
+    claimed_ids = {str(seat.key): claim_ledger.claim(seat.key) for seat in active_seats}
+    callback_lock = threading.RLock()
+    round_stage_forwarded = False
+
+    def forward_stage(stage_event: dict) -> None:
+        nonlocal round_stage_forwarded
+        if not callable(on_seat_stage) or not isinstance(stage_event, dict):
+            return
+        seat_key = str(stage_event.get("seat") or "").strip()
+        with callback_lock:
+            if seat_key == "ROUND":
+                if round_stage_forwarded:
+                    return
+                round_stage_forwarded = True
+            on_seat_stage(stage_event)
+
+    def forward_result(result_row: dict) -> None:
+        if not callable(on_seat_result) or not isinstance(result_row, dict):
+            return
+        with callback_lock:
+            on_seat_result(result_row)
+
+    remaining_budgeted = sum(
+        1 for seat in active_seats
+        if credentials.get(seat.key) and model_candidates.get(seat.key)
+    )
+    seat_deadline = deadline
+    if deadline is not None:
+        now = time.monotonic()
+        remaining = max(0.0, float(deadline) - now)
+        slots = max(1, remaining_budgeted)
+        # Every parallel seat receives the same initial fair share that the
+        # sequential allocator would have assigned to the first seat. No seat
+        # receives a fresh Request deadline or an expanded per-seat timeout.
+        seat_deadline = min(float(deadline), now + remaining / slots)
+
+    rows_by_key: dict[str, dict] = {}
+    template_rows: dict[str, dict] | None = None
+    fatal_error: BaseException | None = None
+
+    def run_one_seat(seat) -> list[dict]:
+        return _run_round(
+            user_prompt,
+            chat,
+            round_no,
+            credentials,
+            attachments,
+            model_candidates,
+            current_user_message_id,
+            seat_deadline,
+            request_id,
+            bridge_controls,
+            (str(seat.key),),
+            enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+            independent_provider_context=False,
+            peer_review_context_by_seat=None,
+            on_seat_result=forward_result,
+            on_seat_stage=forward_stage,
+        )
+
+    with ThreadPoolExecutor(
+        max_workers=max(1, min(MAX_WORKERS, len(active_seats))),
+        thread_name_prefix="ai-council-parallel-seat",
+    ) as executor:
+        futures = {
+            executor.submit(run_one_seat, seat): seat
+            for seat in active_seats
+        }
+        for future in as_completed(futures):
+            seat = futures[future]
+            try:
+                worker_rows = future.result()
+            except BaseException as exc:
+                if fatal_error is None:
+                    fatal_error = exc
+                continue
+            if not isinstance(worker_rows, list):
+                if fatal_error is None:
+                    fatal_error = RuntimeError("PARALLEL_SEAT_RESULT_LIST_INVALID")
+                continue
+            if template_rows is None:
+                template_rows = {
+                    str(row.get("seat") or ""): copy.deepcopy(row)
+                    for row in worker_rows if isinstance(row, dict)
+                }
+            seat_row = next(
+                (
+                    row for row in worker_rows
+                    if isinstance(row, dict) and str(row.get("seat") or "") == str(seat.key)
+                ),
+                None,
+            )
+            if not isinstance(seat_row, dict):
+                if fatal_error is None:
+                    fatal_error = RuntimeError("PARALLEL_SEAT_RESULT_MISSING")
+                continue
+            if str(seat_row.get("execution_id") or "") != claimed_ids[str(seat.key)]:
+                if fatal_error is None:
+                    fatal_error = RuntimeError("PARALLEL_SEAT_EXECUTION_CLAIM_MISMATCH")
+                continue
+            rows_by_key[str(seat.key)] = copy.deepcopy(seat_row)
+
+    # A callback/checkpoint/internal exception is fatal: never downgrade a
+    # failed durable checkpoint to a provider NO_RESPONSE row.
+    if fatal_error is not None:
+        raise fatal_error
+    if template_rows is None:
+        # All selected workers failed before returning a result. Build only the
+        # non-dispatch placeholder rows; this call has an empty selection and
+        # therefore cannot contact a provider.
+        empty_rows = _run_round(
+            user_prompt,
+            chat,
+            round_no,
+            credentials,
+            attachments,
+            model_candidates,
+            current_user_message_id,
+            seat_deadline,
+            request_id,
+            bridge_controls,
+            (),
+            enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+            independent_provider_context=False,
+            peer_review_context_by_seat=None,
+        )
+        template_rows = {
+            str(row.get("seat") or ""): copy.deepcopy(row)
+            for row in empty_rows if isinstance(row, dict)
+        }
+    template_rows.update(rows_by_key)
+    return [
+        copy.deepcopy(template_rows[seat.key])
+        for seat in seats
+        if seat.key in template_rows
+    ]
 
 
 def _authoritative_ui_projection(chat: dict, request_id: str) -> dict:
@@ -7079,78 +7286,28 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_STAGE_CHECKPOINT_NOT_CONFIRMED")
 
-            if collaboration_enabled:
-                round_results = _run_round(
-                    round_user_prompt,
-                    chat,
-                    round_no,
-                    credentials,
-                    attachments,
-                    model_candidates,
-                    current_user_message_id,
-                    deadline,
-                    request_id,
-                    bridge_controls,
-                    round_selected_seat_keys,
-                    enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                    independent_provider_context=False,
-                    peer_review_context_by_seat=peer_review_context_by_seat,
-                    on_seat_result=checkpoint_participant_result,
-                    on_seat_stage=checkpoint_participant_stage,
-                )
-            elif normalized_selected_seat_keys is None:
-                if enable_council_chairman:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                        independent_provider_context=False,
-                        on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
-                    )
-                elif enforce_zero_cost_model_policy:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        enforce_zero_cost_model_policy=True,
-                        on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
-                    )
-                else:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
-                    )
-            else:
-                if enable_council_chairman:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        normalized_selected_seat_keys,
-                        enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
-                        independent_provider_context=False,
-                        on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
-                    )
-                elif enforce_zero_cost_model_policy:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        normalized_selected_seat_keys,
-                        enforce_zero_cost_model_policy=True,
-                        on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
-                    )
-                else:
-                    round_results = _run_round(
-                        participant_prompt, chat, round_no, credentials, attachments, model_candidates,
-                        current_user_message_id, deadline, request_id, bridge_controls,
-                        normalized_selected_seat_keys,
-                        on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
-                    )
+            round_results = _run_parallel_selected_round(
+                round_user_prompt,
+                chat,
+                round_no,
+                credentials,
+                attachments,
+                model_candidates,
+                current_user_message_id,
+                deadline,
+                request_id,
+                bridge_controls,
+                round_selected_seat_keys,
+                enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
+                independent_provider_context=False,
+                peer_review_context_by_seat=peer_review_context_by_seat,
+                on_seat_result=checkpoint_participant_result,
+                on_seat_stage=checkpoint_participant_stage,
+                parallel_allowed=(
+                    not collaboration_enabled
+                    and participant_stage == "STANDARD_RESPONSE"
+                ),
+            )
             if participant_stage == "PEER_REVIEW_REVISION" and not peer_review_context_by_seat:
                 for skipped in round_results:
                     if str(skipped.get("seat") or "") in stage_a_success_keys:
