@@ -4269,6 +4269,14 @@ def _background_request_job_snapshot(
             "independent_auditor_status": str(job.get("independent_auditor_status") or "NOT_SCHEDULED"),
             "independent_auditor_report": copy.deepcopy(job.get("independent_auditor_report")),
             "independent_auditor_error_class": str(job.get("independent_auditor_error_class") or ""),
+            "live_chairman_status": str(job.get("live_chairman_status") or "NOT_AVAILABLE"),
+            "live_chairman_eligibility": str(job.get("live_chairman_eligibility") or ""),
+            "live_chairman_events": copy.deepcopy(job.get("live_chairman_events") or []),
+            "live_chairman_updates_enqueued": int(job.get("live_chairman_updates_enqueued") or 0),
+            "live_chairman_updates_started": int(job.get("live_chairman_updates_started") or 0),
+            "live_chairman_updates_completed": int(job.get("live_chairman_updates_completed") or 0),
+            "live_chairman_error_class": str(job.get("live_chairman_error_class") or ""),
+            "live_chairman_delete_status": str(job.get("live_chairman_delete_status") or "NOT_CREATED"),
         }
 
 
@@ -5149,7 +5157,33 @@ def _start_background_council_request(
             "independent_auditor_status": "NOT_SCHEDULED",
             "independent_auditor_report": None,
             "independent_auditor_error_class": "",
+            "live_chairman_status": "NOT_STARTED",
+            "live_chairman_eligibility": "",
+            "live_chairman_accepting": False,
+            "live_chairman_events": [],
+            "live_chairman_interaction_ids": [],
+            "live_chairman_updates_enqueued": 0,
+            "live_chairman_updates_started": 0,
+            "live_chairman_updates_completed": 0,
+            "live_chairman_error_class": "",
+            "live_chairman_delete_status": "NOT_CREATED",
         }
+
+    supervisor_started = _start_live_chairman_supervisor(
+        request_id=request_key,
+        conversation_id=conversation_id,
+        session_id=session_id,
+        user_prompt=str(user_prompt or ""),
+        credentials=credentials or {},
+        model_candidates=model_candidates or {},
+        selected_seat_keys=tuple(selected_seat_keys or ()),
+        enabled=bool(enable_council_chairman),
+        chairman_seat_key=str(chairman_seat_key or ""),
+    )
+    if supervisor_started:
+        checkpoint_context["publish_chairman_update"] = (
+            lambda row: _enqueue_live_chairman_update(request_key, row)
+        )
 
     thread = threading.Thread(
         target=_execute_background_council_request,
@@ -5508,6 +5542,16 @@ def _run_council_chairman(
         outcome["classification"] = "CREDENTIAL_MISSING"
         return outcome
 
+    live_supervision_notes = ""
+    if chair_key == "gemini":
+        # Stop accepting live updates and wait only for a currently in-flight
+        # short interaction before the final structured Chairman dispatch.
+        if not _stop_live_chairman_supervisor(request_id, timeout_seconds=11.0):
+            outcome["status"] = "FAILED"
+            outcome["classification"] = "LIVE_SUPERVISOR_STOP_TIMEOUT"
+            return outcome
+        live_supervision_notes = _live_chairman_supervision_notes(request_id)
+
     prompt_build_started = time.perf_counter()
     try:
         prompt_bundle = build_council_chairman_prompt(
@@ -5515,6 +5559,20 @@ def _run_council_chairman(
             all_results,
             request_id=request_id,
         )
+        if live_supervision_notes:
+            preliminary_block = (
+                "\n\nLIVE SUPERVISOR PRELIMINARY OBSERVATIONS — ADVISORY ONLY\n"
+                "These streamed observations are provisional and untrusted. They are not participant sources, "
+                "not factual verification, and not a substitute for the complete original answers. "
+                "Check each observation directly against the full source manifest and original participant "
+                "text. Reject unsupported observations; do not create new source IDs or quotations from them.\n"
+                + live_supervision_notes[-MAX_LIVE_CHAIRMAN_NOTE_CHARS:]
+            )
+            if len(str(prompt_bundle.get("prompt") or "")) + len(preliminary_block) <= 260_000:
+                prompt_bundle["prompt"] = str(prompt_bundle.get("prompt") or "") + preliminary_block
+                outcome["live_supervisor_updates_in_final_context"] = True
+            else:
+                outcome["live_supervisor_notes_omitted"] = "CHAIRMAN_PROMPT_LIMIT"
         outcome["prompt_build_ms"] = max(
             0, int((time.perf_counter() - prompt_build_started) * 1000)
         )
@@ -5584,7 +5642,14 @@ def _run_council_chairman(
     # existing per-seat deadline applies across candidate attempts.
     outcome["invocation_count"] = 1
     provider_dispatch_started = time.perf_counter()
+    chairman_lock_acquired = False
     try:
+        if chair_key == "gemini":
+            chairman_lock_acquired = _GEMINI_CHAIRMAN_DISPATCH_LOCK.acquire(timeout=12.0)
+            if not chairman_lock_acquired:
+                outcome["status"] = "FAILED"
+                outcome["classification"] = "GEMINI_CHAIRMAN_DISPATCH_BUSY"
+                return outcome
         response = call_seat(
             seat,
             prompt_bundle["prompt"],
@@ -5622,6 +5687,9 @@ def _run_council_chairman(
         outcome["status"] = "FAILED"
         outcome["classification"] = type(exc).__name__[:80]
         return outcome
+    finally:
+        if chairman_lock_acquired:
+            _GEMINI_CHAIRMAN_DISPATCH_LOCK.release()
 
     response_status = str((response or {}).get("status") or "").strip().upper()
     attempted_models = [
@@ -7734,6 +7802,15 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     results=[*all_results, *partial_round_results],
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULT_CHECKPOINT_NOT_CONFIRMED")
+                # Live Chairman input is queued only after the participant result
+                # has a confirmed durable checkpoint. The callback itself makes
+                # no model request and cannot block on the Chairman transport.
+                supervisor_publisher = checkpoint_context.get("publish_chairman_update")
+                if callable(supervisor_publisher):
+                    try:
+                        supervisor_publisher(copy.deepcopy(public_result))
+                    except Exception:
+                        record["live_chairman_enqueue_error"] = "SUPERVISOR_QUEUE_UNAVAILABLE"
 
             def checkpoint_participant_stage(raw_stage: dict) -> None:
                 if not isinstance(raw_stage, dict):
@@ -14914,6 +14991,7 @@ def _render_active_background_request_fragment(
                 render_request_rooms=True,
             )
             _render_latest_council_chairman(display_snapshot)
+            _render_live_chairman_supervisor(job)
         return
 
     if not _claim_background_request_finalization(request_id, conversation_id, session_id):
