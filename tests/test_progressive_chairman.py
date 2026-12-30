@@ -47,8 +47,8 @@ def test_interactions_stream_forwards_only_model_output_text_and_chains_state(mo
         ("step.start", {"event_type": "step.start", "index": 0, "step": {"type": "thought"}}),
         ("step.delta", {"event_type": "step.delta", "index": 0, "delta": {"type": "text", "text": "hidden thought"}}),
         ("step.start", {"event_type": "step.start", "index": 1, "step": {"type": "model_output"}}),
-        ("step.delta", {"event_type": "step.delta", "index": 1, "delta": {"type": "text", "text": "{\\"answer\\":\\"visible "}}),
-        ("step.delta", {"event_type": "step.delta", "index": 1, "delta": {"type": "text", "text": "text\\"}"}}),
+        ("step.delta", {"event_type": "step.delta", "index": 1, "delta": {"type": "text", "text": '{"answer":"visible '}}),
+        ("step.delta", {"event_type": "step.delta", "index": 1, "delta": {"type": "text", "text": 'text"}'}}),
         ("interaction.completed", {
             "event_type": "interaction.completed",
             "interaction": {
