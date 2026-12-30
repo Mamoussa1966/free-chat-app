@@ -17,7 +17,7 @@ GEMINI_INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/inte
 GEMINI_INTERACTIONS_MODEL = "gemini-3.8-flash"
 GEMINI_INTERACTIONS_API_REVISION = "2026-05-20"
 MAX_SUPERVISOR_OUTPUT_TOKENS = 160
-MAX_SUPERVISOR_INPUT_CHARS = 48_000
+MAX_SUPERVISOR_INPUT_CHARS = 80_000
 
 
 class GeminiInteractionError(RuntimeError):
@@ -47,6 +47,7 @@ def stream_gemini_interaction(
     system_instruction: str,
     previous_interaction_id: str = "",
     on_text_delta: Optional[Callable[[str], None]] = None,
+    on_interaction_created: Optional[Callable[[str], None]] = None,
     timeout: tuple[float, float] = (5.0, 12.0),
 ) -> dict:
     """Stream one bounded text turn and return its server-side interaction ID.
@@ -125,6 +126,11 @@ def stream_gemini_interaction(
         candidate_id = _safe_interaction_id(interaction.get("id") or event_data.get("id"))
         if candidate_id:
             interaction_id = candidate_id
+            if kind == "interaction.created" and callable(on_interaction_created):
+                try:
+                    on_interaction_created(candidate_id)
+                except Exception:
+                    pass
         candidate_model = str(interaction.get("model") or event_data.get("model") or "").strip()
         if candidate_model:
             response_model = candidate_model
