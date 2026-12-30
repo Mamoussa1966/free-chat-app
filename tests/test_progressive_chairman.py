@@ -262,17 +262,19 @@ def test_progressive_chairman_updates_once_per_answer_then_finalizes_once(monkey
 
     assert result["status"] == "READY"
     assert result["progressive_mode"] is True
-    assert result["progress_update_count"] == 1
+    assert result["progress_update_count"] == 2
     assert result["final_synthesis_count"] == 1
-    assert result["invocation_count"] == 2
-    assert [call["model"] for call in dispatches] == ["gemini-3.8-flash", "gemini-3.8-flash"]
+    assert result["invocation_count"] == 3
+    assert [call["model"] for call in dispatches] == ["gemini-3.8-flash"] * 3
     assert dispatches[0]["previous"] == ""
     assert dispatches[1]["previous"] == "v1_progressive_001"
+    assert dispatches[2]["previous"] == "v1_progressive_002"
     assert "تحليل هندسي من المشارك الأول" in dispatches[0]["input"]
     assert "تحليل هندسي مستقل من المشارك الثاني" not in dispatches[0]["input"]
-    assert "response_text" not in dispatches[1]["input"]
-    assert "progressive_session_contract" in dispatches[1]["input"]
-    assert deleted == ["v1_progressive_001", "v1_progressive_002"]
+    assert "تحليل هندسي مستقل من المشارك الثاني" in dispatches[1]["input"]
+    assert "response_text" not in dispatches[2]["input"]
+    assert "progressive_session_contract" in dispatches[2]["input"]
+    assert deleted == ["v1_progressive_001", "v1_progressive_002", "v1_progressive_003"]
     assert any(item.get("status") == "PROVISIONAL" for item in progress)
     assert any(item.get("status") == "FINAL_READY" for item in progress)
 
@@ -341,8 +343,14 @@ def test_progressive_chairman_cascade_only_before_stateful_session(monkeypatch):
         timeout_seconds=30,
     )
     assert result["status"] == "READY"
-    assert calls == ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
-    assert result["invocation_count"] == 3
+    assert calls == [
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+    ]
+    assert result["invocation_count"] == 4
+    assert result["progress_update_count"] == 2
 
 
 def test_parallel_standard_round_dispatches_selected_seats_concurrently(monkeypatch):
