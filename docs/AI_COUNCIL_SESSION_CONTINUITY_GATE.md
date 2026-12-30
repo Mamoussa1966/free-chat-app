@@ -721,3 +721,9 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Provider-free tests added; no live API call or quota use. Mocks verify SSE output-step filtering, interaction chaining, cleanup, error classification, first-session cascade, final synthesis contract, and participant concurrency. Exact-head workflow checks are pending.
 - No production deployment, secret/config/billing/permission/Cloudflare/Auth/RLS/schema change or production-data write is authorized by this candidate. Do not merge until final exact-head CI/release artifact, applicable mobile/voice/runtime/RLS gates, review threads, and exact Production source identity are independently checked.
 - Live Interactions API/account support and live free-tier behavior remain unproven without an owner-approved request. Do not report live functional acceptance before the owner tests the deployed exact SHA and supplies matching Runtime Identity.
+
+
+### Runtime-origin auth-gate classification
+- The anonymous native-host workflow on candidate head `7039320bace8aa89feb01e3934478abdb33c39e0` reached the expected Streamlit Community Cloud host but was redirected through native `/-/auth/app` and `/-/login` endpoints to Streamlit's own access-denied sign-in page. The sanitized evidence artifact is run `52698651746`, artifact ID `18218744032`; screenshot and JSON prove it is Streamlit's sign-in screen, not the Worker 404 shell.
+- Candidate test script change recognizes this exact auth redirect only as `PASS_NATIVE_STREAMLIT_AUTH_GATE`; it does not call it a successful authenticated app-shell render. It still fails unexpected host/redirect paths, application errors or a Worker 404. No hosting, sharing, Auth or permission configuration is modified.
+- A post-merge Runtime Identity run against the exact Production SHA and owner-provided live Runtime Identity remain mandatory; the anonymous auth-gate classification cannot substitute for them.
