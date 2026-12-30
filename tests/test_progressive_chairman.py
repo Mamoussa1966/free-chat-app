@@ -101,6 +101,7 @@ def test_interactions_stream_forwards_only_model_output_text_and_chains_state(mo
         (401, "unauthorized", "AUTHENTICATION_ERROR", False),
         (403, "forbidden", "AUTHENTICATION_ERROR", False),
         (404, "model not found", "MODEL_UNAVAILABLE", True),
+        (None, "MODEL_UNAVAILABLE", "MODEL_UNAVAILABLE", True),
         (404, "resource missing", "UNKNOWN", False),
         (429, "RESOURCE_EXHAUSTED quota", "QUOTA_EXCEEDED", True),
         (429, "too many requests", "RATE_LIMITED", True),
@@ -274,7 +275,7 @@ def test_progressive_chairman_updates_once_per_answer_then_finalizes_once(monkey
     assert "تحليل هندسي مستقل من المشارك الثاني" in dispatches[1]["input"]
     assert "response_text" not in dispatches[2]["input"]
     assert "progressive_session_contract" in dispatches[2]["input"]
-    assert deleted == ["v1_progressive_001", "v1_progressive_002", "v1_progressive_003"]
+    assert deleted == ["v1_progressive_003", "v1_progressive_002", "v1_progressive_001"]
     assert any(item.get("status") == "PROVISIONAL" for item in progress)
     assert any(item.get("status") == "FINAL_READY" for item in progress)
 
