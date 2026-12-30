@@ -81,7 +81,7 @@ AI Council منصة محادثة متعددة النماذج مبنية حول �
 - لغة التطبيق: Python.
 - إطار الواجهة: Streamlit.
 - الاستضافة: Streamlit Community Cloud.
-- رابط التطبيق: https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app
+- رابط التطبيق: https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app
 - Android: تطبيق أصلي يستخدم Android WebView.
 
 ### 3.2 مسار توافق Android القديم

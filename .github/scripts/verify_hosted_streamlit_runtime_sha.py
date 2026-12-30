@@ -13,7 +13,7 @@ import time
 from urllib.request import Request, urlopen
 
 
-APP_URL = "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
+APP_URL = "https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app/"
 PROBE_URL = APP_URL + "?runtime_probe=1"
 HEALTH_URL = APP_URL.rstrip("/") + "/healthz"
 BRANCH_API = (

@@ -344,7 +344,7 @@ jobs:
         env:
           CATALOG_ROOT: https://ai-council-app-catalog.onrender.com/
           SHARE_URL: https://ai-council-share-page.onrender.com/
-          APP_URL: https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app
+          APP_URL: https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app
         shell: bash
         run: |
           set -euo pipefail

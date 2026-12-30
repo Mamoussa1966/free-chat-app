@@ -1816,7 +1816,7 @@ def ensure_supabase_auth(st: Any) -> bool | None:
             else:
                 recovery_redirect = (
                     _secret(st, "SUPABASE_AUTH_RECOVERY_REDIRECT_URL")
-                    or "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
+                    or "https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app/"
                 )
                 auth_error = ""
                 success_message = ""

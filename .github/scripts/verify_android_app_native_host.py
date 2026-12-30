@@ -13,8 +13,8 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-APP_URL = "https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/"
-EXPECTED_HOST = "free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"
+APP_URL = "https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app/"
+EXPECTED_HOST = "free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app.streamlit.app"
 OUT = Path("artifacts/android-native-streamlit-origin")
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -74,7 +74,14 @@ def main() -> int:
             response = page.goto(APP_URL, wait_until="domcontentloaded", timeout=60_000)
             report["http_status"] = response.status if response is not None else None
             page.wait_for_function(
-                "() => document.title && document.title.toLowerCase().includes('ai council')",
+                "() => {"
+                " const title = (document.title || '').toLowerCase();"
+                " const body = (document.body && document.body.innerText || '').toLowerCase();"
+                " return title.includes('ai council')"
+                " || body.includes('you do not have access to this app')"
+                " || body.includes('huh. this isn\\'t supposed to happen')"
+                " || body.includes('please try signing in again');"
+                "}",
                 timeout=45_000,
             )
             page.wait_for_timeout(3_000)
@@ -86,6 +93,11 @@ def main() -> int:
             streamlit_shell = page.locator("#root").count() == 1 and bool(title.strip())
             unexpected = "Unexpected Application Error" in body
             not_found = "404 Not Found" in body
+            streamlit_signin_error = (
+                "huh. this isn't supposed to happen" in body.lower()
+                and "please try signing in again" in body.lower()
+            )
+            streamlit_access_denied = "you do not have access to this app" in body.lower()
 
             report.update({
                 "final_url": final,
@@ -95,6 +107,8 @@ def main() -> int:
                 "unexpected_application_error": unexpected,
                 "not_found_text": not_found,
                 "streamlit_page_shell": streamlit_shell,
+                "streamlit_signin_error": streamlit_signin_error,
+                "streamlit_access_denied": streamlit_access_denied,
             })
             page.screenshot(
                 path=str(OUT / "native-streamlit-first-view-390x844.png"),
@@ -106,6 +120,13 @@ def main() -> int:
             )
             assert response is not None and response.status == 200, (
                 f"Native Streamlit root did not return HTTP 200: {report['http_status']}"
+            )
+            assert not streamlit_signin_error, (
+                "Streamlit Community Cloud returned its account sign-in error; "
+                "this is not the AI Council Supabase login screen."
+            )
+            assert not streamlit_access_denied, (
+                "Streamlit Community Cloud denied access to the configured app host."
             )
             assert root_present and streamlit_shell, (
                 f"Native Streamlit SPA shell did not initialize: {report}"
