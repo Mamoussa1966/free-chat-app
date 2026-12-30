@@ -242,6 +242,7 @@ def run_progressive_chairman_session(
                 if key in {
                     "classification", "source_count", "final_ready",
                     "completed_participant_count", "selected_participant_count",
+                    "checks_to_verify", "open_questions",
                 }:
                     safe[key] = value
             try:
@@ -348,7 +349,13 @@ def run_progressive_chairman_session(
             if is_final:
                 return {"text": raw_text, "model": reported, "latency_seconds": response.get("latency_seconds")}, raw_text
             progress = _progress_result(raw_text, rid, round_no, reported, turn_count)
-            publish("FINAL_READY" if is_final else "PROVISIONAL", progress["supervisor_update"])
+            publish(
+                "FINAL_READY" if is_final else "PROVISIONAL",
+                progress["supervisor_update"],
+                checks_to_verify=progress["checks_to_verify"],
+                open_questions=progress["open_questions"],
+                source_count=len(sources),
+            )
             outcome["progress_update_count"] += 1
             return {"progress": progress, "model": reported, "latency_seconds": response.get("latency_seconds")}, raw_text
         return None, ""
