@@ -43,10 +43,12 @@ def _error_class(status_code: int | None, body: str) -> tuple[str, bool]:
         return "AUTHENTICATION_ERROR", False
     if status_code == 429:
         if any(token in low for token in ("quota", "resource_exhausted", "daily limit", "requests per day")):
-            return "QUOTA_EXCEEDED", False
-        return "RATE_LIMITED", False
+            return "QUOTA_EXCEEDED", True
+        return "RATE_LIMITED", True
     if status_code == 404:
-        return "MODEL_UNAVAILABLE", True
+        if any(token in low for token in ("model", "not found", "unsupported")):
+            return "MODEL_UNAVAILABLE", True
+        return "UNKNOWN", False
     if status_code is not None and 500 <= status_code <= 599:
         return "TRANSIENT_PROVIDER_ERROR", True
     if status_code in (400, 422):
@@ -54,9 +56,9 @@ def _error_class(status_code: int | None, body: str) -> tuple[str, bool]:
     if status_code == 408:
         return "TIMEOUT_UNCONFIRMED", False
     if any(token in low for token in ("resource_exhausted", "quota", "daily limit")):
-        return "QUOTA_EXCEEDED", False
+        return "QUOTA_EXCEEDED", True
     if any(token in low for token in ("rate_limit", "rate limit", "too many requests")):
-        return "RATE_LIMITED", False
+        return "RATE_LIMITED", True
     if any(token in low for token in ("model not found", "model_not_found", "unsupported model")):
         return "MODEL_UNAVAILABLE", True
     return "UNKNOWN", False
