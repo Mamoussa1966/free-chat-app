@@ -675,3 +675,64 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Message→Request→Round persistence, one-round behavior, provider cascade rules, Gemini Chairman eligibility, existing audit ledgers, and Android composer behavior remain unchanged.
 - No provider inference was run. No secrets, credentials, billing, Cloudflare account/plan/settings, permissions, hosting controls, Auth/RLS, schema or production data were changed. Strict $0 remains mandatory.
 - The owner’s ask-before-unrequested-scope rule remains active: no unrelated idea, UI, workflow, diagnostic or feature may be introduced without asking and waiting for clarification.
+
+
+
+---
+
+## 2026-12-30 — PR #551 production merge and acceptance record
+
+### Production state
+- Owner-approved PR #551 was squash-merged into protected `gitops-v0.4-final`.
+- Production merge SHA: `a9d6601fd7b5cf4bbd717d8437c120f4e31cd660`; the protected branch was directly re-read after merge and matched this SHA.
+- PR head used for exact-head acceptance: `53e54cec3f5ded067ba72130720df8b9cebdf168`.
+- The earlier PR-candidate wording in the preceding entry (that Production remained unchanged while PR #551 was validated) is historical and is superseded by this post-merge section.
+- Immutable Acceptance Baseline is unchanged: commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
+
+### Owner-approved behavior now in Production
+1. Participant selection defaults to empty. No provider is preselected; the operator explicitly chooses each message's participants. Empty selection is fail-closed unless the explicit save-only option is enabled.
+2. Chairman synthesis defaults off and requires explicit opt-in. Gemini remains the preferred eligible Chairman engine when distinct from the selected participants.
+3. Seats not selected for a Request remain represented internally as `NOT_SELECTED / OPERATOR_DID_NOT_SELECT_PROVIDER`, but are excluded from user-facing participant answer/failure/attempt cards. Safe projection preserves `NOT_SELECTED` and does not relabel it as `NOT_EXECUTED`.
+
+### Exact PR-head verification
+All checks below are tied to PR head `53e54cec3f5ded067ba72130720df8b9cebdf168`:
+- AI Council CI #52639936079: SUCCESS, 1,835 passed / 3 skipped; verified release ZIP/SHA-256 round trip.
+- Mobile UI/Auth session #52639911965: SUCCESS; phone viewport and Auth/login/encrypted restore/account switching passed.
+- Voice #52639912022: SUCCESS.
+- Supabase RLS #52639911978: SUCCESS; local isolated Supabase start, migrations, PostgreSQL RLS tests and teardown passed.
+- PR Runtime Identity/public shell #52639912040: SUCCESS; the actual production-runtime comparison was skipped on the PR branch as designed.
+
+### Post-merge checks on exact Production SHA
+- AI Council CI #52640423583: SUCCESS.
+- HOTFIX164.15 #52640423706: SUCCESS.
+- HOTFIX164.16 #52640423600: SUCCESS.
+- HOTFIX164.17 #52640423615: SUCCESS.
+- Mobile UI phone viewport #52640423677: SUCCESS.
+- Voice #52640423658: SUCCESS.
+- Post-merge Runtime Identity #52640423738: **IN PROGRESS at this checkpoint**. It is waiting for the Streamlit deployment and exact live Git SHA/source-bundle comparison. Do not claim the live application has loaded this merge SHA until that workflow reports a successful exact match. Production branch HEAD itself is already verified at the merge SHA.
+
+### Scope and cost boundary
+- The only application behaviors changed are the three owner-approved items above.
+- Message→Request→Round semantics, provider model cascades, Chairman/Gemini eligibility and execution contract, Independent Auditor isolation, and Android composer behavior remain unchanged.
+- No live model inference was performed for PR #551.
+- No secrets, API credentials, billing, Cloudflare account/plan/settings/permissions, Worker configuration, hosting controls, Auth/RLS schema, or production data were changed.
+- Strict $0 remains mandatory. No paid API/fallback, Local Engine, or quota bypass.
+- The owner rule remains: ask and wait for clarification before introducing any new, unrequested feature, UI, design, workflow, diagnostic or scope.
+- Supporting owner approval and merge evidence: Issue #79 comments #8203656585 and #8203963017.
+- This continuity update is delivered as a documentation-only PR (#552) based directly on verified Production SHA `a9d6601fd7b5cf4bbd717d8437c120f4e31cd660`; it does not alter application source or production configuration.
+
+
+---
+
+## 2026-12-30 — Owner-supplied live Runtime Identity PASS for PR #551 Production
+
+- Owner supplied a fresh in-app Runtime Identity report after Streamlit Community Cloud restart, process start `2026-12-30 03:09:46 AST` / `2026-12-30 00:09:46 UTC`.
+- Live `git_rev_parse_HEAD` is `a9d6601fd7b5cf4bbd717d8437c120f4e31cd660` on `gitops-v0.4-final`, exactly matching the protected Production HEAD and PR #551 merge SHA.
+- HOTFIX123 Release Identity Gate is `PASS`; Frozen Provider is `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; `Runtime Match=True`.
+- Runtime source identity schema `ai-council-runtime-source-identity/v1`; source-bundle contract `hotfix164.30-deployment-source-attestation/v1`; `source_bundle_complete=true`.
+- Runtime source bundle SHA-256: `16dc30c2760135075ae4eea442ca82ba7bd33a59adc88fe8762c5f3c4b5f7d1c`.
+- Public runtime probe result: `PASS`; schema `ai-council-public-runtime-identity/v1`; module SHA-256 `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`; public source-bundle SHA-256 `aff49c158eb8df1a1465652915ba8ea5b6c48f1fda1d0844f320f254951bee2c`; public probe matches runtime attestation and runtime commit display.
+- This owner-supplied in-app report supersedes the earlier anonymous automation probe failure #52640423738 (`RUNTIME_PROBE_CODE_BLOCK_TIMEOUT`). The earlier failure was inability to obtain the anonymous code-block payload, not evidence of an unhealthy or stale application.
+- Separate startup observation: script run 2 recorded `latest_saved_conversation_restore=ERROR` (0.8023 seconds) although the app reached `ROOM_COMPLETED`; script run 3 recorded `latest_saved_conversation_restore=SKIPPED`, with normal room phases continuing. This is an observation only; telemetry does not identify a root cause, and no restoration code change is authorized by this evidence alone. Ask the owner before proposing any new restoration behavior or workflow.
+- No provider inference/model call, secrets, Cloudflare account/plan/billing/permissions/settings, hosting settings, Auth/RLS/schema, or production data were changed for this identity verification. Strict $0 remains.
+- Owner evidence is recorded in Issue #79 comment `8204375995`. Immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
