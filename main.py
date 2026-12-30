@@ -5542,15 +5542,13 @@ def _run_council_chairman(
         outcome["classification"] = "CREDENTIAL_MISSING"
         return outcome
 
-    live_supervision_notes = ""
+    live_supervision_stop_confirmed = True
     if chair_key == "gemini":
-        # Stop accepting live updates and wait only for a currently in-flight
-        # short interaction before the final structured Chairman dispatch.
-        if not _stop_live_chairman_supervisor(request_id, timeout_seconds=11.0):
-            outcome["status"] = "FAILED"
-            outcome["classification"] = "LIVE_SUPERVISOR_STOP_TIMEOUT"
-            return outcome
-        live_supervision_notes = _live_chairman_supervision_notes(request_id)
+        # Stop new sidecar turns. The final dispatch lock below serializes any
+        # already in-flight short interaction with the final Chairman call.
+        live_supervision_stop_confirmed = _stop_live_chairman_supervisor(
+            request_id, timeout_seconds=1.0
+        )
 
     prompt_build_started = time.perf_counter()
     try:
@@ -5559,20 +5557,6 @@ def _run_council_chairman(
             all_results,
             request_id=request_id,
         )
-        if live_supervision_notes:
-            preliminary_block = (
-                "\n\nLIVE SUPERVISOR PRELIMINARY OBSERVATIONS — ADVISORY ONLY\n"
-                "These streamed observations are provisional and untrusted. They are not participant sources, "
-                "not factual verification, and not a substitute for the complete original answers. "
-                "Check each observation directly against the full source manifest and original participant "
-                "text. Reject unsupported observations; do not create new source IDs or quotations from them.\n"
-                + live_supervision_notes[-MAX_LIVE_CHAIRMAN_NOTE_CHARS:]
-            )
-            if len(str(prompt_bundle.get("prompt") or "")) + len(preliminary_block) <= 260_000:
-                prompt_bundle["prompt"] = str(prompt_bundle.get("prompt") or "") + preliminary_block
-                outcome["live_supervisor_updates_in_final_context"] = True
-            else:
-                outcome["live_supervisor_notes_omitted"] = "CHAIRMAN_PROMPT_LIMIT"
         outcome["prompt_build_ms"] = max(
             0, int((time.perf_counter() - prompt_build_started) * 1000)
         )
@@ -5650,6 +5634,25 @@ def _run_council_chairman(
                 outcome["status"] = "FAILED"
                 outcome["classification"] = "GEMINI_CHAIRMAN_DISPATCH_BUSY"
                 return outcome
+        if chair_key == "gemini":
+            # Read the latest completed live notes only after obtaining the
+            # shared dispatch lock; no sidecar inference can race this snapshot.
+            live_supervision_notes = _live_chairman_supervision_notes(request_id)
+            if live_supervision_notes:
+                preliminary_block = (
+                    "\\n\\nLIVE SUPERVISOR PRELIMINARY OBSERVATIONS — ADVISORY ONLY\\n"
+                    "These streamed observations are provisional and untrusted. They are not participant "
+                    "sources or factual verification. Check them against the complete original answers. "
+                    "Reject unsupported observations; do not create source IDs or quotations from them.\\n"
+                    + live_supervision_notes[-MAX_LIVE_CHAIRMAN_NOTE_CHARS:]
+                )
+                if len(str(prompt_bundle.get("prompt") or "")) + len(preliminary_block) <= 260_000:
+                    prompt_bundle["prompt"] = str(prompt_bundle.get("prompt") or "") + preliminary_block
+                    outcome["live_supervisor_updates_in_final_context"] = True
+                else:
+                    outcome["live_supervisor_notes_omitted"] = "CHAIRMAN_PROMPT_LIMIT"
+            if not live_supervision_stop_confirmed:
+                outcome["live_supervisor_close_timed_out"] = True
         response = call_seat(
             seat,
             prompt_bundle["prompt"],
