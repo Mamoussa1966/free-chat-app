@@ -350,7 +350,7 @@ def delete_gemini_interactions(api_key: str, interaction_ids: Iterable[str]) -> 
             response = requests.delete(
                 INTERACTIONS_DELETE_ENDPOINT.format(interaction_id=interaction_id),
                 headers=headers,
-                timeout=(5.0, 10.0),
+                timeout=(2.0, 3.0),
             )
             if response.status_code in (200, 202, 204, 404):
                 deleted += 1
