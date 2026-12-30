@@ -14101,6 +14101,43 @@ def _finalize_background_request_ui(
     st.rerun(scope="app")
 
 
+def _background_request_display_chat(chat: dict, request_id: str, job_status: str) -> dict:
+    """Project a live background job as RUNNING without mutating its worker snapshot.
+
+    The worker registry is authoritative for whether the outer Request is still
+    active. Its first UI snapshot is captured before the worker changes the
+    RequestRecord from its creation state to RUNNING, so cards must not interpret
+    that incomplete presentation snapshot as a terminal no-result outcome.
+    Confirmed participant result rows remain untouched and immediately renderable.
+    """
+    if str(job_status or "").strip().upper() != "RUNNING":
+        return chat
+    target_request_id = str(request_id or "").strip()
+    source_records = (chat or {}).get("request_records") if isinstance(chat, dict) else None
+    if not target_request_id or not isinstance(source_records, list):
+        return chat
+    target_index = next(
+        (
+            index for index, record in enumerate(source_records)
+            if isinstance(record, dict)
+            and str(record.get("request_id") or "").strip() == target_request_id
+        ),
+        None,
+    )
+    if target_index is None:
+        return chat
+    source_record = source_records[target_index]
+    if str(source_record.get("state") or "").strip().upper() == "RUNNING":
+        return chat
+    display_chat = dict(chat)
+    display_records = list(source_records)
+    display_record = copy.deepcopy(source_record)
+    display_record["state"] = "RUNNING"
+    display_records[target_index] = display_record
+    display_chat["request_records"] = display_records
+    return display_chat
+
+
 @st.fragment(run_every=1.0)
 def _render_active_background_request_fragment(
     request_id: str,
@@ -14131,12 +14168,18 @@ def _render_active_background_request_fragment(
 
     state = str(job.get("status") or "RUNNING").upper()
     if state == "RUNNING":
+        # Use the live job status for a display-only state overlay. The initial
+        # detached snapshot can still have a newly-created RequestRecord without
+        # a state field until the first provider checkpoint is published.
+        display_snapshot = _background_request_display_chat(
+            snapshot, request_id, state
+        )
         request_rooms_slot.empty()
         with request_rooms_slot.container():
             st.info("الطلب قيد التنفيذ. ستظهر إجابة كل مشارك هنا فور تأكيد حفظها، دون إعادة إرسال السؤال.")
             st.caption("مرحلة التنفيذ: " + str(job.get("phase") or "REQUEST_QUEUED"))
             _render_agent_rooms(
-                snapshot,
+                display_snapshot,
                 job.get("model_candidates") or model_candidates,
                 credentials,
                 selected_provider_keys=job.get("selected_provider_keys") or (),
@@ -14144,7 +14187,7 @@ def _render_active_background_request_fragment(
                 render_user_room=False,
                 render_request_rooms=True,
             )
-            _render_latest_council_chairman(snapshot)
+            _render_latest_council_chairman(display_snapshot)
         return
 
     if not _claim_background_request_finalization(request_id, conversation_id, session_id):
