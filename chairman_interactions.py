@@ -34,9 +34,9 @@ class GeminiInteractionError(RuntimeError):
 def _error_class(status_code: int | None, body: str) -> tuple[str, bool]:
     """Classify errors conservatively for Free-tier cascade handling.
 
-    Only an explicit unavailable-model response or a provider-side 5xx response
-    may advance to the next already-configured Gemini Free candidate. Quota,
-    rate-limit, auth, validation and ambiguous transport failures stop.
+    Only an explicit pre-generation unavailable, rate/quota, or provider-side
+    5xx response may advance to the next configured Gemini Free candidate.
+    Auth, validation and ambiguous transport failures stop.
     """
     low = str(body or "").lower()
     if status_code in (401, 403):
@@ -136,6 +136,8 @@ def stream_gemini_interaction(
         payload["previous_interaction_id"] = parent_id
 
     started = time.perf_counter()
+    request_budget = max(5.0, min(float(timeout_seconds), 600.0))
+    request_deadline = started + request_budget
     headers = {
         "x-goog-api-key": credential,
         "Content-Type": "application/json",
@@ -147,7 +149,7 @@ def stream_gemini_interaction(
             headers=headers,
             json=payload,
             stream=True,
-            timeout=(10.0, max(10.0, min(float(timeout_seconds), 600.0))),
+            timeout=(min(10.0, request_budget), request_budget),
         )
     except requests.Timeout as exc:
         raise GeminiInteractionError(
@@ -264,6 +266,12 @@ def stream_gemini_interaction(
             )
 
         for raw_line in response.iter_lines(decode_unicode=True):
+            if time.perf_counter() >= request_deadline:
+                raise GeminiInteractionError(
+                    "Gemini Interactions exceeded its bounded request deadline.",
+                    error_class="TIMEOUT_UNCONFIRMED",
+                    request_may_have_run=True,
+                )
             if raw_line is None:
                 continue
             line = raw_line.decode("utf-8", errors="replace") if isinstance(raw_line, bytes) else str(raw_line)
@@ -287,7 +295,7 @@ def stream_gemini_interaction(
         raise GeminiInteractionError(
             "Gemini Interactions stream ended unexpectedly; automatic replay is disabled.",
             error_class="STREAM_INTERRUPTED",
-            request_may_have_run=bool(interaction_id),
+            request_may_have_run=True,
         ) from exc
     finally:
         try:
