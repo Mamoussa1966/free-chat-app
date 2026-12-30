@@ -972,3 +972,32 @@ Authoritative continuity pointer at this checkpoint: https://github.com/Mamoussa
 - Source follow-up commit `e01aa8d504d2f7c8cc7055805b2aebc71022b2a7` changed the Request-room projection to deep-copy both live `request_records` and canonical Request rows before merging missing result rows. This prevents the presentation merge from mutating either source list or canonical conversation data.
 - Regression follow-up in test commit `c2fbf645bf1c89f6e506ff72638045e3880dccde` exercises both selected seats (Groq + Cloudflare) with a stale live projection and asserts the original chat and canonical rows remain byte/value-equivalent after rendering.
 - The final PR head is subsequently synchronized in the mandatory PR continuity description; only checks tied to that exact final head can authorize merge.
+
+
+---
+
+## 2026-12-30 — Concurrent participants and progressive Gemini Chairman (candidate; not Production)
+
+### Governance and exact starting point
+- Immutable Acceptance Baseline remains pinned to commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`. Do not change or re-anchor it.
+- Protected Production `gitops-v0.4-final` was directly verified at `310fde5f0c610f8fdb92b9d08e5073cc6d63a85d`.
+- Latest Issue #79 continuity comment before this candidate: `8210153640` (2026-12-30T04:42:15Z), owner-confirmed Runtime Identity PASS and PR #555 functional resolution.
+- Candidate branch: `feat/parallel-progressive-chairman-20261230`, created directly from the exact Production SHA above. Production remains unchanged at the checkpoint.
+- This candidate is not merged or deployed. No live Gemini/participant inference has been sent and no provider quota has been consumed during implementation or testing.
+
+### Approved behavior and implementation boundary
+- Owner expressly approved: concurrent execution of all selected participants; immediate display after each participant result is validated and individually durably checkpointed; progressive Chairman review after each completed answer; a final structured Chairman synthesis before Round/Request terminal closure.
+- Eligible standard text requests use independent participant workers, each with a frozen copy of the same pre-Round conversation and a dedicated one-seat execution path. The coordinator serializes lifecycle callbacks, participant checkpoints, and result publication. Results are reassembled in canonical seat order after all participant workers complete. Each selected seat retains one logical Request/Round execution claim; no participant provider call is replayed.
+- Each participant receives the same pre-Round shared conversation context, not another selected participant's same-Round output. This is the intentional trade-off required for genuine concurrency. Chairman receives each validated participant answer as a new stateful turn.
+- Strict live Bridge / Bridge diagnostics and image-bearing requests retain their existing ordered execution path. Progressive Chairman also falls back to the accepted one-shot Chairman path outside the supported normal text-only conditions. Progressive mode is enabled only when Gemini is the distinct Chairman, at least two other seats are selected, and the selected source count fits the existing Chairman structured source capacity.
+- The progressive Chairman uses Gemini Developer API Interactions with stateful `previous_interaction_id`, streamed `model_output` deltas, JSON-schema output for the final synthesis, and the existing local Chairman V3 parser. It is not Gemini Live and does not use voice/audio. Interim commentary is explicitly provisional and cannot declare consensus/final correctness. Only model-output text is surfaced; thought/internal steps are discarded.
+- The Gemini model order is not pinned or reordered. Each request intersects the captured configured Gemini candidates with a fresh Free-eligible dispatch list and the current structured-output allowlist, preserving the configured order. The first successful Interactions model remains bound to that stateful session only; no global preferred-model override is introduced.
+- Each participant answer is sent once to the same stateful Chairman conversation. The final structured payload reuses the stored interaction context and does not resend full participant answer text; it carries the source manifest, quote catalog and source hashes needed by the existing local validator.
+- Calls are bounded by a maximum of eight source turns and a finite 420-second session window; each interim output is limited to 600 tokens and the final output keeps the existing 8,192-token ceiling. The interaction client enforces a finite per-interaction deadline, does not retry ambiguous transport outcomes, and only advances the configured Free cascade after an explicit pre-generation response eligible for cascade. Every known stored interaction ID is deleted at Request closure.
+- Owner Free-tier attestation and fresh model eligibility are rechecked before Chairman dispatch. The feature adds no Live API, grounding, tools, paid fallback, Local Engine, billing action, new secret, account/permission change, Cloudflare setting, Auth/RLS/schema change, or production-data write outside the existing participant/Chairman lifecycle checkpoints.
+
+### Regression and remaining acceptance
+- Added provider-free tests for SSE parsing and thought-step exclusion, stateful interaction chaining and cleanup, bounded error classifications, incremental source delivery, one final structured synthesis, cascade only before the stateful chain exists, parallel participant barrier behavior, immutable source-chat isolation, and the progressive live-Chairman smoke acceptance contract.
+- These are mocked unit tests; they do not prove a live Google endpoint/model supports the exact request at the owner's key/account. Do not claim live endpoint acceptance or zero-cost runtime behavior as owner-confirmed until independently verified by a controlled owner-approved live request.
+- Exact-head CI/release ZIP/SHA, Mobile/Auth, Voice, Runtime Identity, RLS applicability, reviews, and post-merge checks must be checked against the final PR head. Do not merge on stale workflow evidence.
+- No live provider inference, quota consumption, secret/config/billing change, Cloudflare action, Supabase/Auth/RLS/schema change, or production write was performed for this candidate. Strict $0 remains mandatory.
