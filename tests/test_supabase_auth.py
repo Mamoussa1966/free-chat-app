@@ -494,3 +494,25 @@ def test_refresh_keeps_rotated_tokens_when_following_identity_read_times_out():
     assert pending["verified_at"] == 0
     assert "new-access" not in str(caught.value)
     assert "new-refresh" not in str(caught.value)
+
+def test_explicit_auth_401_still_rejects_a_saved_session():
+    class RejectedUser(FakeAuthTransport):
+        def request(self, method, url, **kwargs):
+            if method == "GET" and url.endswith("/auth/v1/user"):
+                return FakeResponse(401, {"msg": "invalid token"})
+            return super().request(method, url, **kwargs)
+
+    client, _ = make_client(RejectedUser())
+    state = {
+        "access_token": ACCESS_A,
+        "refresh_token": REFRESH_A,
+        "expires_at": int(time.time()) + 3600,
+        "user_id": USER_ID,
+        "email": "a@gmail.com",
+        "verified_at": int(time.time()) - 600,
+    }
+
+    with pytest.raises(SupabaseAuthError) as caught:
+        client.restore_or_refresh(state)
+
+    assert not isinstance(caught.value, SupabaseAuthTransientError)

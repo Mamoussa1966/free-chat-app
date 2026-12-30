@@ -290,15 +290,15 @@ class SupabaseAuthClient:
             # In particular, a refresh POST may have reached GoTrue even if its
             # response was lost; preserve the parent refresh token for safe recovery.
             raise SupabaseAuthTransientError(
-                "تعذر الاتصال بخدمة تسجيل الدخول مؤقتًا. لم يتم اعتبار الجلسة منتهية."
-                , operation=operation
+                "تعذر الاتصال بخدمة تسجيل الدخول مؤقتًا. لم يتم اعتبار الجلسة منتهية.",
+                operation=operation
             ) from None
         except Exception:
             # Exceptions raised by the transport adapter are also non-authoritative:
             # keep the encrypted session and let the caller retry deliberately.
             raise SupabaseAuthTransientError(
-                "تعذر إكمال طلب التحقق من تسجيل الدخول مؤقتًا."
-                , operation=operation
+                "تعذر إكمال طلب التحقق من تسجيل الدخول مؤقتًا.",
+                operation=operation
             ) from None
 
         status = int(getattr(response, "status_code", 0) or 0)
@@ -309,7 +309,11 @@ class SupabaseAuthClient:
             or 500 <= status <= 599
             # GoTrue documents 403 as a feature/permission denial in some cases;
             # it is not sufficient evidence that a saved user session is revoked.
-            or (status == 403 and str(method or "").upper() == "GET" and request_path == "user")
+            or (
+                status in {403, 404}
+                and str(method or "").upper() == "GET"
+                and request_path == "user"
+            )
         )
         if not 200 <= status < 300:
             # Inspect only an allowlisted pattern to give actionable errors.
@@ -488,13 +492,13 @@ class SupabaseAuthClient:
             data = response.json()
         except Exception:
             raise SupabaseAuthTransientError(
-                "أرجعت خدمة المصادقة استجابة غير مكتملة مؤقتًا. أعد المحاولة."
-                , operation=operation
+                "أرجعت خدمة المصادقة استجابة غير مكتملة مؤقتًا. أعد المحاولة.",
+                operation=operation
             ) from None
         if not isinstance(data, dict):
             raise SupabaseAuthTransientError(
-                "أرجعت خدمة المصادقة استجابة غير مكتملة مؤقتًا. أعد المحاولة."
-                , operation=operation
+                "أرجعت خدمة المصادقة استجابة غير مكتملة مؤقتًا. أعد المحاولة.",
+                operation=operation
             )
         return data
 
@@ -734,13 +738,13 @@ class SupabaseAuthClient:
             normalized_id = str(uuid.UUID(user_id))
         except (TypeError, ValueError, AttributeError):
             raise SupabaseAuthTransientError(
-                "تعذر التحقق من هوية المستخدم من استجابة المصادقة. أعد المحاولة."
-                , operation="GET /user"
+                "تعذر التحقق من هوية المستخدم من استجابة المصادقة. أعد المحاولة.",
+                operation="GET /user"
             ) from None
         if normalized_id != user_id.lower():
             raise SupabaseAuthTransientError(
-                "تعذر التحقق من هوية المستخدم من استجابة المصادقة. أعد المحاولة."
-                , operation="GET /user"
+                "تعذر التحقق من هوية المستخدم من استجابة المصادقة. أعد المحاولة.",
+                operation="GET /user"
             )
         # The ID is accepted only from the authenticated Auth /user response;
         # never derive authorization identity from an email or decoded JWT claim.

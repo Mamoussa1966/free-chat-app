@@ -1633,13 +1633,17 @@ def ensure_supabase_auth(st: Any) -> bool | None:
                 # It remains unauthenticated until a later Auth /user check passes.
                 expected_user_id = str(stored.get("user_id") or "").strip()
                 expected_issuer = f"{url.rstrip('/')}/auth/v1"
+                try:
+                    pending_expires_at = int(pending_state.get("expires_at") or 0)
+                except (TypeError, ValueError, OverflowError):
+                    pending_expires_at = 0
                 if (
                     expected_user_id
                     and str(pending_state.get("user_id") or "") == expected_user_id
                     and str(pending_state.get("issuer") or "") == expected_issuer
                     and str(pending_state.get("access_token") or "").strip()
                     and str(pending_state.get("refresh_token") or "").strip()
-                    and int(pending_state.get("expires_at") or 0) > 0
+                    and pending_expires_at > 0
                 ):
                     if (
                         isinstance(restored_active_conversation, dict)
