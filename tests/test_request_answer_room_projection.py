@@ -75,6 +75,7 @@ def test_running_background_job_never_projects_an_initial_request_as_terminal_no
     request_id = chat["request_records"][0]["request_id"]
     original_record = chat["request_records"][0]
     original_record.pop("state", None)
+    original_record["selected_seat_keys"] = ["groq_cloud", "cloudflare_workers_ai"]
     original_record["results"] = []
     chat["messages"] = [
         row for row in chat["messages"]
