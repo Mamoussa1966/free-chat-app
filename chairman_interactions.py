@@ -46,7 +46,10 @@ def _error_class(status_code: int | None, body: str) -> tuple[str, bool]:
             return "QUOTA_EXCEEDED", True
         return "RATE_LIMITED", True
     if status_code == 404:
-        if any(token in low for token in ("model", "not found", "unsupported")):
+        if any(token in low for token in (
+            "model unavailable", "model_unavailable", "model not found",
+            "model_not_found", "unsupported model", "requested model",
+        )):
             return "MODEL_UNAVAILABLE", True
         return "UNKNOWN", False
     if status_code is not None and 500 <= status_code <= 599:
