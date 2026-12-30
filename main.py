@@ -20,6 +20,7 @@ import re
 import time
 import uuid
 import threading
+import queue
 import os
 from urllib.parse import urlsplit
 
@@ -105,11 +106,13 @@ _BACKGROUND_REQUEST_JOBS: dict[str, dict] = {}
 _BACKGROUND_REQUEST_JOBS_LOCK = threading.RLock()
 # One bounded post-request audit worker; at most four requests may be queued.
 _INDEPENDENT_AUDITOR_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="independent-auditor")
+_PROGRESSIVE_CHAIRMAN_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="progressive-chairman")
 _INDEPENDENT_AUDITOR_LOCK = threading.RLock()
 _INDEPENDENT_AUDITOR_QUEUED_REQUESTS: set[str] = set()
 MAX_PENDING_INDEPENDENT_AUDITS = 4
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
+from progressive_chairman import run_progressive_chairman_session
 
 _MAIN_MODULE_IMPORT_COMPLETED_MONOTONIC = _startup_timing_clock.perf_counter()
 _MAIN_MODULE_IMPORT_COMPLETED_AT_UTC = (
@@ -2887,7 +2890,7 @@ def hotfix1634_bridge_boundary_self_test() -> dict:
 
 
 
-def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None, on_seat_stage=None) -> list[dict]:
+def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None, on_seat_stage=None, _allow_parallel_standard: bool = True) -> list[dict]:
     # HOTFIX125.4: a continuation may never reach the round/provider layer.  The
     # orchestrator gate normally catches this earlier; this invariant is defense-in-depth.
     for msg in chat.get("messages", []):
@@ -2922,6 +2925,46 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
     # Legacy isolated diagnostics may use an application-owned test value; final
     # runtime closure must use only a proven live DeepSeek execution as its source.
     strict_live_bridge = _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
+    # Parallel dispatch is enabled only for ordinary explicit text requests.
+    # Strict Bridge, legacy Bridge diagnostics, image-first context and peer-review
+    # modes retain their proven causal/ordered execution path.
+    _parallel_selected = (
+        [
+            seat for seat in get_seats()
+            if selected_seat_keys is not None
+            and seat.key in {str(key).strip() for key in selected_seat_keys if str(key).strip()}
+        ]
+    )
+    from attachment_utils import is_image as _is_parallel_image_attachment
+    _parallel_has_image = any(
+        _is_parallel_image_attachment(item) for item in (attachments or [])
+    )
+    if (
+        _allow_parallel_standard
+        and enforce_zero_cost_model_policy
+        and selected_seat_keys is not None
+        and len(_parallel_selected) >= 2
+        and not bridge_test_active
+        and not strict_live_bridge
+        and not _parallel_has_image
+        and not independent_provider_context
+        and not (isinstance(peer_review_context_by_seat, dict) and peer_review_context_by_seat)
+    ):
+        return _run_parallel_standard_round(
+            user_prompt=user_prompt,
+            chat=chat,
+            round_no=round_no,
+            credentials=credentials,
+            attachments=attachments,
+            model_candidates=model_candidates,
+            current_user_message_id=current_user_message_id,
+            deadline=deadline,
+            request_id=request_id,
+            bridge_controls=bridge_controls,
+            selected_seats=_parallel_selected,
+            on_seat_result=on_seat_result,
+            on_seat_stage=on_seat_stage,
+        )
     bridge = SharedContextBridge(
         (
             ""
@@ -3515,6 +3558,206 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 "AUTHORITATIVE RUNTIME ATTESTATION: القيم أعلاه صادرة من سجل HTTP الفعلي وTransactional Bridge audit، وليست من تخمين النموذج.",
             ])
     return [results[seat.key] for seat in seats]
+
+
+
+
+def _run_parallel_standard_round(
+    *,
+    user_prompt: str,
+    chat: dict,
+    round_no: int,
+    credentials: dict,
+    attachments: list[dict],
+    model_candidates: dict,
+    current_user_message_id: str,
+    deadline: float | None,
+    request_id: str,
+    bridge_controls: list[tuple[str, str]] | None,
+    selected_seats: list,
+    on_seat_result=None,
+    on_seat_stage=None,
+) -> list[dict]:
+    """Run each selected standard participant in its own isolated worker.
+
+    Each worker receives the same frozen pre-Round conversation snapshot. It
+    never sees same-Round peer output, and it owns a separate local Bridge and
+    execution ledger. The coordinating thread serializes lifecycle checkpoints
+    and publishes each validated result immediately after its worker completes.
+    """
+    frozen_chat = copy.deepcopy(chat)
+    callback_lock = threading.RLock()
+    result_by_seat: dict[str, dict] = {}
+    ordered_selected = list(selected_seats)
+    seats = get_seats()
+
+    def run_one(seat):
+        child_chat = copy.deepcopy(frozen_chat)
+
+        def child_stage(stage_row: dict) -> None:
+            if not callable(on_seat_stage) or not isinstance(stage_row, dict):
+                return
+            stage_key = str(stage_row.get("seat") or stage_row.get("seat_key") or "").strip()
+            if stage_key != seat.key:
+                return
+            with callback_lock:
+                on_seat_stage(copy.deepcopy(stage_row))
+
+        child_rows = _run_round(
+            user_prompt,
+            child_chat,
+            round_no,
+            credentials,
+            attachments,
+            model_candidates,
+            current_user_message_id,
+            deadline,
+            request_id,
+            bridge_controls,
+            selected_seat_keys=(seat.key,),
+            enforce_zero_cost_model_policy=True,
+            independent_provider_context=False,
+            peer_review_context_by_seat=None,
+            on_seat_result=None,
+            on_seat_stage=child_stage,
+            _allow_parallel_standard=False,
+        )
+        row = next(
+            (
+                copy.deepcopy(item) for item in child_rows
+                if isinstance(item, dict)
+                and str(item.get("seat") or item.get("seat_key") or "").strip() == seat.key
+            ),
+            None,
+        )
+        if not isinstance(row, dict):
+            row = _worker_failure(
+                seat,
+                RuntimeError("parallel participant returned no authoritative result row"),
+                model_candidates,
+                request_id,
+                round_no,
+            )
+        row["participant_context_mode"] = "PARALLEL_FROZEN_REQUEST_CONTEXT"
+        row["participant_stage"] = "STANDARD_RESPONSE"
+        return row
+
+    with ThreadPoolExecutor(
+        max_workers=max(1, min(19, len(ordered_selected))),
+        thread_name_prefix="council-participant",
+    ) as executor:
+        futures = {executor.submit(run_one, seat): seat for seat in ordered_selected}
+        for future in as_completed(futures):
+            seat = futures[future]
+            try:
+                row = future.result()
+            except BaseException as exc:
+                row = _worker_failure(
+                    seat,
+                    exc,
+                    model_candidates,
+                    request_id,
+                    round_no,
+                )
+                row["participant_context_mode"] = "PARALLEL_FROZEN_REQUEST_CONTEXT"
+                row["participant_stage"] = "STANDARD_RESPONSE"
+            result_by_seat[seat.key] = row
+            if callable(on_seat_result):
+                with callback_lock:
+                    on_seat_result(copy.deepcopy(row))
+
+    selected_keys = {seat.key for seat in ordered_selected}
+    output = []
+    for seat in seats:
+        if seat.key in selected_keys:
+            row = result_by_seat.get(seat.key)
+            if not isinstance(row, dict):
+                row = _worker_failure(
+                    seat,
+                    TimeoutError("parallel participant result missing at Round closure"),
+                    model_candidates,
+                    request_id,
+                    round_no,
+                )
+            output.append(row)
+        else:
+            output.append({
+                "seat": seat.key, "name": seat.name, "label": seat.label,
+                "status": "NOT_SELECTED", "classification": "NOT_SELECTED",
+                "dispatch_decision": "DISPATCH_SUPPRESSED",
+                "dispatch_reason": "OPERATOR_DID_NOT_SELECT_PROVIDER",
+                "dispatch_accepted": False, "dispatch_gate": "EXPLICIT_PROVIDER_SELECTION",
+                "mode": "internal", "model": "", "executed_model": "", "content": "",
+                "attempt_summaries": [], "attempt_telemetry": [], "attempted_models": [],
+                "official_authenticated": False, "execution_started": False,
+                "runtime_execution_events": [], "request_id": request_id, "round": round_no,
+                "request_routed": False,
+                "model_candidates_configured": bool(model_candidates.get(seat.key)),
+            })
+    return output
+
+
+def _publish_background_chairman_progress(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    update: dict,
+) -> None:
+    """Publish only safe interim Chairman text to the exact background Request job."""
+    request_key = str(request_id or "").strip()
+    if not request_key or not isinstance(update, dict):
+        return
+    allowed = {
+        "status", "request_id", "round", "provider", "model",
+        "turn_count", "interaction_count", "preview", "updated_at",
+        "classification", "source_count", "final_ready",
+        "completed_participant_count", "selected_participant_count",
+    }
+    safe = {key: copy.deepcopy(value) for key, value in update.items() if key in allowed}
+    safe["preview"] = str(safe.get("preview") or "")[-12_000:]
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if not isinstance(job, dict):
+            return
+        if (
+            str(job.get("conversation_id") or "") != str(conversation_id or "").strip()
+            or str(job.get("session_id") or "") != str(session_id or "").strip()
+        ):
+            return
+        job["chairman_progress"] = safe
+        job["updated_at"] = time.time()
+
+
+def _render_progressive_chairman_preview(job: dict) -> None:
+    """Render the current provisional Chairman commentary, never raw JSON/SSE."""
+    progress = job.get("chairman_progress") if isinstance(job, dict) else None
+    if not isinstance(progress, dict) or not progress:
+        return
+    status = str(progress.get("status") or "").strip().upper()
+    preview = str(progress.get("preview") or "").strip()
+    if status in {"WAITING_FOR_PARTICIPANTS", "NOT_RUN"} and not preview:
+        return
+    with st.container(border=True, key="chairman-live-progress"):
+        st.subheader("🧠 متابعة رئيس المجلس — مباشرة")
+        if status in {"FINAL_READY", "FINAL_PARTIAL"}:
+            st.caption("وصل تحديث Chairman النهائي أو الجزئي؛ هذه اللوحة تعرض آخر بث مؤقت.")
+        else:
+            st.caption(
+                "مراجعة مرحلية غير نهائية؛ تتحدث عند اكتمال كل إجابة مشارك. "
+                "لا تُعد هذه الملاحظات حكمًا نهائيًا أو تحققًا خارجيًا."
+            )
+        if preview:
+            st.markdown(preview)
+        else:
+            st.info("رئيس المجلس بدأ مراجعة إجابات المشاركين.")
+        details = []
+        if progress.get("turn_count") is not None:
+            details.append(f"تحديثات الجلسة: {progress.get('turn_count')}")
+        if progress.get("model"):
+            details.append(f"نموذج Gemini المختار لهذه الجلسة: {progress.get('model')}")
+        if details:
+            st.caption(" · ".join(details))
+
 
 
 def _authoritative_ui_projection(chat: dict, request_id: str) -> dict:
