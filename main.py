@@ -4573,12 +4573,27 @@ def _execute_background_council_request(
             checkpoint_context["progressive_chairman_completed_count"] = 0
             gemini_seat = next((seat for seat in get_seats() if seat.key == "gemini"), None)
             approved_models = _chairman_engine_model_candidates(gemini_seat)
+            progressive_request_record = next(
+                (
+                    row for row in worker_chat.get("request_records", [])
+                    if isinstance(row, dict)
+                    and str(row.get("request_id") or "").strip() == str(request_id)
+                ),
+                {},
+            )
+            try:
+                progressive_round_no = int(
+                    progressive_request_record.get("canonical_round_base")
+                    or _authoritative_round_base(worker_chat)
+                )
+            except (TypeError, ValueError):
+                progressive_round_no = _authoritative_round_base(worker_chat)
             progressive_future = _PROGRESSIVE_CHAIRMAN_EXECUTOR.submit(
                 run_progressive_chairman_session,
                 events=progressive_queue,
                 user_prompt=user_prompt,
                 request_id=request_id,
-                round_no=_authoritative_round_base(worker_chat),
+                round_no=progressive_round_no,
                 credentials=copy.deepcopy(credentials or {}),
                 model_candidates=copy.deepcopy(model_candidates or {}),
                 approved_models=tuple(approved_models),
@@ -4598,7 +4613,7 @@ def _execute_background_council_request(
                 {
                     "status": "WAITING_FOR_PARTICIPANTS",
                     "request_id": request_id,
-                    "round": _authoritative_round_base(worker_chat),
+                    "round": progressive_round_no,
                     "provider": "Gemini",
                     "turn_count": 0,
                     "interaction_count": 0,
