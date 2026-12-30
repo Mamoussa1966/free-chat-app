@@ -7730,7 +7730,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 # deadline cannot starve synthesis at the end of the Request.
                 chairman_deadline = time.monotonic() + _chairman_execution_timeout_seconds(chairman_seat_key)
                 if progressive_queue is not None and progressive_future is not None:
-                    progressive_queue.put({"type": "STOP"})
+                    progressive_queue.put({"type": "STOP", "allow_final": True})
                     try:
                         chairman_result = progressive_future.result(
                             # Include a bounded best-effort delete window for up to
@@ -7871,7 +7871,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             progressive_queue = checkpoint_context.get("progressive_chairman_queue")
             if progressive_queue is not None:
                 try:
-                    progressive_queue.put({"type": "STOP"})
+                    progressive_queue.put({"type": "STOP", "allow_final": False})
                 except Exception:
                     pass
         # Streamlit rerun/stop control exceptions inherit BaseException rather
