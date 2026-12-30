@@ -59,7 +59,7 @@ def _error_class(status_code: int | None, body: str) -> tuple[str, bool]:
         return "QUOTA_EXCEEDED", True
     if any(token in low for token in ("rate_limit", "rate limit", "too many requests")):
         return "RATE_LIMITED", True
-    if any(token in low for token in ("model not found", "model_not_found", "unsupported model")):
+    if any(token in low for token in ("model unavailable", "model_unavailable", "model not found", "model_not_found", "unsupported model")):
         return "MODEL_UNAVAILABLE", True
     return "UNKNOWN", False
 
@@ -335,7 +335,8 @@ def stream_gemini_interaction(
 def delete_gemini_interactions(api_key: str, interaction_ids: Iterable[str]) -> dict[str, int]:
     """Best-effort deletion of all server-stored turns; never retries or exposes IDs."""
     credential = str(api_key or "").strip()
-    ids = list(dict.fromkeys(str(value or "").strip() for value in interaction_ids if str(value or "").strip()))
+    # Remove the newest child turns first, preserving their parent chain until each child is gone.
+    ids = list(reversed(dict.fromkeys(str(value or "").strip() for value in interaction_ids if str(value or "").strip())))
     deleted = 0
     failed = 0
     if not credential:
