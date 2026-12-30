@@ -9785,7 +9785,7 @@ def _render_agent_rooms(
 
     source_records = chat.get("request_records") if isinstance(chat, dict) else None
     request_records = [
-        dict(row) for row in source_records
+        copy.deepcopy(row) for row in source_records
         if isinstance(row, dict) and str(row.get("request_id") or "").strip()
     ] if isinstance(source_records, list) else []
     # Merge exact canonical Request rows into the presentation list. This repairs
@@ -9811,7 +9811,7 @@ def _render_agent_rooms(
             continue
         current_row = records_by_id.get(canonical_request_id)
         if current_row is None:
-            current_row = dict(canonical_row)
+            current_row = copy.deepcopy(canonical_row)
             request_records.append(current_row)
             records_by_id[canonical_request_id] = current_row
             continue
