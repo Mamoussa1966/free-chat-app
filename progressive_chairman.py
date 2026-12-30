@@ -58,6 +58,7 @@ def _safe_source_row(row: dict) -> dict:
         "request_id", "seat", "name", "status", "model", "executed_model",
         "provider_reported_model", "provider_finish_reason",
         "generation_termination_status", "round", "content",
+        "participant_context_mode", "participant_stage", "peer_review_receipt",
     )
     safe = {key: row.get(key) for key in fields if key in row}
     safe["content"] = str(safe.get("content") or "")[:40_000]
@@ -155,7 +156,11 @@ def run_progressive_chairman_session(
     retry or billing fallback. All interaction IDs are deleted at the end.
     """
     rid = str(request_id or "").strip()
-    task, _ = split_council_prompt(user_prompt)
+    task, chairman_prompt = split_council_prompt(user_prompt)
+    chairman_only_prompt = (
+        chairman_prompt[len(task):].strip()
+        if chairman_prompt != task else ""
+    )
     gemini = next((seat for seat in get_seats() if seat.key == "gemini"), None)
     credential = str((credentials or {}).get("gemini") or "").strip()
     captured = tuple((model_candidates or {}).get("gemini") or ())
@@ -285,6 +290,7 @@ def run_progressive_chairman_session(
                 if preview:
                     publish("FINAL_STREAMING" if is_final else "STREAMING", preview)
 
+            publish("DISPATCHING", latest_preview, source_count=len(sources))
             try:
                 response = stream_gemini_interaction(
                     api_key=credential,
@@ -477,7 +483,6 @@ def run_progressive_chairman_session(
                 continue
 
             latest_source = sources[-1]
-            _, chairman_only_prompt = split_council_prompt(user_prompt)
             provisional_input = _progress_payload(task, latest_source, len(sources))
             turn_response, _ = dispatch_turn(
                 user_input=provisional_input,
