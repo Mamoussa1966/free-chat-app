@@ -142,7 +142,8 @@ def run_progressive_chairman_session(
     round_no: int,
     credentials: dict,
     model_candidates: dict,
-    timeout_seconds: float,
+    approved_models: tuple[str, ...] | list[str] | None = None,
+    timeout_seconds: float = 420.0,
     on_progress: Callable[[dict], None] | None = None,
 ) -> dict:
     """Consume durable participant checkpoints and run one ordered stateful Gemini session.
@@ -162,7 +163,7 @@ def run_progressive_chairman_session(
         timeout_budget = max(30.0, min(float(timeout_seconds), 420.0))
     except (TypeError, ValueError, OverflowError):
         timeout_budget = 420.0
-    deadline = time.monotonic() + timeout_budget
+    session_deadline: float | None = None
 
     outcome: dict[str, Any] = {
         "schema": "ai-council-chairman/v4",
@@ -190,7 +191,8 @@ def run_progressive_chairman_session(
         outcome.update(status="BLOCKED_ZERO_COST_POLICY", classification="GEMINI_FREE_TIER_ATTESTATION_FAILED")
         return outcome
     fresh = tuple(get_model_candidates_for_dispatch(gemini))
-    ordered_candidates = tuple(model for model in captured if model in fresh)
+    supported = set(str(model).strip() for model in (approved_models or captured) if str(model).strip())
+    ordered_candidates = tuple(model for model in captured if model in fresh and model in supported)
     if not ordered_candidates:
         outcome.update(status="BLOCKED_NO_FREE_GEMINI_CASCADE", classification="NO_CURRENTLY_APPROVED_GEMINI_MODEL")
         return outcome
@@ -255,7 +257,10 @@ def run_progressive_chairman_session(
     ) -> tuple[dict | None, str]:
         nonlocal selected_model, cascade_position, previous_interaction_id
         nonlocal turn_count, interaction_calls, usage_total, last_error, last_class
-        remaining = deadline - time.monotonic()
+        nonlocal session_deadline
+        if session_deadline is None:
+            session_deadline = time.monotonic() + timeout_budget
+        remaining = session_deadline - time.monotonic()
         if remaining <= 0:
             last_error = "CHAIRMAN_PROGRESSIVE_DEADLINE_EXCEEDED"
             last_class = "DEADLINE_EXCEEDED"
@@ -418,7 +423,7 @@ def run_progressive_chairman_session(
             try:
                 item = events.get(timeout=0.5)
             except queue.Empty:
-                if time.monotonic() >= deadline:
+                if session_deadline is not None and time.monotonic() >= session_deadline:
                     last_error = "CHAIRMAN_PROGRESSIVE_DEADLINE_EXCEEDED"
                     last_class = "DEADLINE_EXCEEDED"
                     break
@@ -502,7 +507,13 @@ def run_progressive_chairman_session(
         elif last_error:
             outcome.update(status="FAILED", classification=last_class or "PROGRESSIVE_CHAIRMAN_FAILED", error=last_error, generation_termination_status="UNCONFIRMED")
         elif stop_requested and sources:
-            outcome.update(status="PARTIAL", classification=last_class or "FINAL_SYNTHESIS_NOT_READY", generation_termination_status="UNCONFIRMED")
+            outcome.update(
+                status="PARTIAL",
+                classification=last_class or "FINAL_SYNTHESIS_NOT_READY",
+                generation_termination_status="UNCONFIRMED",
+                executive_summary=latest_preview,
+                supervisor_update=latest_preview,
+            )
         else:
             outcome.update(status="NOT_RUN", classification=last_class or "NO_PROGRESSIVE_RESULT")
         outcome["source_count"] = len(sources)
