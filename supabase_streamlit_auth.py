@@ -22,7 +22,12 @@ from cryptography.fernet import Fernet, InvalidToken
 from streamlit.components.v1 import declare_component
 from streamlit.components.v2 import component as declare_component_v2
 
-from supabase_auth import SupabaseAuthClient, SupabaseAuthError, SupabaseAuthSession
+from supabase_auth import (
+    SupabaseAuthClient,
+    SupabaseAuthError,
+    SupabaseAuthSession,
+    SupabaseAuthTransientError,
+)
 from supabase_identity_linking import (
     begin_github_identity_link,
     complete_github_identity_link,
@@ -1615,6 +1620,59 @@ def ensure_supabase_auth(st: Any) -> bool | None:
         session_restore_started = time.perf_counter()
         try:
             session = client.restore_or_refresh(stored)
+        except SupabaseAuthTransientError as exc:
+            _record_startup_phase(
+                st,
+                "supabase_saved_session_revalidation",
+                session_restore_started,
+                "RETRYABLE_SERVICE_ERROR",
+            )
+            pending_state = exc.pending_session_state
+            if isinstance(pending_state, dict):
+                # Accept a rotated pair only for the exact previously bound owner.
+                # It remains unauthenticated until a later Auth /user check passes.
+                expected_user_id = str(stored.get("user_id") or "").strip()
+                expected_issuer = f"{url.rstrip('/')}/auth/v1"
+                if (
+                    expected_user_id
+                    and str(pending_state.get("user_id") or "") == expected_user_id
+                    and str(pending_state.get("issuer") or "") == expected_issuer
+                    and str(pending_state.get("access_token") or "").strip()
+                    and str(pending_state.get("refresh_token") or "").strip()
+                    and int(pending_state.get("expires_at") or 0) > 0
+                ):
+                    if (
+                        isinstance(restored_active_conversation, dict)
+                        and restored_active_conversation.get("user_id") == expected_user_id
+                    ):
+                        st.session_state[ACTIVE_CONVERSATION_KEY] = restored_active_conversation
+                    pending_link = st.session_state.get(GITHUB_LINK_PENDING_KEY)
+                    st.session_state[AUTH_SESSION_KEY] = dict(pending_state)
+                    _schedule_browser_write(
+                        st,
+                        dict(pending_state),
+                        pending_github_link=pending_link if isinstance(pending_link, dict) else None,
+                    )
+                    st.warning(
+                        "تم استلام بيانات تجديد الجلسة، لكن تعذّر تأكيد هوية الحساب بسبب عطل اتصال مؤقت. "
+                        "حفظنا البيانات الجديدة مشفّرة، ولن نفتح الغرفة قبل التحقق من الهوية."
+                    )
+                    st.rerun()
+                    return False
+
+            # Crucially, a timeout, rate limit, or Auth 5xx is not proof of a
+            # revoked session. Keep both server state and encrypted browser state.
+            st.warning(
+                "تعذّر التحقق من جلسة الدخول بسبب مشكلة مؤقتة في الاتصال بخدمة المصادقة. "
+                "لم نمسح الجلسة المحفوظة أو المشفّرة. أعد المحاولة بعد استقرار الاتصال."
+            )
+            if st.button(
+                "إعادة محاولة التحقق من الجلسة",
+                key="supabase_retry_saved_session_revalidation",
+                use_container_width=True,
+            ):
+                st.rerun()
+            return False
         except SupabaseAuthError:
             _record_startup_phase(st, "supabase_saved_session_revalidation", session_restore_started, "SESSION_REJECTED")
             _clear_session_data(st.session_state)

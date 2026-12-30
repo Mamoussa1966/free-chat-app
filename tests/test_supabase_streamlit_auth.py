@@ -1269,3 +1269,106 @@ def test_browser_clear_uses_fresh_component_instance_and_keeps_it_for_the_next_a
     assert seen[0]["key"] == expected_key
     assert st.session_state[auth._AUTH_BROWSER_BRIDGE_ACTIVE_COMPONENT_KEY] == expected_key
 
+def test_transient_auth_revalidation_keeps_server_session_and_does_not_clear_browser(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    stored = session_state()
+    st.session_state[auth.AUTH_SESSION_KEY] = dict(stored)
+    st.session_state[auth.ACTIVE_SUBJECT_KEY] = USER_ID
+    warnings = []
+    buttons = []
+    clear_calls = []
+
+    class FakeClient:
+        def restore_or_refresh(self, _value):
+            raise auth.SupabaseAuthTransientError(
+                "تعذر الاتصال بخدمة تسجيل الدخول مؤقتًا.",
+                operation="GET /user",
+            )
+
+    monkeypatch.setattr(auth, "_client", lambda _st: FakeClient())
+    monkeypatch.setattr(
+        auth,
+        "_render_recovery_callback_component",
+        lambda _st: (None, True, True, None),
+    )
+    monkeypatch.setattr(
+        auth,
+        "_render_github_link_callback_component",
+        lambda _st: (None, True, True),
+    )
+    monkeypatch.setattr(auth, "_schedule_browser_clear", lambda _st: clear_calls.append(True))
+    monkeypatch.setattr(st, "warning", lambda message: warnings.append(message), raising=False)
+    monkeypatch.setattr(
+        st,
+        "button",
+        lambda *args, **kwargs: buttons.append((args, kwargs)) or False,
+        raising=False,
+    )
+
+    assert auth.ensure_supabase_auth(st) is False
+    assert st.session_state[auth.AUTH_SESSION_KEY] == stored
+    assert st.session_state[auth.ACTIVE_SUBJECT_KEY] == USER_ID
+    assert auth._PENDING_BROWSER_CLEAR not in st.session_state
+    assert clear_calls == []
+    assert buttons and buttons[0][1]["key"] == "supabase_retry_saved_session_revalidation"
+    assert warnings and "لم نمسح الجلسة" in warnings[0]
+
+
+def test_transient_post_refresh_user_failure_persists_rotated_pair_without_authenticating(monkeypatch):
+    st = FakeStreamlit(Fernet.generate_key().decode("ascii"))
+    stored = session_state()
+    st.session_state[auth.AUTH_SESSION_KEY] = dict(stored)
+    st.session_state[auth.ACTIVE_SUBJECT_KEY] = USER_ID
+    pending = {
+        **stored,
+        "access_token": "rotated-access-only-in-server-memory",
+        "refresh_token": "rotated-refresh-only-in-server-memory",
+        "expires_at": int(time.time()) + 3600,
+        "verified_at": 0,
+    }
+    browser_writes = []
+    clear_calls = []
+
+    class RerunRequested(Exception):
+        pass
+
+    class FakeClient:
+        def restore_or_refresh(self, _value):
+            raise auth.SupabaseAuthTransientError(
+                "تعذر التحقق من هوية الحساب مؤقتًا.",
+                operation="GET /user",
+                pending_session_state=pending,
+            )
+
+    monkeypatch.setattr(auth, "_client", lambda _st: FakeClient())
+    monkeypatch.setattr(
+        auth,
+        "_render_recovery_callback_component",
+        lambda _st: (None, True, True, None),
+    )
+    monkeypatch.setattr(
+        auth,
+        "_render_github_link_callback_component",
+        lambda _st: (None, True, True),
+    )
+    monkeypatch.setattr(
+        auth,
+        "_schedule_browser_write",
+        lambda _st, value, **kwargs: browser_writes.append(dict(value)),
+    )
+    monkeypatch.setattr(auth, "_schedule_browser_clear", lambda _st: clear_calls.append(True))
+    monkeypatch.setattr(st, "warning", lambda *_args, **_kwargs: None, raising=False)
+    monkeypatch.setattr(
+        st,
+        "rerun",
+        lambda: (_ for _ in ()).throw(RerunRequested()),
+        raising=False,
+    )
+
+    with pytest.raises(RerunRequested):
+        auth.ensure_supabase_auth(st)
+
+    assert st.session_state[auth.AUTH_SESSION_KEY] == pending
+    assert browser_writes == [pending]
+    assert clear_calls == []
+    assert auth._PENDING_BROWSER_CLEAR not in st.session_state
