@@ -355,8 +355,29 @@ def test_progressive_chairman_does_not_final_synthesize_after_request_abort(monk
     events.put({"type": "PARTICIPANT_RESULT", "result": rows[1], "is_last": False})
     events.put({"type": "STOP", "allow_final": False})
     called = []
-    monkeypatch.setattr(progressive_chairman, "stream_gemini_interaction", lambda **kwargs: called.append(kwargs))
-    monkeypatch.setattr(progressive_chairman, "delete_gemini_interactions", lambda key, ids: {"deleted": 0, "failed": 0})
+
+    def fake_stream(**kwargs):
+        call_no = len(called) + 1
+        called.append(kwargs)
+        interaction_id = f"v1_aborted_{call_no:02d}"
+        kwargs["on_interaction_created"](interaction_id, kwargs["model"])
+        raw_text = json.dumps({
+            "supervisor_update": f"مراجعة مرحلية {call_no}",
+            "checks_to_verify": [],
+            "open_questions": [],
+        }, ensure_ascii=False)
+        kwargs["on_text_delta"](raw_text)
+        return {
+            "interaction_id": interaction_id,
+            "model": kwargs["model"],
+            "text": raw_text,
+            "status": "COMPLETED",
+            "usage": {},
+            "latency_seconds": 0.1,
+        }
+
+    monkeypatch.setattr(progressive_chairman, "stream_gemini_interaction", fake_stream)
+    monkeypatch.setattr(progressive_chairman, "delete_gemini_interactions", lambda key, ids: {"deleted": len(ids), "failed": 0})
     result = progressive_chairman.run_progressive_chairman_session(
         events=events,
         user_prompt="task",
@@ -369,7 +390,8 @@ def test_progressive_chairman_does_not_final_synthesize_after_request_abort(monk
     )
     assert result["status"] == "PARTIAL"
     assert result["classification"] == "REQUEST_ABORTED_BEFORE_CHAIRMAN_FINALIZATION"
-    assert called == []
+    assert len(called) == 2
+    assert all(call["previous_interaction_id"] in {"", "v1_aborted_01"} for call in called)
 
 
 
