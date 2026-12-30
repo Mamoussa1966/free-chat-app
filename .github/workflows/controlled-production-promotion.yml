@@ -207,7 +207,7 @@ jobs:
     timeout-minutes: 60
     environment:
       name: production
-      url: https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app/
+      url: https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app/
     permissions:
       contents: write
       pull-requests: write

@@ -207,8 +207,8 @@ def test_in_app_updater_verifies_package_checksum_version_and_installed_signer()
     assert "updateManager.onResume()" in activity
     assert "updateManager.onPause()" in activity
     assert "WebView.setWebContentsDebuggingEnabled(false);" in activity
-    assert '"https://free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in activity
-    assert '"free-chat-app-qmqyxzh2oe2n3qwcvqvpdh.streamlit.app"' in activity
+    assert '"https://free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app"' in activity
+    assert '"free-chat-app-mgbqhrgxmuryjfk2dwxgkv.streamlit.app"' in activity
     assert '"https://ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
     assert '"ai-council-streamlit-compat.electroplating-engineer.workers.dev"' in activity
     assert "Build.VERSION.SDK_INT <= Build.VERSION_CODES.M" in activity
