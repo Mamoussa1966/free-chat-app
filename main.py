@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 import streamlit as st
 
 from attachment_utils import normalize_uploaded_files, public_metadata
-from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS, PROVIDER_SEAT_BUDGET_SECONDS
+from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS, PROVIDER_SEAT_BUDGET_SECONDS, CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
@@ -399,8 +399,17 @@ def _provider_execution_deadline(
         slots = max(1, min(int(remaining_selected_seats), 100))
     except (TypeError, ValueError, OverflowError):
         slots = 1
-    fair_share = remaining / slots
-    seat_budget = min(float(PROVIDER_SEAT_BUDGET_SECONDS), fair_share)
+    if str(getattr(seat, "key", "") or "").strip() == "cloudflare_workers_ai":
+        # Cloudflare owns a dedicated bounded response window. Do not divide
+        # that window by the number of other seats waiting in the same Request;
+        # the whole-Request deadline remains the outer hard ceiling.
+        seat_budget = min(
+            float(CLOUDFLARE_WORKERS_AI_REQUEST_TIMEOUT_SECONDS),
+            remaining,
+        )
+    else:
+        fair_share = remaining / slots
+        seat_budget = min(float(PROVIDER_SEAT_BUDGET_SECONDS), fair_share)
     return min(float(request_deadline), now + max(0.0, seat_budget))
 
 
@@ -2971,6 +2980,7 @@ def _run_round_parallel_provider_seats(
             peer_review_context_by_seat=None,
             on_seat_result=None,
             on_seat_stage=worker_stage_callback,
+            parallel_provider_calls=False,
         )
 
     future_to_seat = {}
@@ -3105,7 +3115,7 @@ def _run_round_parallel_provider_seats(
     return round_results
 
 
-def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None, on_seat_stage=None) -> list[dict]:
+def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None, on_seat_stage=None, parallel_provider_calls: bool = False) -> list[dict]:
     # HOTFIX125.4: a continuation may never reach the round/provider layer.  The
     # orchestrator gate normally catches this earlier; this invariant is defense-in-depth.
     for msg in chat.get("messages", []):
@@ -3161,7 +3171,8 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
     # retain their source->target dependency, image requests retain Gemini-first
     # vision handoff, and peer-review contexts retain their explicit ordering.
     if (
-        len(parallel_order) > 1
+        parallel_provider_calls
+        and len(parallel_order) > 1
         and not bridge_test_active
         and not strict_live_bridge
         and not has_image_input
@@ -7367,6 +7378,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
+                        parallel_provider_calls=True,
                         on_seat_result=checkpoint_participant_result,
                         on_seat_stage=checkpoint_participant_stage,
                     )
@@ -7393,6 +7405,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
+                        parallel_provider_calls=True,
                         on_seat_result=checkpoint_participant_result,
                         on_seat_stage=checkpoint_participant_stage,
                     )
