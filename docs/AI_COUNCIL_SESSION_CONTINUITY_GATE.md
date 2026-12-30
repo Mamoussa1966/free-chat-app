@@ -675,3 +675,18 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Message→Request→Round persistence, one-round behavior, provider cascade rules, Gemini Chairman eligibility, existing audit ledgers, and Android composer behavior remain unchanged.
 - No provider inference was run. No secrets, credentials, billing, Cloudflare account/plan/settings, permissions, hosting controls, Auth/RLS, schema or production data were changed. Strict $0 remains mandatory.
 - The owner’s ask-before-unrequested-scope rule remains active: no unrelated idea, UI, workflow, diagnostic or feature may be introduced without asking and waiting for clarification.
+
+
+---
+
+## 2026-12-30 — PR #551 merged; post-merge checks complete; live runtime identity pending
+
+- PR #551 (`fix(ui): require explicit Council participants and Chairman opt-in`) was squash-merged to protected Production `gitops-v0.4-final` at `a9d6601fd7b5cf4bbd717d8437c120f4e31cd660`. Direct branch read confirms this exact HEAD. Tested PR head: `53e54cec3f5ded067ba72130720df8b9cebdf168`.
+- Owner-approved behavior is active in production source: participant list defaults empty and Send remains fail-closed unless a provider is explicitly selected or user-only save is chosen; Chairman is off by default and runs only on opt-in, preferring eligible Gemini when distinct from participants; unselected seats remain internal `NOT_SELECTED` rows but are hidden from participant answer and failure/attempt cards.
+- Exact PR-head checks: AI Council CI #52639936079 SUCCESS (1,835 passed / 3 skipped; release ZIP/SHA-256 round-trip PASS); Mobile/Auth #52639911965 SUCCESS; Voice #52639912022 SUCCESS; Supabase RLS #52639911978 SUCCESS. PR-time runtime job #52639912040 is a shell/PR gate only; deployed runtime comparison is intentionally skipped for PRs.
+- Exact post-merge Production SHA checks: AI Council CI #52640423583 SUCCESS; HOTFIX164.15 #52640423706 SUCCESS; HOTFIX164.16 #52640423600 SUCCESS; HOTFIX164.17 #52640423615 SUCCESS; Mobile #52640423677 SUCCESS; Voice #52640423658 SUCCESS.
+- Post-merge Runtime Identity #52640423738 ended FAILURE `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT`. The public Streamlit health endpoint returned HTTP 200. The anonymous read-only browser made 15 attempts during the 540-second deployment window but never found/read the runtime identity code block. Final evidence: `runtime_commit=NOT_PROVEN`, `source_bundle_complete=false`, `production_head_after=NOT_READ`. This is a probe/payload acquisition failure; it does not prove that the application is unhealthy or that an older SHA is running. Do not claim a deployed runtime match for this SHA yet.
+- The owner's prior in-app Runtime Identity PASS for SHA `a921bf7129c39fbde68f19313a7bfc27b177b1bc` is historical and cannot attest the newer merge SHA.
+- Deployment closure requires a fresh in-app Runtime Identity report after a Streamlit Community Cloud app restart: `share.streamlit.io` → workspace `Mamoussa1966` → app `AI Council` → `⋮` → `Reboot`. The connected tools do not expose authenticated Streamlit admin/reboot controls; do not bypass account controls. Require `git_rev_parse_HEAD=a9d6601fd7b5cf4bbd717d8437c120f4e31cd660`, Runtime Match=True, and complete source-bundle attestation before calling deployment PASS. No provider inference is required for this identity check.
+- No inference, secrets/credentials, Cloudflare account/plan/billing/permissions, Worker settings, hosting controls, Auth/RLS/schema, or production data were changed. Strict $0 remains.
+- Immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284`. The owner's ask-before-unrequested-scope rule remains active.
