@@ -313,6 +313,77 @@ def test_progressive_chairman_updates_once_per_answer_then_finalizes_once(monkey
     assert any(item.get("status") == "FINAL_READY" for item in progress)
 
 
+
+def test_non_model_404_does_not_advance_gemini_cascade():
+    assert chairman_interactions._error_class(404, "route not found") == ("UNKNOWN", False)
+    assert chairman_interactions._error_class(404, "model not found: gemini-3.8-flash") == ("MODEL_UNAVAILABLE", True)
+
+
+def test_progressive_chairman_ignores_partial_sources_not_accepted_by_final_validator():
+    request_id = "progressive-partial"
+    valid = _progressive_fake_rows(request_id)[0]
+    invalid_partial = {
+        "request_id": request_id,
+        "seat": "cloudflare_workers_ai",
+        "status": "PARTIAL",
+        "generation_termination_status": "UNCONFIRMED",
+        "provider_finish_reason": "unknown",
+        "round": 1,
+        "content": "This incomplete content cannot be used in final synthesis.",
+    }
+    events = queue.Queue()
+    events.put({"type": "PARTICIPANT_RESULT", "result": valid, "is_last": False})
+    events.put({"type": "PARTICIPANT_RESULT", "result": invalid_partial, "is_last": True})
+    events.put({"type": "STOP", "allow_final": True})
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(progressive_chairman, "get_seats", lambda: [])
+    monkeypatch.setattr(progressive_chairman, "gemini_free_tier_is_confirmed", lambda *, api_key: False)
+    result = progressive_chairman.run_progressive_chairman_session(
+        events=events,
+        user_prompt="task",
+        request_id=request_id,
+        round_no=1,
+        credentials={"gemini": "test-key"},
+        model_candidates={"gemini": ("gemini-3.8-flash",)},
+        approved_models=("gemini-3.8-flash",),
+        timeout_seconds=30,
+    )
+    monkeypatch.undo()
+    assert result["status"] == "PARTIAL"
+    assert result["classification"] == "TWO_DISTINCT_SUCCESSFUL_PARTICIPANT_SOURCES_REQUIRED"
+    assert result["source_count"] == 1
+
+
+def test_progressive_chairman_does_not_final_synthesize_after_request_abort(monkeypatch):
+    request_id = "progressive-aborted"
+    monkeypatch.setattr(progressive_chairman, "get_seats", lambda: [SimpleNamespace(key="gemini")])
+    monkeypatch.setattr(progressive_chairman, "gemini_free_tier_is_confirmed", lambda *, api_key: True)
+    monkeypatch.setattr(progressive_chairman, "get_model_candidates_for_dispatch", lambda seat: ("gemini-3.8-flash",))
+    monkeypatch.setattr(progressive_chairman, "_gemini_model_identity_matches", lambda requested, reported: requested == reported)
+    events = queue.Queue()
+    rows = _progressive_fake_rows(request_id)
+    events.put({"type": "PARTICIPANT_RESULT", "result": rows[0], "is_last": False})
+    events.put({"type": "PARTICIPANT_RESULT", "result": rows[1], "is_last": False})
+    events.put({"type": "STOP", "allow_final": False})
+    called = []
+    monkeypatch.setattr(progressive_chairman, "stream_gemini_interaction", lambda **kwargs: called.append(kwargs))
+    monkeypatch.setattr(progressive_chairman, "delete_gemini_interactions", lambda key, ids: {"deleted": 0, "failed": 0})
+    result = progressive_chairman.run_progressive_chairman_session(
+        events=events,
+        user_prompt="task",
+        request_id=request_id,
+        round_no=1,
+        credentials={"gemini": "test-key"},
+        model_candidates={"gemini": ("gemini-3.8-flash",)},
+        approved_models=("gemini-3.8-flash",),
+        timeout_seconds=30,
+    )
+    assert result["status"] == "PARTIAL"
+    assert result["classification"] == "REQUEST_ABORTED_BEFORE_CHAIRMAN_FINALIZATION"
+    assert called == []
+
+
+
 def test_progressive_chairman_cascade_only_before_stateful_session(monkeypatch):
     request_id = "progressive-cascade-request"
     monkeypatch.setattr(
