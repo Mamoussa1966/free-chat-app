@@ -584,3 +584,44 @@ def test_saved_success_with_length_finish_reason_shows_truncation_warning(monkey
     main._render_ai_room(chat, seat, {"groq_cloud": ("openai/gpt-oss-120b",)})
     assert any("الرد غير مكتمل" in value for value in warnings)
 
+def test_latest_result_recovers_from_canonical_request_when_live_projection_is_stale():
+    request_id = "request-canonical-recovery"
+    groq_text = "saved Groq answer"
+    cloudflare_text = "saved Cloudflare answer"
+    chat = {
+        "request_records": [{
+            "request_id": request_id,
+            "state": "UNKNOWN",
+            "selected_seat_keys": ["groq_cloud", "cloudflare_workers_ai"],
+            "results": [],
+        }],
+        "conversation_record": {
+            "requests": [{
+                "request_id": request_id,
+                "state": "COMPLETED",
+                "selected_seat_keys": ["groq_cloud", "cloudflare_workers_ai"],
+                "results": [
+                    _result(
+                        "groq_cloud", request_id, 3, "SUCCESS",
+                        classification="SUCCESS", content=groq_text,
+                    ),
+                    _result(
+                        "cloudflare_workers_ai", request_id, 3, "SUCCESS",
+                        classification="SUCCESS", content=cloudflare_text,
+                    ),
+                ],
+            }],
+        },
+    }
+
+    groq = _latest_seat_execution_result(chat, "groq_cloud", request_id=request_id)
+    cloudflare = _latest_seat_execution_result(
+        chat, "cloudflare_workers_ai", request_id=request_id
+    )
+
+    assert groq is not None
+    assert groq["status"] == "SUCCESS"
+    assert groq["content"] == groq_text
+    assert cloudflare is not None
+    assert cloudflare["status"] == "SUCCESS"
+    assert cloudflare["content"] == cloudflare_text
