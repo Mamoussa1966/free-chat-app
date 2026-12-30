@@ -222,7 +222,7 @@ def test_progressive_chairman_updates_once_per_answer_then_finalizes_once(monkey
         text = (
             '{"supervisor_update":"مراجعة مرحلية للإجابة الأولى",'
             '"checks_to_verify":[],"open_questions":[]}'
-            if len(dispatches) == 1
+            if len(dispatches) <= 2
             else '{"executive_summary":"الخلاصة النهائية."}'
         )
         kwargs["on_text_delta"](text)
@@ -318,7 +318,7 @@ def test_progressive_chairman_cascade_only_before_stateful_session(monkeypatch):
         kwargs["on_interaction_created"](interaction_id, kwargs["model"])
         text = (
             '{"supervisor_update":"progress","checks_to_verify":[],"open_questions":[]}'
-            if len(calls) == 2
+            if len(calls) <= 3
             else '{"executive_summary":"final"}'
         )
         return {
