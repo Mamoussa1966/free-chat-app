@@ -19,7 +19,6 @@ from council_chairman import (
     split_council_prompt,
 )
 from providers import (
-    GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS,
     get_model_candidates_for_dispatch,
     get_seats,
     gemini_free_tier_is_confirmed,
@@ -427,8 +426,10 @@ def run_progressive_chairman_session(
             if item is None or (isinstance(item, dict) and item.get("type") == "STOP"):
                 stop_requested = True
                 latest = current_event
-                if len(sources) >= 2 and final_result is None:
-                    do_final(latest)
+                if len(sources) >= 2 and final_result is None and not final_requested:
+                    do_final(sources[-1])
+                elif len(sources) == 1 and final_result is None:
+                    last_class = last_class or "TWO_DISTINCT_SUCCESSFUL_PARTICIPANT_SOURCES_REQUIRED"
                 break
             if not isinstance(item, dict) or item.get("type") != "PARTICIPANT_RESULT":
                 continue
@@ -453,8 +454,17 @@ def run_progressive_chairman_session(
                 continue
             if final_result is not None or final_requested:
                 continue
-            if should_finalize:
-                do_final(_safe_source_row(raw_row) if isinstance(raw_row, dict) else None)
+            newly_added = bool(
+                isinstance(raw_row, dict)
+                and sources
+                and str(sources[-1].get("seat") or "") == str(raw_row.get("seat") or "")
+                and str(raw_row.get("status") or "").upper() in {"SUCCESS", "PARTIAL"}
+                and str(raw_row.get("content") or "").strip()
+            )
+            if should_finalize and len({str(row.get("seat") or "") for row in sources}) >= 2:
+                do_final(sources[-1])
+                continue
+            if not newly_added:
                 continue
             if turn_count >= _MAX_CHAIRMAN_TURNS:
                 last_class = "MAX_PROGRESSIVE_TURNS_REACHED"
