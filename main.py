@@ -7728,7 +7728,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     progressive_queue.put({"type": "STOP"})
                     try:
                         chairman_result = progressive_future.result(
-                            timeout=_chairman_execution_timeout_seconds(chairman_seat_key) + 30.0
+                            # Include a bounded best-effort delete window for up to
+                            # nine stored stateful turns after the 420s generation budget.
+                            timeout=_chairman_execution_timeout_seconds(chairman_seat_key) + 60.0
                         )
                     except BaseException as exc:
                         record["council_chairman_status"] = "INTERRUPTED_UNCONFIRMED"
