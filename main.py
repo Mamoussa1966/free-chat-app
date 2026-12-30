@@ -3712,6 +3712,7 @@ def _publish_background_chairman_progress(
         "turn_count", "interaction_count", "preview", "updated_at",
         "classification", "source_count", "final_ready",
         "completed_participant_count", "selected_participant_count",
+        "checks_to_verify", "open_questions",
     }
     safe = {key: copy.deepcopy(value) for key, value in update.items() if key in allowed}
     safe["preview"] = str(safe.get("preview") or "")[-12_000:]
@@ -3750,6 +3751,16 @@ def _render_progressive_chairman_preview(job: dict) -> None:
             st.markdown(preview)
         else:
             st.info("رئيس المجلس بدأ مراجعة إجابات المشاركين.")
+        checks = progress.get("checks_to_verify")
+        if isinstance(checks, list) and checks:
+            st.markdown("**نقاط تحقق قيد المراجعة**")
+            for item in checks[:8]:
+                st.markdown(f"- {str(item)[:500]}")
+        questions = progress.get("open_questions")
+        if isinstance(questions, list) and questions:
+            st.markdown("**أسئلة لم تُحسم بعد**")
+            for item in questions[:8]:
+                st.markdown(f"- {str(item)[:500]}")
         details = []
         if progress.get("turn_count") is not None:
             details.append(f"تحديثات الجلسة: {progress.get('turn_count')}")
