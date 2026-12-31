@@ -641,22 +641,23 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             page.wait_for_timeout(5_250)
             assert not tooltip.is_visible(), "The initial composer help bubble should auto-dismiss."
 
-            # The participant-section help bubble must show its complete text,
-            # stay within the phone viewport, and dismiss itself after five seconds.
+            # The participant-section help button must reveal the complete text in-flow.
             participant_panel = page.locator(".st-key-council-participant-panel")
             participant_panel.locator("[data-testid='stExpander'] summary").click()
             participant_help_trigger = participant_panel.locator(
-                "[data-testid='stTooltipHoverTarget']"
-            ).first
+                ".st-key-council-help-trigger-participant-transcriber button"
+            )
             participant_help_trigger.click()
-            participant_tooltip = page.locator('[data-testid="stTooltipContent"]').last
+            participant_tooltip = page.locator(
+                '.council-inline-help-message[data-help-key="participant-transcriber"]'
+            )
             participant_tooltip.wait_for(state="visible", timeout=5_000)
             participant_help_text = " ".join(participant_tooltip.inner_text().split())
             expected_participant_help = (
                 "اختر النموذج الذي يحوّل التسجيل الصوتي إلى نص. "
                 "هذا الاختيار متزامن مع القائمة الموجودة بجوار زر التسجيل."
             )
-            assert expected_participant_help in participant_help_text, participant_help_text
+            assert participant_help_text == expected_participant_help, participant_help_text
             participant_timer = participant_tooltip.evaluate(
                 """element => {
                     const style = getComputedStyle(element);
@@ -664,14 +665,17 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     return {
                         animationName: style.animationName,
                         animationDuration: style.animationDuration,
+                        contentHeight: element.scrollHeight,
+                        lineHeight: parseFloat(style.lineHeight),
                         left: rect.left,
                         right: rect.right,
                         viewportWidth: window.innerWidth
                     };
                 }"""
             )
-            assert participant_timer["animationName"] == "council-help-tooltip-auto-dismiss", participant_timer
+            assert participant_timer["animationName"] == "council-inline-help-auto-dismiss", participant_timer
             assert participant_timer["animationDuration"] == "5s", participant_timer
+            assert participant_timer["contentHeight"] > participant_timer["lineHeight"] * 1.2, participant_timer
             assert participant_timer["left"] >= -1, participant_timer
             assert participant_timer["right"] <= participant_timer["viewportWidth"] + 1, participant_timer
             page.wait_for_timeout(5_250)
@@ -679,23 +683,22 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "Participant help message should disappear automatically after five seconds."
             )
 
-            # Apply the same five-second in-place behavior to Advanced Options.
+            # The Advanced Options help button follows the same tap-first behavior.
             advanced_panel = page.locator(".st-key-council-advanced-panel")
             advanced_panel.locator("[data-testid='stExpander'] summary").click()
-            # The first advanced option remains enabled even before participants
-            # are selected; later help targets may belong to intentionally disabled
-            # controls and therefore cannot be tapped until the user selects models.
             advanced_help_trigger = advanced_panel.locator(
-                "[data-testid='stTooltipHoverTarget']"
-            ).first
+                ".st-key-council-help-trigger-advanced-two-provider button"
+            )
             advanced_help_trigger.click()
-            advanced_tooltip = page.locator('[data-testid="stTooltipContent"]').last
+            advanced_tooltip = page.locator(
+                '.council-inline-help-message[data-help-key="advanced-two-provider"]'
+            )
             advanced_tooltip.wait_for(state="visible", timeout=5_000)
             advanced_help_text = " ".join(advanced_tooltip.inner_text().split())
             expected_advanced_help = (
                 "خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا."
             )
-            assert expected_advanced_help in advanced_help_text, advanced_help_text
+            assert advanced_help_text == expected_advanced_help, advanced_help_text
             advanced_timer = advanced_tooltip.evaluate(
                 """element => {
                     const style = getComputedStyle(element);
@@ -703,22 +706,24 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     return {
                         animationName: style.animationName,
                         animationDuration: style.animationDuration,
+                        contentHeight: element.scrollHeight,
+                        lineHeight: parseFloat(style.lineHeight),
                         left: rect.left,
                         right: rect.right,
                         viewportWidth: window.innerWidth
                     };
                 }"""
             )
-            assert advanced_timer["animationName"] == "council-help-tooltip-auto-dismiss", advanced_timer
+            assert advanced_timer["animationName"] == "council-inline-help-auto-dismiss", advanced_timer
             assert advanced_timer["animationDuration"] == "5s", advanced_timer
+            assert advanced_timer["contentHeight"] > advanced_timer["lineHeight"] * 1.2, advanced_timer
             assert advanced_timer["left"] >= -1, advanced_timer
             assert advanced_timer["right"] <= advanced_timer["viewportWidth"] + 1, advanced_timer
             page.wait_for_timeout(5_250)
             assert not advanced_tooltip.is_visible(), (
                 "Advanced Options help message should disappear automatically after five seconds."
             )
-            # Restore the original collapsed state so the rest of the mobile
-            # acceptance continues to verify the default main-room layout.
+            # Restore both panels to their original collapsed state.
             advanced_panel.locator("[data-testid='stExpander'] summary").click()
             participant_panel.locator("[data-testid='stExpander'] summary").click()
             page.mouse.move(5, 5)
