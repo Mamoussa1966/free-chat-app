@@ -184,7 +184,7 @@ def test_voice_transcriber_selector_is_available_in_participants_and_right_of_re
     participant_panel = source[participant_start:participant_end]
     assert 'st.selectbox(' in participant_panel
     assert '"محرك التفريغ الصوتي"' in participant_panel
-    assert 'on_change=_sync_voice_transcriber_selection_state' in participant_panel
+    assert 'on_change=_voice_transcriber_widget_changed' in participant_panel
     assert "voice_transcriber_participant_key" in participant_panel
     assert "بجوار زر «🎙️ تسجيل صوتي»" in participant_panel
 
@@ -193,7 +193,7 @@ def test_voice_transcriber_selector_is_available_in_participants_and_right_of_re
     actions_end = source.index('with st.container(key="council-composer-feedback"):', actions_start)
     actions = source[actions_start:actions_end]
     assert 'voice_transcriber_composer_key' in actions
-    assert 'on_change=_sync_voice_transcriber_selection_state' in actions
+    assert 'on_change=_voice_transcriber_widget_changed' in actions
     assert 'label_visibility="visible"' in actions
     assert 'grid-column: 3 !important;' in source
     assert 'grid-column: 2 !important;' in source
