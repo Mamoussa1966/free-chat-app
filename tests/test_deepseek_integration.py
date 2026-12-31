@@ -279,6 +279,47 @@ def test_deepseek_secret_is_detected_from_streamlit_secrets(monkeypatch):
     assert providers.model_config_sources()["deepseek"] == "streamlit_secrets"
 
 
+def test_deepseek_current_secret_names_are_resolved_from_streamlit_secrets(monkeypatch):
+    import streamlit as st
+
+    monkeypatch.setattr(st, "secrets", {
+        "DEEPSEEK_API_KEY": "sk-current-secret-name",
+        "DEEPSEEK_MODELS": ["deepseek-flash", "deepseek-v4-pro"],
+    }, raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_MODELS", raising=False)
+    monkeypatch.delenv("DEEPSEEK_FREE_MODELS", raising=False)
+
+    assert providers.get_secret(("DEEPSEEK_API_KEY",)) == "sk-current-secret-name"
+    assert providers.get_model_candidates(DEEPSEEK) == (
+        "deepseek-flash", "deepseek-v4-pro"
+    )
+    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == (
+        "deepseek-flash", "deepseek-v4-pro"
+    )
+    assert providers.credential_sources()["deepseek"] == "streamlit_secrets"
+    assert providers.model_config_sources()["deepseek"] == "streamlit_secrets"
+
+
+def test_deepseek_current_nested_models_secret_is_supported(monkeypatch):
+    import streamlit as st
+
+    monkeypatch.setattr(st, "secrets", {
+        "deepseek": {
+            "api_key": "sk-nested-current",
+            "models": "deepseek-flash,deepseek-v4-pro",
+        }
+    }, raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_MODELS", raising=False)
+    monkeypatch.delenv("DEEPSEEK_FREE_MODELS", raising=False)
+
+    assert providers.get_secret(("DEEPSEEK_API_KEY",)) == "sk-nested-current"
+    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == (
+        "deepseek-flash", "deepseek-v4-pro"
+    )
+
+
 def test_deepseek_secret_detection_accepts_case_and_nested_toml_keys(monkeypatch):
     import streamlit as st
     monkeypatch.setattr(st, "secrets", {
