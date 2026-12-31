@@ -10754,17 +10754,7 @@ def _build_runtime_diagnostics_payload(
             else {"schema": "ai-council-startup-phase-telemetry/v2", "script_run_count": 0, "phases": {}}
         ),
     }
-    payload_text = "\n".join(
-        [
-            commit_line,
-            source_line,
-            str(process_diagnostic or "وقت بدء عملية Streamlit: NOT_PROVEN"),
-            release_line,
-            "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved",
-            "Runtime source identity JSON: "
-            + json.dumps(source_identity, ensure_ascii=False, sort_keys=True),
-        ]
-    )
+    identity_json = json.dumps(source_identity, ensure_ascii=False, sort_keys=True)
     payload_assembly_seconds = round(
         max(0.0, time.perf_counter() - payload_assembly_started), 4
     )
@@ -10781,8 +10771,23 @@ def _build_runtime_diagnostics_payload(
         "payload_assembly_seconds": payload_assembly_seconds,
         "integrity_checks_skipped": False,
     }
-    return payload_text + "\nRuntime diagnostics build telemetry JSON: " + json.dumps(
+    runtime_telemetry_json = json.dumps(
         build_telemetry, ensure_ascii=False, sort_keys=True
+    )
+    # Keep the original five-line report shape and the identity JSON as the
+    # final line so existing report readers continue to parse it unchanged.
+    # The additive telemetry travels on the existing V26.3 line.
+    return "\n".join(
+        [
+            commit_line,
+            source_line,
+            str(process_diagnostic or "وقت بدء عملية Streamlit: NOT_PROVEN"),
+            release_line,
+            "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
+            + " · Runtime diagnostics build telemetry JSON: "
+            + runtime_telemetry_json,
+            "Runtime source identity JSON: " + identity_json,
+        ]
     )
 
 
