@@ -13837,7 +13837,7 @@ def _supabase_load_saved_chats() -> None:
     st.session_state.pop("_supabase_last_storage_error", None)
     _startup_phase_record(
         st.session_state,
-        "saved_history_session_merge", "saved_history_list_render",
+        "saved_history_session_merge",
         session_merge_started,
     )
 
@@ -15398,7 +15398,7 @@ _STARTUP_PHASE_NAMES = frozenset({
     "session_state_initialization", "saved_conversation_load",
     "saved_history_deferred_until_requested", "latest_saved_conversation_restore",
     "saved_history_id_listing", "saved_history_snapshot_batch_load",
-    "saved_history_chat_hydration", "saved_history_session_merge",
+    "saved_history_chat_hydration", "saved_history_session_merge", "saved_history_list_render",
     "release_identity_assertion", "provider_config_capture", "sidebar_render",
     "active_conversation_hydration", "canonical_reconciliation",
     "room_shell_render", "first_room_shell_to_title", "conversation_timeline_render",
