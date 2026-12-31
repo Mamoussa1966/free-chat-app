@@ -7460,8 +7460,6 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     })
 
             def checkpoint_participant_stage(raw_stage: dict) -> None:
-
-            def checkpoint_participant_stage(raw_stage: dict) -> None:
                 if not isinstance(raw_stage, dict):
                     return
                 seat_key = str(raw_stage.get("seat") or raw_stage.get("seat_key") or "").strip()
