@@ -52,12 +52,21 @@ GEMINI_VOICE_TRANSCRIPTION_TOTAL_BUDGET_SECONDS = 30.0
 ZERO_COST_API_PROVIDER_KEYS = frozenset({"gemini", "cloudflare_workers_ai", "groq_cloud"})
 GROQ_CLOUD_KEY = "groq_cloud"
 GROQ_CLOUD_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_CLOUD_AUDIO_TRANSCRIPTIONS_ENDPOINT = "https://api.groq.com/openai/v1/audio/transcriptions"
 GROQ_CLOUD_MODEL_ALLOWLIST = frozenset({
-    # Groq Free Plan models; each candidate is re-attested at dispatch.
+    # Groq Free Plan chat models; each candidate is re-attested at dispatch.
     "openai/gpt-oss-20b",
     "openai/gpt-oss-120b",
     "qwen/qwen3.8-27b",
+    "openai/gpt-oss-safeguard-20b",
 })
+# Audio models are isolated from the Council chat-model cascade and are
+# selected explicitly per recording. There is no cross-model or paid fallback.
+GROQ_VOICE_TRANSCRIPTION_MODELS = (
+    "whisper-large-v3",
+    "whisper-large-v3-turbo",
+)
+GROQ_VOICE_TRANSCRIPTION_TIMEOUT_SECONDS = 25.0
 GROQ_FREE_TIER_CONFIRMATION_SETTING = "GROQ_API_ZERO_COST_CONFIRMED"
 GROQ_CONFIRMED_KEY_SHA256_SETTING = "GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256"
 GROQ_CONFIRMED_BILLING_TIER_SETTING = "GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER"
@@ -3115,3 +3124,121 @@ def transcribe_audio_gemini(audio_bytes: bytes, mime_type: str, credential: Opti
             if exc.error_class in {"not_configured", "configuration", "deadline_exceeded", "execution_identity_mismatch", "gemini_execution_identity_mismatch"} or _canonical_error_classification(exc.error_class) == "AUTHENTICATION_ERROR" or index == len(candidates) - 1:
                 break
     return {"status": "FAILED", "text": "", "error": _diagnostic(last_error, key), "model": attempted[-1] if attempted else "", "latency": round(time.perf_counter() - started, 3), "attempted_models": attempted}
+
+
+def transcribe_audio_groq(
+    audio_bytes: bytes,
+    mime_type: str,
+    credential: Optional[str],
+    model: str,
+) -> dict:
+    """Transcribe one recording with one explicitly selected Groq Free Whisper model.
+
+    This adapter is isolated from Council chat dispatch. It requires the exact
+    key-bound Free-tier attestation, uses one fixed model, performs no retries
+    or fallback, and never logs credentials or provider response bodies.
+    """
+    started = time.perf_counter()
+
+    def failed(error: str, attempted: Optional[list[str]] = None) -> dict:
+        return {
+            "status": "FAILED",
+            "text": "",
+            "error": error,
+            "model": str(model or "").strip(),
+            "latency": round(time.perf_counter() - started, 3),
+            "attempted_models": list(attempted or []),
+        }
+
+    if not isinstance(audio_bytes, (bytes, bytearray, memoryview)):
+        return failed("class=invalid_audio; Audio payload is invalid.")
+    audio = bytes(audio_bytes)
+    if not audio:
+        return failed("class=empty_audio; No audio data was captured.")
+    if len(audio) > TRANSCRIBE_MAX_BYTES:
+        return failed("class=audio_too_large; Audio exceeds the 8 MB safety cap.")
+
+    selected_model = str(model or "").strip()
+    if selected_model not in GROQ_VOICE_TRANSCRIPTION_MODELS:
+        return failed("class=transcriber_model_not_allowlisted; The selected Whisper model is not allowlisted.")
+
+    key = str(credential or "").strip()
+    if not key:
+        return failed("class=not_configured; Groq credential is required for Whisper transcription.")
+    if not groq_free_tier_is_confirmed(api_key=key):
+        return failed(
+            "class=zero_cost_policy_blocked; Groq Whisper is disabled until the exact API key is confirmed as Free with no paid billing."
+        )
+
+    mime = str(mime_type or "").split(";", 1)[0].strip().lower()
+    extensions = {
+        "audio/wav": ("wav", "audio/wav"),
+        "audio/x-wav": ("wav", "audio/wav"),
+        "audio/webm": ("webm", "audio/webm"),
+        "audio/mpeg": ("mp3", "audio/mpeg"),
+        "audio/mp3": ("mp3", "audio/mpeg"),
+        "audio/mp4": ("mp4", "audio/mp4"),
+        "audio/x-m4a": ("m4a", "audio/mp4"),
+        "audio/ogg": ("ogg", "audio/ogg"),
+        "audio/flac": ("flac", "audio/flac"),
+        "audio/x-flac": ("flac", "audio/flac"),
+    }
+    file_meta = extensions.get(mime)
+    if not file_meta:
+        return failed("class=invalid_audio_mime; Groq Whisper does not support this audio format.")
+
+    extension, upload_mime = file_meta
+    attempted = [selected_model]
+    try:
+        response = requests.post(
+            GROQ_CLOUD_AUDIO_TRANSCRIPTIONS_ENDPOINT,
+            headers={"Authorization": f"Bearer {key}"},
+            data={
+                "model": selected_model,
+                "response_format": "json",
+                "temperature": "0",
+            },
+            files={"file": (f"recording.{extension}", audio, upload_mime)},
+            timeout=(5.0, GROQ_VOICE_TRANSCRIPTION_TIMEOUT_SECONDS),
+        )
+    except requests.Timeout:
+        return failed("class=timeout; Groq Whisper transcription timed out.", attempted)
+    except requests.RequestException:
+        return failed("class=transport_error; Groq Whisper transcription could not reach the provider.", attempted)
+    except Exception:
+        return failed("class=transcription_exception; Groq Whisper transcription failed safely.", attempted)
+
+    status_code = int(getattr(response, "status_code", 0) or 0)
+    if status_code != 200:
+        if status_code in {401, 403}:
+            error = "class=authentication_error; Groq rejected the configured credential."
+        elif status_code == 413:
+            error = "class=audio_too_large; Groq rejected the audio size."
+        elif status_code == 429:
+            error = "class=rate_limit; Groq Free transcription rate limit reached. No retry or fallback was attempted."
+        elif status_code == 400:
+            error = "class=invalid_audio; Groq rejected the audio payload."
+        else:
+            error = f"class=upstream_error; Groq transcription returned HTTP {status_code}."
+        return failed(error, attempted)
+
+    try:
+        envelope = response.json()
+    except Exception:
+        return failed("class=invalid_response; Groq returned an unreadable transcription response.", attempted)
+    if not isinstance(envelope, dict):
+        return failed("class=invalid_response; Groq returned an invalid transcription response.", attempted)
+    transcript = str(envelope.get("text") or "").strip()
+    if not transcript:
+        return failed("class=empty_response; Groq returned no transcription text.", attempted)
+
+    response_headers = getattr(response, "headers", {}) or {}
+    return {
+        "status": "SUCCESS",
+        "text": transcript,
+        "error": "",
+        "model": selected_model,
+        "provider_response_id": str(response_headers.get("x-request-id") or ""),
+        "latency": round(time.perf_counter() - started, 3),
+        "attempted_models": attempted,
+    }
