@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 import main
+import conversation_store
 import supabase_streamlit_auth
 
 
@@ -980,7 +981,7 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
         hydration_calls.append(str(chat.get("id") or ""))
         return chat
 
-    monkeypatch.setattr(main, "hydrate_canonical_record", _record_hydration)
+    monkeypatch.setattr(conversation_store, "hydrate_canonical_record", _record_hydration)
     # Exercise the real runtime-index builder: it performs the single required
     # canonical hydration before constructing compatibility projections.
     monkeypatch.setattr(main, "hydrate_chat_identity", lambda *_args: None)
