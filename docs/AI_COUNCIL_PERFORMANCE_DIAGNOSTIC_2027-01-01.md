@@ -104,3 +104,35 @@ This establishes a first-run restore/session path as a measurable contributor in
 - Decision: no summary-only History records, selected-snapshot partial hydration, new paging UX, or changes to `st.session_state.chats` in this PR. Current owner-scoped paginated ID listing, full bounded snapshot batches, owner/schema/checksum validation and complete hydration remain intact.
 - Existing owner timings are unchanged: full history server load 10.8679s (ID listing 1.2014s, snapshot batches 6.6120s, hydration 3.0507s, merge 0.0004s); visible list render remains unmeasured. The advanced panel's Python and browser timings are now instrumented but still need a post-deployment owner report.
 - No providers, model calls, prompts, Message→Request→Round, Chairman/Auditor behavior, voice, attachments, Send, Auth/session, RLS, database/schema/data, secrets, billing, Cloudflare, permissions or hosting settings were changed. Strict $0 remains. Immutable Acceptance Baseline is unchanged.
+
+## Owner live measurement after PR #576 merge — 2027-01-01
+
+### Runtime identity and report-builder timing
+
+- Owner supplied live Runtime Identity for exact Production `5b1c3b2bfb19e83bc690b70f2f95a1c1ec0b1da2`, source `git_rev_parse_HEAD`, branch `gitops-v0.4-final`: HOTFIX123 PASS, Runtime Match=True, complete HOTFIX164.30 source bundle, Public Runtime Probe PASS and probe/attestation match=true.
+- Source bundle SHA-256: `0050a9fa237f739f22320b6b1cdeaa79bbfe7aad344ffd8125e7a93fdb94a0c3`; probe module SHA-256: `a990f2af935c31556598c39d0838def90b4bbdd43e918ddf392bf6e54baf8e29`.
+- Advanced report builder total: `0.0173s`; `build_public_runtime_identity()` including full hash work: `0.0164s`; identity validation reported `0.0000s` at four-decimal precision with status PASS; payload assembly `0.0009s`; `integrity_checks_skipped=false`. This rules out source identity hashing/report construction as the source of the previously perceived ~15-second panel delay.
+
+### Browser panel timing
+
+- One click-gated browser attempt measured click→expander-open `31.9ms` and click→generation-tagged copy control visible `1,962.9ms` (`CONTROL_VISIBLE`). The former is the expander state transition; the latter includes Streamlit rerun/render to the new report control. Clipboard-write duration itself is not measured.
+- Navigation context: FCP `1,868ms`; app shell `2,290.1ms`; room title `4,962.2ms`; advanced panel marker was observed `6,918.3ms` after navigation during initial page load (not a click-open duration); composer visible `8,098.4ms`. Nine browser long tasks totalled `2,088ms`, max `384ms`; three composer-wait overlaps totalled `693ms`, max `277ms`. No script URL/module attribution was captured.
+- The measured click path is approximately 1.96s to the report-copy control becoming visible, not 15s. Do not infer full clipboard completion or every sub-element's paint from this one marker. Do not implement another Runtime Identity/hash optimization without new contrary timing evidence.
+
+### Saved History timing — server and visible list
+
+- Explicit saved-history load: `12.428s` total. Owner-scoped ID listing `1.7262s`; four full snapshot batches `7.7240s` total (`2.8593`, `1.7608`, `2.1998`, `0.9041s`); four chat hydration batches `2.9742s` total (`0.7056`, `0.5565`, `0.4111`, `1.3010s`); session merge `0.0004s`.
+- Load function status is COMPLETED, while the initiating script run is `RERUN_OR_ABORT_UNCLASSIFIED` because the existing explicit-load handler calls `st.rerun()`. Subsequent runs record visible `saved_history_list_render` at `58.6ms` and `75.4ms` (two attempts, total `0.134s`). The list-render cost is therefore negligible beside full snapshot transfer and canonical hydration.
+- This report closes the earlier missing list-render measurement. It does not justify partial chat records: the dependency audit remains authoritative for current consumers of complete chats (active selection/hydration, voice cleanup, delete, export/backup, restore/import, security audit and Council execution). Keep current full owner-scoped snapshots and owner/schema/checksum validation unchanged.
+
+### Startup/restore qualification and automated anonymous probe
+
+- Process started at `2027-01-01 02:15:21 AST` (PID 243). Process→main import start `25.564s`; import duration `0.4435s`; module definition `0.0098s`; module-ready→first app script `6.976s`; process→first app script `32.993s`. These startup durations are distinct from the 17.3ms Runtime diagnostics build.
+- `latest_saved_conversation_restore` had one observed ERROR with max `1.3335s`; later runs were SKIPPED. Do not classify saved latest-conversation restoration as PASS based on this report. Supabase recovery readiness wait was `1.0974s`, saved-session revalidation max `1.0642s` (one REFRESHED status, later SESSION_VALID).
+- Post-merge anonymous Live Runtime workflow #53053749469 completed FAILURE after 15 attempts with `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT`; `/healthz` returned HTTP 200 / `ok`, but the anonymous Playwright browser did not observe the expected `<pre>` probe block. It left the anonymous workflow's runtime SHA/source bundle NOT_PROVEN. This is a separate known access/render-boundary residual and does not override the owner's authenticated in-app Runtime Identity above, which reports exact Production SHA and Public Runtime Probe PASS. Record the anonymous check as FAILURE, never silently as PASS.
+
+### Decision
+
+- No further application source change is justified by these timings. Runtime report builder/hash is fast; click-to-report control is ~1.96s; full History loading is dominated by ID listing + snapshot batch reads + hydration, while visible list rendering is ~0.06–0.08s.
+- Any future History performance architecture must retain complete, owner-validated canonical records for every action requiring them or explicitly redesign and regression-test those consumers. Do not mutate `st.session_state.chats` into summary-only records as a quick optimization.
+- The Council room, provider calls, prompts, participant response bytes, Message→Request→Round, Chairman/Auditor behavior, Send, attachments and voice remain unchanged. Strict $0; no secrets, billing, permissions, Cloudflare, Supabase data/schema/Auth/RLS, or hosting settings changed. Immutable Acceptance Baseline unchanged.

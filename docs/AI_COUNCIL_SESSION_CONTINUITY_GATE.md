@@ -832,3 +832,12 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - Full saved-History dependency map is documented in `docs/AI_COUNCIL_HISTORY_DEPENDENCY_AUDIT_2027-01-01.md`. No history loading contract, `st.session_state.chats`, chat identity, records, checksums, ownership, RLS, Auth/session or voice-media behavior is changed.
 - Council room UI, provider dispatch, participant prompts/results, Message→Request→Round, Chairman call count, independent Auditor isolation, Send, attachments and voice are outside the diff and remain unchanged.
 - Candidate is not yet merged or deployed at this record point. Exact-head CI / ZIP-SHA, Mobile/Auth, Voice and RLS gates must pass before merge. Then verify protected Production HEAD and require the owner's fresh live Runtime Identity for the exact merge SHA. Strict $0; no paid APIs, Local Engine, secrets, billing, permissions, Cloudflare or production-data changes.
+
+## 2027-01-01 — PR #576 owner timing evidence and residuals
+
+- Production merge SHA and owner live Runtime Identity: `5b1c3b2bfb19e83bc690b70f2f95a1c1ec0b1da2`; branch protected; HOTFIX123 PASS, Runtime Match=True, complete HOTFIX164.30 source bundle, Public Runtime Probe PASS. Immutable Acceptance Baseline commit/blob remain unchanged.
+- Runtime diagnostics report construction/full identity build is `17.3ms` (`build_public_runtime_identity()` `16.4ms`); identity validation PASS; integrity checks not skipped. Browser expander opens in `31.9ms`; new report copy control visible in `1.9629s`; clipboard remains unmeasured. Hash building is not the earlier ~15-second bottleneck.
+- Saved History server load `12.428s` (ID list `1.7262s`, four snapshot batches `7.724s`, hydration `2.9742s`, merge `0.0004s`); visible list rendering in two post-rerun samples `58.6ms` and `75.4ms`. Full snapshots/validation/hydration are the expensive path. No summary-only History refactor is permitted without a separately designed full consumer/ownership/identity contract.
+- One latest-saved restore ERROR occurred (`1.3335s` maximum); later statuses SKIPPED, therefore no restore PASS claim.
+- Anonymous post-merge runtime workflow #53053749469 failed with `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT` after 15 attempts despite health HTTP 200/ok. Owner authenticated in-app Runtime Identity is a separate exact-SHA PASS. Maintain both facts distinctly and do not convert the anonymous check to PASS.
+- No Council room/provider/persistence/Auth/RLS/voice/Send or production data/config changes followed this report. Strict $0.
