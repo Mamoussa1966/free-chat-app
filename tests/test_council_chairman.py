@@ -5224,3 +5224,20 @@ def test_decision_evidence_record_shows_only_chairman_linked_sources_and_preserv
     assert record["open_questions"] == [{"statement": "يلزم قياس درجة الحرارة الفعلية.", "source_ids": []}]
     assert record["disagreements"] == [{"statement": "اختلف المشاركان حول الافتراض.", "source_ids": ["source-1"]}]
 
+def test_chairman_evidence_ledger_appears_after_the_complete_final_answer_with_exact_title():
+    from pathlib import Path
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    final_panel_start = source.index("def _render_latest_council_chairman(")
+    final_panel_end = source.index("\ndef ", final_panel_start + 5)
+    panel = source[final_panel_start:final_panel_end]
+    ledger = panel.index("_render_chairman_decision_evidence_record(chairman, latest, deterministic_audit)")
+    final_sources = panel.index('if unsupported:')
+    assert ledger > final_sources
+    renderer_start = source.index("def _render_chairman_decision_evidence_record(")
+    renderer_end = source.index("\ndef _render_latest_council_chairman(", renderer_start)
+    renderer = source[renderer_start:renderer_end]
+    assert 'st.expander("كيف بُني هذا الحكم؟", expanded=False)' in renderer
+    assert "risks_and_limitations" not in renderer
+    assert "open_questions" in renderer
+    assert "لا يغيّر نصه" in renderer
+

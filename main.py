@@ -6138,7 +6138,6 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         f"حالة الدليل: {evidence_status} · "
                         f"مصادر إجابات المجلس: {', '.join(source_ids) if source_ids else 'غير محددة'}"
                     )
-            _render_chairman_decision_evidence_record(chairman, latest, deterministic_audit)
             comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
             if comparison_rows:
                 st.markdown("**المقارنة بين المشاركين**")
@@ -6217,6 +6216,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
             unsupported = chairman.get("unsupported_source_references") or []
             if unsupported:
                 st.warning("أحال رئيس المجلس إلى معرفات مصادر غير صادرة عن التطبيق: " + "، ".join(unsupported))
+            _render_chairman_decision_evidence_record(chairman, latest, deterministic_audit)
         elif status == "UNSTRUCTURED":
             st.warning("وصل رد رئيس المجلس، لكنه لم يطابق البنية المنظمة المطلوبة.")
             st.markdown(str(chairman.get("raw_text") or "لا يوجد نص قابل للعرض."))
