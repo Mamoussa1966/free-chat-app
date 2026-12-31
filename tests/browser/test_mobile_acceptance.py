@@ -638,9 +638,12 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             page.wait_for_timeout(120)
 
             # Verify the new transcription guidance is rendered between the title and model choices.
-            transcriber_trigger = page.locator(
-                ".st-key-council-composer-transcriber-select [data-testid='stPopover'] > div > button"
-            ).first
+            transcriber_scope = page.locator(".st-key-council-composer-transcriber-select")
+            transcriber_trigger = transcriber_scope.get_by_role("button").first
+            transcriber_trigger.wait_for(state="visible", timeout=10_000)
+            assert transcriber_scope.get_by_role("button").count() == 1, (
+                "The recorder-side transcriber container must expose one chevron-only trigger."
+            )
             transcriber_trigger.click()
             transcriber_body = page.locator('[data-testid="stPopoverBody"]').last
             transcriber_body.wait_for(state="visible", timeout=5_000)
