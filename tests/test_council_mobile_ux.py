@@ -318,18 +318,21 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert "المقعد 6" not in user_room
 
 
-def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a_participant():
+def test_voice_transcription_uses_per_recording_free_provider_selection_without_participant_side_effects():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "gemini_voice_ready" not in source
     assert "اختر Gemini صراحةً ضمن المشاركين" not in source
-    assert "_transcribe_voice_recording_with_gemini(" in source
+    assert "_transcribe_voice_recording_with_selected_provider(" in source
     assert "_council_voice_transcript_to_insert" in source
     assert "_merge_voice_transcript_into_prompt(" in source
-    assert "إعادة التفريغ باستخدام Gemini" in source
+    assert "محرك التفريغ" in source
+    assert '"whisper-large-v3": "Whisper Large v3"' in source
+    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in source
+    assert "إعادة التفريغ عبر {retry_provider_label}" in source
 
     recorder = source.index("composer_voice_audio = st.audio_input(")
     capture = source.index("if composer_voice_audio is not None:", recorder)
-    auto_transcribe = source.index("_transcribe_voice_recording_with_gemini(", capture)
+    auto_transcribe = source.index("_transcribe_voice_recording_with_selected_provider(", capture)
     transcript_stage = source.index('_council_voice_transcript_to_insert', auto_transcribe)
     send_gate = source.index("if send_clicked and not voice_submission:", transcript_stage)
     request_block = source[send_gate:source.index("if voice_submission:", send_gate)]
@@ -1119,7 +1122,7 @@ def test_mobile_composer_still_rejects_empty_message_without_voice_or_attachment
     assert state["voice_input_ready"] is False
 
 
-def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_action_row():
+def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_three_column_action_row():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app()"):]
     composer_start = run_app.index('with st.container(key="council-composer-panel"):')
@@ -1140,25 +1143,29 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_two_acti
     assert 'with st.container(key="council-composer-attachment-preview")' in composer_card
     assert 'height=112,' in composer_card
 
-    action_columns = actions.index("send_button_col, voice_button_col = st.columns(")
+    action_columns = actions.index("send_button_col, transcriber_choice_col, voice_button_col = st.columns(")
     send_column = actions.index("with send_button_col:", action_columns)
     form_start = actions.index("with st.form(", send_column)
     send_button = actions.index("send_clicked = st.form_submit_button(", form_start)
-    voice_column = actions.index("with voice_button_col:", send_button)
+    transcriber_column = actions.index("with transcriber_choice_col:", send_button)
+    selected_transcriber = actions.index("selected_voice_transcriber = st.selectbox(", transcriber_column)
+    voice_column = actions.index("with voice_button_col:", selected_transcriber)
     voice_container = actions.index('with st.container(key="council-composer-voice-button"):', voice_column)
     audio_input = actions.index("composer_voice_audio = st.audio_input(", voice_container)
     capture = actions.index("if composer_voice_audio is not None:", audio_input)
-    transcribe = actions.index("_transcribe_voice_recording_with_gemini(", capture)
+    transcribe = actions.index("_transcribe_voice_recording_with_selected_provider(", capture)
     transcript_stage = actions.index("_council_voice_transcript_to_insert", transcribe)
     cache_snapshot = feedback.index('pending_voice_hint = st.session_state.get("pending_voice_recording")')
     readiness = feedback.index('composer_state = _composer_submission_state(', cache_snapshot)
 
-    assert 0 <= action_columns < send_column < form_start < send_button < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
+    assert 0 <= action_columns < send_column < form_start < send_button < transcriber_column < selected_transcriber < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
     assert cache_snapshot < readiness
     assert 'disabled=False' in actions
     assert 'key=voice_input_key' in actions
     assert 'sample_rate=16000' in actions
-    assert 'label_visibility="collapsed"' not in actions
+    selector_block = actions[transcriber_column:voice_column]
+    assert 'label_visibility="collapsed"' in selector_block
+    assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in selector_block
     native_audio_call = actions[actions.index("composer_voice_audio = st.audio_input("):capture]
     assert "width=" not in native_audio_call
 
@@ -1197,7 +1204,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "display: grid !important;" in source
-    assert "grid-template-columns: minmax(0, 1fr) 8rem !important;" in source
+    assert "grid-template-columns: minmax(0, 1fr) 5rem 8rem !important;" in source
     assert "direction: ltr !important;" in source
     assert "overflow: visible !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source

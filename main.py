@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 import streamlit as st
 
 from attachment_utils import normalize_uploaded_files, public_metadata
-from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS, PROVIDER_SEAT_BUDGET_SECONDS
+from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, transcribe_audio_groq, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS, GROQ_VOICE_TRANSCRIPTION_MODELS, PROVIDER_SEAT_BUDGET_SECONDS
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
@@ -11452,11 +11452,11 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: minmax(0, 1fr) 8rem !important;
+            grid-template-columns: minmax(0, 1fr) 5rem 8rem !important;
             grid-auto-flow: column !important;
             direction: ltr !important;
             align-items: center !important;
-            column-gap: 0.4rem !important;
+            column-gap: 0 !important;
             width: 100% !important;
             min-width: 0 !important;
             max-width: 100% !important;
@@ -11475,8 +11475,14 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-actions [data-testid="stColumn"]:first-child {
             grid-column: 1 !important;
         }
-        .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
+        .st-key-council-composer-actions [data-testid="stColumn"]:nth-child(2) {
             grid-column: 2 !important;
+            width: 5rem !important;
+            min-width: 5rem !important;
+            max-width: 5rem !important;
+        }
+        .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
+            grid-column: 3 !important;
             width: 8rem !important;
             min-width: 8rem !important;
             max-width: 8rem !important;
@@ -11489,7 +11495,7 @@ def _render_main_room_shell() -> None:
             width: 100% !important;
             min-width: 0 !important;
             min-height: 3.15rem !important;
-            padding: 0.55rem 0.65rem !important;
+            padding: 0.55rem 0.2rem !important;
             border-radius: 14px !important;
             font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;
             font-weight: 900 !important;
@@ -11546,6 +11552,32 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-actions .st-key-council-composer-voice-button:focus-within {
             outline: 2px solid rgba(96, 165, 250, .95) !important;
             outline-offset: 2px !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select {
+            display: flex !important;
+            align-items: center !important;
+            width: 5rem !important;
+            min-width: 5rem !important;
+            max-width: 5rem !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stSelectbox"] {
+            width: 100% !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-baseweb="select"] {
+            min-width: 0 !important;
+            font-size: .64rem !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stElementContainer"] {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
+            width: 100% !important;
+            min-width: 0 !important;
         }
         .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stElementContainer"] {
             margin: 0 !important;
@@ -13605,7 +13637,7 @@ def _pending_voice_recording_for_send(
     active_chat_id: Any,
     send_clicked: bool,
 ) -> dict | None:
-    """Resolve a successfully Gemini-transcribed recording only on explicit Send."""
+    """Resolve a successfully transcribed recording only on explicit Send."""
     if not send_clicked or not isinstance(pending_voice, dict):
         return None
     if str(pending_voice.get("chat_id") or "").strip() != str(active_chat_id or "").strip():
@@ -13636,6 +13668,7 @@ def _pending_voice_recording_for_send(
         "fingerprint": fingerprint,
         "transcript_text": transcript_text,
         "transcription_model": str(pending_voice.get("transcription_model") or "").strip(),
+        "transcription_provider": str(pending_voice.get("transcription_provider") or "gemini").strip(),
         "transcription_seconds": seconds,
     }
 
@@ -13789,6 +13822,97 @@ def _transcribe_voice_recording_with_gemini(
         "error": error,
         "seconds": elapsed,
         "model": str(result.get("model") or "").strip() if isinstance(result, dict) else "",
+    }
+
+
+def _voice_transcription_provider_label(provider: Any) -> str:
+    labels = {
+        "gemini": "Gemini",
+        "whisper-large-v3": "Whisper Large v3",
+        "whisper-large-v3-turbo": "Whisper Turbo",
+    }
+    return labels.get(str(provider or "gemini").strip().lower(), "Gemini")
+
+
+def _transcribe_voice_recording_with_groq(
+    audio_bytes: Any,
+    mime: Any,
+    credentials: dict,
+    model: str,
+) -> dict:
+    """Use exactly one selected Groq Whisper model behind the Free-only key gate."""
+    started = time.perf_counter()
+    if not isinstance(audio_bytes, (bytes, bytearray, memoryview)):
+        return {"status": "FAILED", "text": "", "error": "class=invalid_audio; Audio payload is invalid.", "seconds": 0.0, "model": model}
+    payload = bytes(audio_bytes)
+    if not payload:
+        return {"status": "FAILED", "text": "", "error": "class=empty_audio; No audio data was captured.", "seconds": 0.0, "model": model}
+    if len(payload) > MAX_VOICE_BYTES:
+        return {"status": "FAILED", "text": "", "error": "class=audio_too_large; Audio exceeds the 8 MB safety cap.", "seconds": 0.0, "model": model}
+    try:
+        result = transcribe_audio_groq(
+            payload,
+            str(mime or "audio/wav"),
+            (credentials or {}).get("groq_cloud"),
+            str(model or ""),
+        )
+    except Exception:
+        result = {
+            "status": "FAILED",
+            "text": "",
+            "error": "class=transcription_exception; Groq Whisper transcription failed safely.",
+            "model": model,
+        }
+    elapsed = max(0.0, time.perf_counter() - started)
+    if (
+        isinstance(result, dict)
+        and str(result.get("status") or "").upper() == "SUCCESS"
+        and str(result.get("text") or "").strip()
+    ):
+        return {
+            "status": "SUCCESS",
+            "text": str(result.get("text") or "").strip(),
+            "error": "",
+            "seconds": float(result.get("latency") or elapsed),
+            "model": str(result.get("model") or model).strip(),
+        }
+    error = (
+        str(result.get("error") or "class=transcription_failed; Groq returned no transcript.")
+        if isinstance(result, dict)
+        else "class=transcription_failed; Groq returned no transcript."
+    )
+    return {
+        "status": "FAILED",
+        "text": "",
+        "error": error,
+        "seconds": float(result.get("latency") or elapsed) if isinstance(result, dict) else elapsed,
+        "model": str(result.get("model") or model).strip() if isinstance(result, dict) else str(model),
+    }
+
+
+def _transcribe_voice_recording_with_selected_provider(
+    audio_bytes: Any,
+    mime: Any,
+    provider: Any,
+    credentials: dict,
+    model_candidates: dict,
+) -> dict:
+    """Use the explicitly selected transcription provider for this recording only."""
+    selected = str(provider or "gemini").strip().lower()
+    if selected == "gemini":
+        return _transcribe_voice_recording_with_gemini(
+            audio_bytes, mime, credentials, model_candidates
+        )
+    if selected in GROQ_VOICE_TRANSCRIPTION_MODELS:
+        return _transcribe_voice_recording_with_groq(
+            audio_bytes, mime, credentials, selected
+        )
+    return {
+        "status": "FAILED",
+        "text": "",
+        "error": "class=transcriber_not_allowlisted; Select one of the available Free transcription providers.",
+        "seconds": 0.0,
+        "model": "",
     }
 
 
@@ -15711,8 +15835,8 @@ def run_app() -> None:
                         attachment_size = int(getattr(attachment, "size", 0) or 0)
                         st.caption(f"📄 {attachment_name} · {attachment_mime} · {attachment_size:,} bytes")
     with st.container(key="council-composer-actions"):
-        send_button_col, voice_button_col = st.columns(
-            [1.2, 0.8],
+        send_button_col, transcriber_choice_col, voice_button_col = st.columns(
+            [1.2, 0.5, 0.8],
             gap="small",
             vertical_alignment="center",
             wrap=False,
@@ -15735,6 +15859,20 @@ def run_app() -> None:
                         or (require_two_provider_test and len(selected_provider_keys) < 2)
                     ),
                 )
+        with transcriber_choice_col:
+            with st.container(key="council-composer-transcriber-select"):
+                selected_voice_transcriber = st.selectbox(
+                    "محرك التفريغ",
+                    options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
+                    format_func=lambda value: {
+                        "gemini": "Gemini",
+                        "whisper-large-v3": "W. Large v3",
+                        "whisper-large-v3-turbo": "W. Turbo",
+                    }.get(str(value), "Gemini"),
+                    key=f"voice_transcription_provider_{voice_chat_scope}",
+                    label_visibility="collapsed",
+                    help="Gemini أو Whisper Large v3 أو Whisper Large v3 Turbo. أسماء Whisper المختصرة في القائمة تشير إلى هذين النموذجين.",
+                )
         with voice_button_col:
             with st.container(key="council-composer-voice-button"):
                 composer_voice_audio = st.audio_input(
@@ -15743,7 +15881,7 @@ def run_app() -> None:
                     key=voice_input_key,
                     disabled=False,
                 )
-                # Stop finalizes native recording. Gemini transcription is preparation only.
+                # Stop finalizes native recording. The selected transcriber prepares editable text only.
                 if composer_voice_audio is not None:
                     captured_audio_bytes = bytes(composer_voice_audio.getvalue())
                     if captured_audio_bytes:
@@ -15764,6 +15902,7 @@ def run_app() -> None:
                                 "fingerprint": captured_fingerprint,
                                 "transcription_status": "PENDING",
                                 "transcript_text": "",
+                                "transcription_provider": selected_voice_transcriber,
                             }
                             if len(captured_audio_bytes) > MAX_VOICE_BYTES:
                                 transcription = {
@@ -15774,10 +15913,13 @@ def run_app() -> None:
                                     "model": "",
                                 }
                             else:
-                                with st.spinner("Gemini يفرّغ التسجيل إلى نص…"):
-                                    transcription = _transcribe_voice_recording_with_gemini(
+                                with st.spinner(
+                                    f"{_voice_transcription_provider_label(selected_voice_transcriber)} يفرّغ التسجيل إلى نص…"
+                                ):
+                                    transcription = _transcribe_voice_recording_with_selected_provider(
                                         captured_audio_bytes,
                                         captured_mime,
+                                        selected_voice_transcriber,
                                         credentials,
                                         model_candidates,
                                     )
@@ -15785,6 +15927,7 @@ def run_app() -> None:
                                 "transcription_status": transcription.get("status", "FAILED"),
                                 "transcript_text": transcription.get("text", ""),
                                 "transcription_model": transcription.get("model", ""),
+                                "transcription_provider": selected_voice_transcriber,
                                 "transcription_seconds": transcription.get("seconds", 0.0),
                             })
                             st.session_state["pending_voice_recording"] = pending_capture
@@ -15796,6 +15939,7 @@ def run_app() -> None:
                                     "text": pending_capture["transcript_text"],
                                     "seconds": pending_capture["transcription_seconds"],
                                     "model": pending_capture["transcription_model"],
+                                    "provider": selected_voice_transcriber,
                                 }
                                 st.session_state["_council_voice_transcript_to_insert"] = {
                                     "chat_id": str(chat.get("id") or ""),
@@ -15827,20 +15971,23 @@ def run_app() -> None:
                 and str(pending_voice_ui.get("transcript_text") or "").strip()
             ):
                 st.success(
-                    "تم تفريغ التسجيل تلقائيًا باستخدام Gemini ووضع النص في مربع الرسالة. راجعه ثم اضغط زر الإرسال."
+                    f"تم تفريغ التسجيل باستخدام {_voice_transcription_provider_label(pending_voice_ui.get('transcription_provider'))} ووضع النص في مربع الرسالة. راجعه ثم اضغط زر الإرسال."
                 )
             else:
+                retry_provider = str(pending_voice_ui.get("transcription_provider") or "gemini")
+                retry_provider_label = _voice_transcription_provider_label(retry_provider)
                 st.warning(
-                    "التسجيل محفوظ، لكن Gemini لم يُكمل التفريغ. لن يُرسل أي شيء إلى المجلس قبل نجاح التفريغ وضغط زر الإرسال."
+                    f"التسجيل محفوظ، لكن {retry_provider_label} لم يُكمل التفريغ. لن يُرسل أي شيء إلى المجلس قبل نجاح التفريغ وضغط زر الإرسال."
                 )
                 if st.button(
-                    "إعادة التفريغ باستخدام Gemini",
-                    key=f"retry_gemini_voice_{voice_chat_scope}_{int(st.session_state.get('voice_nonce') or 0)}",
+                    f"إعادة التفريغ عبر {retry_provider_label}",
+                    key=f"retry_voice_{retry_provider}_{voice_chat_scope}_{int(st.session_state.get('voice_nonce') or 0)}",
                     use_container_width=True,
                 ):
-                    retry_result = _transcribe_voice_recording_with_gemini(
+                    retry_result = _transcribe_voice_recording_with_selected_provider(
                         pending_voice_ui.get("audio_bytes"),
                         pending_voice_ui.get("mime"),
+                        retry_provider,
                         credentials,
                         model_candidates,
                     )
@@ -15859,6 +16006,7 @@ def run_app() -> None:
                             "text": pending_voice_ui["transcript_text"],
                             "seconds": pending_voice_ui["transcription_seconds"],
                             "model": pending_voice_ui["transcription_model"],
+                            "provider": retry_provider,
                         }
                         st.session_state["_council_voice_transcript_to_insert"] = {
                             "chat_id": str(chat.get("id") or ""),

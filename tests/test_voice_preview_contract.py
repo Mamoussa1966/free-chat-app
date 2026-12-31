@@ -39,7 +39,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert '"📷 التصوير باستخدام كاميرا الهاتف"' in composer_card
     assert 'disabled=False' in actions
     assert 'st.session_state["pending_voice_recording"] = pending_capture' in actions
-    automatic_transcription = actions.index("_transcribe_voice_recording_with_gemini(", capture)
+    automatic_transcription = actions.index("_transcribe_voice_recording_with_selected_provider(", capture)
     transcript_stage = actions.index("_council_voice_transcript_to_insert", automatic_transcription)
     assert capture < automatic_transcription < cache_assignment < transcript_stage
     assert "voice_input_key" in source
@@ -110,11 +110,21 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "color: #eff6ff !important" in voice_style
     assert "text-shadow: 0 0 7px rgba(191, 219, 254, .92), 0 0 15px rgba(129, 140, 248, .72) !important" in voice_style
     assert "#7c3aed" in voice_style and "#2563eb" in voice_style and "#0891b2" in voice_style
-    assert "grid-template-columns: minmax(0, 1fr) 8rem !important" in source
+    assert "grid-template-columns: minmax(0, 1fr) 5rem 8rem !important" in source
+    assert "width: 5rem !important" in source
+    assert "min-width: 5rem !important" in source
+    assert "column-gap: 0 !important" in source
+    assert "padding: 0.55rem 0.2rem !important" in source
     assert "width: 8rem !important" in source
     assert "min-width: 8rem !important" in source
+    assert "st-key-council-composer-transcriber-select" in source
     assert '[data-testid="stWidgetLabel"]' in source
     assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
+    assert "GROQ_VOICE_TRANSCRIPTION_MODELS" in source
+    assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in source
+    assert 'label_visibility="collapsed"' in source
+    assert '"whisper-large-v3": "Whisper Large v3"' in source
+    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in source
 
     room_start = source.index("def _render_user_room(")
     room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)

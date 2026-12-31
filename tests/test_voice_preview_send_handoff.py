@@ -171,7 +171,7 @@ def test_production_transcription_happens_after_stop_and_before_explicit_send():
     voice_column = source.index("with voice_button_col:", send_button)
     recorder = source.index("composer_voice_audio = st.audio_input(", voice_column)
     capture = source.index("if composer_voice_audio is not None:", recorder)
-    automatic_transcribe = source.index("_transcribe_voice_recording_with_gemini(", capture)
+    automatic_transcribe = source.index("_transcribe_voice_recording_with_selected_provider(", capture)
     stage = source.index('_council_voice_transcript_to_insert', automatic_transcribe)
     composer_done = source.index('_startup_phase_record(st.session_state, "composer_server_render"', stage)
     request_pending = source.index("if send_clicked and not voice_submission:", composer_done)
@@ -184,7 +184,7 @@ def test_production_transcription_happens_after_stop_and_before_explicit_send():
     assert "اختر Gemini صراحةً ضمن المشاركين" not in source
     assert 'if "gemini" not in set(selected_provider_keys):' not in source
     assert "_merge_voice_transcript_into_prompt(" in source
-    assert "إعادة التفريغ باستخدام Gemini" in source
+    assert "إعادة التفريغ عبر {retry_provider_label}" in source
     send_handoff = source[request_pending:request_gate]
     assert "_pending_voice_recording_for_send(" in send_handoff
     assert "transcribe_audio_gemini(" not in send_handoff
@@ -193,3 +193,40 @@ def test_production_transcription_happens_after_stop_and_before_explicit_send():
     assert source.count("st.audio_input(") == 1
     composer_source = source[composer_start:composer_done]
     assert composer_source.count("st.form_submit_button(") == 1
+
+
+def test_selected_transcription_provider_routes_only_to_the_chosen_whisper_model(monkeypatch):
+    calls = []
+
+    def fake_groq(audio, mime, credentials, model):
+        calls.append((audio, mime, credentials, model))
+        return {"status": "SUCCESS", "text": "Whisper Arabic text", "model": model, "seconds": 0.4}
+
+    monkeypatch.setattr(main, "_transcribe_voice_recording_with_groq", fake_groq)
+    result = main._transcribe_voice_recording_with_selected_provider(
+        b"audio",
+        "audio/webm",
+        "whisper-large-v3-turbo",
+        {"groq_cloud": "test-key"},
+        {},
+    )
+    assert result["status"] == "SUCCESS"
+    assert result["text"] == "Whisper Arabic text"
+    assert calls == [(b"audio", "audio/webm", {"groq_cloud": "test-key"}, "whisper-large-v3-turbo")]
+
+
+def test_pending_voice_send_retains_the_provider_used_for_this_recording():
+    result = main._pending_voice_recording_for_send(
+        {
+            "chat_id": "chat-a",
+            "audio_bytes": b"audio",
+            "mime": "audio/webm",
+            "fingerprint": "sha-a",
+            "transcription_status": "SUCCESS",
+            "transcript_text": "recognized words",
+            "transcription_provider": "whisper-large-v3",
+        },
+        "chat-a",
+        True,
+    )
+    assert result["transcription_provider"] == "whisper-large-v3"

@@ -102,7 +102,7 @@ def test_groq_key_attestation_is_bound_to_the_exact_active_key(monkeypatch):
 
 
 def test_groq_dispatch_allows_only_explicit_free_models(monkeypatch):
-    extra_models = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b")
+    extra_models = ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-safeguard-20b")
     values = _confirmed_values(
         GROQ_FREE_MODELS=",".join((MODEL, *extra_models, "unknown/paid-model"))
     )
@@ -181,3 +181,105 @@ def test_groq_api_key_is_redacted_from_diagnostics():
     safe = providers._sanitize("authorization: Bearer " + API_KEY, (API_KEY,))
     assert API_KEY not in safe
     assert "REDACTED" in safe
+
+
+def test_groq_whisper_uses_one_selected_free_model_and_supported_audio_upload(monkeypatch):
+    monkeypatch.setattr(providers, "_setting", _settings(_confirmed_values()))
+    calls = []
+
+    class Response:
+        status_code = 200
+        headers = {"x-request-id": "unit-test-request"}
+
+        @staticmethod
+        def json():
+            return {"text": "النص العربي"}
+
+    def fake_post(url, **kwargs):
+        calls.append((url, kwargs))
+        return Response()
+
+    monkeypatch.setattr(providers.requests, "post", fake_post)
+    result = providers.transcribe_audio_groq(
+        b"audio-bytes",
+        "audio/webm;codecs=opus",
+        API_KEY,
+        "whisper-large-v3-turbo",
+    )
+
+    assert result["status"] == "SUCCESS"
+    assert result["text"] == "النص العربي"
+    assert result["model"] == "whisper-large-v3-turbo"
+    assert result["attempted_models"] == ["whisper-large-v3-turbo"]
+    assert result["provider_response_id"] == "unit-test-request"
+    assert len(calls) == 1
+    url, kwargs = calls[0]
+    assert url == providers.GROQ_CLOUD_AUDIO_TRANSCRIPTIONS_ENDPOINT
+    assert kwargs["data"]["model"] == "whisper-large-v3-turbo"
+    assert kwargs["data"]["response_format"] == "json"
+    assert kwargs["files"]["file"] == ("recording.webm", b"audio-bytes", "audio/webm")
+    assert kwargs["headers"]["Authorization"] == f"Bearer {API_KEY}"
+    assert kwargs["timeout"] == (5.0, providers.GROQ_VOICE_TRANSCRIPTION_TIMEOUT_SECONDS)
+
+
+def test_groq_whisper_fails_closed_without_exact_free_tier_attestation(monkeypatch):
+    monkeypatch.setattr(
+        providers,
+        "_setting",
+        _settings(_confirmed_values(GROQ_API_ZERO_COST_CONFIRMED="false")),
+    )
+    with patch(
+        "providers.requests.post",
+        side_effect=AssertionError("unconfirmed Groq tier must not call the network"),
+    ) as call:
+        result = providers.transcribe_audio_groq(
+            b"audio",
+            "audio/wav",
+            API_KEY,
+            "whisper-large-v3",
+        )
+    assert result["status"] == "FAILED"
+    assert "zero_cost_policy_blocked" in result["error"]
+    assert call.call_count == 0
+
+
+def test_groq_whisper_never_retries_or_switches_models_after_rate_limit(monkeypatch):
+    monkeypatch.setattr(providers, "_setting", _settings(_confirmed_values()))
+
+    class RateLimited:
+        status_code = 429
+        headers = {}
+
+    with patch("providers.requests.post", return_value=RateLimited()) as call:
+        result = providers.transcribe_audio_groq(
+            b"audio",
+            "audio/wav",
+            API_KEY,
+            "whisper-large-v3",
+        )
+    assert result["status"] == "FAILED"
+    assert "rate_limit" in result["error"]
+    assert result["attempted_models"] == ["whisper-large-v3"]
+    assert call.call_count == 1
+
+
+def test_groq_whisper_rejects_unlisted_model_and_oversized_audio_before_network(monkeypatch):
+    monkeypatch.setattr(providers, "_setting", _settings(_confirmed_values()))
+    with patch(
+        "providers.requests.post",
+        side_effect=AssertionError("invalid model or oversized input must not reach the API"),
+    ) as call:
+        bad_model = providers.transcribe_audio_groq(
+            b"audio", "audio/wav", API_KEY, "whisper-paid-model"
+        )
+        oversized = providers.transcribe_audio_groq(
+            b"x" * (providers.TRANSCRIBE_MAX_BYTES + 1),
+            "audio/wav",
+            API_KEY,
+            "whisper-large-v3",
+        )
+    assert bad_model["status"] == "FAILED"
+    assert "not_allowlisted" in bad_model["error"]
+    assert oversized["status"] == "FAILED"
+    assert "audio_too_large" in oversized["error"]
+    assert call.call_count == 0
