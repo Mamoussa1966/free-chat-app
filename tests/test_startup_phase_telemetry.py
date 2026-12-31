@@ -1111,13 +1111,11 @@ def test_runtime_diagnostics_build_telemetry_preserves_identity_and_integrity_ch
     )
 
     lines = payload.splitlines()
-    identity_line = next(line for line in lines if line.startswith("Runtime source identity JSON: "))
-    telemetry_line = next(
-        line for line in lines
-        if line.startswith("Runtime diagnostics build telemetry JSON: ")
-    )
+    identity_line = lines[-1]
+    telemetry_marker = " · Runtime diagnostics build telemetry JSON: "
+    telemetry_line = next(line for line in lines if telemetry_marker in line)
     identity = json.loads(identity_line.split(": ", 1)[1])
-    telemetry = json.loads(telemetry_line.split(": ", 1)[1])
+    telemetry = json.loads(telemetry_line.split(telemetry_marker, 1)[1])
 
     assert calls == ["build"]
     assert identity["observed_git_commit_sha"] == commit_sha
@@ -1138,15 +1136,19 @@ def test_runtime_diagnostics_build_telemetry_preserves_identity_and_integrity_ch
     ):
         assert isinstance(telemetry[field], (int, float))
         assert telemetry[field] >= 0
-    # The pre-existing report lines and JSON are retained as an exact prefix.
-    assert lines[:6] == [
+    # Preserve the legacy five-newline report shape and keep identity JSON last.
+    assert len(lines) == 6
+    assert lines[:4] == [
         f"Runtime checkout commit: {commit_sha}",
         "المصدر: git_rev_parse_HEAD · الفرع المرجعي: gitops-v0.4-final.",
         "process diagnostic",
         "HOTFIX123 Release Identity Gate: PASS • Frozen Provider=V22.1-HOTFIX123.2 • Runtime Match=True",
-        "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved",
-        identity_line,
     ]
+    assert lines[4].startswith(
+        "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
+    )
+    assert telemetry_marker in lines[4]
+    assert identity_line.startswith("Runtime source identity JSON: ")
 
 
 def test_runtime_diagnostics_build_failure_remains_fail_closed_and_timed(monkeypatch):
@@ -1169,15 +1171,11 @@ def test_runtime_diagnostics_build_failure_remains_fail_closed_and_timed(monkeyp
             "source_bundle_sha256": "c" * 64,
         },
     )
-    telemetry_line = next(
-        line for line in payload.splitlines()
-        if line.startswith("Runtime diagnostics build telemetry JSON: ")
-    )
-    telemetry = json.loads(telemetry_line.split(": ", 1)[1])
-    identity_line = next(
-        line for line in payload.splitlines()
-        if line.startswith("Runtime source identity JSON: ")
-    )
+    lines = payload.splitlines()
+    telemetry_marker = " · Runtime diagnostics build telemetry JSON: "
+    telemetry_line = next(line for line in lines if telemetry_marker in line)
+    telemetry = json.loads(telemetry_line.split(telemetry_marker, 1)[1])
+    identity_line = lines[-1]
     identity = json.loads(identity_line.split(": ", 1)[1])
 
     assert telemetry["public_runtime_identity_build_status"] == "ERROR"
