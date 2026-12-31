@@ -588,10 +588,14 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             tooltip_metrics = tooltip.evaluate(
                 """element => {
                     const content = element.querySelector("p") || element;
+                    const scrollContainer = element.matches('[role="tooltip"]')
+                        ? element
+                        : (element.closest('[role="tooltip"]') || element);
                     const rect = element.getBoundingClientRect();
+                    const scrollRect = scrollContainer.getBoundingClientRect();
                     const contentRect = content.getBoundingClientRect();
                     const contentStyle = getComputedStyle(content);
-                    const tooltipStyle = getComputedStyle(element);
+                    const tooltipStyle = getComputedStyle(scrollContainer);
                     return {
                         text: element.innerText || element.textContent || "",
                         left: rect.left,
@@ -600,14 +604,18 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         bottom: rect.bottom,
                         width: rect.width,
                         height: rect.height,
+                        scrollLeft: scrollRect.left,
+                        scrollRight: scrollRect.right,
+                        scrollTop: scrollRect.top,
+                        scrollBottom: scrollRect.bottom,
                         viewportWidth: window.innerWidth,
                         viewportHeight: window.innerHeight,
                         contentHeight: contentRect.height,
                         lineHeight: parseFloat(contentStyle.lineHeight) || 0,
                         contentScrollHeight: content.scrollHeight,
                         contentClientHeight: content.clientHeight,
-                        tooltipScrollHeight: element.scrollHeight,
-                        tooltipClientHeight: element.clientHeight,
+                        tooltipScrollHeight: scrollContainer.scrollHeight,
+                        tooltipClientHeight: scrollContainer.clientHeight,
                         overflowY: tooltipStyle.overflowY,
                         maxHeight: tooltipStyle.maxHeight
                     };
@@ -619,6 +627,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert tooltip_metrics["top"] >= -1, tooltip_metrics
             assert tooltip_metrics["bottom"] <= tooltip_metrics["viewportHeight"] + 1, tooltip_metrics
             assert tooltip_metrics["width"] <= tooltip_metrics["viewportWidth"] - 1, tooltip_metrics
+            assert tooltip_metrics["scrollLeft"] >= -1, tooltip_metrics
+            assert tooltip_metrics["scrollRight"] <= tooltip_metrics["viewportWidth"] + 1, tooltip_metrics
+            assert tooltip_metrics["scrollTop"] >= -1, tooltip_metrics
+            assert tooltip_metrics["scrollBottom"] <= tooltip_metrics["viewportHeight"] + 1, tooltip_metrics
             assert tooltip_metrics["contentHeight"] > tooltip_metrics["lineHeight"] * 1.2, tooltip_metrics
             assert tooltip_metrics["contentScrollHeight"] <= tooltip_metrics["contentClientHeight"] + 1, tooltip_metrics
             assert tooltip_metrics["overflowY"] in {"auto", "scroll"}, tooltip_metrics
