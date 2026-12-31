@@ -13868,6 +13868,17 @@ def _sync_voice_transcriber_selection_state(
     return selected
 
 
+def _voice_transcriber_widget_changed(
+    source_key: str,
+    target_key: str,
+    canonical_key: str,
+) -> None:
+    """Streamlit callback adapter; do not retain Session State in widget args."""
+    _sync_voice_transcriber_selection_state(
+        st.session_state, source_key, target_key, canonical_key
+)
+
+
 def _voice_transcription_provider_label(provider: Any) -> str:
     labels = {
         "gemini": "Gemini",
@@ -15586,9 +15597,8 @@ def run_app() -> None:
                     "whisper-large-v3-turbo": "Whisper Turbo",
                 }.get(str(value), "Gemini"),
                 key=voice_transcriber_participant_key,
-                on_change=_sync_voice_transcriber_selection_state,
+                on_change=_voice_transcriber_widget_changed,
                 args=(
-                    st.session_state,
                     voice_transcriber_participant_key,
                     voice_transcriber_composer_key,
                     voice_transcriber_state_key,
@@ -15951,9 +15961,8 @@ def run_app() -> None:
                         "whisper-large-v3-turbo": "W. Turbo",
                     }.get(str(value), "Gemini"),
                     key=voice_transcriber_composer_key,
-                    on_change=_sync_voice_transcriber_selection_state,
+                    on_change=_voice_transcriber_widget_changed,
                     args=(
-                        st.session_state,
                         voice_transcriber_composer_key,
                         voice_transcriber_participant_key,
                         voice_transcriber_state_key,
