@@ -11743,15 +11743,11 @@ def _render_main_room_shell() -> None:
             overflow-wrap: anywhere !important;
             word-break: normal !important;
         }
-        .st-key-council-participant-panel [data-testid="stCheckbox"] [data-baseweb="checkbox"] > div:first-child,
-        .st-key-council-advanced-panel [data-testid="stCheckbox"] [data-baseweb="checkbox"] > div:first-child {
+        .st-key-council-participant-panel [data-testid="stCheckbox"] label > div:first-of-type,
+        .st-key-council-advanced-panel [data-testid="stCheckbox"] label > div:first-of-type {
             border: 2px solid #111111 !important;
             border-radius: 3px !important;
             box-sizing: border-box !important;
-        }
-        .st-key-council-participant-panel [data-testid="stCheckbox"] input[type="checkbox"],
-        .st-key-council-advanced-panel [data-testid="stCheckbox"] input[type="checkbox"] {
-            accent-color: #111111 !important;
         }
         .council-inline-help-message {
             display: block !important;
