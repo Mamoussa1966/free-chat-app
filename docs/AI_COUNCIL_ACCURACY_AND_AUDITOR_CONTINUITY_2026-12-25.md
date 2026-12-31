@@ -319,3 +319,18 @@ The section is read-only provenance and appears below the entire final answer. I
 - The evidence ledger is reconstructed locally from the saved READY Chairman result; it lists only sources actually linked by the Chairman, original validated quotes, Chairman-stated disagreements, and Chairman-stated limitations/open questions. It is collapsed and placed after the complete final answer.
 - Strict $0 / no paid fallback / no Local Engine remains mandatory. No secrets, providers, billing, Cloudflare, Auth/RLS, account, or persisted conversation data were changed.
 - Merge remains blocked until the exact final PR head passes the mandatory continuity gate, full AI Council regression/release ZIP/SHA checks, Mobile/Auth, Voice and RLS gates, followed by direct Production HEAD verification and a fresh owner Runtime Identity matching the exact merge SHA and complete source bundle.
+
+
+## External ChatGPT moderator role vs. in-app Auditor (owner clarification — 2027-01-01)
+
+The owner clarifies that a prior desired role for ChatGPT is to act **in the ongoing ChatGPT conversation** as an external moderator of AI Council outputs supplied by the owner: inspect the participant answers, preserve provider/model attribution and verbatim excerpts, compare claims, prepare an evidence-grounded synthesis for the owner's approval, cite independent evidence where available, and explicitly separate participant agreement from independently verified facts and unresolved claims.
+
+This role is not the in-app Independent Auditor and is not a new provider seat:
+- The in-app Independent Auditor remains retired from the live path under the owner's accepted PR #572 decision.
+- The in-app **«كيف بُني هذا الحكم؟»** ledger remains local read-only provenance and is not a truth-verification engine.
+- The external ChatGPT moderator cannot directly inspect the private Streamlit room or this personal ChatGPT session from within AI Council; the owner must supply the transcript/answers unless a future separately approved integration exists.
+- No new model/provider call, Chairman invocation, participant follow-up/revision pass, Request/Round, external fetch, or quota is implied by this clarification.
+
+For moderator output, preserve source text exactly, identify provider/model and source IDs where present, separate agreement/disagreement, cite each externally verified material fact, and label unverified claims, assumptions, confidence limits and open questions. Do not fabricate quotations or treat model consensus as proof. The owner reviews/approves the final synthesis.
+
+The related Sign in with ChatGPT / hosted-app request is a separate unresolved product-access track and does not implement this moderator role. The request destination is uncertain (owner recalls Google; supplied historical response names OpenAI); connected mailbox searches found no primary support acknowledgement or outbound request. No OAuth or API integration is authorized pending primary evidence and current official approval. See AI_COUNCIL_OWNER_MODERATOR_AND_EXTERNAL_ACCESS_2027-01-01.md.
