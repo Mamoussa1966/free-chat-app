@@ -184,23 +184,30 @@ def test_voice_transcriber_selector_is_available_in_participants_and_right_of_re
     participant_panel = source[participant_start:participant_end]
     assert 'st.selectbox(' in participant_panel
     assert '"محرك التفريغ"' in participant_panel
-    assert '"🎙️"' in source
-    assert '"gemini": "G"' in source and '"whisper-large-v3": "W3"' in source and '"whisper-large-v3-turbo": "WT"' in source
+    assert '"gemini": "Gemini"' in participant_panel
+    assert '"whisper-large-v3": "Whisper Large v3"' in participant_panel
+    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in participant_panel
     assert 'on_change=_voice_transcriber_widget_changed' in participant_panel
     assert "voice_transcriber_participant_key" in participant_panel
-    assert "العلامة «🎙️» بجوار زر التسجيل" in participant_panel
 
     assert 'grid-template-columns: minmax(0, 1fr) 8rem 2.4rem !important' in source
     actions_start = source.index('with st.container(key="council-composer-actions"):')
     actions_end = source.index('with st.container(key="council-composer-feedback"):', actions_start)
     actions = source[actions_start:actions_end]
-    assert 'voice_transcriber_composer_key' in actions
+    assert 'with st.popover("⌄", help="فتح قائمة محرك التفريغ")' in actions
+    assert 'st.markdown("**محرك التفريغ**")' in actions
+    assert 'st.radio(' in actions
+    assert '"whisper-large-v3": "Whisper Large v3"' in actions
+    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in actions
     assert 'on_change=_voice_transcriber_widget_changed' in actions
-    assert 'label_visibility="visible"' in actions
+    assert 'label_visibility="collapsed"' in actions
+    assert 'voice_transcriber_composer_key' in actions
     assert 'grid-column: 3 !important;' in source
     assert 'grid-column: 2 !important;' in source
     assert 'width: 2.4rem !important' in source
-
+    assert '[data-testid="stTooltipContent"]' in source
+    assert 'overflow-wrap: anywhere !important' in source
+    assert 'max-width: calc(100vw - 1.5rem) !important' in source
 
 def test_android_native_audio_recorder_retains_scoped_microphone_permission_flow():
     root = Path(__file__).resolve().parents[1]
