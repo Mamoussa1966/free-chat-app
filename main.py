@@ -11557,42 +11557,71 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select {
             display: flex !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
+            align-items: center !important;
             justify-content: center !important;
             width: 2.4rem !important;
             min-width: 2.4rem !important;
             max-width: 2.4rem !important;
             min-height: 1.95rem !important;
             margin: 0 !important;
-            padding: .04rem .08rem !important;
-            border: 1px solid rgba(13, 148, 136, .30) !important;
-            border-radius: 12px !important;
+            padding: .04rem !important;
+            border: 1px solid rgba(13, 148, 136, .34) !important;
+            border-radius: 13px !important;
             background: linear-gradient(145deg, rgba(240, 253, 250, .98), rgba(239, 246, 255, .98)) !important;
             box-shadow: 0 3px 9px rgba(15, 23, 42, .08), inset 0 1px 0 rgba(255, 255, 255, .92) !important;
             box-sizing: border-box !important;
         }
-        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stWidgetLabel"] {
-            display: block !important;
-            margin: 0 0 .01rem !important;
-            font-size: .52rem !important;
-            font-weight: 850 !important;
-            line-height: .72rem !important;
-            text-align: center !important;
-            white-space: nowrap !important;
-        }
-        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stWidgetLabel"] p {
-            margin: 0 !important;
-        }
-        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stSelectbox"] {
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stPopover"] {
             width: 100% !important;
             min-width: 0 !important;
-            margin: 0 !important;
         }
-        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-baseweb="select"] {
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stPopover"] > div > button {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 100% !important;
             min-width: 0 !important;
-            min-height: 1.12rem !important;
-            font-size: .50rem !important;
+            min-height: 1.72rem !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 10px !important;
+            background: transparent !important;
+            color: #0f766e !important;
+            font-size: 1.55rem !important;
+            font-weight: 900 !important;
+            line-height: 1 !important;
+            box-shadow: none !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stPopover"] > div > button[aria-expanded="true"] {
+            transform: rotate(180deg);
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stPopover"] > div > button p {
+            margin: 0 !important;
+            line-height: 1 !important;
+        }
+        [data-testid="stPopoverBody"] {
+            width: min(18rem, calc(100vw - 1.5rem)) !important;
+            max-width: calc(100vw - 1.5rem) !important;
+            box-sizing: border-box !important;
+            direction: rtl !important;
+            text-align: right !important;
+        }
+        [data-testid="stTooltipContent"],
+        [role="tooltip"] {
+            width: min(22rem, calc(100vw - 1.5rem)) !important;
+            max-width: calc(100vw - 1.5rem) !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+            direction: rtl !important;
+            text-align: right !important;
+            box-sizing: border-box !important;
+        }
+        [data-testid="stTooltipContent"] p,
+        [role="tooltip"] p {
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            margin: 0 !important;
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stElementContainer"] {
             margin: 0 !important;
@@ -15952,24 +15981,25 @@ def run_app() -> None:
                 )
         with transcriber_choice_col:
             with st.container(key="council-composer-transcriber-select"):
-                st.selectbox(
-                    "🎙️",
-                    options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
-                    format_func=lambda value: {
-                        "gemini": "G",
-                        "whisper-large-v3": "W3",
-                        "whisper-large-v3-turbo": "WT",
-                    }.get(str(value), "Gemini"),
-                    key=voice_transcriber_composer_key,
-                    on_change=_voice_transcriber_widget_changed,
-                    args=(
-                        voice_transcriber_composer_key,
-                        voice_transcriber_participant_key,
-                        voice_transcriber_state_key,
-                    ),
-                    label_visibility="visible",
-                    help="G = Gemini، W3 = Whisper Large v3، WT = Whisper Turbo. اختر المحرك هنا أو من قائمة «محرك التفريغ» بالأعلى؛ الاختيار متزامن.",
-                )
+                with st.popover("⌄", help="فتح قائمة محرك التفريغ"):
+                    st.markdown("**محرك التفريغ**")
+                    st.radio(
+                        "اختر النموذج",
+                        options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
+                        format_func=lambda value: {
+                            "gemini": "Gemini",
+                            "whisper-large-v3": "Whisper Large v3",
+                            "whisper-large-v3-turbo": "Whisper Turbo",
+                        }.get(str(value), "Gemini"),
+                        key=voice_transcriber_composer_key,
+                        on_change=_voice_transcriber_widget_changed,
+                        args=(
+                            voice_transcriber_composer_key,
+                            voice_transcriber_participant_key,
+                            voice_transcriber_state_key,
+                        ),
+                        label_visibility="collapsed",
+                    )
                 selected_voice_transcriber = str(
                     st.session_state.get(voice_transcriber_state_key) or "gemini"
                 )
