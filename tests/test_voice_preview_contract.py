@@ -124,6 +124,10 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in source
     assert 'with st.popover("⌄", help="فتح قائمة محرك التفريغ")' in actions
     assert 'st.markdown("**محرك التفريغ**")' in actions
+    assert 'st.caption("اختر نموذجًا لتفريغ الصوت إلى نص")' in actions
+    assert actions.index('st.markdown("**محرك التفريغ**")') < actions.index(
+        'st.caption("اختر نموذجًا لتفريغ الصوت إلى نص")'
+    ) < actions.index("st.radio(")
     assert 'st.radio(' in actions
     assert 'label_visibility="collapsed"' in actions
     assert '"gemini": "Gemini"' in actions
@@ -212,6 +216,10 @@ def test_voice_transcriber_selector_is_available_in_participants_and_right_of_re
     assert 'grid-column: 2 !important;' in source
     assert 'width: 2.4rem !important' in source
     assert '[data-testid="stTooltipContent"]' in source
+    assert '[data-testid="stTooltipContent"] *' in source
+    assert 'max-height: min(70dvh, 30rem) !important' in source
+    assert 'overflow-y: auto !important' in source
+    assert '-webkit-line-clamp: unset !important' in source
     assert 'overflow-wrap: anywhere !important' in source
     assert 'max-width: calc(100vw - 1.5rem) !important' in source
 
