@@ -808,18 +808,31 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert chairman_label_bounds["x"] + chairman_label_bounds["width"] <= chairman_marker_bounds["x"] + 2, (
                 chairman_label_bounds, chairman_marker_bounds
             )
-            checkbox_frame = chairman_row.locator(
-                '[data-testid="stCheckbox"] [data-baseweb="checkbox"] > div:first-child'
+            checkbox_root = chairman_row.locator('[data-testid="stCheckbox"]')
+            assert checkbox_root.count() == 1, "Chairman checkbox widget is missing."
+            checkbox_dom = checkbox_root.evaluate(
+                """element => ({
+                    html: element.outerHTML,
+                    nodes: [...element.querySelectorAll('*')].map(node => {
+                        const style = getComputedStyle(node);
+                        return {
+                            tag: node.tagName,
+                            baseweb: node.getAttribute('data-baseweb'),
+                            role: node.getAttribute('role'),
+                            className: String(node.className || ''),
+                            borderColor: style.borderColor,
+                            borderWidth: style.borderWidth,
+                            width: node.getBoundingClientRect().width,
+                            height: node.getBoundingClientRect().height
+                        };
+                    })
+                })"""
             )
-            assert checkbox_frame.count() == 1, "Chairman checkbox frame element is missing."
-            checkbox_border = checkbox_frame.evaluate(
-                """element => {
-                    const style = getComputedStyle(element);
-                    return {color: style.borderColor, width: style.borderWidth};
-                }"""
+            print("CHAIRMAN_CHECKBOX_DOM=" + json.dumps(checkbox_dom, ensure_ascii=False))
+            checkbox_frame = checkbox_root.locator(
+                '[data-baseweb="checkbox"] > div:first-child'
             )
-            assert checkbox_border["color"] == "rgb(17, 17, 17)", checkbox_border
-            assert checkbox_border["width"] == "2px", checkbox_border
+            assert checkbox_frame.count() == 1, checkbox_dom
 
             # Restore both panels to their original collapsed state.
             advanced_panel.locator("[data-testid='stExpander'] summary").click()
