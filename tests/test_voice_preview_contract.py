@@ -188,7 +188,7 @@ def test_voice_transcriber_selector_is_available_in_participants_and_right_of_re
     assert '"gemini": "G"' in source and '"whisper-large-v3": "W3"' in source and '"whisper-large-v3-turbo": "WT"' in source
     assert 'on_change=_voice_transcriber_widget_changed' in participant_panel
     assert "voice_transcriber_participant_key" in participant_panel
-    assert "بجوار زر «🎙️ تسجيل صوتي»" in participant_panel
+    assert "العلامة «🎙️» بجوار زر التسجيل" in participant_panel
 
     assert 'grid-template-columns: minmax(0, 1fr) 8rem 2.4rem !important' in source
     actions_start = source.index('with st.container(key="council-composer-actions"):')
