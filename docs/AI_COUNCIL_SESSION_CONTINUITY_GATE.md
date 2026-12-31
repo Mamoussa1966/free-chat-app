@@ -769,3 +769,32 @@ The newest owner attestation is recorded at [Issue #79 comment #8092512365](http
 - Do not tell the owner that the account/email was deleted. The observed cause of the missing sidebar identity is the inactive Supabase Auth configuration/session path.
 - Do not enable `SUPABASE_AUTH_ENABLED`, modify Streamlit/Supabase Secrets, or alter Auth redirects until the current MGB app configuration is inspected without disclosing secret values, the documented live two-account Auth/PostgREST acceptance gate is confirmed, and the owner explicitly authorizes configuration changes.
 - If restoring the email/account indicator is requested, verify Auth enable flag + project URL + publishable key + session-encryption configuration in Streamlit Secrets (read/check only without exposing values), verify the correct existing Supabase project, then perform only the approved live acceptance/configuration steps. Do not create a duplicate account or delete/recreate existing identities.
+ 
+---
+
+## Owner-approved Chairman Decision Evidence Ledger — 2026-12-31
+
+### Accepted objective
+After the complete, saved final Chairman answer, display a separate collapsed section titled **"كيف بُني هذا الحكم؟"** with only:
+1. Names of participants/sources the Chairman actually cited or relied upon in the saved structured result.
+2. Verbatim original excerpts from those participants' saved responses, bound to the exact application-issued source ID and parser-validated source text; no paraphrasing or generated quotations.
+3. Disagreements explicitly identified by the Chairman.
+4. Limitations, uncertainties and open questions explicitly stated by the Chairman.
+
+The section is read-only provenance and appears below the entire final answer. It must not modify, rewrite, regenerate, or append to the canonical Chairman answer. Unbound or ambiguous source references/quotes fail closed and are omitted or clearly marked unavailable. A quote proves only that the text appeared in the participant response, not that the claim or cited external source is true.
+
+### Explicit owner non-goals
+- The owner explicitly rejected participant follow-up/revision rounds. Do not add Chairman review requests, participant re-answering, peer-review revision passes, extra Rounds, retries, or a changed dispatch mode.
+- Do not alter participant prompts/answers, concurrency, progressive Chairman execution, Chairman invocation count, provider/model selection, cascades, token/time budgets, or Message→Request→Round persistence.
+- No new model/provider calls, external network lookups, Crossref, cost, quota use, paid APIs/fallback, or Local Engine.
+- No DB schema/migration, secrets, billing, Auth/session, RLS, Cloudflare, account, or permission changes.
+- Independent Auditor is retired from the live Request/answer-room path because it adds no value to this approved objective. Keep historical saved Auditor fields and legacy module/tests for compatibility; do not delete historical records or reinterpret Auditor output as the evidence ledger.
+
+### Governance and implementation checkpoint
+- Immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; never edit or re-anchor it.
+- Production `gitops-v0.4-final` remains `06bb0337ac1d06248b46454ff4a39eb08a646c18` at this checkpoint. No merge or deployment has occurred.
+- The scope, non-goals and corrections are recorded in Issue #79 comments `#8263578154`, `#8263656638`, and `#8263692664`, PR #572, and `docs/AI_COUNCIL_DECISION_EVIDENCE_RECORD_2026-12-31.md`.
+- PR #572's three later commits that introduced bounded Chairman review requests and a progressive participant review pass were removed from its branch because they violated the owner's prior rejection.
+- The evidence ledger is reconstructed locally from the saved READY Chairman result; it lists only sources actually linked by the Chairman, original validated quotes, Chairman-stated disagreements, and Chairman-stated limitations/open questions. It is collapsed and placed after the complete final answer.
+- Strict $0 / no paid fallback / no Local Engine remains mandatory. No secrets, providers, billing, Cloudflare, Auth/RLS, account, or persisted conversation data were changed.
+- Merge remains blocked until the exact final PR head passes the mandatory continuity gate, full AI Council regression/release ZIP/SHA checks, Mobile/Auth, Voice and RLS gates, followed by direct Production HEAD verification and a fresh owner Runtime Identity matching the exact merge SHA and complete source bundle.
