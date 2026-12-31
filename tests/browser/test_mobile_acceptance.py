@@ -636,6 +636,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert tooltip_metrics["overflowY"] in {"auto", "scroll"}, tooltip_metrics
             page.mouse.move(5, 5)
             page.wait_for_timeout(120)
+            # Let the first native help bubble finish its five-second lifetime
+            # before opening a different help target in the same Streamlit portal.
+            page.wait_for_timeout(5_250)
+            assert not tooltip.is_visible(), "The initial composer help bubble should auto-dismiss."
 
             # The participant-section help bubble must show its complete text,
             # stay within the phone viewport, and dismiss itself after five seconds.
