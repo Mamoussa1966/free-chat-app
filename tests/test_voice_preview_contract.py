@@ -110,9 +110,9 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "color: #eff6ff !important" in voice_style
     assert "text-shadow: 0 0 7px rgba(191, 219, 254, .92), 0 0 15px rgba(129, 140, 248, .72) !important" in voice_style
     assert "#7c3aed" in voice_style and "#2563eb" in voice_style and "#0891b2" in voice_style
-    assert "grid-template-columns: minmax(0, 1fr) 5rem 8rem !important" in source
-    assert "width: 5rem !important" in source
-    assert "min-width: 5rem !important" in source
+    assert "grid-template-columns: minmax(0, 1fr) 8rem 4.8rem !important" in source
+    assert "width: 4.8rem !important" in source
+    assert "min-width: 4.8rem !important" in source
     assert "column-gap: 0 !important" in source
     assert "padding: 0.55rem 0.2rem !important" in source
     assert "width: 8rem !important" in source
@@ -122,7 +122,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
     assert "GROQ_VOICE_TRANSCRIPTION_MODELS" in source
     assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in source
-    assert 'label_visibility="collapsed"' in source
+    assert 'label_visibility="visible"' in source
     assert '"whisper-large-v3": "Whisper Large v3"' in source
     assert '"whisper-large-v3-turbo": "Whisper Turbo"' in source
 
