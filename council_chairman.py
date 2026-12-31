@@ -351,6 +351,8 @@ def _participant_context_assessment(context_mode: Any, participant_stage: Any, p
         and str(receipt.get("target_seat_key") or "").strip() == seat
         and re.fullmatch(r"[0-9a-f]{64}", str(receipt.get("original_response_sha256") or "").lower())
         and re.fullmatch(r"[0-9a-f]{64}", str(receipt.get("packet_sha256") or "").lower())
+        and receipt.get("packet_in_prepared_payload") == "YES"
+        and receipt.get("target_prepared_payload_verified") is True
         and source_round > 0
     )
     if stage == "PEER_REVIEW_REVISION" and mode == "REQUEST_SCOPED_PEER_REVIEW" and receipt_valid:
@@ -2484,7 +2486,7 @@ def build_council_chairman_decision_evidence_record(
         return {**identity, "status": "NOT_AVAILABLE"}
     if str(chairman.get("status") or "").upper() != "READY":
         return {**identity, "status": "NOT_READY"}
-    if str(chairman.get("request_id") or rid).strip() != rid:
+    if str(chairman.get("request_id") or "").strip() != rid:
         return {**identity, "status": "IDENTITY_MISMATCH"}
 
     issues: list[str] = []

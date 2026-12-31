@@ -5160,3 +5160,31 @@ def test_decision_evidence_record_fails_closed_for_unbound_quotes_and_identity_m
     assert record["findings"][0]["evidence_quotes"] == []
     assert build_council_chairman_decision_evidence_record(chairman, request_id="different")["status"] == "IDENTITY_MISMATCH"
     assert build_council_chairman_decision_evidence_record({"status": "PARTIAL"}, request_id=REQUEST_ID)["status"] == "NOT_READY"
+
+
+def test_peer_review_context_requires_proof_the_packet_reached_the_target():
+    peer_receipt = {
+        "schema": "ai-council-peer-review-receipt/v1",
+        "target_seat_key": "groq_cloud",
+        "original_response_sha256": "a" * 64,
+        "packet_sha256": "b" * 64,
+        "source_round": 1,
+        "packet_in_prepared_payload": "YES",
+        "target_prepared_payload_verified": True,
+    }
+    row = _source("groq_cloud", "Groq Cloud", "إجابة تمت مراجعتها بعد استلام ملاحظات الأقران.")
+    row["participant_stage"] = "PEER_REVIEW_REVISION"
+    row["participant_context_mode"] = "REQUEST_SCOPED_PEER_REVIEW"
+    row["peer_review_receipt"] = peer_receipt
+    bundle = build_council_chairman_prompt(
+        "راجع الإجابة.", [row, _source("cloudflare_workers_ai", "Cloudflare", "إجابة أخرى.")],
+        request_id=REQUEST_ID,
+    )
+    assert bundle["source_manifest"][0]["participant_context_assessment"] == "PEER_REVIEW_INFORMED"
+
+    row["peer_review_receipt"] = {**peer_receipt, "packet_in_prepared_payload": "NOT_PROVEN"}
+    unproven = build_council_chairman_prompt(
+        "راجع الإجابة.", [row, _source("cloudflare_workers_ai", "Cloudflare", "إجابة أخرى.")],
+        request_id=REQUEST_ID,
+    )
+    assert unproven["source_manifest"][0]["participant_context_assessment"] == "INDEPENDENCE_NOT_PROVEN"
