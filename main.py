@@ -7817,7 +7817,7 @@ def _conversation_history_caption(item: dict) -> str:
     )
 
 def _render_sidebar_conversation_history() -> None:
-    """Render history without blocking the initial Council room on full-history hydration."""
+    """Render only the History controls the owner explicitly opens."""
     auth_active = is_supabase_auth_active(st)
     storage_error = str(st.session_state.get("_supabase_last_storage_error") or "").strip()
     active_subject = str(st.session_state.get(ACTIVE_SUBJECT_KEY) or "").strip()
@@ -7830,12 +7830,36 @@ def _render_sidebar_conversation_history() -> None:
         )
     )
 
-    # Full canonical snapshots are intentionally fetched only when the owner
-    # opens History and requests them. Account activation clears all prior
-    # user-scoped state; the explicit subject/revision check prevents showing
-    # any stale session projection before the current owner's load completes.
-    if auth_active and (not history_loaded or storage_error):
-        with st.expander("📚 سجل المحادثات", expanded=False):
+    # Full snapshots remain available in session after an owner-scoped,
+    # checksum-verified load. Building one Streamlit button/caption per saved
+    # chat while this expander is closed needlessly re-renders the entire
+    # History list on every room rerun. Use the same supported lazy-expander
+    # contract as the advanced Runtime panel and materialize widgets only when
+    # the owner opens History.
+    saved_items = (
+        saved_conversation_items(st.session_state.get("chats"))
+        if history_loaded and not storage_error
+        else []
+    )
+    history_title = (
+        f"📚 سجل المحادثات — {len(saved_items)} محفوظة"
+        if history_loaded and not storage_error
+        else "📚 سجل المحادثات"
+    )
+    history_expander = st.expander(
+        history_title,
+        expanded=False,
+        on_change="rerun",
+        key="council_lazy_saved_history",
+    )
+    if not history_expander.open:
+        return
+
+    with history_expander:
+        # Full canonical snapshots are fetched only after the owner opens
+        # History and explicitly requests them. Opening the Council room never
+        # waits for this owner-scoped, complete-history operation.
+        if auth_active and (not history_loaded or storage_error):
             st.caption(
                 "تظل المحادثات محفوظة في حسابك. يتم تحميل السجل الكامل عند الطلب "
                 "حتى تفتح غرفة المجلس دون انتظار استعادة كل المحادثات."
@@ -7872,13 +7896,8 @@ def _render_sidebar_conversation_history() -> None:
                     status=load_status,
                 )
                 st.rerun()
-        return
+            return
 
-    saved_items = saved_conversation_items(st.session_state.get("chats"))
-    with st.expander(
-        f"📚 سجل المحادثات — {len(saved_items)} محفوظة",
-        expanded=False,
-    ):
         st.caption("اختر محادثة محفوظة لفتحها. المحادثات الجديدة تبقى مستقلة.")
         if auth_active and st.button(
             "🔄 إعادة تحميل المحادثات المحفوظة",
@@ -7908,6 +7927,8 @@ def _render_sidebar_conversation_history() -> None:
             st.rerun()
         if not saved_items:
             st.info("لا توجد محادثات محفوظة معروضة حاليًا في هذه الجلسة.")
+
+        list_render_started = time.perf_counter()
         for item in saved_items:
             conversation_id = str(item.get("id") or "")
             title = str(item.get("title") or "محادثة محفوظة")[:80]
@@ -7923,7 +7944,12 @@ def _render_sidebar_conversation_history() -> None:
                 st.session_state.last_diagnostics = []
                 st.rerun()
             st.caption(_conversation_history_caption(item))
-
+        _startup_phase_record(
+            st.session_state,
+            "saved_history_list_render",
+            list_render_started,
+            status="COMPLETED",
+        )
 
 
 def _build_compact_copy_control(payload: str, control_id: str = "council-preflight-copy") -> str:
@@ -13765,7 +13791,8 @@ def _supabase_load_saved_chats() -> None:
                 chat["conversation_record"] = record
                 _ensure_chat_identity_state(chat)
                 commit_canonical_record(chat, st.session_state)
-                hydrate_canonical_record(chat, st.session_state)
+                # Runtime-index rebuild hydrates the same canonical record before projection.
+                # Avoid a second full deepcopy/normalization pass for every saved conversation.
                 rebuild_runtime_indexes_from_canonical(chat, st.session_state)
                 hydrate_chat_identity(chat, st.session_state)
                 snapshot_chat_identity(chat, st.session_state)
@@ -13810,7 +13837,7 @@ def _supabase_load_saved_chats() -> None:
     st.session_state.pop("_supabase_last_storage_error", None)
     _startup_phase_record(
         st.session_state,
-        "saved_history_session_merge",
+        "saved_history_session_merge", "saved_history_list_render",
         session_merge_started,
     )
 
