@@ -528,6 +528,71 @@ def test_parallel_standard_round_dispatches_selected_seats_concurrently(monkeypa
     assert {row["seat"] for row in published} == {"groq_cloud", "cloudflare_workers_ai"}
 
 
+def test_parallel_standard_round_can_run_paid_deepseek_alongside_free_participant(monkeypatch):
+    from types import SimpleNamespace
+
+    seats = [
+        SimpleNamespace(key="deepseek", name="DeepSeek", label="DeepSeek"),
+        SimpleNamespace(key="cloudflare_workers_ai", name="Cloudflare", label="Cloudflare"),
+        SimpleNamespace(key="gemini", name="Gemini", label="Gemini"),
+    ]
+    monkeypatch.setattr(main, "get_seats", lambda: seats)
+    barrier = threading.Barrier(2)
+    completed = []
+    lock = threading.Lock()
+
+    def fake_run_round(
+        user_prompt, child_chat, round_no, credentials, attachments, model_candidates,
+        current_user_message_id, deadline, request_id, bridge_controls=None,
+        selected_seat_keys=None, **kwargs,
+    ):
+        key = tuple(selected_seat_keys)[0]
+        barrier.wait(timeout=3.0)
+        with lock:
+            completed.append(key)
+        seat = next(item for item in seats if item.key == key)
+        return [{
+            "seat": seat.key,
+            "name": seat.name,
+            "label": seat.label,
+            "status": "SUCCESS",
+            "request_id": request_id,
+            "round": round_no,
+            "content": f"answer from {key}",
+        }]
+
+    monkeypatch.setattr(main, "_run_round", fake_run_round)
+    published = []
+    source_chat = {"messages": [{"role": "user", "content": "task"}]}
+    result = main._run_parallel_standard_round(
+        user_prompt="task",
+        chat=source_chat,
+        round_no=1,
+        credentials={"deepseek": "fake-prepaid-key", "cloudflare_workers_ai": "fake-free-key"},
+        attachments=[],
+        model_candidates={
+            "deepseek": ("deepseek-flash", "deepseek-v4-pro"),
+            "cloudflare_workers_ai": ("@cf/zai-org/glm-4.7-flash",),
+        },
+        current_user_message_id="message-id",
+        deadline=None,
+        request_id="parallel-deepseek-request",
+        bridge_controls=None,
+        selected_seats=seats[:2],
+        on_seat_result=published.append,
+    )
+
+    assert set(completed) == {"deepseek", "cloudflare_workers_ai"}
+    assert {row["seat"] for row in published} == {"deepseek", "cloudflare_workers_ai"}
+    assert [row["participant_context_mode"] for row in published] == [
+        "PARALLEL_FROZEN_REQUEST_CONTEXT",
+        "PARALLEL_FROZEN_REQUEST_CONTEXT",
+    ]
+    assert result[0]["seat"] == "deepseek"
+    assert result[1]["seat"] == "cloudflare_workers_ai"
+    assert source_chat["messages"] == [{"role": "user", "content": "task"}]
+
+
 def test_live_chairman_smoke_acceptance_supports_progressive_invocations():
     record = {
         "live_chairman_smoke_test": True,
