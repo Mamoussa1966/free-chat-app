@@ -784,6 +784,8 @@ def test_startup_metrics_separate_timeline_participant_and_composer_rendering():
 def test_saved_history_is_not_hydrated_until_the_owner_requests_it(monkeypatch):
     """Opening the room does not fetch remote history; the explicit sidebar action does."""
     class _FakeContext:
+        open = True
+
         def __enter__(self):
             return self
 
@@ -840,6 +842,79 @@ def test_saved_history_is_not_hydrated_until_the_owner_requests_it(monkeypatch):
     assert phase_calls[-1][0][1] == "saved_conversation_load"
     assert phase_calls[-1][1]["status"] == "COMPLETED"
 
+
+
+
+def test_saved_history_controls_are_not_rendered_while_history_expander_is_closed(monkeypatch):
+    """A collapsed History panel must not create one widget per saved conversation."""
+    class _FakeExpander:
+        def __init__(self, state):
+            self.state = state
+
+        @property
+        def open(self):
+            return self.state["open"]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    expander_state = {"open": False}
+    button_calls = []
+    phase_calls = []
+    chats = [
+        {"id": "saved-one", "title": "محادثة أولى", "created_at": "2026-12-30", "messages": [{"content": "one"}]},
+        {"id": "saved-two", "title": "محادثة ثانية", "created_at": "2026-12-31", "messages": [{"content": "two"}]},
+    ]
+    fake_state = {
+        main.ACTIVE_SUBJECT_KEY: "owner-a",
+        "_supabase_history_loaded_subject": "owner-a",
+        "_supabase_history_loaded_revision": main.SAVED_HISTORY_LOAD_REVISION,
+        "chats": chats,
+        "active_chat_id": "current-room",
+    }
+    fake_streamlit = SimpleNamespace(
+        session_state=fake_state,
+        expander=lambda *_args, **kwargs: (
+            button_calls.append(("expander", kwargs)) or _FakeExpander(expander_state)
+        ),
+        caption=lambda *_args, **_kwargs: None,
+        warning=lambda *_args, **_kwargs: None,
+        info=lambda *_args, **_kwargs: None,
+        button=lambda label, **kwargs: (
+            button_calls.append((label, kwargs)) or False
+        ),
+    )
+    monkeypatch.setattr(main, "st", fake_streamlit)
+    monkeypatch.setattr(main, "is_supabase_auth_active", lambda _st: True)
+    monkeypatch.setattr(main, "saved_history_is_current_for_owner", lambda *_args: True)
+    monkeypatch.setattr(
+        main,
+        "_startup_phase_record",
+        lambda *args, **kwargs: phase_calls.append((args, kwargs)),
+    )
+
+    main._render_sidebar_conversation_history()
+    assert [item for item in button_calls if item[0] != "expander"] == []
+    expander_call = button_calls[0][1]
+    assert expander_call["on_change"] == "rerun"
+    assert expander_call["key"] == "council_lazy_saved_history"
+
+    expander_state["open"] = True
+    button_calls.clear()
+    main._render_sidebar_conversation_history()
+    rendered_keys = {
+        kwargs.get("key")
+        for label, kwargs in button_calls
+        if label != "expander"
+    }
+    assert "sidebar_supabase_history_reload" in rendered_keys
+    assert "sidebar_history_load_saved-one" in rendered_keys
+    assert "sidebar_history_load_saved-two" in rendered_keys
+    assert phase_calls[-1][0][1] == "saved_history_list_render"
+    assert phase_calls[-1][1]["status"] == "COMPLETED"
 
 def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(monkeypatch):
     """The startup hydrator uses bounded owner-scoped batches, not per-ID GETs."""
@@ -899,8 +974,15 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
     monkeypatch.setattr(main, "_new_chat", lambda: {"id": "current-session-chat", "session_id": "current-session"})
     monkeypatch.setattr(main, "_ensure_chat_identity_state", lambda _chat: None)
     monkeypatch.setattr(main, "commit_canonical_record", lambda *_args: None)
-    monkeypatch.setattr(main, "hydrate_canonical_record", lambda *_args: None)
-    monkeypatch.setattr(main, "rebuild_runtime_indexes_from_canonical", lambda *_args: None)
+    hydration_calls = []
+
+    def _record_hydration(chat, _session_state=None):
+        hydration_calls.append(str(chat.get("id") or ""))
+        return chat
+
+    monkeypatch.setattr(main, "hydrate_canonical_record", _record_hydration)
+    # Exercise the real runtime-index builder: it performs the single required
+    # canonical hydration before constructing compatibility projections.
     monkeypatch.setattr(main, "hydrate_chat_identity", lambda *_args: None)
     monkeypatch.setattr(main, "snapshot_chat_identity", lambda *_args: None)
 
@@ -908,6 +990,8 @@ def test_saved_history_startup_batches_ids_and_never_loads_each_conversation(mon
 
     assert repository.list_ids_calls == 1
     assert [len(batch) for batch in repository.batches] == [32, 19]
+    assert len(hydration_calls) == len(conversation_ids)
+    assert hydration_calls == conversation_ids
     metrics = main._startup_phase_snapshot(fake_streamlit.session_state)
     assert metrics["phases"]["saved_history_id_listing"]["attempts"] == 1
     assert metrics["phases"]["saved_history_snapshot_batch_load"]["attempts"] == 2
