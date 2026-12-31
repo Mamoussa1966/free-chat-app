@@ -165,10 +165,12 @@ def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
     assert "select exactly ONE best quote handle" in prompt
     assert "Never attach backup, alternative" in prompt
     assert "SOURCE COMPLETION STATUS (CRITICAL)" in prompt
-    assert "SINGLE-PASS SHARED CONTEXT (CRITICAL)" in prompt
-    assert "dispatch order" in prompt
-    assert "Do not treat agreement between context-sharing participants as independent corroboration." in prompt
-    assert "There is no Stage A, Stage B, peer-review revision or second participant call" in prompt
+    assert "PARTICIPANT CONTEXT AND CORROBORATION (CRITICAL)" in prompt
+    assert "SAME_ROUND_PEER_ISOLATED" in prompt
+    assert "PEER_REVIEW_INFORMED" in prompt
+    assert "SHARED_CONTEXT_POSSIBLE" in prompt
+    assert "Model agreement never establishes factual truth" in prompt
+    assert "SINGLE-PASS SHARED CONTEXT (CRITICAL)" not in prompt
     # Progressive Chairman uses these exact validated prompt parts without
     # changing the existing one-shot prompt consumed by normal Chairman dispatch.
     assert bundle["system_instruction"]
