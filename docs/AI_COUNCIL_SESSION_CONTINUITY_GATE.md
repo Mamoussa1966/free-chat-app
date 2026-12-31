@@ -822,3 +822,13 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - Detailed event, measured fields, limitations and next diagnostic order: `docs/AI_COUNCIL_PERFORMANCE_DIAGNOSTIC_2027-01-01.md`.
 - No application/source/config/data changes were made as a result of this report. Strict $0 and all existing history, ownership/RLS, session, Message→Request→Round, model, Chairman, voice and Send invariants remain.
 - Immutable Acceptance Baseline unchanged: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
+
+
+## 2027-01-01 — Runtime diagnostics timing and History dependency audit candidate
+
+- The owner authorized a single careful implementation run for (1) Runtime diagnostics build timing and browser rendering timing if needed, (2) a complete read-only dependency audit for saved History, and (3) preserving the Council room unchanged.
+- Preflight re-read immutable Baseline commit/blob, latest Issue #79 comment, Production branch HEAD/protection/ruleset, open PR inventory/diffs, reviews/threads, exact Production CI runs, and recorded Runtime/Cloudflare evidence. Production at start: `01a9173ac16e11741f70e320890b01e2f49eee8b`; branch protected; active ruleset #25483477 requires `CI / regression-and-package`, resolved review threads, squash merge and linear history. Approval count is configured to zero.
+- Candidate branch `perf/runtime-diagnostics-history-map-20270101` starts at exact Production SHA. This candidate measures `_build_runtime_diagnostics_payload()` and `build_public_runtime_identity()` without skipping source hashes or attestation checks, and records click-to-expander-open/copy-control-visible browser timings only after an explicit owner click. Browser observer is bounded to 30 seconds and exports only allowlisted numeric/status fields.
+- Full saved-History dependency map is documented in `docs/AI_COUNCIL_HISTORY_DEPENDENCY_AUDIT_2027-01-01.md`. No history loading contract, `st.session_state.chats`, chat identity, records, checksums, ownership, RLS, Auth/session or voice-media behavior is changed.
+- Council room UI, provider dispatch, participant prompts/results, Message→Request→Round, Chairman call count, independent Auditor isolation, Send, attachments and voice are outside the diff and remain unchanged.
+- Candidate is not yet merged or deployed at this record point. Exact-head CI / ZIP-SHA, Mobile/Auth, Voice and RLS gates must pass before merge. Then verify protected Production HEAD and require the owner's fresh live Runtime Identity for the exact merge SHA. Strict $0; no paid APIs, Local Engine, secrets, billing, permissions, Cloudflare or production-data changes.

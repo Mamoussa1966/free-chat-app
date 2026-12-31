@@ -1088,3 +1088,13 @@ The section is read-only provenance and appears below the entire final answer. I
 - Detailed event, measured fields, limitations and next diagnostic order: `docs/AI_COUNCIL_PERFORMANCE_DIAGNOSTIC_2027-01-01.md`.
 - No application/source/config/data changes were made as a result of this report. Strict $0 and all existing history, ownership/RLS, session, Message→Request→Round, model, Chairman, voice and Send invariants remain.
 - Immutable Acceptance Baseline unchanged: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
+
+
+## Owner-approved performance instrumentation candidate — 2027-01-01
+
+- Candidate branch `perf/runtime-diagnostics-history-map-20270101` starts from Production `01a9173ac16e11741f70e320890b01e2f49eee8b`; the live owner Runtime Identity supplied for that Production SHA passed HOTFIX123, Runtime Match, complete-source-bundle and Public Runtime Probe checks.
+- Candidate app diff is restricted to the advanced Runtime diagnostics report builder and a click-gated browser timing observer. It appends separate timing telemetry while retaining the original report lines and source identity JSON. The hash/attestation path still runs in full and fail-closed; no cache or bypass is introduced.
+- Browser timing uses only the expander open event, a generation attribute on the existing copy control, visibility, `performance.now()`, a bounded observer lifetime and allowlisted numeric/status fields. No prompts, text, URLs, secrets, tokens, browser storage or Auth state are inspected or exported.
+- A source-level saved-History dependency audit is added at `docs/AI_COUNCIL_HISTORY_DEPENDENCY_AUDIT_2027-01-01.md`. Full chat records are required by current selection/hydration, voice cleanup, delete, backup/export, restore, security-audit and Council execution paths. No change to history loading or `st.session_state.chats` is part of this candidate.
+- Production remains at `01a9173ac16e11741f70e320890b01e2f49eee8b` at this checkpoint. The candidate has not been merged or deployed. Exact-head CI, Mobile/Auth, Voice and RLS acceptance is required before any merge. Post-merge verification must independently check Production HEAD and owner Runtime Identity for the merge SHA.
+- Immutable Acceptance Baseline remains `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`. Strict $0 and all Auth/RLS, persistence, model, Chairman, voice and Send invariants remain.

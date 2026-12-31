@@ -10596,6 +10596,11 @@ def _build_runtime_diagnostics_payload(
     runtime_attestation: dict | None = None,
 ) -> str:
     """Copy the visible runtime summary plus a bounded, machine-readable source identity."""
+    diagnostics_build_started = time.perf_counter()
+    identity_build_seconds = 0.0
+    identity_build_status = "NOT_STARTED"
+    identity_validation_seconds = 0.0
+    identity_validation_status = "NOT_STARTED"
     if runtime_commit_proven and runtime_commit and runtime_commit_source:
         commit_line = f"Runtime checkout commit: {runtime_commit}"
         source_line = (
@@ -10630,14 +10635,22 @@ def _build_runtime_diagnostics_payload(
     # The authenticated copy report must expose the same probe-module digest
     # as the public runtime identity contract. The helper is local/read-only; it
     # reads Git/source files only and never touches provider APIs, secrets or state.
+    identity_build_started = time.perf_counter()
     try:
         public_probe_identity = build_public_runtime_identity()
+        identity_build_status = "COMPLETED"
     except Exception:
         # A diagnostics/reporting failure must remain non-fatal and fail closed.
         public_probe_identity = {}
+        identity_build_status = "ERROR"
+    finally:
+        identity_build_seconds = round(
+            max(0.0, time.perf_counter() - identity_build_started), 4
+        )
     if not isinstance(public_probe_identity, dict):
         public_probe_identity = {}
 
+    identity_validation_started = time.perf_counter()
     probe_commit = str(
         public_probe_identity.get("observed_git_commit_sha") or ""
     ).strip().lower()
@@ -10664,6 +10677,10 @@ def _build_runtime_diagnostics_payload(
     if not probe_identity_verified:
         probe_module_sha256 = "NOT_PROVEN"
         probe_source_bundle_sha256 = "NOT_PROVEN"
+    identity_validation_seconds = round(
+        max(0.0, time.perf_counter() - identity_validation_started), 4
+    )
+    identity_validation_status = "PASS" if probe_identity_verified else "NOT_PROVEN"
 
     # Export only aggregate identity fields. Per-file hashes, file paths, process
     # identifiers, secrets, Auth/session state, and user data are intentionally omitted.
@@ -10692,6 +10709,7 @@ def _build_runtime_diagnostics_payload(
         app_started_at_utc,
     )
 
+    payload_assembly_started = time.perf_counter()
     source_identity = {
         "schema": "ai-council-runtime-source-identity/v1",
         "main_room_ui_revision": MAIN_ROOM_UI_REVISION,
@@ -10736,15 +10754,39 @@ def _build_runtime_diagnostics_payload(
             else {"schema": "ai-council-startup-phase-telemetry/v2", "script_run_count": 0, "phases": {}}
         ),
     }
+    identity_json = json.dumps(source_identity, ensure_ascii=False, sort_keys=True)
+    payload_assembly_seconds = round(
+        max(0.0, time.perf_counter() - payload_assembly_started), 4
+    )
+    build_telemetry = {
+        "schema": "ai-council-runtime-diagnostics-build-telemetry/v1",
+        "status": "COMPLETED",
+        "total_build_seconds": round(
+            max(0.0, time.perf_counter() - diagnostics_build_started), 4
+        ),
+        "public_runtime_identity_build_status": identity_build_status,
+        "public_runtime_identity_build_seconds": identity_build_seconds,
+        "identity_validation_status": identity_validation_status,
+        "identity_validation_seconds": identity_validation_seconds,
+        "payload_assembly_seconds": payload_assembly_seconds,
+        "integrity_checks_skipped": False,
+    }
+    runtime_telemetry_json = json.dumps(
+        build_telemetry, ensure_ascii=False, sort_keys=True
+    )
+    # Keep the original five-line report shape and the identity JSON as the
+    # final line so existing report readers continue to parse it unchanged.
+    # The additive telemetry travels on the existing V26.3 line.
     return "\n".join(
         [
             commit_line,
             source_line,
             str(process_diagnostic or "وقت بدء عملية Streamlit: NOT_PROVEN"),
             release_line,
-            "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved",
-            "Runtime source identity JSON: "
-            + json.dumps(source_identity, ensure_ascii=False, sort_keys=True),
+            "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved"
+            + " · Runtime diagnostics build telemetry JSON: "
+            + runtime_telemetry_json,
+            "Runtime source identity JSON: " + identity_json,
         ]
     )
 
@@ -10832,6 +10874,7 @@ def _render_operational_evidence_cockpit(
                 # browser observer. The observer now lives in st.html's app window;
                 # an iframe copy control can cross a different origin boundary and
                 # incorrectly report NOT_AVAILABLE in the hosted app.
+                runtime_diagnostics_render_token = str(time.perf_counter_ns())
                 payload_literal = (
                     json.dumps(runtime_diagnostic_payload, ensure_ascii=False)
                     .replace("</", "<\\/")
@@ -10839,7 +10882,7 @@ def _render_operational_evidence_cockpit(
                     .replace("\u2029", "\\u2029")
                 )
                 copy_control = (
-                    "<div data-testid='ai-council-runtime-copy-control' style='font-family:sans-serif;width:100%;'>"
+                    f"<div data-testid='ai-council-runtime-copy-control' data-generation='{runtime_diagnostics_render_token}' style='font-family:sans-serif;width:100%;'>"
                     "<button id='copy-runtime-diagnostics' type='button' "
                     "aria-label='نسخ تقرير التشغيل كاملًا' title='نسخ تقرير التشغيل كاملًا' "
                     "style='height:38px;min-width:76px;width:100%;padding:0 8px;"
@@ -10855,6 +10898,21 @@ def _render_operational_evidence_cockpit(
                     "const status = document.getElementById('copy-runtime-diagnostics-status');"
                     "if (!button || !status) return;"
                     "const getCopyPayload = () => {"
+                    "let runtimeDiagnosticsBrowserTelemetry = {schema: 'ai-council-runtime-diagnostics-browser-telemetry/v1', status: 'NOT_AVAILABLE'};"
+                    "try {"
+                    "const candidate = window.__aiCouncilRuntimeDiagnosticsTelemetry;"
+                    "const statuses = new Set(['NOT_OPENED', 'PENDING', 'CONTROL_VISIBLE', 'TIMEOUT', 'UNSUPPORTED']);"
+                    "const safeDuration = value => Number.isFinite(value) && value >= 0 ? Math.round(value * 10) / 10 : null;"
+                    "if (candidate && candidate.schema === 'ai-council-runtime-diagnostics-browser-telemetry/v1') {"
+                    "runtimeDiagnosticsBrowserTelemetry = {"
+                    "schema: candidate.schema,"
+                    "attempts: Number.isInteger(candidate.attempts) && candidate.attempts >= 0 ? candidate.attempts : null,"
+                    "last_status: statuses.has(candidate.last_status) ? candidate.last_status : 'UNSUPPORTED',"
+                    "last_click_to_expander_open_ms: safeDuration(candidate.last_click_to_expander_open_ms),"
+                    "last_click_to_copy_control_visible_ms: safeDuration(candidate.last_click_to_copy_control_visible_ms)"
+                    "};"
+                    "}"
+                    "} catch (_error) {}"
                     "let browserTelemetry = {schema: 'ai-council-browser-startup-telemetry/v5', status: 'NOT_AVAILABLE'};"
                     "try {"
                     "const candidate = window.__aiCouncilStartupTelemetry;"
@@ -10949,7 +11007,7 @@ def _render_operational_evidence_cockpit(
                     "};"
                     "}"
                     "} catch (_error) {}"
-                    "return payload + String.fromCharCode(10) + 'Browser startup telemetry JSON: ' + JSON.stringify(browserTelemetry);"
+                    "return payload + String.fromCharCode(10) + 'Browser startup telemetry JSON: ' + JSON.stringify(browserTelemetry) + String.fromCharCode(10) + 'Runtime diagnostics browser telemetry JSON: ' + JSON.stringify(runtimeDiagnosticsBrowserTelemetry);"
                     "};"
                     "const copyWithFallback = async () => {"
                     "const copyPayload = getCopyPayload();"
@@ -14983,6 +15041,87 @@ def _render_global_shell_policy() -> None:
               });
               host.__aiCouncilHostedBadgeObserver = badgeObserver;
               host.__aiCouncilHostedBadgeObserverVersion = "hosted-link-subtree-v2";
+            }
+
+            // Advanced Runtime diagnostics are observed only after an explicit expander click.
+            // Export numeric durations/statuses only; never inspect report text, URLs, inputs, or storage.
+            if (host.__aiCouncilRuntimeDiagnosticsObserverVersion !== "runtime-diagnostics-open-v1") {
+              host.__aiCouncilRuntimeDiagnosticsObserverVersion = "runtime-diagnostics-open-v1";
+              const runtimeTelemetry = {
+                schema: "ai-council-runtime-diagnostics-browser-telemetry/v1",
+                attempts: 0,
+                last_status: "NOT_OPENED",
+                last_click_to_expander_open_ms: null,
+                last_click_to_copy_control_visible_ms: null
+              };
+              host.__aiCouncilRuntimeDiagnosticsTelemetry = runtimeTelemetry;
+              doc.addEventListener("click", (event) => {
+                try {
+                  const target = event.target;
+                  const summary = target instanceof host.Element
+                    ? target.closest(".st-key-council_lazy_runtime_diagnostics [data-testid='stExpander'] summary")
+                    : null;
+                  if (!summary) return;
+                  const details = summary.closest("details");
+                  if (!details || details.open) return;
+
+                  const panelRoot = doc.querySelector(".st-key-council_lazy_runtime_diagnostics");
+                  if (!panelRoot) return;
+                  const priorControl = panelRoot.querySelector("[data-testid='ai-council-runtime-copy-control']");
+                  const priorGeneration = priorControl ? String(priorControl.getAttribute("data-generation") || "") : "";
+                  const started = perf.now();
+                  runtimeTelemetry.attempts += 1;
+                  runtimeTelemetry.last_status = "PENDING";
+                  runtimeTelemetry.last_click_to_expander_open_ms = null;
+                  runtimeTelemetry.last_click_to_copy_control_visible_ms = null;
+
+                  let observer = null;
+                  let timeoutId = null;
+                  let completed = false;
+                  const finish = (status) => {
+                    if (completed) return;
+                    completed = true;
+                    runtimeTelemetry.last_status = status;
+                    observer?.disconnect();
+                    observer = null;
+                    if (timeoutId !== null) host.clearTimeout(timeoutId);
+                    timeoutId = null;
+                  };
+                  const check = () => {
+                    if (completed) return;
+                    const currentRoot = doc.querySelector(".st-key-council_lazy_runtime_diagnostics");
+                    if (!currentRoot) return;
+                    const currentDetails = currentRoot.querySelector("[data-testid='stExpander'] details") || currentRoot.querySelector("details");
+                    if (currentDetails && currentDetails.open && runtimeTelemetry.last_click_to_expander_open_ms === null) {
+                      runtimeTelemetry.last_click_to_expander_open_ms = Math.round(Math.max(0, perf.now() - started) * 10) / 10;
+                    }
+                    const control = currentRoot.querySelector("[data-testid='ai-council-runtime-copy-control']");
+                    const generation = control ? String(control.getAttribute("data-generation") || "") : "";
+                    if (
+                      currentDetails && currentDetails.open && control && generation &&
+                      generation !== priorGeneration && control.getClientRects().length > 0
+                    ) {
+                      runtimeTelemetry.last_click_to_copy_control_visible_ms = Math.round(Math.max(0, perf.now() - started) * 10) / 10;
+                      finish("CONTROL_VISIBLE");
+                    }
+                  };
+                  observer = new host.MutationObserver(check);
+                  // Observe the document only during this bounded, owner-triggered render.
+                  // Streamlit may replace the keyed panel wrapper during its rerun.
+                  observer.observe(doc.documentElement, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ["open", "data-generation"]
+                  });
+                  timeoutId = host.setTimeout(() => finish("TIMEOUT"), 30000);
+                  host.requestAnimationFrame(check);
+                } catch (_error) {
+                  if (host.__aiCouncilRuntimeDiagnosticsTelemetry) {
+                    host.__aiCouncilRuntimeDiagnosticsTelemetry.last_status = "UNSUPPORTED";
+                  }
+                }
+              }, true);
             }
 
             // Preserve the first navigation's measurements across Streamlit
