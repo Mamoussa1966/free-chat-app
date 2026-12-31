@@ -11747,13 +11747,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-participant-panel [data-testid="stCheckbox"] label > div:nth-of-type(2),
         .st-key-council-advanced-panel [data-testid="stCheckbox"] label > div:nth-of-type(2),
-        .st-key-council-participant-panel [data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"] {
-            flex: 1 1 auto !important;
-            order: 1 !important;
-            min-width: 0 !important;
-            direction: rtl !important;
-            text-align: right !important;
-        }
+        .st-key-council-participant-panel [data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"],
         .st-key-council-advanced-panel [data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"] {
             flex: 1 1 auto !important;
             order: 1 !important;
