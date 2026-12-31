@@ -57,3 +57,15 @@ The evidence section is a read-only explanation of provenance, not a second judg
 - The Independent Auditor sidecar is retired from the live path because it does not serve this approved evidence-ledger objective. Historical source modules and saved historical fields may remain for compatibility; do not erase historical records or repurpose the Auditor as the evidence ledger.
 
 The user explicitly delegated creation, merge, and deployment for this objective, subject to all project governance and exact-head acceptance gates. Delegation is not permission to broaden the objective or reintroduce previously rejected participant-review behavior.
+
+
+## Owner clarification — how the evidence ledger relates to ChatGPT moderation (2027-01-01)
+
+The owner reiterates a separate workflow: ChatGPT, in the owner's ongoing ChatGPT conversation, is to act as an **external moderator** when the owner supplies participant answers, preparing an evidence-grounded synthesis for review. The assistant must preserve original answers and attribution, separate participant claims/agreement/disagreement from independently verified facts, cite material external findings, and label uncertainty. It cannot claim automatic access to the Streamlit room or the personal ChatGPT conversation.
+
+This external moderator role is distinct from the in-app Decision Evidence Ledger implemented by PR #572:
+- the in-app ledger is read-only provenance for the Chairman's already completed judgment;
+- the external moderator's evidence review is a separate conversation workflow;
+- neither one should re-enable the retired Independent Auditor, alter participant answers, modify the canonical Chairman answer, or create participant follow-up rounds/extra model calls.
+
+The potential Sign in with ChatGPT / remote-hosted access request remains unresolved and is not a prerequisite to the external moderator workflow. No OAuth, Responses API, paid API, paid fallback or user-plan quota consumption is enabled. See AI_COUNCIL_OWNER_MODERATOR_AND_EXTERNAL_ACCESS_2027-01-01.md.
