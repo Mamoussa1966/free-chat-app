@@ -812,3 +812,13 @@ Before acting on the next request, preserve these separate workstreams and role 
 - **Production proof:** at this checkpoint protected Production and owner-supplied live Runtime Identity both match fa678fbf9a16b9b5ca81f70d7481ad070a439ef7; HOTFIX123 PASS, Runtime Match=True, source_bundle_complete=true, Public Runtime Probe PASS. Do not repeat green CI/identity checks without a real reason.
 
 Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_AND_EXTERNAL_ACCESS_2027-01-01.md.
+
+## Owner Runtime Identity and room-opening diagnostic update — 2027-01-01
+
+- Protected Production `gitops-v0.4-final` = `1609413e93c9a81ddbdb5a66b40137b7dc6a36e9`. Owner in-app Runtime Identity (PID 244) reports the exact SHA via `git_rev_parse_HEAD`, HOTFIX123 PASS, Runtime Match=True, complete HOTFIX164.30 source bundle, Public Runtime Probe PASS and probe/attestation match true. The previously failed anonymous runtime workflow #53045401369 remains historical FAILURE; the later owner report is separate live proof for this same SHA.
+- Owner report's browser telemetry: FCP 2,004 ms; app shell 2,430.3 ms; room title 5,265.6 ms; composer/Send 8,156.4 ms; native textarea DOM insertion 11,602.2 ms and visible at 11,610.6 ms (8.4 ms insertion-to-visible). Fourteen long tasks total 5,569 ms (max 714 ms); six overlapped the composer wait for 2,835 ms (max overlap 559 ms). Attribution to a responsible script/module is not yet established.
+- Server telemetry: process→main import start 9.828 s; import duration 0.4016 s; module-ready→first app script 7.0406 s; process→first app script 17.278 s. First completed normal room script took 2.2875 s, including 1.9329 s in latest saved conversation restore. Later completed room scripts took 0.0675 s and 0.0863 s. Supabase recovery readiness and saved-session revalidation each reached about 1.13 s in this sequence. Do not generalize this single sample to every open.
+- History was not opened in the supplied browser sample (`history_panel_status=NOT_RENDERED`, history load phase `DEFERRED`); no full History-load timings were captured. Runtime Identity panel generation and clipboard durations also remain unmeasured separately.
+- Detailed event, measured fields, limitations and next diagnostic order: `docs/AI_COUNCIL_PERFORMANCE_DIAGNOSTIC_2027-01-01.md`.
+- No application/source/config/data changes were made as a result of this report. Strict $0 and all existing history, ownership/RLS, session, Message→Request→Round, model, Chairman, voice and Send invariants remain.
+- Immutable Acceptance Baseline unchanged: `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / blob `0c2958a4c6886a5a169c68c131cd087067b50284`.
