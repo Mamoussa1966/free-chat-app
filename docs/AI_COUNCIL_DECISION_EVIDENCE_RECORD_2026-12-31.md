@@ -38,3 +38,22 @@ The historical `council_independent_auditor.py` source and its standalone unit t
 6. Record generation is deterministic with no provider/network dispatch.
 7. Auditor and Crossref sidecar are absent from the live request/answer-room path.
 8. Manual explicit source verification remains available.
+
+## Owner-approved product objective and explicit non-goals
+
+The user-approved objective is a separate, collapsible section immediately below the final Chairman answer, titled **"كيف بُني هذا الحكم؟"**. It may display only:
+1. The participant/source names the Chairman actually relied on.
+2. Verbatim excerpts from those participants' original saved responses, without paraphrase.
+3. Disagreements the Chairman explicitly identified.
+4. Limitations, unresolved questions, or points the Chairman explicitly left open.
+
+The evidence section is a read-only explanation of provenance, not a second judgment. It must never rewrite, append to, summarize over, or otherwise alter the canonical final Chairman answer. Every displayed excerpt must remain bound to the exact application-issued source ID and parser-validated source text. Missing, ambiguous, unbound, or invalid provenance must be omitted or explicitly marked unavailable; never synthesize a quote or infer that a participant supported a finding when the Chairman did not link that source.
+
+**Hard non-goals (explicit owner rejection):**
+- No Chairman-generated participant review requests, participant follow-up calls, re-answering, peer-review revision pass, extra round, retry, or new dispatch mode.
+- No changes to participant prompts, model selection, concurrency, progressive Chairman execution, Chairman call count, token/time budgets, provider cascades, or participant answer bytes.
+- No extra Gemini/provider calls, external lookups, Crossref calls, cost, quota use, paid API/fallback, or Local Engine.
+- No new DB schema, migration, persistence writes, secrets, account, Auth/session, RLS, Cloudflare, billing, or permission changes.
+- The Independent Auditor sidecar is retired from the live path because it does not serve this approved evidence-ledger objective. Historical source modules and saved historical fields may remain for compatibility; do not erase historical records or repurpose the Auditor as the evidence ledger.
+
+The user explicitly delegated creation, merge, and deployment for this objective, subject to all project governance and exact-head acceptance gates. Delegation is not permission to broaden the objective or reintroduce previously rejected participant-review behavior.
