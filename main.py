@@ -11656,12 +11656,28 @@ def _render_main_room_shell() -> None:
         }
         /* Compact RTL help rows: the question mark stays at the far right of its label. */
         [class*="st-key-council-help-row-"] [data-testid="stHorizontalBlock"] {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
             direction: rtl !important;
             align-items: flex-start !important;
             column-gap: .25rem !important;
         }
         [class*="st-key-council-help-row-"] [data-testid="column"] {
             min-width: 0 !important;
+            box-sizing: border-box !important;
+        }
+        [class*="st-key-council-help-row-"] [data-testid="column"]:first-child {
+            flex: 0 0 1rem !important;
+            width: 1rem !important;
+            min-width: 1rem !important;
+            max-width: 1rem !important;
+        }
+        [class*="st-key-council-help-row-"] [data-testid="column"]:nth-child(2) {
+            flex: 1 1 0% !important;
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: none !important;
         }
         .council-help-control-label {
             width: 100% !important;
