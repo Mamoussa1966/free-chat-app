@@ -11725,6 +11725,7 @@ def _render_main_room_shell() -> None:
             line-height: 1 !important;
             box-shadow: none !important;
         }
+        /* Keep the checkbox square first; its Arabic label text stays to the right. */
         .st-key-council-participant-panel [data-testid="stCheckbox"] label,
         .st-key-council-advanced-panel [data-testid="stCheckbox"] label {
             display: flex !important;
@@ -11746,9 +11747,16 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-participant-panel [data-testid="stCheckbox"] label > div:nth-of-type(2),
         .st-key-council-advanced-panel [data-testid="stCheckbox"] label > div:nth-of-type(2),
-        .st-key-council-participant-panel [data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"],
+        .st-key-council-participant-panel [data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"] {
+            flex: 1 1 auto !important;
+            order: 1 !important;
+            min-width: 0 !important;
+            direction: rtl !important;
+            text-align: right !important;
+        }
         .st-key-council-advanced-panel [data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"] {
             flex: 1 1 auto !important;
+            order: 1 !important;
             min-width: 0 !important;
             direction: rtl !important;
             text-align: right !important;
