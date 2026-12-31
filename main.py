@@ -11654,30 +11654,49 @@ def _render_main_room_shell() -> None:
             direction: rtl !important;
             text-align: right !important;
         }
-        /* Compact RTL help rows: the question mark stays at the far right of its label. */
+        /* Keep both Council panels and their help rows inside the phone content frame. */
+        .st-key-council-participant-panel,
+        .st-key-council-advanced-panel,
+        [class*="st-key-council-help-row-"] {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        /* Streamlit's real column test id is stColumn (not the obsolete column alias).
+           The previous selector missed both flex items, leaving their intrinsic widths
+           plus the column gap wider than the available phone frame. */
         [class*="st-key-council-help-row-"] [data-testid="stHorizontalBlock"] {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
             direction: rtl !important;
             align-items: flex-start !important;
-            column-gap: .25rem !important;
-        }
-        [class*="st-key-council-help-row-"] [data-testid="column"] {
+            gap: .25rem !important;
+            width: 100% !important;
             min-width: 0 !important;
+            max-width: 100% !important;
             box-sizing: border-box !important;
         }
-        [class*="st-key-council-help-row-"] [data-testid="column"]:first-child {
+        [class*="st-key-council-help-row-"] [data-testid="stColumn"] {
+            display: block !important;
+            flex: 1 1 0% !important;
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        [class*="st-key-council-help-row-"] [data-testid="stColumn"]:first-child {
             flex: 0 0 1rem !important;
             width: 1rem !important;
             min-width: 1rem !important;
             max-width: 1rem !important;
         }
-        [class*="st-key-council-help-row-"] [data-testid="column"]:nth-child(2) {
+        [class*="st-key-council-help-row-"] [data-testid="stColumn"]:nth-child(2) {
             flex: 1 1 0% !important;
             width: auto !important;
             min-width: 0 !important;
-            max-width: none !important;
+            max-width: calc(100% - 1.25rem) !important;
         }
         .council-help-control-label {
             width: 100% !important;
