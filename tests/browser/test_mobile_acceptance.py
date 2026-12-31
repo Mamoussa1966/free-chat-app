@@ -682,18 +682,18 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             # Apply the same five-second in-place behavior to Advanced Options.
             advanced_panel = page.locator(".st-key-council-advanced-panel")
             advanced_panel.locator("[data-testid='stExpander'] summary").click()
+            # The first advanced option remains enabled even before participants
+            # are selected; later help targets may belong to intentionally disabled
+            # controls and therefore cannot be tapped until the user selects models.
             advanced_help_trigger = advanced_panel.locator(
                 "[data-testid='stTooltipHoverTarget']"
-            ).last
+            ).first
             advanced_help_trigger.click()
             advanced_tooltip = page.locator('[data-testid="stTooltipContent"]').last
             advanced_tooltip.wait_for(state="visible", timeout=5_000)
             advanced_help_text = " ".join(advanced_tooltip.inner_text().split())
             expected_advanced_help = (
-                "يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس "
-                "مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. "
-                "لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي "
-                "إلى مزوّد آخر أو بديل مدفوع أو Local Engine."
+                "خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا."
             )
             assert expected_advanced_help in advanced_help_text, advanced_help_text
             advanced_timer = advanced_tooltip.evaluate(
