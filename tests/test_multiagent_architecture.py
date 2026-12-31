@@ -66,7 +66,7 @@ def test_room_seat_contract_reserves_user_as_seat_six_and_deepseek_as_seat_seven
 def test_deepseek_contract_is_explicit_and_independent():
     seat = next(s for s in providers.get_seats() if s.key == "deepseek")
     assert seat.env_names == ("DEEPSEEK_API_KEY",)
-    assert seat.model_env == ("DEEPSEEK_FREE_MODELS",)
+    assert seat.model_env == ("DEEPSEEK_MODELS", "DEEPSEEK_FREE_MODELS")
     assert seat.endpoint == "https://api.deepseek.com/chat/completions"
     assert seat.kind == "deepseek_chat"
 
