@@ -11452,11 +11452,11 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: minmax(0, 1fr) 5.8rem 8rem !important;
+            grid-template-columns: minmax(0, 1fr) 5rem 8rem !important;
             grid-auto-flow: column !important;
             direction: ltr !important;
             align-items: center !important;
-            column-gap: 0.4rem !important;
+            column-gap: 0 !important;
             width: 100% !important;
             min-width: 0 !important;
             max-width: 100% !important;
@@ -11477,9 +11477,9 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:nth-child(2) {
             grid-column: 2 !important;
-            width: 5.8rem !important;
-            min-width: 5.8rem !important;
-            max-width: 5.8rem !important;
+            width: 5rem !important;
+            min-width: 5rem !important;
+            max-width: 5rem !important;
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
             grid-column: 3 !important;
@@ -11495,7 +11495,7 @@ def _render_main_room_shell() -> None:
             width: 100% !important;
             min-width: 0 !important;
             min-height: 3.15rem !important;
-            padding: 0.55rem 0.65rem !important;
+            padding: 0.55rem 0.2rem !important;
             border-radius: 14px !important;
             font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;
             font-weight: 900 !important;
@@ -11556,9 +11556,9 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select {
             display: flex !important;
             align-items: center !important;
-            width: 5.8rem !important;
-            min-width: 5.8rem !important;
-            max-width: 5.8rem !important;
+            width: 5rem !important;
+            min-width: 5rem !important;
+            max-width: 5rem !important;
             margin: 0 !important;
             padding: 0 !important;
         }
@@ -11569,7 +11569,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-baseweb="select"] {
             min-width: 0 !important;
-            font-size: .72rem !important;
+            font-size: .64rem !important;
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stElementContainer"] {
             margin: 0 !important;
@@ -15836,7 +15836,7 @@ def run_app() -> None:
                         st.caption(f"📄 {attachment_name} · {attachment_mime} · {attachment_size:,} bytes")
     with st.container(key="council-composer-actions"):
         send_button_col, transcriber_choice_col, voice_button_col = st.columns(
-            [1.2, 0.58, 0.8],
+            [1.2, 0.5, 0.8],
             gap="small",
             vertical_alignment="center",
             wrap=False,
@@ -15866,12 +15866,12 @@ def run_app() -> None:
                     options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
                     format_func=lambda value: {
                         "gemini": "Gemini",
-                        "whisper-large-v3": "Whisper Large v3",
-                        "whisper-large-v3-turbo": "Whisper Turbo",
+                        "whisper-large-v3": "W. Large v3",
+                        "whisper-large-v3-turbo": "W. Turbo",
                     }.get(str(value), "Gemini"),
                     key=f"voice_transcription_provider_{voice_chat_scope}",
                     label_visibility="collapsed",
-                    help="حدد محرك التفريغ لهذا التسجيل فقط.",
+                    help="Gemini أو Whisper Large v3 أو Whisper Large v3 Turbo. أسماء Whisper المختصرة في القائمة تشير إلى هذين النموذجين.",
                 )
         with voice_button_col:
             with st.container(key="council-composer-voice-button"):
