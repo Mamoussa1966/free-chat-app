@@ -575,6 +575,83 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert composer_panel_style["backgroundImage"] != "none", composer_panel_style
             assert composer_panel_style["borderWidth"] >= 1, composer_panel_style
 
+            # A real multi-line help tooltip must expose every line at phone width.
+            # This is the shared Streamlit tooltip surface used by the app's help icons.
+            tooltip_trigger = page.locator(
+                ".st-key-council-composer-textarea-shell [data-testid='stTooltipHoverTarget']"
+            ).first
+            tooltip_trigger.wait_for(state="visible", timeout=10_000)
+            tooltip_trigger.click()
+            tooltip = page.locator('[data-testid="stTooltipContent"]').last
+            tooltip.wait_for(state="visible", timeout=5_000)
+            expected_help = "الحد الأقصى 20,000 حرف. يعرض العداد المدمج عدد الأحرف أثناء الكتابة."
+            tooltip_metrics = tooltip.evaluate(
+                """element => {
+                    const content = element.querySelector("p") || element;
+                    const rect = element.getBoundingClientRect();
+                    const contentRect = content.getBoundingClientRect();
+                    const contentStyle = getComputedStyle(content);
+                    const tooltipStyle = getComputedStyle(element);
+                    return {
+                        text: element.innerText || element.textContent || "",
+                        left: rect.left,
+                        right: rect.right,
+                        top: rect.top,
+                        bottom: rect.bottom,
+                        width: rect.width,
+                        height: rect.height,
+                        viewportWidth: window.innerWidth,
+                        viewportHeight: window.innerHeight,
+                        contentHeight: contentRect.height,
+                        lineHeight: parseFloat(contentStyle.lineHeight) || 0,
+                        contentScrollHeight: content.scrollHeight,
+                        contentClientHeight: content.clientHeight,
+                        tooltipScrollHeight: element.scrollHeight,
+                        tooltipClientHeight: element.clientHeight,
+                        overflowY: tooltipStyle.overflowY,
+                        maxHeight: tooltipStyle.maxHeight
+                    };
+                }"""
+            )
+            assert expected_help in tooltip_metrics["text"], tooltip_metrics
+            assert tooltip_metrics["right"] <= tooltip_metrics["viewportWidth"] + 1, tooltip_metrics
+            assert tooltip_metrics["left"] >= -1, tooltip_metrics
+            assert tooltip_metrics["top"] >= -1, tooltip_metrics
+            assert tooltip_metrics["bottom"] <= tooltip_metrics["viewportHeight"] + 1, tooltip_metrics
+            assert tooltip_metrics["width"] <= tooltip_metrics["viewportWidth"] - 1, tooltip_metrics
+            assert tooltip_metrics["contentHeight"] > tooltip_metrics["lineHeight"] * 1.2, tooltip_metrics
+            assert tooltip_metrics["contentScrollHeight"] <= tooltip_metrics["contentClientHeight"] + 1, tooltip_metrics
+            assert tooltip_metrics["overflowY"] in {"auto", "scroll"}, tooltip_metrics
+            page.mouse.move(5, 5)
+            page.wait_for_timeout(120)
+
+            # Verify the new transcription guidance is rendered between the title and model choices.
+            transcriber_trigger = page.locator(
+                ".st-key-council-composer-transcriber-select [data-testid='stPopover'] > div > button"
+            ).first
+            transcriber_trigger.click()
+            transcriber_body = page.locator('[data-testid="stPopoverBody"]').last
+            transcriber_body.wait_for(state="visible", timeout=5_000)
+            transcriber_text = transcriber_body.inner_text()
+            ordered_guidance = [
+                "محرك التفريغ",
+                "اختر نموذجًا لتفريغ الصوت إلى نص",
+                "Gemini",
+                "Whisper Large v3",
+                "Whisper Turbo",
+            ]
+            guidance_positions = [transcriber_text.find(item) for item in ordered_guidance]
+            assert all(position >= 0 for position in guidance_positions), {
+                "text": transcriber_text,
+                "missing": [item for item, position in zip(ordered_guidance, guidance_positions) if position < 0],
+            }
+            assert guidance_positions == sorted(guidance_positions), {
+                "text": transcriber_text,
+                "positions": guidance_positions,
+            }
+            transcriber_trigger.click()
+            print("COUNCIL_MOBILE_HELP_TOOLTIP_FULL_TEXT_AND_TRANSCRIBER_GUIDANCE=PASS")
+
             # The duplicate composer action must remain visible at phone width,
             # compact rather than full-column, and operable by a real tap.
             new_chat_button = page.locator(
