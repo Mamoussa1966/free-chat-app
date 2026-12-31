@@ -11606,21 +11606,59 @@ def _render_main_room_shell() -> None:
             direction: rtl !important;
             text-align: right !important;
         }
+        /* Streamlit renders help bubbles in a portal. Reset the complete
+           tooltip subtree: styling only the outer node left nested content
+           vulnerable to inherited line clamps and fixed-height overflow on
+           narrow/touch viewports. The root scrolls only when a genuinely long
+           explanation exceeds the available phone height. */
         [data-testid="stTooltipContent"],
         [role="tooltip"] {
+            display: block !important;
             width: min(22rem, calc(100vw - 1.5rem)) !important;
             max-width: calc(100vw - 1.5rem) !important;
+            max-height: min(70vh, 30rem) !important;
+            max-height: min(70dvh, 30rem) !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            overscroll-behavior: contain !important;
             white-space: normal !important;
             overflow-wrap: anywhere !important;
             word-break: normal !important;
+            text-overflow: clip !important;
             direction: rtl !important;
             text-align: right !important;
+            line-height: 1.58 !important;
             box-sizing: border-box !important;
+        }
+        [data-testid="stTooltipContent"] *,
+        [role="tooltip"] * {
+            box-sizing: border-box !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            overflow: visible !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+            text-overflow: clip !important;
+            -webkit-line-clamp: unset !important;
+            line-clamp: unset !important;
+            -webkit-box-orient: unset !important;
+            direction: rtl !important;
+            text-align: right !important;
         }
         [data-testid="stTooltipContent"] p,
         [role="tooltip"] p {
+            display: block !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
             white-space: normal !important;
+            overflow: visible !important;
             overflow-wrap: anywhere !important;
+            text-overflow: clip !important;
+            line-height: 1.58 !important;
             margin: 0 !important;
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stElementContainer"] {
@@ -15983,6 +16021,7 @@ def run_app() -> None:
             with st.container(key="council-composer-transcriber-select"):
                 with st.popover("⌄", help="فتح قائمة محرك التفريغ"):
                     st.markdown("**محرك التفريغ**")
+                    st.caption("اختر نموذجًا لتفريغ الصوت إلى نص")
                     st.radio(
                         "اختر النموذج",
                         options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
