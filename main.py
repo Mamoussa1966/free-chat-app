@@ -43,13 +43,8 @@ from council_evidence_tools import (
     serialize_safe_decision_record,
 )
 from council_source_verification import verify_source_claim
-from council_free_evidence_discovery import discover_crossref_metadata
-from council_chairman import (build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_THINKING_LEVEL, CHAIRMAN_REASONING_EFFORT, MAX_SOURCES)
+from council_chairman import (build_council_chairman_decision_evidence_record, build_council_chairman_prompt, build_council_chairman_response_format, parse_council_chairman_output, split_council_prompt, CHAIRMAN_RESPONSE_FORMAT, CHAIRMAN_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS, CHAIRMAN_GEMINI_THINKING_LEVEL, CHAIRMAN_REASONING_EFFORT, MAX_SOURCES)
 from council_deterministic_audit import audit_task_sources
-from council_independent_auditor import (
-    add_chairman_confidence_review,
-    build_independent_auditor_report,
-)
 from conversation_runtime import (ensure_conversation_state, register_message, begin_round, finish_round, attach_request_identity, append_provenance, update_context_meta, conversation_audit, provenance_for_result, CONVERSATION_RUNTIME_VERSION)
 from conversation_persistence_v26 import (ensure_persistence_store, persist_identity, snapshot_chat_identity, hydrate_chat_identity, persistence_audit)
 from conversation_store import commit_canonical_record, hydrate_canonical_record, rebuild_runtime_indexes_from_canonical, canonical_audit_preflight
@@ -104,12 +99,7 @@ _ORCHESTRATOR_REQUEST_LOCK = threading.RLock()
 _ACTIVE_ORCHESTRATOR_REQUESTS: set[str] = set()
 _BACKGROUND_REQUEST_JOBS: dict[str, dict] = {}
 _BACKGROUND_REQUEST_JOBS_LOCK = threading.RLock()
-# One bounded post-request audit worker; at most four requests may be queued.
-_INDEPENDENT_AUDITOR_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="independent-auditor")
 _PROGRESSIVE_CHAIRMAN_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="progressive-chairman")
-_INDEPENDENT_AUDITOR_LOCK = threading.RLock()
-_INDEPENDENT_AUDITOR_QUEUED_REQUESTS: set[str] = set()
-MAX_PENDING_INDEPENDENT_AUDITS = 4
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
 from progressive_chairman import run_progressive_chairman_session
@@ -4311,211 +4301,8 @@ def _background_request_job_snapshot(
             "selected_provider_keys": tuple(job.get("selected_provider_keys") or ()),
             "require_two_provider_test": bool(job.get("require_two_provider_test")),
             "model_candidates": copy.deepcopy(job.get("model_candidates") or {}),
-            "independent_auditor_status": str(job.get("independent_auditor_status") or "NOT_SCHEDULED"),
-            "independent_auditor_report": copy.deepcopy(job.get("independent_auditor_report")),
-            "independent_auditor_error_class": str(job.get("independent_auditor_error_class") or ""),
             "chairman_progress": copy.deepcopy(job.get("chairman_progress") or {}),
         }
-
-
-def _execute_independent_auditor_sidecar(
-    *,
-    request_id: str,
-    conversation_id: str,
-    session_id: str,
-    user_prompt: str,
-    results: list[dict],
-    round_no: int,
-    chairman_result: dict | None,
-    free_evidence_topic: str,
-) -> None:
-    """Run optional audit after Request finalization; it has no write path to the Request."""
-    request_key = str(request_id or "").strip()
-    try:
-        report = build_independent_auditor_report(
-            user_prompt,
-            copy.deepcopy(results or []),
-            request_id=request_key,
-            round_no=int(round_no or 1),
-        )
-        if not isinstance(report, dict) or str(report.get("request_id") or "") != request_key:
-            raise ValueError("AUDITOR_REPORT_IDENTITY_MISMATCH")
-
-        # This metadata-only lookup remains explicitly opt-in and runs only in
-        # the isolated sidecar. It can never delay Chairman or Request completion.
-        evidence_topic = str(free_evidence_topic or "").strip()
-        if evidence_topic and int(report.get("participant_count") or 0) > 0:
-            try:
-                report["external_evidence_discovery"] = discover_crossref_metadata(evidence_topic)
-            except BaseException as exc:
-                report["external_evidence_discovery"] = {
-                    "status": "DISCOVERY_UNAVAILABLE",
-                    "provider": "Crossref REST API public pool",
-                    "topic": evidence_topic[:180],
-                    "result_count": 0,
-                    "metadata_only": True,
-                    "claim_support_status": "NOT_ASSESSED",
-                    "factual_verification": "NOT_PROVEN",
-                    "network_requests": 0,
-                    "automatic_retries": 0,
-                    "error_class": type(exc).__name__[:80],
-                    "results": [],
-                }
-        if isinstance(chairman_result, dict):
-            try:
-                report = add_chairman_confidence_review(report, chairman_result)
-            except BaseException:
-                # A secondary confidence comparison cannot invalidate the report.
-                pass
-        report["execution_mode"] = "POST_REQUEST_BACKGROUND_SIDECAR"
-        report["persistence_status"] = "PROCESS_LOCAL_ONLY"
-        report["request_id"] = request_key
-        report["round"] = int(round_no or 1)
-        report["participant_outputs_modified"] = False
-        report["additional_model_calls"] = 0
-
-        with _BACKGROUND_REQUEST_JOBS_LOCK:
-            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
-            if not isinstance(job, dict):
-                return
-            if (
-                str(job.get("conversation_id") or "") != str(conversation_id or "")
-                or str(job.get("session_id") or "") != str(session_id or "")
-                or str(job.get("status") or "").upper() != "COMPLETED"
-            ):
-                return
-            job["independent_auditor_report"] = copy.deepcopy(report)
-            job["independent_auditor_status"] = "COMPLETED_PROCESS_LOCAL"
-            job["independent_auditor_error_class"] = ""
-            job["independent_auditor_finished_at"] = time.time()
-            job["updated_at"] = job["independent_auditor_finished_at"]
-    except BaseException as exc:
-        # Auditor failure is recorded only in the sidecar registry. Never mutate
-        # Request/Round status, saved participant outputs, or Chairman results.
-        with _BACKGROUND_REQUEST_JOBS_LOCK:
-            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
-            if isinstance(job, dict) and (
-                str(job.get("conversation_id") or "") == str(conversation_id or "")
-                and str(job.get("session_id") or "") == str(session_id or "")
-            ):
-                job["independent_auditor_report"] = None
-                job["independent_auditor_status"] = "NOT_AVAILABLE"
-                job["independent_auditor_error_class"] = type(exc).__name__[:80]
-                job["independent_auditor_finished_at"] = time.time()
-                job["updated_at"] = job["independent_auditor_finished_at"]
-    finally:
-        with _INDEPENDENT_AUDITOR_LOCK:
-            _INDEPENDENT_AUDITOR_QUEUED_REQUESTS.discard(request_key)
-
-
-def _start_independent_auditor_sidecar(
-    chat: dict,
-    request_id: str,
-    results: list[dict],
-    *,
-    final_persist_confirmed: bool,
-) -> bool:
-    """Schedule one bounded best-effort audit after the UI's final Request save."""
-    request_key = str(request_id or "").strip()
-    if not request_key or not isinstance(chat, dict):
-        return False
-    request_record = next(
-        (
-            row for row in chat.get("request_records", [])
-            if isinstance(row, dict)
-            and str(row.get("request_id") or "").strip() == request_key
-        ),
-        None,
-    )
-    if not isinstance(request_record, dict) or str(request_record.get("state") or "").upper() != "COMPLETED":
-        return False
-    conversation_id = str(chat.get("conversation_id") or "").strip()
-    session_id = str(chat.get("session_id") or "").strip()
-    if not conversation_id or not session_id:
-        return False
-
-    if final_persist_confirmed is not True:
-        # No Auditor work starts until the final owner-scoped canonical save is
-        # confirmed. This only defers the optional sidecar; it never changes
-        # the already-completed Request or its visible answers.
-        with _BACKGROUND_REQUEST_JOBS_LOCK:
-            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
-            if isinstance(job, dict) and (
-                str(job.get("conversation_id") or "") == conversation_id
-                and str(job.get("session_id") or "") == session_id
-                and str(job.get("status") or "").upper() == "COMPLETED"
-            ):
-                job["independent_auditor_status"] = "DEFERRED_PERSISTENCE"
-                job["independent_auditor_report"] = None
-                job["independent_auditor_error_class"] = ""
-                job["updated_at"] = time.time()
-        return False
-
-    with _BACKGROUND_REQUEST_JOBS_LOCK:
-        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
-        if not isinstance(job, dict):
-            return False
-        if (
-            str(job.get("conversation_id") or "") != conversation_id
-            or str(job.get("session_id") or "") != session_id
-            or str(job.get("status") or "").upper() != "COMPLETED"
-            or str(job.get("independent_auditor_status") or "") in {
-                "QUEUED", "RUNNING", "COMPLETED_PROCESS_LOCAL", "NOT_AVAILABLE"
-            }
-        ):
-            return False
-        user_prompt = str(job.get("user_prompt") or "")
-        free_evidence_topic = str(job.get("free_evidence_topic") or "")
-        synthesis = request_record.get("synthesis") if isinstance(request_record.get("synthesis"), dict) else {}
-        chairman_result = synthesis.get("chairman") if isinstance(synthesis.get("chairman"), dict) else None
-        try:
-            round_no = max(
-                (int(item.get("round") or 0) for item in (results or []) if isinstance(item, dict)),
-                default=1,
-            ) or 1
-        except (TypeError, ValueError):
-            round_no = 1
-        with _INDEPENDENT_AUDITOR_LOCK:
-            if request_key in _INDEPENDENT_AUDITOR_QUEUED_REQUESTS:
-                return False
-            if len(_INDEPENDENT_AUDITOR_QUEUED_REQUESTS) >= MAX_PENDING_INDEPENDENT_AUDITS:
-                job["independent_auditor_status"] = "DEFERRED_CAPACITY"
-                job["independent_auditor_error_class"] = ""
-                return False
-            _INDEPENDENT_AUDITOR_QUEUED_REQUESTS.add(request_key)
-        job["independent_auditor_status"] = "RUNNING"
-        job["independent_auditor_report"] = None
-        job["independent_auditor_error_class"] = ""
-        job["updated_at"] = time.time()
-
-    try:
-        future = _INDEPENDENT_AUDITOR_EXECUTOR.submit(
-            _execute_independent_auditor_sidecar,
-            request_id=request_key,
-            conversation_id=conversation_id,
-            session_id=session_id,
-            user_prompt=user_prompt,
-            results=copy.deepcopy(results or []),
-            round_no=round_no,
-            chairman_result=copy.deepcopy(chairman_result),
-            free_evidence_topic=free_evidence_topic,
-        )
-    except BaseException as exc:
-        with _BACKGROUND_REQUEST_JOBS_LOCK:
-            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
-            if isinstance(job, dict):
-                job["independent_auditor_status"] = "NOT_AVAILABLE"
-                job["independent_auditor_error_class"] = type(exc).__name__[:80]
-        with _INDEPENDENT_AUDITOR_LOCK:
-            _INDEPENDENT_AUDITOR_QUEUED_REQUESTS.discard(request_key)
-        return False
-
-    with _BACKGROUND_REQUEST_JOBS_LOCK:
-        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
-        if isinstance(job, dict):
-            job["independent_auditor_future"] = future
-            job["updated_at"] = time.time()
-    return True
 
 
 def _claim_background_request_finalization(request_id: str, conversation_id: str, session_id: str) -> bool:
@@ -4741,7 +4528,6 @@ def _start_background_council_request(
     selected_seat_keys: tuple[str, ...],
     enable_council_chairman: bool,
     chairman_seat_key: str,
-    free_evidence_topic: str = "",
     require_two_provider_test: bool = False,
     session_state=None,
 ) -> str:
@@ -4802,10 +4588,6 @@ def _start_background_council_request(
             "updated_at": time.time(),
             "finalization_claimed": False,
             "user_prompt": str(user_prompt or ""),
-            "free_evidence_topic": str(free_evidence_topic or ""),
-            "independent_auditor_status": "NOT_SCHEDULED",
-            "independent_auditor_report": None,
-            "independent_auditor_error_class": "",
             "chairman_progress": {
                 "status": "NOT_SCHEDULED",
                 "preview": "",
@@ -6062,6 +5844,96 @@ def _saved_request_ui_recovery_snapshot(chat: dict, request_id: str) -> dict | N
     }
 
 
+
+def _render_chairman_decision_evidence_record(chairman: dict, request_record: dict, deterministic_audit: list[dict]) -> None:
+    """Render a provenance ledger reconstructed from the saved Chairman result."""
+    record = build_council_chairman_decision_evidence_record(
+        chairman,
+        request_id=str((request_record or {}).get("request_id") or ""),
+        deterministic_accuracy_audit=deterministic_audit,
+    )
+    if not isinstance(record, dict) or record.get("status") in {"NOT_READY", "NOT_AVAILABLE", "IDENTITY_MISMATCH"}:
+        return
+    context_labels = {
+        "SAME_ROUND_PEER_ISOLATED": "إجابة أولية معزولة عن إجابات المشاركين في الجولة نفسها",
+        "PEER_REVIEW_INFORMED": "إجابة مراجعة بعد الاطلاع على مدخلات الأقران",
+        "SHARED_CONTEXT_POSSIBLE": "قد تتضمن سياقًا مشتركًا أو نتائج سابقة",
+        "INDEPENDENCE_NOT_PROVEN": "استقلال السياق غير مثبت",
+    }
+    scope_labels = {
+        "SAME_ROUND_ISOLATED_CONVERGENCE": "توافق أولي بين إجابات معزولة عن بعضها داخل هذه الجولة؛ ليس تحققًا خارجيًا",
+        "PEER_REVIEW_INFORMED_MIX": "اتفاق قد يكون متأثرًا بمراجعة الأقران",
+        "SHARED_CONTEXT_POSSIBLE": "اتفاق في سياق قد يكون مشتركًا",
+        "INDEPENDENCE_NOT_PROVEN": "لا يمكن إثبات استقلال مصادر الاتفاق",
+        "NO_SOURCE_CONTEXT": "لا يوجد مصدر مشارك مسند",
+    }
+    with st.expander("🧾 سجل أدلة الحكم النهائي — Decision Evidence Record", expanded=False):
+        st.caption("سجل محلي مشتق من نتيجة Chairman المحفوظة. لا يغيّر الحكم أو إجابات المشاركين ولا يستدعي نموذجًا أو شبكة.")
+        summary = record.get("summary") if isinstance(record.get("summary"), dict) else {}
+        st.caption(
+            f"المصادر: {summary.get('source_count', 0)} · النتائج: {summary.get('finding_count', 0)} · "
+            f"الاقتباسات: {summary.get('quote_count', 0)} · المقارنات: {summary.get('comparison_count', 0)} · "
+            f"إجابات أولية معزولة سياقيًا: {summary.get('source_context_isolated_count', 0)}"
+        )
+        if record.get("status") != "READY":
+            st.warning("سجل الأدلة جزئي؛ تعذّر ربط بعض الإحالات بمصدر صالح. لا يؤثر ذلك في نص Chairman المحفوظ.")
+        st.markdown("**سجل المصادر الداخلة في الحكم**")
+        for source in record.get("source_registry", []):
+            if not isinstance(source, dict):
+                continue
+            digest = str(source.get("response_sha256") or "")
+            context = str(source.get("participant_context_assessment") or "INDEPENDENCE_NOT_PROVEN")
+            st.caption(
+                f"{source.get('source_id')} · {source.get('provider')} · {source.get('model') or 'النموذج غير مسجل'} · "
+                f"Round {source.get('round') or '?'} · {source.get('source_status') or 'UNKNOWN'}"
+            )
+            st.caption(f"السياق: {context_labels.get(context, context)} · بصمة الرد: {digest[:20]}…")
+        st.markdown("**النتائج والاقتباسات التي استند إليها الحكم**")
+        for finding in record.get("findings", []):
+            if not isinstance(finding, dict):
+                continue
+            st.markdown(f"**{finding.get('claim_id')} · {finding.get('evidence_status_label')}**")
+            st.write(str(finding.get("finding") or ""))
+            ids = finding.get("source_ids") if isinstance(finding.get("source_ids"), list) else []
+            st.caption(
+                f"المصادر: {', '.join(ids) if ids else 'لا يوجد مصدر مشارك مباشر'} · "
+                + scope_labels.get(str(finding.get("context_scope") or ""), "نطاق السياق غير مثبت")
+            )
+            for quote in finding.get("evidence_quotes", []):
+                if isinstance(quote, dict) and quote.get("excerpt"):
+                    st.caption(
+                        f"{quote.get('source_id')} · {quote.get('provider')} · {quote.get('model')} · "
+                        f"بصمة الرد {str(quote.get('source_response_sha256') or '')[:16]}…"
+                    )
+                    st.code(str(quote["excerpt"]))
+        for title, key in (("ملخص المقارنة", "comparison_matrix"), ("نقاط الاتفاق", "consensus_points"), ("الاختلافات", "disagreements")):
+            rows = record.get(key)
+            if isinstance(rows, list) and rows:
+                st.markdown(f"**{title}**")
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    if key == "comparison_matrix":
+                        st.caption(
+                            f"{row.get('aspect')} · {row.get('classification')} · "
+                            f"المصادر: {', '.join(row.get('source_ids') or []) or 'غير محددة'} · "
+                            f"التغطية مكتملة: {'نعم' if row.get('participant_coverage_complete') else 'غير مثبتة'}"
+                        )
+                    else:
+                        st.write(row.get("statement"))
+        checks = record.get("local_deterministic_checks")
+        if isinstance(checks, list) and checks:
+            st.markdown("**الفحوصات البرمجية المحلية المرتبطة بالمصادر**")
+            for item in checks[:40]:
+                if isinstance(item, dict):
+                    st.caption(
+                        f"{item.get('source_id')} · {item.get('validator')} · "
+                        f"{item.get('accuracy_assessment')} · التغطية {item.get('coverage')}"
+                    )
+        st.caption("حدود السجل: " + " ".join(record.get("limitations") or []))
+        st.caption("SHA-256 لسجل الأدلة: " + str(record.get("integrity_sha256") or "NOT_PROVEN") + " — بصمة سلامة لا شهادة صحة.")
+
+
 def _render_latest_council_chairman(chat: dict) -> None:
     """Render only the latest saved Request's chairman result; no provider or storage I/O."""
     records = chat.get("request_records") if isinstance(chat, dict) else None
@@ -6294,13 +6166,7 @@ def _render_latest_council_chairman(chat: dict) -> None:
                         f"حالة الدليل: {evidence_status} · "
                         f"مصادر إجابات المجلس: {', '.join(source_ids) if source_ids else 'غير محددة'}"
                     )
-                    for quote in item.get("evidence_quotes", []) if isinstance(item.get("evidence_quotes"), list) else []:
-                        if not isinstance(quote, dict):
-                            continue
-                        source_id = str(quote.get("source_id") or "")
-                        provider_label = source_labels.get(source_id, source_id)
-                        st.caption(f"{source_id} · {provider_label}")
-                        st.markdown(f"> {quote.get('excerpt', '')}")
+            _render_chairman_decision_evidence_record(chairman, latest, deterministic_audit)
             comparison_rows = chairman.get("comparison_matrix") if isinstance(chairman.get("comparison_matrix"), list) else []
             if comparison_rows:
                 st.markdown("**المقارنة بين المشاركين**")
@@ -6930,243 +6796,6 @@ def _chairman_failure_recovery_guidance(chairman: dict) -> str:
             "إذا ظل مؤهلًا في بوابة Free؛ وقد يتوقف هو أيضًا عند استنفاد حصته."
         )
     return ""
-
-
-def _render_latest_council_independent_auditor(chat: dict) -> None:
-    """Render the saved application-owned Auditor report without provider or network I/O."""
-    records = chat.get("request_records") if isinstance(chat, dict) else None
-    if not isinstance(records, list) or not records:
-        return
-    latest = next((row for row in reversed(records) if isinstance(row, dict)), None)
-    if not isinstance(latest, dict):
-        return
-    synthesis = latest.get("synthesis") if isinstance(latest.get("synthesis"), dict) else {}
-    report = latest.get("independent_auditor")
-    if not isinstance(report, dict):
-        report = synthesis.get("independent_auditor")
-    audit_job = _background_request_job_snapshot(
-        str(latest.get("request_id") or ""),
-        str(chat.get("conversation_id") or ""),
-        str(chat.get("session_id") or ""),
-    )
-    audit_status = str((audit_job or {}).get("independent_auditor_status") or "NOT_SCHEDULED")
-    if not isinstance(report, dict):
-        report = (audit_job or {}).get("independent_auditor_report")
-    if not isinstance(report, dict):
-        if audit_status in {"QUEUED", "RUNNING"}:
-            with st.container(border=True, key="independent-auditor-pending"):
-                st.subheader("🧭 المراجع المستقل — Independent Auditor")
-                st.info(
-                    "الطلب وإجابات المجلس ونتيجة Chairman اكتملت وحُفظت أولًا. "
-                    "يجري التدقيق الإضافي في مسار منفصل؛ لا ينتظره الطلب ولا يغيّر أي إجابة."
-                )
-        elif audit_status == "NOT_AVAILABLE":
-            with st.container(border=True, key="independent-auditor-unavailable"):
-                st.subheader("🧭 المراجع المستقل — Independent Auditor")
-                st.caption("تعذر إكمال التدقيق الإضافي. هذا لا يؤثر في الطلب المكتمل أو إجابات النماذج.")
-        elif audit_status == "DEFERRED_CAPACITY":
-            with st.container(border=True, key="independent-auditor-deferred-capacity"):
-                st.subheader("🧭 المراجع المستقل — Independent Auditor")
-                st.caption("لم يبدأ التدقيق بسبب حد الموارد الجانبية؛ إجابات المجلس وChairman مكتملة وغير متأثرة.")
-        elif audit_status == "DEFERRED_PERSISTENCE":
-            with st.container(border=True, key="independent-auditor-deferred-persistence"):
-                st.subheader("🧭 المراجع المستقل — Independent Auditor")
-                st.caption("لم يبدأ التدقيق لأن تأكيد الحفظ النهائي لم يكتمل. الطلب وإجابات المجلس وChairman محفوظة في حالة الجلسة الحالية دون إعادة تنفيذ.")
-        return
-
-    status = str(report.get("status") or "UNKNOWN")
-    with st.container(border=True, key="independent-auditor-report"):
-        st.subheader("🧭 المراجع المستقل — Independent Auditor")
-        st.caption(
-            f"Request: {str(report.get('request_id') or latest.get('request_id') or '')} · "
-            f"Round: {report.get('round') or 'غير محددة'} · "
-            "تدقيق جانبي بعد اكتمال الطلب — لا يتحكم في المجلس"
-        )
-        if str(report.get("persistence_status") or "") == "PROCESS_LOCAL_ONLY":
-            st.caption("هذا التقرير متاح في جلسة التشغيل الحالية فقط؛ لم نغيّر سجل Request أو Round لإنشائه.")
-        st.write(str(report.get("summary") or "لا يوجد ملخص للتدقيق."))
-        st.caption(
-            f"المشاركون: {int(report.get('participant_count') or 0)} · "
-            f"ردود مكتملة: {int(report.get('successful_participant_count') or 0)} · "
-            f"جزئية/مبتورة: {int(report.get('partial_participant_count') or 0)} · "
-            f"ملاحظات جوهرية: {int(report.get('material_finding_count') or 0)} · "
-            f"مراجعات إضافية: {int(report.get('review_finding_count') or 0)}"
-        )
-        if status == "COMPLETED_WITH_FINDINGS":
-            st.warning("رُصدت نقاط محددة تستحق التصحيح أو المراجعة؛ راجع تفاصيل كل نقطة أدناه.")
-        elif status == "COMPLETED_NO_RULE_TRIGGERED":
-            st.info("لم تُفعّل القواعد المحلية الحالية أي تحذير. هذا لا يثبت صحة الإجابات علميًا.")
-        else:
-            st.info("لم تتوفر مخرجات كافية لتطبيق قواعد التدقيق.")
-
-        ledger = report.get("material_claim_ledger")
-        if isinstance(ledger, dict):
-            claims = ledger.get("claims") if isinstance(ledger.get("claims"), list) else []
-            st.markdown("**سجل الادعاءات الفنية — Material Claim Ledger**")
-            st.caption(
-                f"الادعاءات المستخرجة: {int(ledger.get('claim_count') or 0)} · "
-                f"تحتاج مراجعة مصدر: {sum(1 for item in claims if isinstance(item, dict) and item.get('review_status') == 'REQUIRES_SOURCE_REVIEW')} · "
-                f"المعروض: {min(len(claims), 32)} · تجاوز سقف الاستخراج: {int(ledger.get('omitted_claim_count') or 0)} · "
-                f"مصادر تجاوزت حد المسح: {int(ledger.get('truncated_source_count') or 0)} · "
-                f"مصادر مرفقة: 0 · طلبات شبكة: {int(ledger.get('network_requests') or 0)}"
-            )
-            st.info(
-                "هذا استخراج آلي لمواضع الأرقام والوحدات والصيغ والمعادلات والمعايير والعلاقات السببية. "
-                "الحالة NOT_VERIFIED تعني أن الدليل لم يُربط بعد؛ ولا تعني أن الادعاء خاطئ."
-            )
-            if claims:
-                for index, item in enumerate(claims[:32], start=1):
-                    if not isinstance(item, dict):
-                        continue
-                    provider = str(item.get("provider") or item.get("seat_key") or "غير محدد")
-                    claim_type = str(item.get("claim_type") or "UNCLASSIFIED")
-                    with st.expander(f"{index}. {provider} · {claim_type} · REQUIRES_SOURCE_REVIEW", expanded=False):
-                        excerpt = str(item.get("claim_excerpt") or "").strip()
-                        if excerpt:
-                            st.code(excerpt)
-                        st.caption(
-                            f"Claim ID: {str(item.get('claim_id') or '')} · "
-                            f"Round: {item.get('round') or '?'} · "
-                            f"موضع النص: {item.get('source_char_start', 0)}–{item.get('source_char_end', 0)}"
-                        )
-                        st.caption(
-                            "بصمة الرد: " + str(item.get("response_sha256") or "")[:24] + "…"
-                        )
-                        extracted = item.get("extracted_value")
-                        if isinstance(extracted, dict) and extracted:
-                            st.json(extracted)
-                        st.caption(
-                            "NOT_VERIFIED · NO_SOURCE_ATTACHED · الاستخراج وحده لا يثبت صحة الادعاء أو خطأه."
-                        )
-                if len(claims) > 32:
-                    st.caption(f"يُعرض أول 32 من أصل {len(claims)} ادعاءً؛ بقية الصفوف تبقى محفوظة في السجل.")
-            else:
-                st.caption("لم تُستخرج ادعاءات ضمن أنماط الفحص الحالية؛ وهذا ليس إثباتًا للصحة العلمية.")
-        confidence_review = report.get("chairman_confidence_review")
-        if isinstance(confidence_review, dict):
-            confidence_status = str(confidence_review.get("assessment_status") or "")
-            model_confidence = str(confidence_review.get("model_reported_confidence") or "UNASSESSED")
-            if confidence_status == "HIGH_MODEL_CONFIDENCE_CONFLICTS_WITH_AUDITOR_FINDINGS":
-                st.warning(
-                    f"تعارض يستحق الانتباه: Chairman أعاد ثقة {model_confidence}، "
-                    "بينما رصد التدقيق المستقل ملاحظة جوهرية. لم نغيّر تقدير Chairman؛ نعرض التعارض منفصلًا."
-                )
-            elif confidence_status:
-                st.caption(
-                    f"مراجعة الثقة: {confidence_status} · تقدير Chairman الأصلي: {model_confidence}. "
-                    "المراجع لا يفرض سقفًا عامًا ولا يستبدل تقدير النموذج."
-                )
-
-        discovery = report.get("external_evidence_discovery")
-        if isinstance(discovery, dict):
-            st.markdown("**اكتشاف المراجع العلمية — Crossref**")
-            discovery_status = str(discovery.get("status") or "UNKNOWN")
-            st.caption(
-                f"الحالة: {discovery_status} · النتائج: {int(discovery.get('result_count') or 0)} · "
-                f"طلبات الشبكة: {int(discovery.get('network_requests') or 0)} · "
-                "بيانات وصفية فقط؛ لم يُجلب النص الكامل ولم يُتحقق من دعم أي ادعاء."
-            )
-            if discovery_status in {"DISCOVERY_COMPLETED", "CACHE_HIT"}:
-                st.write("موضوع البحث: " + str(discovery.get("topic") or ""))
-                for index, candidate in enumerate(discovery.get("results") or [], start=1):
-                    if not isinstance(candidate, dict):
-                        continue
-                    title = str(candidate.get("title") or "عنوان غير متاح")
-                    with st.expander(f"{index}. {title}", expanded=False):
-                        authors = candidate.get("authors") if isinstance(candidate.get("authors"), list) else []
-                        if authors:
-                            st.write("المؤلفون: " + ", ".join(str(name) for name in authors[:8]))
-                        details = [
-                            str(candidate.get("year") or ""),
-                            str(candidate.get("container_title") or ""),
-                            str(candidate.get("publisher") or ""),
-                            str(candidate.get("work_type") or ""),
-                        ]
-                        st.caption(" · ".join(value for value in details if value))
-                        doi = str(candidate.get("doi") or "")
-                        doi_url = str(candidate.get("doi_url") or "")
-                        if doi and doi_url.startswith("https://doi.org/"):
-                            st.markdown(f"[فتح صفحة DOI الأصلية]({doi_url})")
-                        st.caption(
-                            "مرجع مرشح للفحص اليدوي فقط. العنوان أو DOI لا يثبت صحة الادعاء ولا أن محتوى البحث يدعمه."
-                        )
-            elif discovery_status == "NO_RESULTS":
-                st.info("لم يُعثر على سجلات مطابقة في Crossref لهذا الموضوع.")
-            elif discovery_status == "RATE_LIMIT_COOLDOWN":
-                st.info("تم احترام حد الطلبات العامة لدى Crossref؛ لم يُرسل طلب بحث إضافي.")
-            elif discovery_status == "NOT_RUN_INVALID_TOPIC":
-                st.warning("لم يُرسل الموضوع إلى Crossref لأنه يحتوي بيانات شخصية أو رابطًا أو بيانات اعتماد، أو أنه غير صالح.")
-            else:
-                st.warning(
-                    "تعذر التحقق من استجابة Crossref. لم تُجرَ إعادة محاولة تلقائية. "
-                    + str(discovery.get("error_code") or "")
-                )
-
-        findings = report.get("findings") if isinstance(report.get("findings"), list) else []
-        if findings:
-            st.markdown("**نتائج التدقيق**")
-            for index, item in enumerate(findings, start=1):
-                if not isinstance(item, dict):
-                    continue
-                severity = str(item.get("severity") or "INFO").upper()
-                provider = str(item.get("provider") or item.get("seat_key") or "غير محدد")
-                code = str(item.get("finding_code") or "UNCLASSIFIED")
-                with st.expander(f"{index}. {provider} · {code} · {severity}", expanded=severity == "MATERIAL"):
-                    st.write(str(item.get("message") or "لا يوجد تفسير إضافي."))
-                    excerpt = str(item.get("claim_excerpt") or "").strip()
-                    if excerpt:
-                        st.caption("مقتطف من الإجابة الأصلية (مع حجب الأنماط الشبيهة بالأسرار):")
-                        st.code(excerpt)
-                    calculation = item.get("calculation")
-                    if isinstance(calculation, dict) and calculation:
-                        st.write("الحساب والافتراضات:")
-                        st.json(calculation)
-                    if item.get("validator"):
-                        st.caption("القاعدة: " + str(item.get("validator")))
-                    if item.get("response_sha256"):
-                        st.caption("بصمة الرد: " + str(item.get("response_sha256"))[:24] + "…")
-        deterministic = report.get("deterministic_rule_assessments")
-        deterministic = deterministic if isinstance(deterministic, list) else []
-        if deterministic:
-            with st.expander("نطاق القواعد البرمجية المطبقة", expanded=False):
-                for item in deterministic[:40]:
-                    if not isinstance(item, dict):
-                        continue
-                    st.caption(
-                        f"الحالة {item.get('case_number', '?')} · {item.get('source_id', '')} · "
-                        f"{item.get('validator', '')} · {item.get('accuracy_assessment', 'UNVERIFIED')}"
-                    )
-                    st.write(str(item.get("detail") or ""))
-        assessments = report.get("participant_assessments")
-        assessments = assessments if isinstance(assessments, list) else []
-        if assessments:
-            with st.expander("اكتمال ردود المشاركين ومصادرهم", expanded=False):
-                for item in assessments:
-                    if not isinstance(item, dict):
-                        continue
-                    st.caption(
-                        f"{item.get('provider', item.get('seat_key', ''))} · "
-                        f"{item.get('model', '')} · {item.get('status', 'UNKNOWN')} · "
-                        f"{item.get('response_chars', 0)} حرف · "
-                        f"{item.get('generation_termination_status', 'UNCONFIRMED')}"
-                    )
-                    st.caption(
-                        f"الروابط المذكورة: {item.get('source_link_count', 0)} · "
-                        "لم يتم التحقق من محتواها في هذا الفحص."
-                    )
-        coverage = report.get("coverage") if isinstance(report.get("coverage"), dict) else {}
-        st.caption(
-            "حدود الفحص: "
-            + f"قواعد حسابية مدعومة={coverage.get('deterministic_task_checks', 0)}؛ "
-            + f"التحقق الدلالي العام={coverage.get('general_semantic_relevance', 'NOT_ASSESSED')}؛ "
-            + f"الحقيقة العلمية العامة={coverage.get('general_scientific_truth', 'NOT_ASSESSED')}؛ "
-            + f"الروابط الخارجية={coverage.get('external_source_content', 'NOT_FETCHED_BY_THIS_AUDIT')}."
-        )
-        st.caption(
-            "قواعد التدقيق المحلية لا تعدّل إجابات المشاركين ولا تحذفها ولا تستدعي نموذجًا أو شبكة. "
-            "وقد يظهر بحث Crossref منفصلًا فقط عند تفعيله صراحةً بموضوع مختصر بعد توليد الإجابات. "
-            "عدم رصد خطأ بقواعد محدودة أو العثور على عنوان بحث ليس شهادة بصحة الإجابة."
-        )
 
 
 def _single_pass_round_count(requested_rounds: int | None = None) -> int:
@@ -15077,33 +14706,6 @@ def _finalize_background_request_ui(
             # Diagnostics must never invalidate already completed provider output.
             continue
     _render_latest_council_chairman(chat)
-    try:
-        _start_independent_auditor_sidecar(
-            chat,
-            request_id,
-            results,
-            final_persist_confirmed=final_persist_confirmed is True,
-        )
-    except BaseException:
-        # The Auditor is optional side work; it can never undo the saved answer room.
-        pass
-    audit_job = _background_request_job_snapshot(
-        request_id,
-        str(chat.get("conversation_id") or ""),
-        str(chat.get("session_id") or ""),
-    )
-    audit_state = str((audit_job or {}).get("independent_auditor_status") or "NOT_SCHEDULED")
-    if audit_state in {"QUEUED", "RUNNING"}:
-        st.session_state["_council_auditor_watch_request"] = {
-            "request_id": str(request_id),
-            "conversation_id": str(chat.get("conversation_id") or ""),
-            "session_id": str(chat.get("session_id") or ""),
-        }
-    try:
-        _render_latest_council_independent_auditor(chat)
-    except Exception:
-        # An Auditor rendering defect cannot hide participant or Chairman output.
-        pass
     authoritative_audit(chat, st.session_state)
     timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
     touch(chat)
@@ -15264,38 +14866,6 @@ def _render_active_background_request_fragment(
                 render_request_rooms=True,
             )
             _render_latest_council_chairman(chat)
-        st.rerun(scope="app")
-
-
-@st.fragment(run_every=1.0)
-def _render_independent_auditor_watch_fragment(
-    request_id: str,
-    conversation_id: str,
-    session_id: str,
-    chat: dict,
-) -> None:
-    """Refresh only the optional Auditor panel until its sidecar reaches a terminal state."""
-    job = _background_request_job_snapshot(request_id, conversation_id, session_id)
-    if job is None:
-        st.caption("تعذر استعادة تقرير التدقيق الجانبي من ذاكرة عملية التشغيل الحالية؛ الطلب وإجاباته محفوظة.")
-        st.session_state.pop("_council_auditor_watch_request", None)
-        st.rerun(scope="app")
-        return
-    try:
-        _render_latest_council_independent_auditor(chat)
-    except Exception:
-        # Auditor UI failures never affect the already-rendered answer room.
-        st.caption("تعذر تحديث لوحة التدقيق؛ نتائج المجلس وChairman لم تتأثر.")
-    audit_status = str(job.get("independent_auditor_status") or "NOT_SCHEDULED").upper()
-    if audit_status in {"COMPLETED_PROCESS_LOCAL", "NOT_AVAILABLE", "DEFERRED_CAPACITY"}:
-        watch = st.session_state.get("_council_auditor_watch_request")
-        if isinstance(watch, dict) and (
-            str(watch.get("request_id") or "") == str(request_id)
-            and str(watch.get("conversation_id") or "") == str(conversation_id)
-            and str(watch.get("session_id") or "") == str(session_id)
-        ):
-            st.session_state.pop("_council_auditor_watch_request", None)
-        # Stop the one-second fragment poll after the terminal sidecar state.
         st.rerun(scope="app")
 
 
@@ -16345,8 +15915,6 @@ def run_app() -> None:
     # Participants are never preselected; each Request requires explicit operator choice.
     enable_council_chairman = False
     chairman_seat_key = ""
-    free_evidence_search_enabled = False
-    free_evidence_topic = ""
     participant_controls_started = time.perf_counter()
     with st.container(key="council-participant-panel"):
         with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
@@ -16493,36 +16061,6 @@ def run_app() -> None:
                 "advanced-two-provider",
                 "خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
             )
-            with st.container(key="council-help-row-advanced-free-evidence"):
-                free_evidence_help_col, free_evidence_col = st.columns(
-                    [1, 13], gap="small", vertical_alignment="top"
-                )
-                with free_evidence_help_col:
-                    with st.container(key="council-help-trigger-advanced-free-evidence"):
-                        _render_council_timed_help_trigger("advanced-free-evidence")
-                with free_evidence_col:
-                    free_evidence_search_enabled = bool(st.checkbox(
-                        "اكتشاف مراجع علمية مجانية (Crossref) لهذا الطلب",
-                        value=False,
-                        key=f"council_free_evidence_enabled_{selection_nonce}",
-                        disabled=save_without_ai or not selected_provider_keys,
-                    ))
-            _render_council_timed_help_message(
-                "advanced-free-evidence",
-                "بحث اختياري واحد بعد وصول إجابات المشاركين وقبل تحكيم Chairman. لا يرسل نص السؤال أو المحادثة؛ يرسل فقط موضوع البحث المختصر الذي تدخله أدناه.",
-            )
-            if free_evidence_search_enabled:
-                st.caption(
-                    "أدخل موضوعًا عامًا مختصرًا فقط. لا تدخل بيانات مصنع سرية أو قياسات فعلية أو أسماء عملاء أو كلمات مرور أو نص المحادثة كاملًا. "
-                    "النتائج بيانات مراجع مرشحة وليست إثباتًا لصحة أي ادعاء."
-                )
-                free_evidence_topic = str(st.text_input(
-                    "موضوع البحث الخارجي المختصر",
-                    value="",
-                    max_chars=180,
-                    key=f"council_free_evidence_topic_{selection_nonce}",
-                    placeholder="مثال: nickel electroplating Watts bath composition",
-                ) or "").strip()
             if require_two_provider_test and len(selected_provider_keys) < 2:
                 st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
             # Chairman synthesis is a second provider call inside the same Request.
@@ -17050,24 +16588,8 @@ def run_app() -> None:
                 render_user_room=False,
                 render_request_rooms=True,
             )
-    audit_watch = st.session_state.get("_council_auditor_watch_request")
-    audit_watch_matches = bool(
-        isinstance(audit_watch, dict)
-        and str(audit_watch.get("conversation_id") or "") == str(chat.get("conversation_id") or "")
-        and str(audit_watch.get("session_id") or "") == str(chat.get("session_id") or "")
-        and str(audit_watch.get("request_id") or "").strip()
-    )
     if not send_clicked and not active_background_matches:
         _render_latest_council_chairman(answer_room_chat)
-        if audit_watch_matches:
-            _render_independent_auditor_watch_fragment(
-                str(audit_watch.get("request_id") or ""),
-                str(chat.get("conversation_id") or ""),
-                str(chat.get("session_id") or ""),
-                answer_room_chat,
-            )
-        else:
-            _render_latest_council_independent_auditor(answer_room_chat)
         if pending_answer_room_request_id:
             _clear_request_answer_room_projection(
                 st.session_state,
@@ -17391,9 +16913,6 @@ def run_app() -> None:
                     selected_seat_keys=tuple(selected_provider_keys),
                     enable_council_chairman=enable_council_chairman,
                     chairman_seat_key=chairman_seat_key,
-                    free_evidence_topic=(
-                        free_evidence_topic if free_evidence_search_enabled else ""
-                    ),
                     require_two_provider_test=require_two_provider_test,
                     session_state=st.session_state,
                 )
@@ -17658,7 +17177,6 @@ def run_app() -> None:
                 # Diagnostics must never invalidate already completed provider output.
                 continue
         _render_latest_council_chairman(chat)
-        _render_latest_council_independent_auditor(chat)
         authoritative_audit(chat, st.session_state)
         timeline_event(chat, request_id, user_message_id, "SYNTHESIS", status=str((st.session_state.get("last_synthesis") or {}).get("status") or "UNKNOWN"))
         touch(chat)

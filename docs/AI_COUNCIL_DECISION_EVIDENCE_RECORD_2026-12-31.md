@@ -1,0 +1,40 @@
+# Chairman Decision Evidence Record — 2026-12-31
+
+## Purpose
+Improve inspection of the final Chairman judgment without another model call, participant retry, external lookup, or change to the saved Chairman answer.
+
+## Runtime contract
+- The authoritative answer remains the existing persisted `synthesis.chairman` result. This feature does not rewrite its summary, findings, recommendations, or participant response bytes.
+- `build_council_chairman_decision_evidence_record` is a deterministic local projection of a `READY` Chairman result reconstructed when the saved Request is rendered. No database field, write, migration, or persistence path is introduced.
+- Each finding links to application-issued source IDs, parser-validated source-local excerpts, provider/model identity, context classification, and the source response SHA-256 already captured by Chairman synthesis.
+- The record SHA-256 fingerprints the projection; it is not a scientific correctness certificate.
+- A quote establishes only that the text appeared in a participant response. Participant citations/URLs remain unverified unless the separate explicit manual source-verification workflow retrieves and checks the source.
+
+## Context and corroboration
+- `SAME_ROUND_PEER_ISOLATED`: participant received frozen pre-Round context without other participant answers from this Request. This supports comparison of blind first-pass analyses, not independent external corroboration.
+- `PEER_REVIEW_INFORMED`: response was revised after peer material was supplied. It is useful review, not blind confirmation.
+- `SHARED_CONTEXT_POSSIBLE`: prior participant material may have been present; agreement is qualified.
+- `INDEPENDENCE_NOT_PROVEN`: dispatch evidence is insufficient.
+These labels come from application-owned dispatch metadata and the application-generated peer-review receipt. Agreement between model outputs never becomes external factual verification.
+
+## Independent Auditor retirement
+The post-Request Independent Auditor worker, process-local panel, one-second poll fragment, and optional Crossref metadata lookup attached to that sidecar are removed from the live request/answer-room path. The report did not influence the Chairman result and was process-local rather than authoritative Request evidence.
+
+The historical `council_independent_auditor.py` source and its standalone unit tests remain for frozen-release and historical compatibility; production `main.py` no longer imports, schedules, renders, or polls them. Historical `independent_auditor` fields already in saved Requests are left untouched. The separate explicit Phase 6 manual source-verification workflow remains unchanged. The Crossref discovery module and pure safety tests remain in the repository but are not invoked by the live app.
+
+## Preserved invariants
+- No new provider calls; the existing single Chairman final synthesis remains unchanged.
+- No participant follow-up, re-answer, retry, or extra Round.
+- No network request, Crossref lookup, paid API, paid fallback, Local Engine, secret, key, billing, or account change.
+- No Request/Round schema, persistence lifecycle, participant text, or Chairman result mutation.
+- Existing Chairman parser checks, exact quote validation, source fingerprints and manual source-verification safeguards remain.
+
+## Acceptance tests
+1. Parallel frozen context is classified as same-Round peer-isolated.
+2. Shared prior context is never described as isolated convergence.
+3. Peer-review revisions require a matching application-generated receipt and are marked peer-informed.
+4. Decision evidence records bind findings and quotes to known source IDs and 64-hex response fingerprints.
+5. Unbound source references downgrade only the evidence record to PARTIAL and suppress invalid quotes.
+6. Record generation is deterministic with no provider/network dispatch.
+7. Auditor and Crossref sidecar are absent from the live request/answer-room path.
+8. Manual explicit source verification remains available.

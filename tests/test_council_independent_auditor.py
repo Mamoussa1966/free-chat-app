@@ -428,20 +428,16 @@ def test_chairman_context_contains_compact_material_claim_metadata_only():
     assert "NiSO4·6H2O 240–300 g/L as Ni2+ concentration." not in str(context)
 
 
-def test_material_claim_ledger_has_a_dedicated_saved_room_rendering():
+def test_independent_auditor_is_not_part_of_the_live_answer_room():
     from pathlib import Path
     import main
 
     source = Path(main.__file__).read_text(encoding="utf-8")
-    start = source.index("def _render_latest_council_independent_auditor(")
-    end = source.find("\ndef ", start + 5)
-    renderer = source[start:end]
-    assert 'report.get("material_claim_ledger")' in renderer
-    assert "سجل الادعاءات الفنية" in renderer
-    assert "تجاوز سقف الاستخراج" in renderer
-    assert "NO_SOURCE_ATTACHED" in renderer or "NOT_VERIFIED" in renderer
-
-
+    assert "from council_independent_auditor import" not in source
+    assert "def _render_latest_council_independent_auditor(" not in source
+    assert "def _render_independent_auditor_watch_fragment(" not in source
+    assert "def _render_chairman_decision_evidence_record(" in source
+    assert "build_council_chairman_decision_evidence_record" in source
 
 def test_material_claim_ledger_balances_claim_types_under_numeric_pressure():
     numeric_rows = " ".join(f"Thickness {value} µm." for value in range(1, 31))

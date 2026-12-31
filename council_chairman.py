@@ -335,6 +335,37 @@ def _safe_peer_review_metadata(value: Any) -> dict:
     return safe
 
 
+
+def _participant_context_assessment(context_mode: Any, participant_stage: Any, peer_review_receipt: Any = None, seat_key: Any = None) -> str:
+    """Classify same-Request peer exposure using application-owned dispatch metadata."""
+    mode = str(context_mode or "UNCONFIRMED").strip().upper()
+    stage = str(participant_stage or "STANDARD_RESPONSE").strip().upper()
+    receipt = peer_review_receipt if isinstance(peer_review_receipt, dict) else {}
+    seat = str(seat_key or "").strip()
+    try:
+        source_round = int(receipt.get("source_round") or 0)
+    except (TypeError, ValueError):
+        source_round = 0
+    receipt_valid = bool(
+        receipt.get("schema") == "ai-council-peer-review-receipt/v1"
+        and str(receipt.get("target_seat_key") or "").strip() == seat
+        and re.fullmatch(r"[0-9a-f]{64}", str(receipt.get("original_response_sha256") or "").lower())
+        and re.fullmatch(r"[0-9a-f]{64}", str(receipt.get("packet_sha256") or "").lower())
+        and source_round > 0
+    )
+    if stage == "PEER_REVIEW_REVISION" and mode == "REQUEST_SCOPED_PEER_REVIEW" and receipt_valid:
+        return "PEER_REVIEW_INFORMED"
+    if (
+        (stage == "STANDARD_RESPONSE" and mode == "PARALLEL_FROZEN_REQUEST_CONTEXT")
+        or (stage in {"STANDARD_RESPONSE", "INDEPENDENT_FIRST_PASS"} and mode == "ISOLATED_PEER_OUTPUTS")
+        or (stage == "INDEPENDENT_FIRST_PASS" and mode == "INDEPENDENT_FIRST_PASS")
+    ):
+        return "SAME_ROUND_PEER_ISOLATED"
+    if mode in {"SHARED_CONVERSATION_CONTEXT", "SHARED_PRIOR_RESULTS", "CUMULATIVE_SHARED_CONTEXT"}:
+        return "SHARED_CONTEXT_POSSIBLE"
+    return "INDEPENDENCE_NOT_PROVEN"
+
+
 def build_council_chairman_prompt(
     user_prompt: str,
     results: Any,
@@ -441,6 +472,10 @@ def build_council_chairman_prompt(
             "round": item["round"],
             "participant_context_mode": item["participant_context_mode"],
             "participant_stage": item["participant_stage"],
+            "participant_context_assessment": _participant_context_assessment(
+                item["participant_context_mode"], item["participant_stage"],
+                item["peer_review_receipt"], item["seat_key"],
+            ),
             "peer_review_receipt": item["peer_review_receipt"],
             "provider_finish_reason": item["provider_finish_reason"],
             "response_sha256": digest,
@@ -459,6 +494,10 @@ def build_council_chairman_prompt(
             "round": item["round"],
             "participant_context_mode": item["participant_context_mode"],
             "participant_stage": item["participant_stage"],
+            "participant_context_assessment": _participant_context_assessment(
+                item["participant_context_mode"], item["participant_stage"],
+                item["peer_review_receipt"], item["seat_key"],
+            ),
             "peer_review_receipt": item["peer_review_receipt"],
             "response_text": content,
             "quote_candidates": quote_candidates,
@@ -570,7 +609,7 @@ def build_council_chairman_prompt(
         "the evidence-backed executive summary; describe them as participant assertions or list "
         "them under uncertainties. Do not invent source metadata, citations, quotations or consensus.\n\n"
         "CHAIRMAN ROLE SCOPE OVERRIDE (CRITICAL): You are the Chairman, not a participant. Compare every usable participant source included in this exact Request's source manifest, including completed SUCCESS responses and explicitly truncated PARTIAL responses. For a PARTIAL source, use only text actually present, preserve its truncated status, and never describe it as complete. Exclude sources that fail the application status/provenance contract. Preserve each source ID, provider identity, model identity, response hash and completion status. Do not claim access to any response outside this manifest, and do not infer that every participant saw every other participant's answer. All rules against fabricated facts, citations, measurements and quotations, and all uncertainty/missing-evidence requirements remain in force.\n\n"
-        "SINGLE-PASS SHARED CONTEXT (CRITICAL): Each selected participant is called once in the one canonical Round. Participant context may be cumulative in dispatch order: a later participant can receive an earlier completed result, while an earlier participant cannot receive a later result that did not yet exist. Each source entry includes participant_context_mode as a dispatch-mode label; that label alone is NOT proof that a specific peer response was delivered in that participant's prepared request. Treat source responses as separately attributable records, but do not call them independent answers unless actual per-source delivery evidence establishes independence. Do not treat agreement between context-sharing participants as independent corroboration. Compare the actual saved source texts, identify any borrowing or dependency visible in the text or receipts, and independently recompute technical results from the user's supplied data. There is no Stage A, Stage B, peer-review revision or second participant call in this design.\n\n"
+        "PARTICIPANT CONTEXT AND CORROBORATION (CRITICAL): Use the application-issued participant_context_assessment on every source; do not infer peer exposure from provider prose or arrival order. SAME_ROUND_PEER_ISOLATED means the participant received frozen pre-Round context without other participant answers from this same Request. These are separate first-pass analyses for this Request, not independent external publications and not proof of truth. PEER_REVIEW_INFORMED means the response was revised after peer material was supplied; it is useful review, not blind corroboration. SHARED_CONTEXT_POSSIBLE means prior participant material may have been present; do not count agreement as independent corroboration. INDEPENDENCE_NOT_PROVEN means the available dispatch metadata is insufficient. Preserve these distinctions in consensus and disagreement analysis. Model agreement never establishes factual truth; recalculate technical results from user-supplied data and explain material conflicts rather than averaging incompatible answers.\n\n"
         "SOURCE COMPLETION STATUS (CRITICAL): Each source_manifest entry includes source_status and a safe provider_finish_reason. "
         "PARTIAL means the application retained a non-empty response stopped by the provider output limit; "
         "use only text actually present and never describe that source as complete. "
@@ -2106,6 +2145,10 @@ def parse_council_chairman_output(
             "round": int(item.get("round") or 0),
             "participant_context_mode": str(item.get("participant_context_mode") or "UNCONFIRMED")[:48],
             "participant_stage": str(item.get("participant_stage") or "STANDARD_RESPONSE")[:48],
+            "participant_context_assessment": _participant_context_assessment(
+                item.get("participant_context_mode"), item.get("participant_stage"),
+                item.get("peer_review_receipt"), item.get("seat_key"),
+            ),
             "peer_review_receipt": _safe_peer_review_metadata(item.get("peer_review_receipt")),
             "provider_finish_reason": _safe_provider_finish_reason(item.get("provider_finish_reason")),
             "response_sha256": str(item.get("response_sha256") or "")[:64],
@@ -2410,3 +2453,243 @@ def parse_council_chairman_output(
     result["status"] = "READY" if values_valid and not unsupported and not engineering_diagnostics else "PARTIAL"
     return result
 
+
+
+def _decision_context_scope(source_ids: list[str], sources: dict[str, dict]) -> str:
+    values = [str(sources.get(source_id, {}).get("participant_context_assessment") or "INDEPENDENCE_NOT_PROVEN") for source_id in source_ids if source_id in sources]
+    if not values:
+        return "NO_SOURCE_CONTEXT"
+    if len(values) == 1:
+        return values[0]
+    if all(value == "SAME_ROUND_PEER_ISOLATED" for value in values):
+        return "SAME_ROUND_ISOLATED_CONVERGENCE"
+    if "PEER_REVIEW_INFORMED" in values:
+        return "PEER_REVIEW_INFORMED_MIX"
+    if "SHARED_CONTEXT_POSSIBLE" in values:
+        return "SHARED_CONTEXT_POSSIBLE"
+    return "INDEPENDENCE_NOT_PROVEN"
+
+
+def build_council_chairman_decision_evidence_record(
+    chairman_result: Any,
+    *,
+    request_id: Any,
+    deterministic_accuracy_audit: Any = None,
+) -> dict:
+    """Deterministic local evidence projection of a persisted READY Chairman result."""
+    chairman = chairman_result if isinstance(chairman_result, dict) else {}
+    rid = str(request_id or "").strip()
+    identity = {"schema": "ai-council-chairman-decision-evidence/v1", "request_id": rid}
+    if not rid:
+        return {**identity, "status": "NOT_AVAILABLE"}
+    if str(chairman.get("status") or "").upper() != "READY":
+        return {**identity, "status": "NOT_READY"}
+    if str(chairman.get("request_id") or rid).strip() != rid:
+        return {**identity, "status": "IDENTITY_MISMATCH"}
+
+    issues: list[str] = []
+    rounds: set[int] = set()
+    source_map: dict[str, dict] = {}
+    source_registry: list[dict] = []
+    manifest = chairman.get("source_manifest")
+    for row in (manifest if isinstance(manifest, list) else [])[:MAX_SOURCES]:
+        if not isinstance(row, dict):
+            issues.append("SOURCE_ROW_INVALID")
+            continue
+        source_id = str(row.get("source_id") or "").strip()
+        digest = str(row.get("response_sha256") or "").lower().strip()
+        try:
+            round_no = int(row.get("round") or 0)
+            char_count = int(row.get("content_chars") or 0)
+        except (TypeError, ValueError):
+            round_no, char_count = 0, 0
+        if not re.fullmatch("source-[0-9]{1,3}", source_id) or source_id in source_map:
+            issues.append("SOURCE_ID_INVALID_OR_DUPLICATE")
+            continue
+        if round_no <= 0:
+            issues.append("SOURCE_ROUND_INVALID")
+        else:
+            rounds.add(round_no)
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            issues.append("SOURCE_RESPONSE_HASH_INVALID")
+        mode = str(row.get("participant_context_mode") or "UNCONFIRMED")[:48]
+        stage = str(row.get("participant_stage") or "STANDARD_RESPONSE")[:48]
+        source = {
+            "source_id": source_id,
+            "provider": _clean_string(str(row.get("provider") or row.get("seat_key") or "Unknown"), 100),
+            "seat_key": _clean_string(str(row.get("seat_key") or ""), 80),
+            "model": _clean_string(str(row.get("model") or ""), 160),
+            "round": round_no,
+            "source_status": str(row.get("source_status") or "UNKNOWN")[:24],
+            "participant_context_mode": mode,
+            "participant_stage": stage,
+            "participant_context_assessment": _participant_context_assessment(mode, stage, row.get("peer_review_receipt"), row.get("seat_key")),
+            "response_sha256": digest,
+            "content_chars": max(0, min(1_000_000, char_count)),
+        }
+        source_map[source_id] = source
+        source_registry.append(source)
+    if len(source_registry) < 2:
+        issues.append("TWO_SOURCE_RECORDS_REQUIRED")
+    if len(rounds) != 1:
+        issues.append("SOURCE_ROUND_MISMATCH")
+
+    evidence_labels = {
+        "SOURCE_REFERENCED_NOT_VERIFIED": "مرجع مشارك غير متحقق خارجيًا",
+        "PROVIDER_AGREEMENT_ONLY": "اتفاق في إجابات المشاركين فقط",
+        "REASONED_INFERENCE": "استنتاج تحليلي",
+        "CONFLICTING_PROVIDER_INPUTS": "تعارض بين مدخلات المشاركين",
+        "NOT_ESTABLISHED": "غير مثبت من المدخلات المتاحة",
+    }
+    findings_out = []
+    quote_count = 0
+    raw_findings = chairman.get("key_findings")
+    for index, item in enumerate((raw_findings if isinstance(raw_findings, list) else [])[:80], 1):
+        if not isinstance(item, dict):
+            issues.append("FINDING_ROW_INVALID")
+            continue
+        statement = _clean_string(str(item.get("finding") or ""), 2000)
+        if not statement:
+            issues.append("FINDING_TEXT_MISSING")
+            continue
+        evidence_status = str(item.get("evidence_status") or "NOT_ESTABLISHED").upper()
+        if evidence_status not in evidence_labels:
+            evidence_status = "NOT_ESTABLISHED"
+            issues.append("FINDING_EVIDENCE_STATUS_INVALID")
+        source_ids = []
+        for value in (item.get("source_ids") if isinstance(item.get("source_ids"), list) else [])[:MAX_SOURCES]:
+            source_id = str(value or "").strip()
+            if source_id in source_map and source_id not in source_ids:
+                source_ids.append(source_id)
+            else:
+                issues.append("FINDING_SOURCE_ID_UNBOUND")
+        quotes = []
+        for quote in (item.get("evidence_quotes") if isinstance(item.get("evidence_quotes"), list) else [])[:MAX_SOURCES]:
+            if not isinstance(quote, dict):
+                issues.append("QUOTE_ROW_INVALID")
+                continue
+            source_id = str(quote.get("source_id") or "").strip()
+            excerpt = _clean_string(str(quote.get("excerpt") or ""), MAX_EVIDENCE_QUOTE_CHARS)
+            if source_id not in source_map or source_id not in source_ids or len(excerpt) < MIN_EVIDENCE_QUOTE_CHARS:
+                issues.append("QUOTE_SOURCE_OR_TEXT_INVALID")
+                continue
+            quote_count += 1
+            quotes.append({
+                "source_id": source_id,
+                "provider": source_map[source_id]["provider"],
+                "model": source_map[source_id]["model"],
+                "source_response_sha256": source_map[source_id]["response_sha256"],
+                "excerpt": excerpt,
+                "excerpt_sha256": hashlib.sha256(excerpt.encode("utf-8")).hexdigest(),
+                "validation_basis": "CHAIRMAN_PARSER_VERBATIM_SOURCE_CHECK",
+            })
+        if evidence_status not in {"NOT_ESTABLISHED", "REASONED_INFERENCE"} and source_ids and not quotes:
+            issues.append("FINDING_HAS_NO_BOUND_EXCERPT")
+        seed = json.dumps([rid, sorted(rounds), index, statement, source_ids, evidence_status], ensure_ascii=False, separators=(",", ":"))
+        findings_out.append({
+            "claim_id": "F-" + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:12],
+            "finding": statement,
+            "evidence_status": evidence_status,
+            "evidence_status_label": evidence_labels[evidence_status],
+            "source_ids": source_ids,
+            "context_scope": _decision_context_scope(source_ids, source_map),
+            "evidence_quotes": quotes,
+        })
+
+    comparisons = []
+    raw_comparisons = chairman.get("comparison_matrix")
+    for row in (raw_comparisons if isinstance(raw_comparisons, list) else [])[:MAX_COMPARISON_ROWS]:
+        if not isinstance(row, dict):
+            issues.append("COMPARISON_ROW_INVALID")
+            continue
+        ids = []
+        for participant in (row.get("participants") if isinstance(row.get("participants"), list) else [])[:MAX_SOURCES]:
+            if not isinstance(participant, dict):
+                continue
+            source_id = str(participant.get("source_id") or "").strip()
+            if source_id in source_map and source_id not in ids:
+                ids.append(source_id)
+            elif source_id:
+                issues.append("COMPARISON_SOURCE_ID_UNBOUND")
+        comparisons.append({
+            "aspect": _clean_string(str(row.get("aspect") or ""), 300),
+            "classification": str(row.get("classification") or "NOT_COMPARABLE")[:40],
+            "participant_coverage_complete": row.get("participant_coverage_complete") is True,
+            "source_ids": ids,
+        })
+
+    def statement_rows(value: Any) -> list[dict]:
+        result = []
+        for row in (value if isinstance(value, list) else [])[:40]:
+            if isinstance(row, dict):
+                statement = _clean_string(str(row.get("statement") or ""), 1200)
+                raw_ids = row.get("source_ids")
+            else:
+                statement, raw_ids = _clean_string(str(row or ""), 1200), []
+            if not statement:
+                continue
+            ids = []
+            for raw_id in (raw_ids if isinstance(raw_ids, list) else [])[:MAX_SOURCES]:
+                source_id = str(raw_id)
+                if source_id in source_map and source_id not in ids:
+                    ids.append(source_id)
+                elif source_id:
+                    issues.append("STATEMENT_SOURCE_ID_UNBOUND")
+            result.append({"statement": statement, "source_ids": ids})
+        return result
+
+    quality = []
+    for row in (chairman.get("source_quality") if isinstance(chairman.get("source_quality"), list) else [])[:MAX_SOURCES]:
+        if isinstance(row, dict):
+            source_id = str(row.get("source_id") or "").strip()
+            if source_id in source_map:
+                quality.append({"source_id": source_id, "assessment": str(row.get("assessment") or "INSUFFICIENT")[:40]})
+            else:
+                issues.append("SOURCE_QUALITY_ID_UNBOUND")
+    check_rows = deterministic_accuracy_audit
+    if not isinstance(check_rows, list):
+        check_rows = chairman.get("deterministic_accuracy_audit")
+    local_checks = []
+    for row in (check_rows if isinstance(check_rows, list) else [])[:80]:
+        if isinstance(row, dict):
+            source_id = str(row.get("source_id") or "")
+            if source_id and source_id not in source_map:
+                issues.append("LOCAL_CHECK_SOURCE_UNBOUND")
+            local_checks.append({
+                "case_number": row.get("case_number"),
+                "source_id": source_id,
+                "validator": _clean_string(str(row.get("validator") or ""), 120),
+                "accuracy_assessment": str(row.get("accuracy_assessment") or "UNVERIFIED")[:40],
+                "coverage": str(row.get("coverage") or "UNCLEAR")[:40],
+            })
+
+    record = {
+        **identity,
+        "status": "PARTIAL" if issues else "READY",
+        "round": next(iter(rounds)) if len(rounds) == 1 else None,
+        "source_registry": source_registry,
+        "findings": findings_out,
+        "comparison_matrix": comparisons,
+        "source_quality": quality,
+        "consensus_points": statement_rows(chairman.get("consensus_points")),
+        "disagreements": statement_rows(chairman.get("disagreements")),
+        "local_deterministic_checks": local_checks,
+        "summary": {
+            "source_count": len(source_registry),
+            "finding_count": len(findings_out),
+            "quote_count": quote_count,
+            "comparison_count": len(comparisons),
+            "source_context_isolated_count": sum(1 for row in source_registry if row["participant_context_assessment"] == "SAME_ROUND_PEER_ISOLATED"),
+            "validation_issue_count": len(set(issues)),
+        },
+        "validation_issues": sorted(set(issues)),
+        "limitations": [
+            "الاقتباس يثبت أن النص ورد في إجابة المصدر؛ ولا يثبت وحده صحة الادعاء أو صحة المرجع الذي ذكره المشارك.",
+            "بصمة الرد تربط السجل بإجابة المصدر المحفوظة، لكنها ليست شهادة بصحة المحتوى العلمي.",
+            "الإجابات الأولية المعزولة داخل الجولة لا تمثل تحققًا من مصدر خارجي مستقل.",
+            "السجل محلي فقط؛ لا يجلب مراجع ولا يستدعي نموذجًا أو شبكة.",
+        ],
+    }
+    canonical = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    record["integrity_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return record
