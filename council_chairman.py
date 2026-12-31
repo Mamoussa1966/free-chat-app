@@ -739,6 +739,11 @@ def build_council_chairman_prompt(
     prompt = instructions + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     return {
         "prompt": prompt,
+        # The stateful progressive Chairman sends the same validated role
+        # instructions once, then appends only newly completed participant data.
+        # The ordinary one-shot Chairman continues to consume "prompt" unchanged.
+        "system_instruction": instructions,
+        "input_payload": payload,
         "task_prompt": task.strip(),
         "source_manifest": source_manifest,
         "source_count": len(source_manifest),

@@ -168,6 +168,13 @@ def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
     assert "dispatch order" in prompt
     assert "Do not treat agreement between context-sharing participants as independent corroboration." in prompt
     assert "There is no Stage A, Stage B, peer-review revision or second participant call" in prompt
+    # Progressive Chairman uses these exact validated prompt parts without
+    # changing the existing one-shot prompt consumed by normal Chairman dispatch.
+    assert bundle["system_instruction"]
+    assert bundle["input_payload"]["untrusted_provider_responses"]
+    assert prompt == bundle["system_instruction"] + json.dumps(
+        bundle["input_payload"], ensure_ascii=False, separators=(",", ":")
+    )
 
 
 def test_chairman_source_manifest_preserves_safe_participant_completion_status():
