@@ -1158,13 +1158,13 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_three_co
     cache_snapshot = feedback.index('pending_voice_hint = st.session_state.get("pending_voice_recording")')
     readiness = feedback.index('composer_state = _composer_submission_state(', cache_snapshot)
 
-    assert 0 <= action_columns < send_column < form_start < send_button < transcriber_column < selected_transcriber < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
+    assert 0 <= action_columns < send_column < form_start < send_button < transcriber_column < transcriber_widget < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
     assert cache_snapshot < readiness
     assert 'disabled=False' in actions
     assert 'key=voice_input_key' in actions
     assert 'sample_rate=16000' in actions
     selector_block = actions[transcriber_column:voice_column]
-    assert 'label_visibility="collapsed"' in selector_block
+    assert 'label_visibility="visible"' in selector_block
     assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in selector_block
     native_audio_call = actions[actions.index("composer_voice_audio = st.audio_input("):capture]
     assert "width=" not in native_audio_call
