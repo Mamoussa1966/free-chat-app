@@ -717,6 +717,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert not advanced_tooltip.is_visible(), (
                 "Advanced Options help message should disappear automatically after five seconds."
             )
+            # Restore the original collapsed state so the rest of the mobile
+            # acceptance continues to verify the default main-room layout.
+            advanced_panel.locator("[data-testid='stExpander'] summary").click()
+            participant_panel.locator("[data-testid='stExpander'] summary").click()
             page.mouse.move(5, 5)
             page.wait_for_timeout(120)
 
