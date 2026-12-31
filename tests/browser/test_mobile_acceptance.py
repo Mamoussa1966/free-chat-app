@@ -665,8 +665,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     return {
                         animationName: style.animationName,
                         animationDuration: style.animationDuration,
-                        contentHeight: element.scrollHeight,
-                        lineHeight: parseFloat(style.lineHeight),
+                        range: (() => {
+                            const textRange = document.createRange();
+                            textRange.selectNodeContents(element);
+                            return [...textRange.getClientRects()].filter(
+                                line => line.width > 0 && line.height > 0
+                            ).length;
+                        })(),
                         left: rect.left,
                         right: rect.right,
                         viewportWidth: window.innerWidth
@@ -675,7 +680,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             )
             assert participant_timer["animationName"] == "council-inline-help-auto-dismiss", participant_timer
             assert participant_timer["animationDuration"] == "5s", participant_timer
-            assert participant_timer["contentHeight"] > participant_timer["lineHeight"] * 1.2, participant_timer
+            assert participant_timer["range"] >= 2, participant_timer
             assert participant_timer["left"] >= -1, participant_timer
             assert participant_timer["right"] <= participant_timer["viewportWidth"] + 1, participant_timer
             page.wait_for_timeout(5_250)
@@ -706,8 +711,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     return {
                         animationName: style.animationName,
                         animationDuration: style.animationDuration,
-                        contentHeight: element.scrollHeight,
-                        lineHeight: parseFloat(style.lineHeight),
+                        range: (() => {
+                            const textRange = document.createRange();
+                            textRange.selectNodeContents(element);
+                            return [...textRange.getClientRects()].filter(
+                                line => line.width > 0 && line.height > 0
+                            ).length;
+                        })(),
                         left: rect.left,
                         right: rect.right,
                         viewportWidth: window.innerWidth
@@ -716,7 +726,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             )
             assert advanced_timer["animationName"] == "council-inline-help-auto-dismiss", advanced_timer
             assert advanced_timer["animationDuration"] == "5s", advanced_timer
-            assert advanced_timer["contentHeight"] > advanced_timer["lineHeight"] * 1.2, advanced_timer
+            assert advanced_timer["range"] >= 2, advanced_timer
             assert advanced_timer["left"] >= -1, advanced_timer
             assert advanced_timer["right"] <= advanced_timer["viewportWidth"] + 1, advanced_timer
             page.wait_for_timeout(5_250)
