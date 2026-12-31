@@ -720,6 +720,60 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 assert row_label_bounds["y"] - 2 <= marker_center_y <= (
                     row_label_bounds["y"] + min(24, row_label_bounds["height"])
                 ), (help_key, marker_bounds, row_label_bounds)
+
+                # Native checkbox order must remain: square first, Arabic text
+                # immediately to its right, while the help marker stays farther right.
+                checkbox_root_for_row = row.locator("[data-testid='stCheckbox']")
+                if checkbox_root_for_row.count():
+                    checkbox_label_for_row = checkbox_root_for_row.locator("label")
+                    checkbox_frame_for_row = checkbox_label_for_row.locator(
+                        ":scope > div:first-of-type"
+                    )
+                    checkbox_text_for_row = checkbox_label_for_row.locator(
+                        ":scope > div:nth-of-type(2)"
+                    )
+                    assert checkbox_frame_for_row.count() == 1, help_key
+                    assert checkbox_text_for_row.count() == 1, help_key
+                    order_metrics = checkbox_label_for_row.evaluate(
+                        """label => {
+                            const frame = label.querySelector(':scope > div:first-of-type');
+                            const text = label.querySelector(':scope > div:nth-of-type(2)');
+                            const frameRect = frame.getBoundingClientRect();
+                            const textRect = text.getBoundingClientRect();
+                            const style = getComputedStyle(text);
+                            const labelStyle = getComputedStyle(label);
+                            return {
+                                frameRight: frameRect.right,
+                                textLeft: textRect.left,
+                                textRight: textRect.right,
+                                markerLeft: null,
+                                labelDirection: labelStyle.direction,
+                                labelDisplay: labelStyle.display,
+                                labelFlexDirection: labelStyle.flexDirection,
+                                direction: style.direction,
+                                textAlign: style.textAlign,
+                                whiteSpace: style.whiteSpace,
+                                scrollWidth: text.scrollWidth,
+                                clientWidth: text.clientWidth
+                            };
+                        }"""
+                    )
+                    order_metrics["markerLeft"] = marker_bounds["x"]
+                    assert order_metrics["frameRight"] <= order_metrics["textLeft"] + 2, (
+                        help_key, order_metrics
+                    )
+                    assert order_metrics["textRight"] <= order_metrics["markerLeft"] + 2, (
+                        help_key, order_metrics
+                    )
+                    assert order_metrics["labelDirection"] == "ltr", (help_key, order_metrics)
+                    assert order_metrics["labelDisplay"] == "flex", (help_key, order_metrics)
+                    assert order_metrics["labelFlexDirection"] == "row", (help_key, order_metrics)
+                    assert order_metrics["direction"] == "rtl", (help_key, order_metrics)
+                    assert order_metrics["textAlign"] == "right", (help_key, order_metrics)
+                    assert order_metrics["whiteSpace"] == "normal", (help_key, order_metrics)
+                    assert order_metrics["scrollWidth"] <= order_metrics["clientWidth"] + 1, (
+                        help_key, order_metrics
+                    )
                 help_button.click()
                 help_message = page.locator(
                     f'.council-inline-help-message[data-help-key="{help_key}"]'
@@ -771,7 +825,11 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             chairman_checkbox_label = chairman_row.locator(
                 "[data-testid='stCheckbox'] label"
             )
-            chairman_label_metrics = chairman_checkbox_label.evaluate(
+            chairman_checkbox_text = chairman_checkbox_label.locator(
+                ":scope > div:nth-of-type(2)"
+            )
+            assert chairman_checkbox_text.count() == 1, "Chairman text block is missing."
+            chairman_label_metrics = chairman_checkbox_text.evaluate(
                 """element => {
                     const range = document.createRange();
                     range.selectNodeContents(element);
@@ -787,6 +845,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                         clientWidth: element.clientWidth,
                         left: rect.left,
                         right: rect.right,
+                        direction: style.direction,
+                        textAlign: style.textAlign,
                         whiteSpace: style.whiteSpace
                     };
                 }"""
@@ -798,6 +858,8 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert chairman_label_metrics["scrollWidth"] <= (
                 chairman_label_metrics["clientWidth"] + 1
             ), chairman_label_metrics
+            assert chairman_label_metrics["direction"] == "rtl", chairman_label_metrics
+            assert chairman_label_metrics["textAlign"] == "right", chairman_label_metrics
             assert chairman_label_metrics["whiteSpace"] == "normal", chairman_label_metrics
             chairman_marker = chairman_row.locator(
                 ".st-key-council-help-trigger-advanced-chairman button"
