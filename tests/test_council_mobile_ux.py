@@ -1164,7 +1164,12 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_three_co
     assert 'key=voice_input_key' in actions
     assert 'sample_rate=16000' in actions
     selector_block = actions[transcriber_column:voice_column]
-    assert 'label_visibility="visible"' in selector_block
+    assert 'with st.popover("⌄", help="فتح قائمة محرك التفريغ")' in selector_block
+    assert 'st.markdown("**محرك التفريغ**")' in selector_block
+    assert 'st.radio(' in selector_block
+    assert 'label_visibility="collapsed"' in selector_block
+    assert '"whisper-large-v3": "Whisper Large v3"' in selector_block
+    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in selector_block
     assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in selector_block
     native_audio_call = actions[actions.index("composer_voice_audio = st.audio_input("):capture]
     assert "width=" not in native_audio_call
