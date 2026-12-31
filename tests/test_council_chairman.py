@@ -5190,3 +5190,37 @@ def test_peer_review_context_requires_proof_the_packet_reached_the_target():
         request_id=REQUEST_ID,
     )
     assert unproven["source_manifest"][0]["participant_context_assessment"] == "INDEPENDENCE_NOT_PROVEN"
+
+def test_decision_evidence_record_shows_only_chairman_linked_sources_and_preserves_open_questions():
+    bundle = build_council_chairman_prompt(
+        "قارن النتائج.",
+        [
+            _source("groq_cloud", "Groq Cloud", "المصدر الذي استند إليه الرئيس."),
+            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "مشارك لم يستشهد به الرئيس."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    chairman = {
+        "status": "READY",
+        "request_id": REQUEST_ID,
+        "source_manifest": bundle["source_manifest"],
+        "referenced_source_ids": ["source-1"],
+        "key_findings": [{
+            "finding": "النتيجة المدعومة.",
+            "source_ids": ["source-1"],
+            "evidence_status": "SOURCE_REFERENCED_NOT_VERIFIED",
+            "evidence_quotes": [{"source_id": "source-1", "excerpt": "المصدر الذي استند إليه الرئيس."}],
+        }],
+        "disagreements": [{"statement": "اختلف المشاركان حول الافتراض.", "source_ids": ["source-1"]}],
+        "risks_and_limitations": ["لا تتوفر قراءة مباشرة لدرجة الحرارة."],
+        "uncertainties": ["يلزم قياس درجة الحرارة الفعلية."],
+        "comparison_matrix": [],
+        "source_quality": [],
+    }
+    record = build_council_chairman_decision_evidence_record(chairman, request_id=REQUEST_ID)
+    assert record["status"] == "READY"
+    assert [row["source_id"] for row in record["source_registry"]] == ["source-1"]
+    assert record["chairman_limitations"] == [{"statement": "لا تتوفر قراءة مباشرة لدرجة الحرارة.", "source_ids": []}]
+    assert record["open_questions"] == [{"statement": "يلزم قياس درجة الحرارة الفعلية.", "source_ids": []}]
+    assert record["disagreements"] == [{"statement": "اختلف المشاركان حول الافتراض.", "source_ids": ["source-1"]}]
+

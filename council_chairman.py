@@ -2531,8 +2531,6 @@ def build_council_chairman_decision_evidence_record(
         }
         source_map[source_id] = source
         source_registry.append(source)
-    if len(source_registry) < 2:
-        issues.append("TWO_SOURCE_RECORDS_REQUIRED")
     if len(rounds) != 1:
         issues.append("SOURCE_ROUND_MISMATCH")
 
@@ -2665,23 +2663,60 @@ def build_council_chairman_decision_evidence_record(
                 "coverage": str(row.get("coverage") or "UNCLEAR")[:40],
             })
 
+    # Only list participants explicitly cited by the Chairman's own structured output.
+    relied_source_ids: set[str] = set()
+    raw_referenced_ids = chairman.get("referenced_source_ids")
+    if isinstance(raw_referenced_ids, list):
+        for raw_id in raw_referenced_ids[:MAX_SOURCES]:
+            source_id = str(raw_id or "").strip()
+            if source_id in source_map:
+                relied_source_ids.add(source_id)
+            elif source_id:
+                issues.append("REFERENCED_SOURCE_ID_UNBOUND")
+    for row in (raw_findings if isinstance(raw_findings, list) else []):
+        if isinstance(row, dict) and isinstance(row.get("source_ids"), list):
+            relied_source_ids.update(str(x or "").strip() for x in row["source_ids"] if str(x or "").strip() in source_map)
+    for row in (raw_comparisons if isinstance(raw_comparisons, list) else []):
+        if isinstance(row, dict):
+            for participant in (row.get("participants") if isinstance(row.get("participants"), list) else []):
+                if isinstance(participant, dict):
+                    source_id = str(participant.get("source_id") or "").strip()
+                    if source_id in source_map:
+                        relied_source_ids.add(source_id)
+    for field in ("consensus_points", "disagreements"):
+        for row in (chairman.get(field) if isinstance(chairman.get(field), list) else []):
+            if isinstance(row, dict):
+                for source_id in (row.get("source_ids") if isinstance(row.get("source_ids"), list) else []):
+                    if str(source_id) in source_map:
+                        relied_source_ids.add(str(source_id))
+    for row in (chairman.get("source_quality") if isinstance(chairman.get("source_quality"), list) else []):
+        if isinstance(row, dict) and str(row.get("source_id") or "") in source_map:
+            relied_source_ids.add(str(row.get("source_id")))
+    if not relied_source_ids:
+        issues.append("NO_CHAIRMAN_LINKED_SOURCES")
+    relied_source_registry = [row for row in source_registry if row["source_id"] in relied_source_ids]
+    chairman_limitations = statement_rows(chairman.get("risks_and_limitations"))
+    open_questions = statement_rows(chairman.get("uncertainties"))
+
     record = {
         **identity,
         "status": "PARTIAL" if issues else "READY",
         "round": next(iter(rounds)) if len(rounds) == 1 else None,
-        "source_registry": source_registry,
+        "source_registry": relied_source_registry,
         "findings": findings_out,
         "comparison_matrix": comparisons,
         "source_quality": quality,
         "consensus_points": statement_rows(chairman.get("consensus_points")),
         "disagreements": statement_rows(chairman.get("disagreements")),
+        "chairman_limitations": chairman_limitations,
+        "open_questions": open_questions,
         "local_deterministic_checks": local_checks,
         "summary": {
-            "source_count": len(source_registry),
+            "source_count": len(relied_source_registry),
             "finding_count": len(findings_out),
             "quote_count": quote_count,
             "comparison_count": len(comparisons),
-            "source_context_isolated_count": sum(1 for row in source_registry if row["participant_context_assessment"] == "SAME_ROUND_PEER_ISOLATED"),
+            "source_context_isolated_count": sum(1 for row in relied_source_registry if row["participant_context_assessment"] == "SAME_ROUND_PEER_ISOLATED"),
             "validation_issue_count": len(set(issues)),
         },
         "validation_issues": sorted(set(issues)),

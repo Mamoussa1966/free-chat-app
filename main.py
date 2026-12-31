@@ -5846,7 +5846,7 @@ def _saved_request_ui_recovery_snapshot(chat: dict, request_id: str) -> dict | N
 
 
 def _render_chairman_decision_evidence_record(chairman: dict, request_record: dict, deterministic_audit: list[dict]) -> None:
-    """Render a provenance ledger reconstructed from the saved Chairman result."""
+    """Render only Chairman-attributed evidence from the saved final result."""
     record = build_council_chairman_decision_evidence_record(
         chairman,
         request_id=str((request_record or {}).get("request_id") or ""),
@@ -5854,85 +5854,57 @@ def _render_chairman_decision_evidence_record(chairman: dict, request_record: di
     )
     if not isinstance(record, dict) or record.get("status") in {"NOT_READY", "NOT_AVAILABLE", "IDENTITY_MISMATCH"}:
         return
-    context_labels = {
-        "SAME_ROUND_PEER_ISOLATED": "إجابة أولية معزولة عن إجابات المشاركين في الجولة نفسها",
-        "PEER_REVIEW_INFORMED": "إجابة مراجعة بعد الاطلاع على مدخلات الأقران",
-        "SHARED_CONTEXT_POSSIBLE": "قد تتضمن سياقًا مشتركًا أو نتائج سابقة",
-        "INDEPENDENCE_NOT_PROVEN": "استقلال السياق غير مثبت",
-    }
-    scope_labels = {
-        "SAME_ROUND_ISOLATED_CONVERGENCE": "توافق أولي بين إجابات معزولة عن بعضها داخل هذه الجولة؛ ليس تحققًا خارجيًا",
-        "PEER_REVIEW_INFORMED_MIX": "اتفاق قد يكون متأثرًا بمراجعة الأقران",
-        "SHARED_CONTEXT_POSSIBLE": "اتفاق في سياق قد يكون مشتركًا",
-        "INDEPENDENCE_NOT_PROVEN": "لا يمكن إثبات استقلال مصادر الاتفاق",
-        "NO_SOURCE_CONTEXT": "لا يوجد مصدر مشارك مسند",
-    }
-    with st.expander("🧾 سجل أدلة الحكم النهائي — Decision Evidence Record", expanded=False):
-        st.caption("سجل محلي مشتق من نتيجة Chairman المحفوظة. لا يغيّر الحكم أو إجابات المشاركين ولا يستدعي نموذجًا أو شبكة.")
-        summary = record.get("summary") if isinstance(record.get("summary"), dict) else {}
-        st.caption(
-            f"المصادر: {summary.get('source_count', 0)} · النتائج: {summary.get('finding_count', 0)} · "
-            f"الاقتباسات: {summary.get('quote_count', 0)} · المقارنات: {summary.get('comparison_count', 0)} · "
-            f"إجابات أولية معزولة سياقيًا: {summary.get('source_context_isolated_count', 0)}"
-        )
+    with st.expander("كيف بُني هذا الحكم؟", expanded=False):
+        st.caption("توثيق محلي منفصل عن الحكم النهائي؛ لا يغيّر نصه ولا يستدعي أي نموذج أو اتصال شبكي.")
         if record.get("status") != "READY":
-            st.warning("سجل الأدلة جزئي؛ تعذّر ربط بعض الإحالات بمصدر صالح. لا يؤثر ذلك في نص Chairman المحفوظ.")
-        st.markdown("**سجل المصادر الداخلة في الحكم**")
-        for source in record.get("source_registry", []):
-            if not isinstance(source, dict):
-                continue
-            digest = str(source.get("response_sha256") or "")
-            context = str(source.get("participant_context_assessment") or "INDEPENDENCE_NOT_PROVEN")
-            st.caption(
-                f"{source.get('source_id')} · {source.get('provider')} · {source.get('model') or 'النموذج غير مسجل'} · "
-                f"Round {source.get('round') or '?'} · {source.get('source_status') or 'UNKNOWN'}"
-            )
-            st.caption(f"السياق: {context_labels.get(context, context)} · بصمة الرد: {digest[:20]}…")
-        st.markdown("**النتائج والاقتباسات التي استند إليها الحكم**")
-        for finding in record.get("findings", []):
-            if not isinstance(finding, dict):
-                continue
-            st.markdown(f"**{finding.get('claim_id')} · {finding.get('evidence_status_label')}**")
-            st.write(str(finding.get("finding") or ""))
-            ids = finding.get("source_ids") if isinstance(finding.get("source_ids"), list) else []
-            st.caption(
-                f"المصادر: {', '.join(ids) if ids else 'لا يوجد مصدر مشارك مباشر'} · "
-                + scope_labels.get(str(finding.get("context_scope") or ""), "نطاق السياق غير مثبت")
-            )
-            for quote in finding.get("evidence_quotes", []):
-                if isinstance(quote, dict) and quote.get("excerpt"):
-                    st.caption(
-                        f"{quote.get('source_id')} · {quote.get('provider')} · {quote.get('model')} · "
-                        f"بصمة الرد {str(quote.get('source_response_sha256') or '')[:16]}…"
-                    )
-                    st.code(str(quote["excerpt"]))
-        for title, key in (("ملخص المقارنة", "comparison_matrix"), ("نقاط الاتفاق", "consensus_points"), ("الاختلافات", "disagreements")):
-            rows = record.get(key)
-            if isinstance(rows, list) and rows:
-                st.markdown(f"**{title}**")
-                for row in rows:
-                    if not isinstance(row, dict):
-                        continue
-                    if key == "comparison_matrix":
-                        st.caption(
-                            f"{row.get('aspect')} · {row.get('classification')} · "
-                            f"المصادر: {', '.join(row.get('source_ids') or []) or 'غير محددة'} · "
-                            f"التغطية مكتملة: {'نعم' if row.get('participant_coverage_complete') else 'غير مثبتة'}"
-                        )
-                    else:
-                        st.write(row.get("statement"))
-        checks = record.get("local_deterministic_checks")
-        if isinstance(checks, list) and checks:
-            st.markdown("**الفحوصات البرمجية المحلية المرتبطة بالمصادر**")
-            for item in checks[:40]:
-                if isinstance(item, dict):
-                    st.caption(
-                        f"{item.get('source_id')} · {item.get('validator')} · "
-                        f"{item.get('accuracy_assessment')} · التغطية {item.get('coverage')}"
-                    )
-        st.caption("حدود السجل: " + " ".join(record.get("limitations") or []))
-        st.caption("SHA-256 لسجل الأدلة: " + str(record.get("integrity_sha256") or "NOT_PROVEN") + " — بصمة سلامة لا شهادة صحة.")
+            st.warning("سجل الأدلة جزئي؛ عُرضت فقط الإحالات التي أمكن ربطها بمصادر محفوظة.")
+        sources = record.get("source_registry") if isinstance(record.get("source_registry"), list) else []
+        st.markdown("**مصادر الحكم**")
+        if sources:
+            for source in sources:
+                if isinstance(source, dict):
+                    st.write(str(source.get("provider") or source.get("seat_key") or "مشارك غير محدد"))
+        else:
+            st.caption("لم يتمكن السجل من إثبات مصدر مشارك محدد.")
 
+        findings = record.get("findings") if isinstance(record.get("findings"), list) else []
+        if findings:
+            st.markdown("**الأدلة المستشهد بها — اقتباسات أصلية**")
+            for finding in findings:
+                if not isinstance(finding, dict):
+                    continue
+                if finding.get("finding"):
+                    st.write(str(finding["finding"]))
+                for quote in (finding.get("evidence_quotes") if isinstance(finding.get("evidence_quotes"), list) else []):
+                    if isinstance(quote, dict) and quote.get("excerpt"):
+                        st.caption(
+                            f"{quote.get('provider') or quote.get('source_id')} · "
+                            f"{quote.get('source_id')} · {quote.get('model') or 'النموذج غير مسجل'}"
+                        )
+                        st.code(str(quote["excerpt"]))
+
+        disagreements = record.get("disagreements") if isinstance(record.get("disagreements"), list) else []
+        st.markdown("**مواضع الاختلاف التي ذكرها الرئيس**")
+        if disagreements:
+            for item in disagreements:
+                if isinstance(item, dict) and item.get("statement"):
+                    st.write(str(item["statement"]))
+        else:
+            st.caption("لم يذكر رئيس المجلس مواضع اختلاف في النتيجة المحفوظة.")
+
+        limits = record.get("chairman_limitations") if isinstance(record.get("chairman_limitations"), list) else []
+        questions = record.get("open_questions") if isinstance(record.get("open_questions"), list) else []
+        st.markdown("**حدود الحكم والأسئلة غير المحسومة التي ذكرها الرئيس**")
+        if limits or questions:
+            for item in limits:
+                if isinstance(item, dict) and item.get("statement"):
+                    st.write("- " + str(item["statement"]))
+            for item in questions:
+                if isinstance(item, dict) and item.get("statement"):
+                    st.write("- " + str(item["statement"]))
+        else:
+            st.caption("لم يذكر رئيس المجلس حدودًا أو أسئلة غير محسومة في النتيجة المحفوظة.")
+        st.caption("الاقتباس يثبت وروده في إجابة المشارك فقط، ولا يثبت وحده صحة الادعاء أو المرجع.")
 
 def _render_latest_council_chairman(chat: dict) -> None:
     """Render only the latest saved Request's chairman result; no provider or storage I/O."""
