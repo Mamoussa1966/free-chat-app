@@ -111,7 +111,7 @@ def test_gemini_dispatch_remaps_legacy_ids_without_sending_them(monkeypatch):
     )
 
 
-def test_all_non_gemini_api_providers_are_blocked_before_provider_dispatch(monkeypatch):
+def test_unapproved_paid_api_providers_are_blocked_before_provider_dispatch(monkeypatch):
     values = {
         "OPENAI_API_KEY": "fake-openai-key",
         "OPENAI_FREE_MODELS": "gpt-example",
