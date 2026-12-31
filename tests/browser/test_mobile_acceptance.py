@@ -1162,6 +1162,13 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 "long_task_total_duration_ms",
                 "long_task_max_duration_ms",
             }
+            progressive_telemetry_fields = {"long_task_observer_status"}
+            progressive_observer_states = {
+                "NOT_STARTED": {"NOT_STARTED", "OBSERVING", "COMPLETE", "UNSUPPORTED"},
+                "OBSERVING": {"OBSERVING", "COMPLETE"},
+                "COMPLETE": {"COMPLETE"},
+                "UNSUPPORTED": {"UNSUPPORTED"},
+            }
             derived_telemetry_fields = {
                 "composer_widget_insert_to_visible_ms",
                 "composer_native_insert_to_visible_ms",
@@ -1185,6 +1192,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     assert isinstance(actual_value, (int, float)) and actual_value >= expected_value, (
                         key, expected_value, actual_value
                     )
+                elif key in progressive_telemetry_fields:
+                    assert actual_value in progressive_observer_states.get(
+                        expected_value, {expected_value}
+                    ), (key, expected_value, actual_value)
                 else:
                     assert actual_value == expected_value, (key, expected_value, actual_value)
             wait_long_task_fields = {
