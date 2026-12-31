@@ -6,7 +6,7 @@ HOTFIX123 adds an application-owned Production Chat Reliability layer + Producti
 
 ## Current zero-cost production policy
 
-No Local Engine, no paid fallback, and no implicit model selection. A setting named `*_FREE_MODELS` is only a model-list configuration; it is **not** proof that the vendor's API is free.
+No Local Engine, no automatic paid fallback between providers, and no implicit model selection. A setting named `*_FREE_MODELS` is only a model-list configuration; it is **not** proof that the vendor's API is free.
 
 - **Groq Cloud (separate from xAI Grok)** is available as the dedicated seat 8 through the official `https://api.groq.com/openai/v1/chat/completions` endpoint. The initial allowlist is limited to `openai/gpt-oss-20b`, which Groq lists with Free-plan rate limits. Dispatch requires `GROQ_API_KEY`, `GROQ_FREE_MODELS`, `GROQ_API_ZERO_COST_CONFIRMED=true`, `GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256` (SHA-256 of the active key), `GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE`, and `GROQ_API_ZERO_COST_CONFIRMED_NO_PAID_BILLING=true`. These are owner attestations, not a live billing API proof; keep dispatch disabled until the exact account/key Free status is verified. HTTP 429/rate/quota exhaustion stops the single-model attempt; no paid tier, second model, or cross-provider fallback is invoked. Never put the key or its value in chat, repository files, logs, or reports.
 
@@ -18,7 +18,22 @@ No Local Engine, no paid fallback, and no implicit model selection. A setting na
 - Workers Free includes 10,000 Neurons per day shared across Workers AI models and resets at 00:00 UTC. Cloudflare states that Free-plan operations fail after the free allocation is exceeded; a Workers Paid account instead incurs charges beyond the included allocation. The confirmation flag plus matching account-ID setting are operator attestations, **not a live billing-state API**. This account binding prevents a stale confirmation from silently carrying over when the configured Account ID changes; it does not independently prove plan status. If the account is or becomes Workers Paid, unset the confirmation immediately; never upgrade the account or buy AI Gateway credits for this project. Only one Cloudflare model is enabled, so there is no secondary model attempt when a rate/usage/capacity limit is reached.
 - Cloudflare documents `@cf/zai-org/glm-4.7-flash` among models available on Workers Free. Models Cloudflare explicitly marks as requiring a paid billing method are excluded, including `glm-5.2`, `glm-5.3`, `glm-5.3-flash`, Kimi K2.6/K2.7-code, and the named DeepSeek V4 models.
 - The OpenAI-compatible endpoint is used directly; AI Gateway, prepaid credits, batch, and other stateful storage features are not enabled. Standard Workers AI inference has a zero-data-retention commitment and Cloudflare says it does not use Customer Content to train models; operational metadata is still retained and storage/logging features can create retention exceptions. Review the third-party model license before use.
-- The current xAI Grok seat is not GroqCloud. Groq remains blocked because the public official material available to this project does not sufficiently prove the exact Free-plan over-quota billing behavior for this account. OpenAI, Claude, xAI Grok, Kimi, DeepSeek, and all other dynamic agents remain blocked from production API dispatch by default.
+- The current xAI Grok seat is not GroqCloud. Groq remains blocked because the public official material available to this project does not sufficiently prove the exact Free-plan over-quota billing behavior for this account. OpenAI, Claude, xAI Grok, Kimi, and all other dynamic agents remain blocked from production API dispatch by default. DeepSeek Seat 7 is the explicit owner-authorized prepaid API exception documented below; it is not classified as Free.
+
+## DeepSeek paid API seat — owner-authorized evaluation
+
+DeepSeek Seat 7 is enabled through the normal participant-selection and model-cascade path when its API key and approved model list are present. It is a paid API exception funded by the owner's prepaid DeepSeek balance, not a Free-tier provider.
+
+Configure these two Streamlit Secrets:
+
+```toml
+DEEPSEEK_API_KEY = "your_deepseek_api_key"
+DEEPSEEK_MODELS = "deepseek-flash,deepseek-v4-pro"
+```
+
+The official current models are `deepseek-flash` and `deepseek-v4-pro`. The cascade tries Flash first and advances to Pro only when Flash cannot complete the request; it does not call both models after a successful response. Thinking mode is enabled for the quality evaluation and is not a Secrets toggle. The retired Flash aliases are normalized to the current Flash model; `deepseek-chat` and `deepseek-reasoner` are not included. The legacy `DEEPSEEK_FREE_MODELS` setting is accepted for migration only; use `DEEPSEEK_MODELS` for new configuration.
+
+To disable DeepSeek after the evaluation, remove `DEEPSEEK_API_KEY` and `DEEPSEEK_MODELS` from Streamlit Secrets. No temporary enable flag or cross-provider paid fallback is added. DeepSeek charges apply to the balance according to its live API pricing; the application does not impose a hard $5 billing cap.
 
 The operator confirmations are fail-closed safety switches, not proof obtained from a provider billing API. A `*_FREE_MODELS` string, promotional credits, a free chat-app subscription, playground access, or a trial does not prove that API use is free. Never enable a provider when its exact account tier or over-quota behavior is unclear.
 

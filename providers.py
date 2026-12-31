@@ -46,10 +46,19 @@ TRANSCRIBE_MAX_BYTES = 8 * 1024 * 1024
 GEMINI_VOICE_TRANSCRIPTION_ATTEMPT_TIMEOUT_SECONDS = 18.0
 GEMINI_VOICE_TRANSCRIPTION_TOTAL_BUDGET_SECONDS = 30.0
 
-# Zero-cost API policy: explicit *_FREE_MODELS names are user configuration,
-# not proof that a provider's API is free. Provider eligibility requires an
-# explicit, key-fingerprint-bound Free-tier owner attestation.
+# Free API eligibility is restricted to providers with separately verified
+# zero-cost terms. DeepSeek is the sole owner-authorized prepaid API seat;
+# it is not represented as a Free provider and is not an automatic fallback.
 ZERO_COST_API_PROVIDER_KEYS = frozenset({"gemini", "cloudflare_workers_ai", "groq_cloud"})
+DEEPSEEK_MODEL_ALLOWLIST = frozenset({"deepseek-flash", "deepseek-v4-pro"})
+DEEPSEEK_MODEL_MIGRATIONS = {
+    # Retired V4 aliases still route to the current Flash service. Normalize
+    # them once so they cannot create duplicate Flash attempts in the cascade.
+    "deepseek-v4-flash": "deepseek-flash",
+    "deepseek-v4-flash-0731": "deepseek-flash",
+    "deepseek-v4-flash-preview": "deepseek-flash",
+    "deepseek-v4-flash-vision-exp": "deepseek-flash",
+}
 GROQ_CLOUD_KEY = "groq_cloud"
 GROQ_CLOUD_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_CLOUD_AUDIO_TRANSCRIPTIONS_ENDPOINT = "https://api.groq.com/openai/v1/audio/transcriptions"
@@ -169,12 +178,9 @@ CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS = min(
     8192, _PREVIOUS_CLOUDFLARE_MAX_OUTPUT_TOKENS * 2
 )
 
-# DeepSeek V4 defaults to thinking mode when omitted. The council is a fast
-# conversational room, so the dedicated DeepSeek adapter explicitly disables
-# thinking unless the operator opts in. This does not select or invent a model.
-DEEPSEEK_THINKING_MODE = str(os.getenv("DEEPSEEK_THINKING_MODE", "disabled")).strip().lower()
-if DEEPSEEK_THINKING_MODE not in {"enabled", "disabled"}:
-    DEEPSEEK_THINKING_MODE = "disabled"
+# DeepSeek quality evaluation uses the official thinking mode in normal dispatch.
+# This is source-controlled behavior, not a Secrets switch.
+DEEPSEEK_THINKING_MODE = "enabled"
 GEMINI_REQUEST_TIMEOUT_SECONDS = DEFAULT_PROVIDER_TIMEOUT_SECONDS
 # Bound each Gemini Chairman model attempt independently from the 420-second
 # aggregate Free-cascade budget. This prevents one slow transient response from
@@ -212,7 +218,7 @@ BUILTIN_SEATS = (
     Seat("claude", "Claude", "🔑 Claude", ("ANTHROPIC_API_KEY",), ("ANTHROPIC_FREE_MODELS", "CLAUDE_FREE_MODELS"), "https://api.anthropic.com/v1/messages", "anthropic", 3),
     Seat("grok", "Grok", "🔑 Grok", ("XAI_API_KEY", "GROK_API_KEY"), ("GROK_FREE_MODELS", "XAI_FREE_MODELS"), "https://api.x.ai/v1/responses", "xai_responses", 4),
     Seat("kimi", "Kimi", "🔑 Kimi", ("KIMI_API_KEY", "MOONSHOT_API_KEY"), ("KIMI_FREE_MODELS", "MOONSHOT_FREE_MODELS"), "https://api.moonshot.ai/v1/chat/completions", "chat_completions", 5),
-    Seat("deepseek", "DeepSeek", "🔑 DeepSeek", ("DEEPSEEK_API_KEY",), ("DEEPSEEK_FREE_MODELS",), "https://api.deepseek.com/chat/completions", "deepseek_chat", 7),
+    Seat("deepseek", "DeepSeek", "🔑 DeepSeek", ("DEEPSEEK_API_KEY",), ("DEEPSEEK_MODELS", "DEEPSEEK_FREE_MODELS"), "https://api.deepseek.com/chat/completions", "deepseek_chat", 7),
 )
 GROQ_CLOUD_SEAT = Seat(
     GROQ_CLOUD_KEY, "Groq Cloud", "🔑 Groq Cloud",
@@ -518,6 +524,9 @@ def _streamlit_secret_state(name: str) -> Tuple[bool, Optional[str]]:
     elif target.endswith("_FREE_MODELS"):
         provider_prefix = target[:-len("_FREE_MODELS")].lower().replace("-", "_")
         aliases = {"FREE_MODELS", "MODELS", "MODEL_LIST", "MODEL_CATALOG"}
+    elif target.endswith("_MODELS"):
+        provider_prefix = target[:-len("_MODELS")].lower().replace("-", "_")
+        aliases = {"MODELS", "FREE_MODELS", "MODEL_LIST", "MODEL_CATALOG"}
 
     def walk_provider(mapping: Any, path: tuple[str, ...], seen_ids: set[int]) -> Tuple[bool, Optional[str]]:
         marker = id(mapping)
@@ -789,6 +798,15 @@ def groq_free_tier_is_confirmed(api_key: Optional[str] = None) -> bool:
 
 def provider_zero_cost_policy_block_reason(seat: Seat) -> str:
     """Return a user-safe reason when policy forbids dispatching this provider."""
+    if seat.key == "deepseek":
+        if (
+            getattr(seat, "kind", "") != "deepseek_chat"
+            or seat.endpoint != "https://api.deepseek.com/chat/completions"
+        ):
+            return "DeepSeek provider contract mismatch; no request was sent."
+        # Owner-authorized prepaid API seat. It is billable, not Free; normal
+        # dispatch still requires the explicit API key and approved model list.
+        return ""
     if seat.key not in ZERO_COST_API_PROVIDER_KEYS:
         return (
             "موقوف احترازيًا: واجهة API لهذا المزود ليست مجانية بصورة دائمة "
@@ -822,12 +840,11 @@ def provider_zero_cost_policy_block_reason(seat: Seat) -> str:
 
 
 def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
-    """Return only explicitly configured, verified zero-cost candidates.
+    """Return explicitly configured model candidates eligible for this seat.
 
-    A provider's *_FREE_MODELS setting is not proof of free API billing.
-    Gemini and the reserved Cloudflare Workers AI seat each require a separate
-    operator confirmation and exact model allowlist. Every other provider and
-    dynamic seat remains blocked from production API dispatch.
+    Zero-cost providers require their dedicated Free-tier attestations.
+    DeepSeek is a separate owner-authorized prepaid seat with a fixed official
+    model allowlist. Other paid/dynamic providers remain blocked.
     """
     if provider_zero_cost_policy_block_reason(seat):
         return ()
@@ -844,6 +861,20 @@ def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
         for configured_model in configured_models:
             model = GEMINI_MODEL_MIGRATIONS.get(configured_model, configured_model)
             if model in GEMINI_ZERO_COST_MODEL_ALLOWLIST and model not in seen:
+                candidates.append(model)
+                seen.add(model)
+            if len(candidates) >= MAX_MODELS_PER_SEAT:
+                break
+        return tuple(candidates)
+    if seat.key == "deepseek" and seat.kind == "deepseek_chat":
+        # Preserve the owner's cascade order, normalize retired Flash aliases,
+        # deduplicate aliases of the same backend, and reject retired/unknown
+        # model IDs. A successful Flash response does not invoke Pro.
+        candidates = []
+        seen = set()
+        for configured_model in configured_models:
+            model = DEEPSEEK_MODEL_MIGRATIONS.get(configured_model, configured_model)
+            if model in DEEPSEEK_MODEL_ALLOWLIST and model not in seen:
                 candidates.append(model)
                 seen.add(model)
             if len(candidates) >= MAX_MODELS_PER_SEAT:
@@ -1690,11 +1721,12 @@ def _gemini_model_identity_matches(requested: str, reported: str) -> bool:
 def _deepseek_model_identity_matches(requested: str, reported: str) -> bool:
     """Accept canonical DeepSeek IDs and their documented deployed-version aliases.
 
-    DeepSeek exposes stable API model IDs (for example ``deepseek-v4-flash``)
-    while documenting the currently deployed version separately (for example
-    ``DeepSeek-V4-Flash-0731``).  The request must still use the configured
-    model ID; only the provider-reported response identity is normalized for
-    attestation.  Unknown/mismatched identities remain fail-closed.
+    DeepSeek exposes stable API model IDs (for example ``deepseek-flash``
+    and ``deepseek-v4-pro``) while documenting the deployed backend version
+    separately (for example ``DeepSeek-V4.1-Flash-1214``). The request must use
+    one of the currently configured, allowlisted model IDs. Only the provider-
+    reported response identity is normalized for attestation; unknown or
+    mismatched identities remain fail-closed.
     """
     req = str(requested or "").strip().lower()
     rep = str(reported or "").strip().lower()
@@ -1703,10 +1735,18 @@ def _deepseek_model_identity_matches(requested: str, reported: str) -> bool:
     if req == rep:
         return True
     aliases = {
+        "deepseek-flash": {
+            # The API currently serves V4.1 Flash through the stable model ID.
+            # Retired V4 identifiers remain identity-compatible during migration.
+            "deepseek-v4-flash",
+            "deepseek-v4-flash-0731",
+            "deepseek-v4-flash-preview",
+            "deepseek-v4-flash-vision-exp",
+            "deepseek-v4.1-flash-1214",
+        },
         "deepseek-v4-flash": {
-            # Current official /models naming is deepseek-flash, while the
-            # Chat Completions contract still accepts deepseek-v4-flash.
-            # Treat the documented stable alias as the same provider identity.
+            # Legacy configured requests remain identity-checkable while the
+            # model catalog migration canonicalizes them to deepseek-flash.
             "deepseek-flash",
             "deepseek-v4-flash-0731",
             "deepseek-v4-flash-preview",
@@ -2021,9 +2061,9 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 "execution_identity_mismatch",
             )
     elif seat.kind == "deepseek_chat":
-        # DeepSeek official OpenAI-compatible Chat Completions API.
-        # Free eligibility is NEVER inferred here; only explicitly configured
-        # DEEPSEEK_FREE_MODELS are eligible for the project cascade.
+        # DeepSeek official OpenAI-compatible paid Chat Completions API.
+        # Dispatch eligibility is established by the owner-configured API key
+        # and the fixed official model allowlist, never by a Free-tier claim.
         # DeepSeek's official OpenAI-compatible chat endpoint accepts the user
         # message content as text. Do not send OpenAI multimodal content-block
         # arrays here; the standard DeepSeek chat contract is text-first.
