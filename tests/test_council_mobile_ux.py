@@ -1148,7 +1148,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_three_co
     form_start = actions.index("with st.form(", send_column)
     send_button = actions.index("send_clicked = st.form_submit_button(", form_start)
     transcriber_column = actions.index("with transcriber_choice_col:", send_button)
-    transcriber_widget = actions.index('st.selectbox(\n                    "🎙️"', transcriber_column)
+    transcriber_widget = actions.index('with st.popover("⌄", help="فتح قائمة محرك التفريغ"):', transcriber_column)
     voice_column = actions.index("with voice_button_col:", transcriber_widget)
     voice_container = actions.index('with st.container(key="council-composer-voice-button"):', voice_column)
     audio_input = actions.index("composer_voice_audio = st.audio_input(", voice_container)
