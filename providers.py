@@ -1724,9 +1724,9 @@ def _deepseek_model_identity_matches(requested: str, reported: str) -> bool:
     DeepSeek exposes stable API model IDs (for example ``deepseek-flash``
     and ``deepseek-v4-pro``) while documenting the deployed backend version
     separately (for example ``DeepSeek-V4.1-Flash-1214``). The request must use
-    one of the currently configured, allowlisted model IDs.
-    model ID; only the provider-reported response identity is normalized for
-    attestation.  Unknown/mismatched identities remain fail-closed.
+    one of the currently configured, allowlisted model IDs. Only the provider-
+    reported response identity is normalized for attestation; unknown or
+    mismatched identities remain fail-closed.
     """
     req = str(requested or "").strip().lower()
     rep = str(reported or "").strip().lower()
