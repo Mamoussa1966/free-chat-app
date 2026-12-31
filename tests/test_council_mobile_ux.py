@@ -1148,7 +1148,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_three_co
     form_start = actions.index("with st.form(", send_column)
     send_button = actions.index("send_clicked = st.form_submit_button(", form_start)
     transcriber_column = actions.index("with transcriber_choice_col:", send_button)
-    transcriber_widget = actions.index('st.selectbox(\n                    "محرك التفريغ"', transcriber_column)
+    transcriber_widget = actions.index('st.selectbox(\n                    "🎙️"', transcriber_column)
     voice_column = actions.index("with voice_button_col:", transcriber_widget)
     voice_container = actions.index('with st.container(key="council-composer-voice-button"):', voice_column)
     audio_input = actions.index("composer_voice_audio = st.audio_input(", voice_container)
@@ -1204,10 +1204,10 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "display: grid !important;" in source
-    assert "grid-template-columns: minmax(0, 1fr) 8rem 4.8rem !important;" in source
+    assert "grid-template-columns: minmax(0, 1fr) 8rem 2.4rem !important;" in source
     assert "grid-column: 3 !important;" in source
     assert "grid-column: 2 !important;" in source
-    assert "width: 4.8rem !important" in source
+    assert "width: 2.4rem !important" in source
     assert "direction: ltr !important;" in source
     assert "overflow: visible !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source

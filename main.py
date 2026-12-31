@@ -11452,7 +11452,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: minmax(0, 1fr) 8rem 4.8rem !important;
+            grid-template-columns: minmax(0, 1fr) 8rem 2.4rem !important;
             grid-auto-flow: column !important;
             direction: ltr !important;
             align-items: center !important;
@@ -11479,9 +11479,9 @@ def _render_main_room_shell() -> None:
             /* The selector is the right-most control, immediately to the right
                of the recorder in the RTL composer. */
             grid-column: 3 !important;
-            width: 4.8rem !important;
-            min-width: 4.8rem !important;
-            max-width: 4.8rem !important;
+            width: 2.4rem !important;
+            min-width: 2.4rem !important;
+            max-width: 2.4rem !important;
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
             grid-column: 2 !important;
@@ -11560,12 +11560,12 @@ def _render_main_room_shell() -> None:
             flex-direction: column !important;
             align-items: stretch !important;
             justify-content: center !important;
-            width: 4.8rem !important;
-            min-width: 4.8rem !important;
-            max-width: 4.8rem !important;
-            min-height: 3.15rem !important;
+            width: 2.4rem !important;
+            min-width: 2.4rem !important;
+            max-width: 2.4rem !important;
+            min-height: 1.95rem !important;
             margin: 0 !important;
-            padding: .12rem .16rem !important;
+            padding: .04rem .08rem !important;
             border: 1px solid rgba(13, 148, 136, .30) !important;
             border-radius: 12px !important;
             background: linear-gradient(145deg, rgba(240, 253, 250, .98), rgba(239, 246, 255, .98)) !important;
@@ -11574,10 +11574,10 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stWidgetLabel"] {
             display: block !important;
-            margin: 0 0 .08rem !important;
-            font-size: .57rem !important;
+            margin: 0 0 .01rem !important;
+            font-size: .52rem !important;
             font-weight: 850 !important;
-            line-height: 1.1 !important;
+            line-height: .72rem !important;
             text-align: center !important;
             white-space: nowrap !important;
         }
@@ -11591,8 +11591,8 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-baseweb="select"] {
             min-width: 0 !important;
-            min-height: 1.85rem !important;
-            font-size: .61rem !important;
+            min-height: 1.12rem !important;
+            font-size: .50rem !important;
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stElementContainer"] {
             margin: 0 !important;
@@ -15589,7 +15589,7 @@ def run_app() -> None:
     with st.container(key="council-participant-panel"):
         with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
             st.selectbox(
-                "محرك التفريغ الصوتي",
+                "محرك التفريغ",
                 options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
                 format_func=lambda value: {
                     "gemini": "Gemini",
@@ -15606,9 +15606,9 @@ def run_app() -> None:
                 help="اختر النموذج الذي يحوّل التسجيل الصوتي إلى نص. هذا الاختيار متزامن مع القائمة الموجودة بجوار زر التسجيل.",
             )
             st.caption(
-                "بجوار زر «🎙️ تسجيل صوتي» توجد قائمة محرك التفريغ الصوتي؛ "
-                "اختر منها Gemini أو Whisper Large v3 أو Whisper Turbo. "
-                "يمكنك تغيير الاختيار من هنا أو من جوار التسجيل، وسيظل الاختيار واحدًا في الموضعين."
+                "العلامة «🎙️» بجوار زر التسجيل تفتح القائمة المختصرة للمحرك نفسه. "
+                "اختر اسم النموذج كاملًا من هنا، أو بدّل سريعًا من العلامة بجوار المسجل؛ "
+                "وسيظل الاختيار متزامنًا في الموضعين."
             )
             save_without_ai = bool(st.checkbox(
                 "حفظ الرسالة فقط دون إرسالها إلى نموذج",
@@ -15953,12 +15953,12 @@ def run_app() -> None:
         with transcriber_choice_col:
             with st.container(key="council-composer-transcriber-select"):
                 st.selectbox(
-                    "محرك التفريغ",
+                    "🎙️",
                     options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
                     format_func=lambda value: {
-                        "gemini": "Gemini",
-                        "whisper-large-v3": "W. Large v3",
-                        "whisper-large-v3-turbo": "W. Turbo",
+                        "gemini": "G",
+                        "whisper-large-v3": "W3",
+                        "whisper-large-v3-turbo": "WT",
                     }.get(str(value), "Gemini"),
                     key=voice_transcriber_composer_key,
                     on_change=_voice_transcriber_widget_changed,
@@ -15968,7 +15968,7 @@ def run_app() -> None:
                         voice_transcriber_state_key,
                     ),
                     label_visibility="visible",
-                    help="اختر النموذج الذي يحوّل هذا التسجيل إلى نص. يتزامن هذا الاختيار مع القائمة داخل «اختيار المشاركين في هذه الرسالة».",
+                    help="G = Gemini، W3 = Whisper Large v3، WT = Whisper Turbo. اختر المحرك هنا أو من قائمة «محرك التفريغ» بالأعلى؛ الاختيار متزامن.",
                 )
                 selected_voice_transcriber = str(
                     st.session_state.get(voice_transcriber_state_key) or "gemini"
