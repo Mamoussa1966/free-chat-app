@@ -135,7 +135,8 @@ def test_ui_requires_explicit_participant_selection_and_chairman_opt_in():
 
     chairman_start = source.index("enable_council_chairman = bool(st.checkbox(")
     # Chairman's checkbox is nested in the label/help column row.
-    chairman_end = source.index("\n                ))", chairman_start)
+    # End at the following row-level renderer, not at a nesting-dependent indent.
+    chairman_end = source.index('\n            _render_council_timed_help_message(', chairman_start)
     chairman_widget = source[chairman_start:chairman_end]
 
     assert "value=False" in chairman_widget

@@ -700,6 +700,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 if help_key == "participant-model-selection" and help_button.count() == 0:
                     continue
                 assert help_button.count() == 1, help_key
+                row = help_panel.locator(f".st-key-council-help-row-{help_key}")
+                assert row.count() == 1, help_key
+                marker_bounds = help_button.bounding_box()
+                row_bounds = row.bounding_box()
+                assert marker_bounds is not None and row_bounds is not None, help_key
+                assert 14 <= marker_bounds["width"] <= 18, (help_key, marker_bounds)
+                assert 14 <= marker_bounds["height"] <= 18, (help_key, marker_bounds)
+                assert marker_bounds["x"] + marker_bounds["width"] >= (
+                    row_bounds["x"] + row_bounds["width"] - 24
+                ), (help_key, marker_bounds, row_bounds)
                 help_button.click()
                 help_message = page.locator(
                     f'.council-inline-help-message[data-help-key="{help_key}"]'
@@ -742,6 +752,64 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 assert not help_message.is_visible(), (
                     f"{help_key} help message should disappear automatically after five seconds."
                 )
+
+            # The long Chairman option must wrap in its own row without pushing
+            # the compact question mark off the right edge of the phone viewport.
+            chairman_row = advanced_panel.locator(
+                ".st-key-council-help-row-advanced-chairman"
+            )
+            chairman_checkbox_label = chairman_row.locator(
+                "[data-testid='stCheckbox'] label"
+            )
+            chairman_label_metrics = chairman_checkbox_label.evaluate(
+                """element => {
+                    const range = document.createRange();
+                    range.selectNodeContents(element);
+                    const style = getComputedStyle(element);
+                    const rects = [...range.getClientRects()].filter(
+                        rect => rect.width > 0 && rect.height > 0
+                    );
+                    const rect = element.getBoundingClientRect();
+                    return {
+                        text: element.innerText || element.textContent || "",
+                        lineCount: rects.length,
+                        scrollWidth: element.scrollWidth,
+                        clientWidth: element.clientWidth,
+                        left: rect.left,
+                        right: rect.right,
+                        whiteSpace: style.whiteSpace
+                    };
+                }"""
+            )
+            assert "تحكيم رئيس المجلس لإجابات المشاركين" in chairman_label_metrics["text"], (
+                chairman_label_metrics
+            )
+            assert chairman_label_metrics["lineCount"] >= 2, chairman_label_metrics
+            assert chairman_label_metrics["scrollWidth"] <= (
+                chairman_label_metrics["clientWidth"] + 1
+            ), chairman_label_metrics
+            assert chairman_label_metrics["whiteSpace"] == "normal", chairman_label_metrics
+            chairman_marker = chairman_row.locator(
+                ".st-key-council-help-trigger-advanced-chairman button"
+            )
+            chairman_marker_bounds = chairman_marker.bounding_box()
+            chairman_label_bounds = chairman_checkbox_label.bounding_box()
+            assert chairman_marker_bounds is not None and chairman_label_bounds is not None
+            assert chairman_label_bounds["x"] + chairman_label_bounds["width"] <= chairman_marker_bounds["x"] + 2, (
+                chairman_label_bounds, chairman_marker_bounds
+            )
+            checkbox_frame = chairman_row.locator(
+                '[data-testid="stCheckbox"] [data-baseweb="checkbox"] > div:first-child'
+            )
+            assert checkbox_frame.count() == 1, "Chairman checkbox frame element is missing."
+            checkbox_border = checkbox_frame.evaluate(
+                """element => {
+                    const style = getComputedStyle(element);
+                    return {color: style.borderColor, width: style.borderWidth};
+                }"""
+            )
+            assert checkbox_border["color"] == "rgb(17, 17, 17)", checkbox_border
+            assert checkbox_border["width"] == "2px", checkbox_border
 
             # Restore both panels to their original collapsed state.
             advanced_panel.locator("[data-testid='stExpander'] summary").click()
