@@ -48,7 +48,7 @@ def test_send_progress_indicator_is_anchored_after_the_two_action_row_for_each_r
     form_start = run_app.index("with st.form(", send_column)
     send_button = run_app.index("send_clicked = st.form_submit_button(", form_start)
     transcriber_column = run_app.index("with transcriber_choice_col:", send_button)
-    transcriber_widget = run_app.index('st.selectbox(\n                    "🎙️"', transcriber_column)
+    transcriber_widget = run_app.index('with st.popover("⌄", help="فتح قائمة محرك التفريغ"):', transcriber_column)
     voice_column = run_app.index("with voice_button_col:", transcriber_widget)
     voice_control = run_app.index('with st.container(key="council-composer-voice-button"):', voice_column)
     audio_input = run_app.index("composer_voice_audio = st.audio_input(", voice_control)
