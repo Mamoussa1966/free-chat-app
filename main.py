@@ -11452,7 +11452,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: minmax(0, 1fr) 13.8rem !important;
+            grid-template-columns: minmax(0, 1fr) 5.8rem 8rem !important;
             grid-auto-flow: column !important;
             direction: ltr !important;
             align-items: center !important;
@@ -11475,11 +11475,17 @@ def _render_main_room_shell() -> None:
         .st-key-council-composer-actions [data-testid="stColumn"]:first-child {
             grid-column: 1 !important;
         }
-        .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
+        .st-key-council-composer-actions [data-testid="stColumn"]:nth-child(2) {
             grid-column: 2 !important;
-            width: 13.8rem !important;
-            min-width: 13.8rem !important;
-            max-width: 13.8rem !important;
+            width: 5.8rem !important;
+            min-width: 5.8rem !important;
+            max-width: 5.8rem !important;
+        }
+        .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
+            grid-column: 3 !important;
+            width: 8rem !important;
+            min-width: 8rem !important;
+            max-width: 8rem !important;
         }
         .st-key-council-composer-actions [data-testid="stFormSubmitButton"] {
             width: 100% !important;
@@ -11514,9 +11520,9 @@ def _render_main_room_shell() -> None:
             align-items: center !important;
             justify-content: center !important;
             gap: 0 !important;
-            width: 13.8rem !important;
-            min-width: 13.8rem !important;
-            max-width: 13.8rem !important;
+            width: 8rem !important;
+            min-width: 8rem !important;
+            max-width: 8rem !important;
             margin: 0 !important;
             border: 1px solid rgba(147, 197, 253, .90) !important;
             border-radius: 16px !important;
@@ -11547,28 +11553,27 @@ def _render_main_room_shell() -> None:
             outline: 2px solid rgba(96, 165, 250, .95) !important;
             outline-offset: 2px !important;
         }
-        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stHorizontalBlock"] {
-            display: grid !important;
-            grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr) !important;
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select {
+            display: flex !important;
             align-items: center !important;
-            gap: .32rem !important;
+            width: 5.8rem !important;
+            min-width: 5.8rem !important;
+            max-width: 5.8rem !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stSelectbox"] {
             width: 100% !important;
             min-width: 0 !important;
             margin: 0 !important;
         }
-        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stColumn"] {
-            width: 100% !important;
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-baseweb="select"] {
             min-width: 0 !important;
-            max-width: 100% !important;
+            font-size: .72rem !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stElementContainer"] {
+            margin: 0 !important;
             padding: 0 !important;
-        }
-        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stSelectbox"] {
-            width: 100% !important;
-            min-width: 0 !important;
-        }
-        .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stSelectbox"] > div {
-            width: 100% !important;
-            min-width: 0 !important;
         }
         .st-key-council-composer-actions .st-key-council-composer-voice-button [data-testid="stAudioInput"] {
             width: 100% !important;
@@ -15830,8 +15835,8 @@ def run_app() -> None:
                         attachment_size = int(getattr(attachment, "size", 0) or 0)
                         st.caption(f"📄 {attachment_name} · {attachment_mime} · {attachment_size:,} bytes")
     with st.container(key="council-composer-actions"):
-        send_button_col, voice_button_col = st.columns(
-            [1.2, 0.8],
+        send_button_col, transcriber_choice_col, voice_button_col = st.columns(
+            [1.2, 0.58, 0.8],
             gap="small",
             vertical_alignment="center",
             wrap=False,
@@ -15854,34 +15859,28 @@ def run_app() -> None:
                         or (require_two_provider_test and len(selected_provider_keys) < 2)
                     ),
                 )
+        with transcriber_choice_col:
+            with st.container(key="council-composer-transcriber-select"):
+                selected_voice_transcriber = st.selectbox(
+                    "محرك التفريغ",
+                    options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
+                    format_func=lambda value: {
+                        "gemini": "Gemini",
+                        "whisper-large-v3": "Whisper Large v3",
+                        "whisper-large-v3-turbo": "Whisper Turbo",
+                    }.get(str(value), "Gemini"),
+                    key=f"voice_transcription_provider_{voice_chat_scope}",
+                    label_visibility="collapsed",
+                    help="حدد محرك التفريغ لهذا التسجيل فقط.",
+                )
         with voice_button_col:
             with st.container(key="council-composer-voice-button"):
-                transcription_choice_col, recorder_col = st.columns(
-                    [1.0, 1.22],
-                    gap="small",
-                    vertical_alignment="center",
-                    wrap=False,
+                composer_voice_audio = st.audio_input(
+                    "🎙️ تسجيل صوتي",
+                    sample_rate=16000,
+                    key=voice_input_key,
+                    disabled=False,
                 )
-                with transcription_choice_col:
-                    selected_voice_transcriber = st.selectbox(
-                        "محرك التفريغ",
-                        options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
-                        format_func=lambda value: {
-                            "gemini": "Gemini",
-                            "whisper-large-v3": "Whisper Large v3",
-                            "whisper-large-v3-turbo": "Whisper Turbo",
-                        }.get(str(value), "Gemini"),
-                        key=f"voice_transcription_provider_{voice_chat_scope}",
-                        label_visibility="collapsed",
-                        help="حدد محرك التفريغ لهذا التسجيل فقط.",
-                    )
-                with recorder_col:
-                    composer_voice_audio = st.audio_input(
-                        "🎙️ تسجيل صوتي",
-                        sample_rate=16000,
-                        key=voice_input_key,
-                        disabled=False,
-                    )
                 # Stop finalizes native recording. The selected transcriber prepares editable text only.
                 if composer_voice_audio is not None:
                     captured_audio_bytes = bytes(composer_voice_audio.getvalue())
