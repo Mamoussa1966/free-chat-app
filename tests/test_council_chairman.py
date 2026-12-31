@@ -5,6 +5,7 @@ from pathlib import Path
 
 import main
 from council_chairman import (
+    build_council_chairman_decision_evidence_record,
     build_council_chairman_prompt,
     parse_council_chairman_output,
     _build_source_quote_catalog,
@@ -164,10 +165,12 @@ def test_chairman_prompt_explains_source_local_quote_handle_wire_format():
     assert "select exactly ONE best quote handle" in prompt
     assert "Never attach backup, alternative" in prompt
     assert "SOURCE COMPLETION STATUS (CRITICAL)" in prompt
-    assert "SINGLE-PASS SHARED CONTEXT (CRITICAL)" in prompt
-    assert "dispatch order" in prompt
-    assert "Do not treat agreement between context-sharing participants as independent corroboration." in prompt
-    assert "There is no Stage A, Stage B, peer-review revision or second participant call" in prompt
+    assert "PARTICIPANT CONTEXT AND CORROBORATION (CRITICAL)" in prompt
+    assert "SAME_ROUND_PEER_ISOLATED" in prompt
+    assert "PEER_REVIEW_INFORMED" in prompt
+    assert "SHARED_CONTEXT_POSSIBLE" in prompt
+    assert "Model agreement never establishes factual truth" in prompt
+    assert "SINGLE-PASS SHARED CONTEXT (CRITICAL)" not in prompt
     # Progressive Chairman uses these exact validated prompt parts without
     # changing the existing one-shot prompt consumed by normal Chairman dispatch.
     assert bundle["system_instruction"]
@@ -5054,20 +5057,187 @@ def test_chairman_prompt_is_completely_independent_of_the_independent_auditor():
     assert "MATERIAL CLAIM LEDGER" not in prompt.upper()
 
 
-def test_independent_auditor_is_scheduled_only_after_request_finalization_and_outside_orchestrator():
+def test_independent_auditor_is_disabled_from_the_live_request_and_answer_room():
     source = Path(main.__file__).read_text(encoding="utf-8")
-    orchestrator_start = source.index("def _run_council(")
-    orchestrator_end = source.index("def _run_hotfix141_abc_harness(", orchestrator_start)
-    orchestrator = source[orchestrator_start:orchestrator_end]
-    assert "build_independent_auditor_report(" not in orchestrator
-    assert "discover_crossref_metadata(" not in orchestrator
-    assert "chairman_audit_context(" not in orchestrator
-    assert "application_independent_audit" not in orchestrator
+    assert "from council_independent_auditor import" not in source
+    assert "def _execute_independent_auditor_sidecar(" not in source
+    assert "def _start_independent_auditor_sidecar(" not in source
+    assert "def _render_latest_council_independent_auditor(" not in source
+    assert "def _render_independent_auditor_watch_fragment(" not in source
+    assert "independent_auditor_status" not in source
+    assert "discover_crossref_metadata(" not in source
+    assert "free_evidence_topic" not in source
+    assert "build_council_chairman_decision_evidence_record" in source
+    assert "def _render_chairman_decision_evidence_record(" in source
 
-    finalizer_start = source.index("def _finalize_background_request_ui(")
-    finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
-    finalizer = source[finalizer_start:finalizer_end]
-    assert finalizer.index("_supabase_persist_completed_chat(chat)") < finalizer.index(
-        "_start_independent_auditor_sidecar("
+
+
+def test_parallel_frozen_context_is_recorded_as_same_round_peer_isolated():
+    rows = [
+        _source("groq_cloud", "Groq Cloud", "النتيجة الأولى المستقلة."),
+        _source("cloudflare_workers_ai", "Cloudflare Workers AI", "النتيجة الثانية المستقلة."),
+    ]
+    for row in rows:
+        row["participant_context_mode"] = "PARALLEL_FROZEN_REQUEST_CONTEXT"
+    bundle = build_council_chairman_prompt("قارن النتائج.", rows, request_id=REQUEST_ID)
+    assert all(row["participant_context_assessment"] == "SAME_ROUND_PEER_ISOLATED" for row in bundle["source_manifest"])
+    assert "PARTICIPANT CONTEXT AND CORROBORATION" in bundle["prompt"]
+
+
+def test_decision_evidence_record_binds_findings_to_source_hashes_and_quotes():
+    bundle = build_council_chairman_prompt(
+        "قارن النتائج.",
+        [
+            _source("groq_cloud", "Groq Cloud", "القيمة المحسوبة تساوي 25 mg/L."),
+            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "القيمة الناتجة تساوي 25 mg/L."),
+        ],
+        request_id=REQUEST_ID,
     )
-    assert "final_persist_confirmed=final_persist_confirmed is True" in finalizer
+    chairman = {
+        "status": "READY", "request_id": REQUEST_ID, "source_manifest": bundle["source_manifest"],
+        "key_findings": [{
+            "finding": "اتفق التحليلان الأوليان على القيمة المحسوبة.",
+            "source_ids": ["source-1", "source-2"], "evidence_status": "PROVIDER_AGREEMENT_ONLY",
+            "evidence_quotes": [
+                {"source_id": "source-1", "excerpt": "القيمة المحسوبة تساوي 25 mg/L."},
+                {"source_id": "source-2", "excerpt": "القيمة الناتجة تساوي 25 mg/L."},
+            ],
+        }],
+        "comparison_matrix": [], "source_quality": [], "consensus_points": [],
+        "disagreements": [], "deterministic_accuracy_audit": [],
+    }
+    record = build_council_chairman_decision_evidence_record(chairman, request_id=REQUEST_ID)
+    assert record["status"] == "READY"
+    assert record["findings"][0]["context_scope"] == "SAME_ROUND_ISOLATED_CONVERGENCE"
+    assert len(record["findings"][0]["evidence_quotes"]) == 2
+    assert all(len(q["source_response_sha256"]) == 64 for q in record["findings"][0]["evidence_quotes"])
+    assert record["integrity_sha256"] == build_council_chairman_decision_evidence_record(chairman, request_id=REQUEST_ID)["integrity_sha256"]
+
+
+def test_decision_evidence_record_never_calls_shared_context_independent():
+    bundle = build_council_chairman_prompt(
+        "قارن النتائج.",
+        [
+            _source("groq_cloud", "Groq Cloud", "القيمة 25 mg/L."),
+            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "القيمة 25 mg/L."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    bundle["source_manifest"][0]["participant_context_mode"] = "SHARED_PRIOR_RESULTS"
+    chairman = {
+        "status": "READY", "request_id": REQUEST_ID, "source_manifest": bundle["source_manifest"],
+        "key_findings": [{
+            "finding": "اتفاق المشاركين.", "source_ids": ["source-1", "source-2"],
+            "evidence_status": "PROVIDER_AGREEMENT_ONLY",
+            "evidence_quotes": [
+                {"source_id": "source-1", "excerpt": "القيمة 25 mg/L."},
+                {"source_id": "source-2", "excerpt": "القيمة 25 mg/L."},
+            ],
+        }],
+    }
+    record = build_council_chairman_decision_evidence_record(chairman, request_id=REQUEST_ID)
+    assert record["status"] == "READY"
+    assert record["findings"][0]["context_scope"] == "SHARED_CONTEXT_POSSIBLE"
+
+
+def test_decision_evidence_record_fails_closed_for_unbound_quotes_and_identity_mismatch():
+    bundle = build_council_chairman_prompt(
+        "قارن النتائج.",
+        [
+            _source("groq_cloud", "Groq Cloud", "الرد الأول يثبت قيمة 25 mg/L."),
+            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "الرد الثاني يثبت قيمة 25 mg/L."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    chairman = {
+        "status": "READY", "request_id": REQUEST_ID, "source_manifest": bundle["source_manifest"],
+        "key_findings": [{
+            "finding": "النتيجة.", "source_ids": ["source-1"],
+            "evidence_status": "PROVIDER_AGREEMENT_ONLY",
+            "evidence_quotes": [{"source_id": "source-99", "excerpt": "اقتباس غير مرتبط بأي مصدر صالح."}],
+        }],
+    }
+    record = build_council_chairman_decision_evidence_record(chairman, request_id=REQUEST_ID)
+    assert record["status"] == "PARTIAL"
+    assert record["findings"][0]["evidence_quotes"] == []
+    assert build_council_chairman_decision_evidence_record(chairman, request_id="different")["status"] == "IDENTITY_MISMATCH"
+    assert build_council_chairman_decision_evidence_record({"status": "PARTIAL"}, request_id=REQUEST_ID)["status"] == "NOT_READY"
+
+
+def test_peer_review_context_requires_proof_the_packet_reached_the_target():
+    peer_receipt = {
+        "schema": "ai-council-peer-review-receipt/v1",
+        "target_seat_key": "groq_cloud",
+        "original_response_sha256": "a" * 64,
+        "packet_sha256": "b" * 64,
+        "source_round": 1,
+        "packet_in_prepared_payload": "YES",
+        "target_prepared_payload_verified": True,
+    }
+    row = _source("groq_cloud", "Groq Cloud", "إجابة تمت مراجعتها بعد استلام ملاحظات الأقران.")
+    row["participant_stage"] = "PEER_REVIEW_REVISION"
+    row["participant_context_mode"] = "REQUEST_SCOPED_PEER_REVIEW"
+    row["peer_review_receipt"] = peer_receipt
+    bundle = build_council_chairman_prompt(
+        "راجع الإجابة.", [row, _source("cloudflare_workers_ai", "Cloudflare", "إجابة أخرى.")],
+        request_id=REQUEST_ID,
+    )
+    assert bundle["source_manifest"][0]["participant_context_assessment"] == "PEER_REVIEW_INFORMED"
+
+    row["peer_review_receipt"] = {**peer_receipt, "packet_in_prepared_payload": "NOT_PROVEN"}
+    unproven = build_council_chairman_prompt(
+        "راجع الإجابة.", [row, _source("cloudflare_workers_ai", "Cloudflare", "إجابة أخرى.")],
+        request_id=REQUEST_ID,
+    )
+    assert unproven["source_manifest"][0]["participant_context_assessment"] == "INDEPENDENCE_NOT_PROVEN"
+
+def test_decision_evidence_record_shows_only_chairman_linked_sources_and_preserves_open_questions():
+    bundle = build_council_chairman_prompt(
+        "قارن النتائج.",
+        [
+            _source("groq_cloud", "Groq Cloud", "المصدر الذي استند إليه الرئيس."),
+            _source("cloudflare_workers_ai", "Cloudflare Workers AI", "مشارك لم يستشهد به الرئيس."),
+        ],
+        request_id=REQUEST_ID,
+    )
+    chairman = {
+        "status": "READY",
+        "request_id": REQUEST_ID,
+        "source_manifest": bundle["source_manifest"],
+        "referenced_source_ids": ["source-1"],
+        "key_findings": [{
+            "finding": "النتيجة المدعومة.",
+            "source_ids": ["source-1"],
+            "evidence_status": "SOURCE_REFERENCED_NOT_VERIFIED",
+            "evidence_quotes": [{"source_id": "source-1", "excerpt": "المصدر الذي استند إليه الرئيس."}],
+        }],
+        "disagreements": [{"statement": "اختلف المشاركان حول الافتراض.", "source_ids": ["source-1"]}],
+        "risks_and_limitations": ["لا تتوفر قراءة مباشرة لدرجة الحرارة."],
+        "uncertainties": ["يلزم قياس درجة الحرارة الفعلية."],
+        "comparison_matrix": [],
+        "source_quality": [],
+    }
+    record = build_council_chairman_decision_evidence_record(chairman, request_id=REQUEST_ID)
+    assert record["status"] == "READY"
+    assert [row["source_id"] for row in record["source_registry"]] == ["source-1"]
+    assert record["chairman_limitations"] == [{"statement": "لا تتوفر قراءة مباشرة لدرجة الحرارة.", "source_ids": []}]
+    assert record["open_questions"] == [{"statement": "يلزم قياس درجة الحرارة الفعلية.", "source_ids": []}]
+    assert record["disagreements"] == [{"statement": "اختلف المشاركان حول الافتراض.", "source_ids": ["source-1"]}]
+
+def test_chairman_evidence_ledger_appears_after_the_complete_final_answer_with_exact_title():
+    from pathlib import Path
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    final_panel_start = source.index("def _render_latest_council_chairman(")
+    final_panel_end = source.index("\ndef ", final_panel_start + 5)
+    panel = source[final_panel_start:final_panel_end]
+    ledger = panel.index("_render_chairman_decision_evidence_record(chairman, latest, deterministic_audit)")
+    final_sources = panel.index('if unsupported:')
+    assert ledger > final_sources
+    renderer_start = source.index("def _render_chairman_decision_evidence_record(")
+    renderer_end = source.index("\ndef _render_latest_council_chairman(", renderer_start)
+    renderer = source[renderer_start:renderer_end]
+    assert 'st.expander("كيف بُني هذا الحكم؟", expanded=False)' in renderer
+    assert "risks_and_limitations" not in renderer
+    assert "open_questions" in renderer
+    assert "لا يغيّر نصه" in renderer
+

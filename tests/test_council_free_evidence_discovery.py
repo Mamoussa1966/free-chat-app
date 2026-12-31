@@ -148,58 +148,29 @@ def test_crossref_public_metadata_candidate_drops_invalid_doi_and_keeps_claim_un
     assert record["evidence_status"] == "METADATA_CANDIDATE_NOT_CLAIM_VERIFICATION"
 
 
-def test_crossref_discovery_runs_only_in_the_post_request_auditor_sidecar():
+def test_crossref_metadata_discovery_is_not_in_the_live_council_request_path():
     from pathlib import Path
 
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    start = source.index("def _run_council(")
-    end = source.index("\ndef _run_hotfix141_abc_harness(", start)
-    orchestrator = source[start:end]
-    assert "build_independent_auditor_report(" not in orchestrator
-    assert "discover_crossref_metadata(" not in orchestrator
+    assert "discover_crossref_metadata(" not in source
+    assert "free_evidence_search_enabled" not in source
+    assert "free_evidence_topic" not in source
+    assert "from council_source_verification import verify_source_claim" in source
 
-    sidecar_start = source.index("def _execute_independent_auditor_sidecar(")
-    sidecar_end = source.index("def _start_independent_auditor_sidecar(", sidecar_start)
-    sidecar = source[sidecar_start:sidecar_end]
-    assert sidecar.index("build_independent_auditor_report(") < sidecar.index("discover_crossref_metadata(")
-    assert 'if evidence_topic and int(report.get("participant_count") or 0) > 0' in sidecar
-
-    finalizer_start = source.index("def _finalize_background_request_ui(")
-    finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
-    finalizer = source[finalizer_start:finalizer_end]
-    assert finalizer.index("_supabase_persist_completed_chat(chat)") < finalizer.index(
-        "_start_independent_auditor_sidecar("
-    )
-    assert "final_persist_confirmed=final_persist_confirmed is True" in finalizer
-
-
-def test_crossref_search_is_explicitly_opt_in_and_topic_is_not_injected_into_participant_prompt():
+def test_saved_chairman_evidence_record_is_local_and_manual_source_verification_is_unchanged():
     from pathlib import Path
 
-    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
-    checkbox_start = source.index("free_evidence_search_enabled = bool(st.checkbox(")
-    checkbox_end = source.index("if require_two_provider_test", checkbox_start)
-    option = source[checkbox_start:checkbox_end]
-    assert 'value=False' in option
-    assert 'disabled=save_without_ai or not selected_provider_keys' in option
-    assert 'st.text_input(' in option
-    assert "لا تدخل بيانات مصنع سرية" in option
-
-    start = source.index("def _run_council(")
-    end = source.index("\ndef _run_hotfix141_abc_harness(", start)
-    orchestrator = source[start:end]
-    participant_prompt_build = orchestrator.index("_participant_prompt_with_source_grounding(")
-    participant_dispatch = orchestrator.index("_run_round(")
-    assert participant_prompt_build < participant_dispatch
-    assert "free_evidence_topic" not in orchestrator[:participant_dispatch]
-    assert "discover_crossref_metadata(" not in orchestrator
-
-    sidecar_start = source.index("def _execute_independent_auditor_sidecar(")
-    sidecar_end = source.index("def _start_independent_auditor_sidecar(", sidecar_start)
-    sidecar = source[sidecar_start:sidecar_end]
-    assert "free_evidence_topic" in sidecar
-    assert "discover_crossref_metadata(" in sidecar
-
+    root = Path(__file__).resolve().parents[1]
+    main_source = (root / "main.py").read_text(encoding="utf-8")
+    chairman_source = (root / "council_chairman.py").read_text(encoding="utf-8")
+    builder_start = chairman_source.index("def build_council_chairman_decision_evidence_record(")
+    builder = chairman_source[builder_start:]
+    assert "build_council_chairman_decision_evidence_record" in main_source
+    assert "requests." not in builder
+    assert "urlopen(" not in builder
+    assert "stream_gemini_interaction(" not in builder
+    assert "verify_source_claim" in main_source
+    assert "discover_crossref_metadata(" not in main_source
 
 def test_created_metadata_timestamp_is_not_reported_as_publication_year():
     assert discovery._date_year({

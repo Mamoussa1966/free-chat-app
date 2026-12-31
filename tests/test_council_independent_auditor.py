@@ -240,14 +240,14 @@ def test_chairman_context_contains_compact_auditor_findings_without_raw_particip
     assert "NiSO4·6H2O 240–300 g/L as Ni2+" not in str(context)
 
 
-def test_auditor_is_isolated_after_completed_request_and_does_not_change_prompt_contract():
+def test_independent_auditor_is_retired_from_the_live_request_path():
     from pathlib import Path
     import main
 
     source = Path(main.__file__).read_text(encoding="utf-8")
-    start = source.index("def _run_council(")
-    end = source.index("\ndef _run_hotfix141_abc_harness(", start)
-    orchestrator = source[start:end]
+    orchestrator_start = source.index("def _run_council(")
+    orchestrator_end = source.index("\ndef _run_hotfix141_abc_harness(", orchestrator_start)
+    orchestrator = source[orchestrator_start:orchestrator_end]
     assert "build_independent_auditor_report(" not in orchestrator
     assert "discover_crossref_metadata(" not in orchestrator
     assert "chairman_audit_context(" not in orchestrator
@@ -255,20 +255,21 @@ def test_auditor_is_isolated_after_completed_request_and_does_not_change_prompt_
     assert "total_rounds = _single_pass_round_count(rounds)" in orchestrator
     assert "participant_prompt = _participant_prompt_with_response_language(" in orchestrator
 
-    sidecar_start = source.index("def _execute_independent_auditor_sidecar(")
-    sidecar_end = source.index("def _start_independent_auditor_sidecar(", sidecar_start)
-    sidecar = source[sidecar_start:sidecar_end]
-    assert "build_independent_auditor_report(" in sidecar
-    assert "discover_crossref_metadata(" in sidecar
+    assert "from council_independent_auditor import" not in source
+    assert "def _execute_independent_auditor_sidecar(" not in source
+    assert "def _start_independent_auditor_sidecar(" not in source
+    assert "def _render_latest_council_independent_auditor(" not in source
+    assert "def _render_independent_auditor_watch_fragment(" not in source
+    assert "discover_crossref_metadata(" not in source
+    assert "free_evidence_topic" not in source
 
     finalizer_start = source.index("def _finalize_background_request_ui(")
     finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
     finalizer = source[finalizer_start:finalizer_end]
     assert finalizer.index("_supabase_persist_completed_chat(chat)") < finalizer.index(
-        "_start_independent_auditor_sidecar("
+        "_render_latest_council_chairman(chat)"
     )
-    assert "final_persist_confirmed=final_persist_confirmed is True" in finalizer
-
+    assert "_start_independent_auditor_sidecar(" not in finalizer
 
 def test_auditor_excerpt_redacts_credential_shaped_text_before_persistence_or_display():
     excerpt = _safe_excerpt(
@@ -428,20 +429,16 @@ def test_chairman_context_contains_compact_material_claim_metadata_only():
     assert "NiSO4·6H2O 240–300 g/L as Ni2+ concentration." not in str(context)
 
 
-def test_material_claim_ledger_has_a_dedicated_saved_room_rendering():
+def test_independent_auditor_is_not_part_of_the_live_answer_room():
     from pathlib import Path
     import main
 
     source = Path(main.__file__).read_text(encoding="utf-8")
-    start = source.index("def _render_latest_council_independent_auditor(")
-    end = source.find("\ndef ", start + 5)
-    renderer = source[start:end]
-    assert 'report.get("material_claim_ledger")' in renderer
-    assert "سجل الادعاءات الفنية" in renderer
-    assert "تجاوز سقف الاستخراج" in renderer
-    assert "NO_SOURCE_ATTACHED" in renderer or "NOT_VERIFIED" in renderer
-
-
+    assert "from council_independent_auditor import" not in source
+    assert "def _render_latest_council_independent_auditor(" not in source
+    assert "def _render_independent_auditor_watch_fragment(" not in source
+    assert "def _render_chairman_decision_evidence_record(" in source
+    assert "build_council_chairman_decision_evidence_record" in source
 
 def test_material_claim_ledger_balances_claim_types_under_numeric_pressure():
     numeric_rows = " ".join(f"Thickness {value} µm." for value in range(1, 31))

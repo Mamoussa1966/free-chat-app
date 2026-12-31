@@ -806,13 +806,6 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 ),
                 (
                     advanced_panel,
-                    "advanced-free-evidence",
-                    "بحث اختياري واحد بعد وصول إجابات المشاركين وقبل تحكيم Chairman. "
-                    "لا يرسل نص السؤال أو المحادثة؛ يرسل فقط موضوع البحث المختصر الذي تدخله أدناه.",
-                    True,
-                ),
-                (
-                    advanced_panel,
                     "advanced-chairman",
                     "يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس "
                     "مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. لا توجد "
