@@ -109,3 +109,8 @@ At this record's creation:
 6. Do not change the immutable Baseline, re-open accepted topics without regression evidence, or repeat successful tests merely to generate fresh timestamps.
 
 ---
+
+
+## Documentation PR preflight record
+
+The initial pull_request CI run for PR #573 on head 80200e0c31c177b7025cd1709418d7f028e3bd55 stopped at the mandatory continuity preflight because the pull-request body used paraphrased field labels instead of the validator's exact required labels. The job failed before dependencies, application tests, packaging, or source checks ran. This is recorded as a continuity-metadata failure, not as an application regression or failed test suite. The PR description is being corrected to use the exact repository validator labels before a fresh synchronize event. The original failed run remains historical and is not relabeled.
