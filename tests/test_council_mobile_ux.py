@@ -1200,7 +1200,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     assert ".st-key-council-composer-actions [data-testid=\"stHorizontalBlock\"]" in source
     assert "display: grid !important;" in source
-    assert "grid-template-columns: minmax(0, 1fr) 8rem !important;" in source
+    assert "grid-template-columns: minmax(0, 1fr) 5.8rem 8rem !important;" in source
     assert "direction: ltr !important;" in source
     assert "overflow: visible !important;" in source
     assert '.st-key-council-composer-actions [data-testid="stColumn"]:last-child' in source
