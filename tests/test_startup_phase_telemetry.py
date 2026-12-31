@@ -1060,3 +1060,177 @@ def test_browser_startup_copy_exports_long_task_aggregates_without_raw_entries()
     assert '"start_ms:' not in projection
     assert '"duration_ms:' not in projection
     assert '"attribution' not in projection
+
+
+
+def test_runtime_diagnostics_build_telemetry_preserves_identity_and_integrity_checks(monkeypatch):
+    """The extra timing line is additive; the original identity projection remains intact."""
+    commit_sha = "a91f187e8ea1c25e619ae1aa2bbdfb631f4215a6"
+    public_identity = {
+        "schema": "ai-council-public-runtime-identity/v1",
+        "result": "PASS",
+        "source_bundle_complete": True,
+        "observed_git_commit_sha": commit_sha,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "public_runtime_probe_module_sha256": "b" * 64,
+        "source_bundle_sha256": "c" * 64,
+    }
+    attestation = {
+        "observed_git_commit_sha": commit_sha,
+        "observed_git_commit_source": "git_rev_parse_HEAD",
+        "source_bundle_complete": True,
+        "source_bundle_sha256": "c" * 64,
+        "process_started_at_utc": "2026-12-21T17:00:00.000Z",
+        "main_module_import_started_at_utc": "2026-12-21T17:00:06.000Z",
+        "main_module_ready_at_utc": "2026-12-21T17:00:07.000Z",
+        "app_script_execution_started_at_utc": "2026-12-21T17:00:08.000Z",
+        "startup_phase_metrics": {
+            "schema": "ai-council-startup-phase-telemetry/v2",
+            "script_run_count": 1,
+            "phases": {},
+        },
+    }
+    calls = []
+    monkeypatch.setattr(
+        main,
+        "build_public_runtime_identity",
+        lambda: calls.append("build") or public_identity,
+    )
+
+    payload = main._build_runtime_diagnostics_payload(
+        commit_sha,
+        "git_rev_parse_HEAD",
+        True,
+        "process diagnostic",
+        {
+            "gate": "PASS",
+            "observed": {"provider_core": "V22.1-HOTFIX123.2"},
+            "runtime_matches_frozen_identity": True,
+        },
+        attestation,
+    )
+
+    lines = payload.splitlines()
+    identity_line = next(line for line in lines if line.startswith("Runtime source identity JSON: "))
+    telemetry_line = next(
+        line for line in lines
+        if line.startswith("Runtime diagnostics build telemetry JSON: ")
+    )
+    identity = json.loads(identity_line.split(": ", 1)[1])
+    telemetry = json.loads(telemetry_line.split(": ", 1)[1])
+
+    assert calls == ["build"]
+    assert identity["observed_git_commit_sha"] == commit_sha
+    assert identity["source_bundle_sha256"] == "c" * 64
+    assert identity["public_runtime_probe_result"] == "PASS"
+    assert identity["public_runtime_probe_module_sha256"] == "b" * 64
+    assert identity["startup_phase_metrics"] == attestation["startup_phase_metrics"]
+    assert telemetry["schema"] == "ai-council-runtime-diagnostics-build-telemetry/v1"
+    assert telemetry["status"] == "COMPLETED"
+    assert telemetry["public_runtime_identity_build_status"] == "COMPLETED"
+    assert telemetry["identity_validation_status"] == "PASS"
+    assert telemetry["integrity_checks_skipped"] is False
+    for field in (
+        "total_build_seconds",
+        "public_runtime_identity_build_seconds",
+        "identity_validation_seconds",
+        "payload_assembly_seconds",
+    ):
+        assert isinstance(telemetry[field], (int, float))
+        assert telemetry[field] >= 0
+    # The pre-existing report lines and JSON are retained as an exact prefix.
+    assert lines[:6] == [
+        f"Runtime checkout commit: {commit_sha}",
+        "المصدر: git_rev_parse_HEAD · الفرع المرجعي: gitops-v0.4-final.",
+        "process diagnostic",
+        "HOTFIX123 Release Identity Gate: PASS • Frozen Provider=V22.1-HOTFIX123.2 • Runtime Match=True",
+        "V26.3: Authoritative Conversation Persistence · Message→Request→Round Chain · HOTFIX145 Core Preserved",
+        identity_line,
+    ]
+
+
+def test_runtime_diagnostics_build_failure_remains_fail_closed_and_timed(monkeypatch):
+    commit_sha = "a91f187e8ea1c25e619ae1aa2bbdfb631f4215a6"
+    monkeypatch.setattr(
+        main,
+        "build_public_runtime_identity",
+        lambda: (_ for _ in ()).throw(OSError("diagnostic read failed")),
+    )
+    payload = main._build_runtime_diagnostics_payload(
+        commit_sha,
+        "git_rev_parse_HEAD",
+        True,
+        "process diagnostic",
+        {"gate": "PASS", "observed": {}, "runtime_matches_frozen_identity": True},
+        {
+            "observed_git_commit_sha": commit_sha,
+            "observed_git_commit_source": "git_rev_parse_HEAD",
+            "source_bundle_complete": True,
+            "source_bundle_sha256": "c" * 64,
+        },
+    )
+    telemetry_line = next(
+        line for line in payload.splitlines()
+        if line.startswith("Runtime diagnostics build telemetry JSON: ")
+    )
+    telemetry = json.loads(telemetry_line.split(": ", 1)[1])
+    identity_line = next(
+        line for line in payload.splitlines()
+        if line.startswith("Runtime source identity JSON: ")
+    )
+    identity = json.loads(identity_line.split(": ", 1)[1])
+
+    assert telemetry["public_runtime_identity_build_status"] == "ERROR"
+    assert telemetry["identity_validation_status"] == "NOT_PROVEN"
+    assert telemetry["integrity_checks_skipped"] is False
+    assert identity["public_runtime_probe_result"] == "NOT_PROVEN"
+    assert identity["public_runtime_probe_matches_runtime_attestation"] is False
+
+
+def test_runtime_diagnostics_browser_timing_is_click_gated_and_exports_only_safe_fields():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    observer_start = source.index(
+        "// Advanced Runtime diagnostics are observed only after an explicit expander click."
+    )
+    observer_end = source.index(
+        "// Preserve the first navigation's measurements across Streamlit",
+        observer_start,
+    )
+    observer = source[observer_start:observer_end]
+
+    assert "doc.addEventListener(\"click\"" in observer
+    assert ".st-key-council_lazy_runtime_diagnostics" in observer
+    assert "details.open" in observer
+    assert "new host.MutationObserver(check)" in observer
+    assert 'attributeFilter: ["open", "data-generation"]' in observer
+    assert 'host.setTimeout(() => finish("TIMEOUT"), 30000)' in observer
+    assert 'finish("CONTROL_VISIBLE")' in observer
+    assert "getClientRects().length > 0" in observer
+    for forbidden in (
+        "document.cookie",
+        "localStorage",
+        "sessionStorage",
+        "fetch(",
+        "XMLHttpRequest",
+        ".value",
+        "textContent",
+        "innerText",
+        "entry.name",
+        "entry.attribution",
+    ):
+        assert forbidden.lower() not in observer.lower()
+
+    assert "data-generation='{runtime_diagnostics_render_token}'" in source
+    copy_start = source.index('"let runtimeDiagnosticsBrowserTelemetry =')
+    copy_end = source.index('"let browserTelemetry =', copy_start)
+    projection = source[copy_start:copy_end]
+    assert "window.__aiCouncilRuntimeDiagnosticsTelemetry" in projection
+    assert "JSON.stringify(candidate)" not in projection
+    for field in (
+        "attempts:",
+        "last_status:",
+        "last_click_to_expander_open_ms:",
+        "last_click_to_copy_control_visible_ms:",
+    ):
+        assert field in projection
+    assert "Runtime diagnostics browser telemetry JSON:" in source
