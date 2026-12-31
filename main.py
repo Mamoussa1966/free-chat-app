@@ -15041,7 +15041,6 @@ def _render_global_shell_policy() -> None:
             // Advanced Runtime diagnostics are observed only after an explicit expander click.
             // Export numeric durations/statuses only; never inspect report text, URLs, inputs, or storage.
             if (host.__aiCouncilRuntimeDiagnosticsObserverVersion !== "runtime-diagnostics-open-v1") {
-              host.__aiCouncilRuntimeDiagnosticsClickObserver?.disconnect?.();
               host.__aiCouncilRuntimeDiagnosticsObserverVersion = "runtime-diagnostics-open-v1";
               const runtimeTelemetry = {
                 schema: "ai-council-runtime-diagnostics-browser-telemetry/v1",
@@ -15102,7 +15101,9 @@ def _render_global_shell_policy() -> None:
                     }
                   };
                   observer = new host.MutationObserver(check);
-                  observer.observe(panelRoot, {
+                  // Observe the document only during this bounded, owner-triggered render.
+                  // Streamlit may replace the keyed panel wrapper during its rerun.
+                  observer.observe(doc.documentElement, {
                     childList: true,
                     subtree: true,
                     attributes: true,
