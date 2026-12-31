@@ -1721,9 +1721,10 @@ def _gemini_model_identity_matches(requested: str, reported: str) -> bool:
 def _deepseek_model_identity_matches(requested: str, reported: str) -> bool:
     """Accept canonical DeepSeek IDs and their documented deployed-version aliases.
 
-    DeepSeek exposes stable API model IDs (for example ``deepseek-v4-flash``)
-    while documenting the currently deployed version separately (for example
-    ``DeepSeek-V4-Flash-0731``).  The request must still use the configured
+    DeepSeek exposes stable API model IDs (for example ``deepseek-flash``
+    and ``deepseek-v4-pro``) while documenting the deployed backend version
+    separately (for example ``DeepSeek-V4.1-Flash-1214``). The request must use
+    one of the currently configured, allowlisted model IDs.
     model ID; only the provider-reported response identity is normalized for
     attestation.  Unknown/mismatched identities remain fail-closed.
     """
