@@ -647,6 +647,137 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             advanced_panel = page.locator(".st-key-council-advanced-panel")
             advanced_panel.locator("[data-testid='stExpander'] summary").click()
 
+            # The entire document and both option panels must remain horizontally
+            # contained at phone width. Check the actual Streamlit stColumn nodes,
+            # not only help text portals, so a row cannot silently widen the page.
+            mobile_layout_metrics = page.evaluate(
+                """() => {
+                    const viewportWidth = window.innerWidth;
+                    const root = document.documentElement;
+                    const body = document.body;
+                    const failures = [];
+                    const rectOf = element => {
+                        const rect = element.getBoundingClientRect();
+                        return {
+                            left: rect.left,
+                            right: rect.right,
+                            width: rect.width,
+                            scrollWidth: element.scrollWidth,
+                            clientWidth: element.clientWidth
+                        };
+                    };
+                    if (root.scrollWidth > root.clientWidth + 1) {
+                        failures.push({kind: "document-horizontal-overflow", ...rectOf(root)});
+                    }
+                    if (body.scrollWidth > body.clientWidth + 1) {
+                        failures.push({kind: "body-horizontal-overflow", ...rectOf(body)});
+                    }
+
+                    for (const selector of [
+                        ".st-key-council-participant-panel",
+                        ".st-key-council-advanced-panel"
+                    ]) {
+                        const panel = document.querySelector(selector);
+                        if (!panel) {
+                            failures.push({kind: "missing-panel", selector});
+                            continue;
+                        }
+                        const panelRect = panel.getBoundingClientRect();
+                        const panelBounds = rectOf(panel);
+                        if (panelRect.left < -1 || panelRect.right > viewportWidth + 1) {
+                            failures.push({kind: "panel-outside-viewport", selector, ...panelBounds});
+                        }
+                        if (panel.scrollWidth > panel.clientWidth + 1) {
+                            failures.push({kind: "panel-internal-overflow", selector, ...panelBounds});
+                        }
+
+                        const rows = panel.querySelectorAll("[class*='st-key-council-help-row-']");
+                        for (const row of rows) {
+                            const rowRect = row.getBoundingClientRect();
+                            const rowBounds = rectOf(row);
+                            if (rowRect.left < panelRect.left - 1 ||
+                                rowRect.right > panelRect.right + 1) {
+                                failures.push({kind: "help-row-outside-panel", ...rowBounds});
+                            }
+                            if (row.scrollWidth > row.clientWidth + 1) {
+                                failures.push({kind: "help-row-internal-overflow", ...rowBounds});
+                            }
+
+                            const horizontal = row.querySelector("[data-testid='stHorizontalBlock']");
+                            if (!horizontal) {
+                                failures.push({kind: "missing-help-row-horizontal-block"});
+                                continue;
+                            }
+                            const horizontalRect = horizontal.getBoundingClientRect();
+                            if (horizontalRect.left < rowRect.left - 1 ||
+                                horizontalRect.right > rowRect.right + 1) {
+                                failures.push({
+                                    kind: "horizontal-block-outside-row",
+                                    ...rectOf(horizontal)
+                                });
+                            }
+
+                            const columns = [...horizontal.querySelectorAll(":scope > [data-testid='stColumn']")];
+                            if (columns.length !== 2) {
+                                failures.push({kind: "unexpected-help-column-count", count: columns.length});
+                            }
+                            for (const column of columns) {
+                                const columnRect = column.getBoundingClientRect();
+                                if (columnRect.left < horizontalRect.left - 1 ||
+                                    columnRect.right > horizontalRect.right + 1) {
+                                    failures.push({
+                                        kind: "help-column-outside-row",
+                                        ...rectOf(column)
+                                    });
+                                }
+                            }
+
+                            for (const label of row.querySelectorAll(
+                                ".council-help-control-label, [data-testid='stCheckbox'] label"
+                            )) {
+                                const labelRect = label.getBoundingClientRect();
+                                if (labelRect.left < rowRect.left - 1 ||
+                                    labelRect.right > rowRect.right + 1) {
+                                    failures.push({
+                                        kind: "help-label-outside-row",
+                                        ...rectOf(label)
+                                    });
+                                }
+                            }
+                        }
+
+                        for (const widget of panel.querySelectorAll(
+                            "[data-testid='stSelectbox'], [data-testid='stMultiSelect']"
+                        )) {
+                            const widgetRect = widget.getBoundingClientRect();
+                            if (widgetRect.left < panelRect.left - 1 ||
+                                widgetRect.right > panelRect.right + 1) {
+                                failures.push({
+                                    kind: "selection-widget-outside-panel",
+                                    ...rectOf(widget)
+                                });
+                            }
+                        }
+                    }
+                    return {
+                        viewportWidth,
+                        documentScrollWidth: root.scrollWidth,
+                        documentClientWidth: root.clientWidth,
+                        bodyScrollWidth: body.scrollWidth,
+                        bodyClientWidth: body.clientWidth,
+                        failures
+                    };
+                }"""
+            )
+            assert mobile_layout_metrics["documentScrollWidth"] <= (
+                mobile_layout_metrics["documentClientWidth"] + 1
+            ), mobile_layout_metrics
+            assert mobile_layout_metrics["bodyScrollWidth"] <= (
+                mobile_layout_metrics["bodyClientWidth"] + 1
+            ), mobile_layout_metrics
+            assert mobile_layout_metrics["failures"] == [], mobile_layout_metrics
+            print("COUNCIL_MOBILE_PANEL_AND_DOCUMENT_WIDTH_CONTAINMENT=PASS")
+
             help_cases = [
                 (
                     participant_panel,
