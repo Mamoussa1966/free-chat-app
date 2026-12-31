@@ -710,6 +710,16 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 assert marker_bounds["x"] + marker_bounds["width"] >= (
                     row_bounds["x"] + row_bounds["width"] - 24
                 ), (help_key, marker_bounds, row_bounds)
+                row_label = row.locator(
+                    ".council-help-control-label, [data-testid='stCheckbox'] label"
+                )
+                assert row_label.count() == 1, help_key
+                row_label_bounds = row_label.bounding_box()
+                assert row_label_bounds is not None, help_key
+                marker_center_y = marker_bounds["y"] + marker_bounds["height"] / 2
+                assert row_label_bounds["y"] - 2 <= marker_center_y <= (
+                    row_label_bounds["y"] + min(24, row_label_bounds["height"])
+                ), (help_key, marker_bounds, row_label_bounds)
                 help_button.click()
                 help_message = page.locator(
                     f'.council-inline-help-message[data-help-key="{help_key}"]'
