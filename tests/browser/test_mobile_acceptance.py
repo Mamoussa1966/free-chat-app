@@ -741,11 +741,15 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                             const frameRect = frame.getBoundingClientRect();
                             const textRect = text.getBoundingClientRect();
                             const style = getComputedStyle(text);
+                            const labelStyle = getComputedStyle(label);
                             return {
                                 frameRight: frameRect.right,
                                 textLeft: textRect.left,
                                 textRight: textRect.right,
                                 markerLeft: null,
+                                labelDirection: labelStyle.direction,
+                                labelDisplay: labelStyle.display,
+                                labelFlexDirection: labelStyle.flexDirection,
                                 direction: style.direction,
                                 textAlign: style.textAlign,
                                 whiteSpace: style.whiteSpace,
@@ -761,6 +765,9 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     assert order_metrics["textRight"] <= order_metrics["markerLeft"] + 2, (
                         help_key, order_metrics
                     )
+                    assert order_metrics["labelDirection"] == "ltr", (help_key, order_metrics)
+                    assert order_metrics["labelDisplay"] == "flex", (help_key, order_metrics)
+                    assert order_metrics["labelFlexDirection"] == "row", (help_key, order_metrics)
                     assert order_metrics["direction"] == "rtl", (help_key, order_metrics)
                     assert order_metrics["textAlign"] == "right", (help_key, order_metrics)
                     assert order_metrics["whiteSpace"] == "normal", (help_key, order_metrics)
