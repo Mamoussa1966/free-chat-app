@@ -11727,11 +11727,31 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-participant-panel [data-testid="stCheckbox"] label,
         .st-key-council-advanced-panel [data-testid="stCheckbox"] label {
+            display: flex !important;
+            flex-direction: row !important;
+            direction: ltr !important;
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
             align-items: flex-start !important;
             white-space: normal !important;
+        }
+        .st-key-council-participant-panel [data-testid="stCheckbox"] label > div:first-of-type,
+        .st-key-council-advanced-panel [data-testid="stCheckbox"] label > div:first-of-type {
+            flex: 0 0 auto !important;
+            order: 0 !important;
+            border: 2px solid #111111 !important;
+            border-radius: 3px !important;
+            box-sizing: border-box !important;
+        }
+        .st-key-council-participant-panel [data-testid="stCheckbox"] label > div:nth-of-type(2),
+        .st-key-council-advanced-panel [data-testid="stCheckbox"] label > div:nth-of-type(2),
+        .st-key-council-participant-panel [data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"],
+        .st-key-council-advanced-panel [data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"] {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            direction: rtl !important;
+            text-align: right !important;
         }
         .st-key-council-participant-panel [data-testid="stCheckbox"] label p,
         .st-key-council-advanced-panel [data-testid="stCheckbox"] label p,
@@ -11739,15 +11759,11 @@ def _render_main_room_shell() -> None:
         .st-key-council-advanced-panel [data-testid="stCheckbox"] [data-testid="stMarkdownContainer"] {
             max-width: 100% !important;
             min-width: 0 !important;
+            direction: rtl !important;
+            text-align: right !important;
             white-space: normal !important;
-            overflow-wrap: anywhere !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
-        }
-        .st-key-council-participant-panel [data-testid="stCheckbox"] label > div:first-of-type,
-        .st-key-council-advanced-panel [data-testid="stCheckbox"] label > div:first-of-type {
-            border: 2px solid #111111 !important;
-            border-radius: 3px !important;
-            box-sizing: border-box !important;
         }
         .council-inline-help-message {
             display: block !important;
