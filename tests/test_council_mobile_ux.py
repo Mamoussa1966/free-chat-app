@@ -318,18 +318,21 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert "المقعد 6" not in user_room
 
 
-def test_voice_transcription_uses_gemini_automatically_without_selecting_it_as_a_participant():
+def test_voice_transcription_uses_per_recording_free_provider_selection_without_participant_side_effects():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "gemini_voice_ready" not in source
     assert "اختر Gemini صراحةً ضمن المشاركين" not in source
-    assert "_transcribe_voice_recording_with_gemini(" in source
+    assert "_transcribe_voice_recording_with_selected_provider(" in source
     assert "_council_voice_transcript_to_insert" in source
     assert "_merge_voice_transcript_into_prompt(" in source
-    assert "إعادة التفريغ باستخدام Gemini" in source
+    assert "محرك التفريغ" in source
+    assert '"whisper-large-v3": "Whisper Large v3"' in source
+    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in source
+    assert "إعادة التفريغ عبر {retry_provider_label}" in source
 
     recorder = source.index("composer_voice_audio = st.audio_input(")
     capture = source.index("if composer_voice_audio is not None:", recorder)
-    auto_transcribe = source.index("_transcribe_voice_recording_with_gemini(", capture)
+    auto_transcribe = source.index("_transcribe_voice_recording_with_selected_provider(", capture)
     transcript_stage = source.index('_council_voice_transcript_to_insert', auto_transcribe)
     send_gate = source.index("if send_clicked and not voice_submission:", transcript_stage)
     request_block = source[send_gate:source.index("if voice_submission:", send_gate)]
