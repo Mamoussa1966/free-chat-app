@@ -11723,6 +11723,11 @@ def _render_main_room_shell() -> None:
                 border-bottom-width: 0 !important;
             }
         }
+        /* Preserve the existing five-second dismissal for native help bubbles elsewhere. */
+        @keyframes council-help-tooltip-auto-dismiss {
+            0%, 96% { opacity: 1; visibility: visible; }
+            100% { opacity: 0; visibility: hidden; pointer-events: none; }
+        }
         /* Streamlit renders help bubbles in a portal. Reset the complete
            tooltip subtree: styling only the outer node left nested content
            vulnerable to inherited line clamps and fixed-height overflow on
@@ -11731,6 +11736,7 @@ def _render_main_room_shell() -> None:
         [data-testid="stTooltipContent"],
         [role="tooltip"] {
             display: block !important;
+            animation: council-help-tooltip-auto-dismiss 5s linear forwards !important;
             width: min(22rem, calc(100vw - 1.5rem)) !important;
             max-width: calc(100vw - 1.5rem) !important;
             max-height: min(70vh, 30rem) !important;
