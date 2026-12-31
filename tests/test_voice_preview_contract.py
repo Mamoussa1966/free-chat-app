@@ -110,9 +110,9 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "color: #eff6ff !important" in voice_style
     assert "text-shadow: 0 0 7px rgba(191, 219, 254, .92), 0 0 15px rgba(129, 140, 248, .72) !important" in voice_style
     assert "#7c3aed" in voice_style and "#2563eb" in voice_style and "#0891b2" in voice_style
-    assert "grid-template-columns: minmax(0, 1fr) 8rem 4.8rem !important" in source
-    assert "width: 4.8rem !important" in source
-    assert "min-width: 4.8rem !important" in source
+    assert "grid-template-columns: minmax(0, 1fr) 8rem 2.4rem !important" in source
+    assert "width: 2.4rem !important" in source
+    assert "min-width: 2.4rem !important" in source
     assert "column-gap: 0 !important" in source
     assert "padding: 0.55rem 0.2rem !important" in source
     assert "width: 8rem !important" in source
@@ -183,12 +183,14 @@ def test_voice_transcriber_selector_is_available_in_participants_and_right_of_re
     participant_end = source.index('_startup_phase_record(st.session_state, "participant_controls_render"', participant_start)
     participant_panel = source[participant_start:participant_end]
     assert 'st.selectbox(' in participant_panel
-    assert '"محرك التفريغ الصوتي"' in participant_panel
+    assert '"محرك التفريغ"' in participant_panel
+    assert '"🎙️"' in source
+    assert '"gemini": "G"' in source and '"whisper-large-v3": "W3"' in source and '"whisper-large-v3-turbo": "WT"' in source
     assert 'on_change=_voice_transcriber_widget_changed' in participant_panel
     assert "voice_transcriber_participant_key" in participant_panel
     assert "بجوار زر «🎙️ تسجيل صوتي»" in participant_panel
 
-    assert 'grid-template-columns: minmax(0, 1fr) 8rem 4.8rem !important' in source
+    assert 'grid-template-columns: minmax(0, 1fr) 8rem 2.4rem !important' in source
     actions_start = source.index('with st.container(key="council-composer-actions"):')
     actions_end = source.index('with st.container(key="council-composer-feedback"):', actions_start)
     actions = source[actions_start:actions_end]
@@ -197,7 +199,7 @@ def test_voice_transcriber_selector_is_available_in_participants_and_right_of_re
     assert 'label_visibility="visible"' in actions
     assert 'grid-column: 3 !important;' in source
     assert 'grid-column: 2 !important;' in source
-    assert 'width: 4.8rem !important' in source
+    assert 'width: 2.4rem !important' in source
 
 
 def test_android_native_audio_recorder_retains_scoped_microphone_permission_flow():
