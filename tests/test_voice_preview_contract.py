@@ -122,7 +122,13 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
     assert "GROQ_VOICE_TRANSCRIPTION_MODELS" in source
     assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in source
-    assert 'label_visibility="visible"' in source
+    assert 'with st.popover("⌄", help="فتح قائمة محرك التفريغ")' in actions
+    assert 'st.markdown("**محرك التفريغ**")' in actions
+    assert 'st.radio(' in actions
+    assert 'label_visibility="collapsed"' in actions
+    assert '"gemini": "Gemini"' in actions
+    assert '"whisper-large-v3": "Whisper Large v3"' in actions
+    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in actions
     assert '"whisper-large-v3": "Whisper Large v3"' in source
     assert '"whisper-large-v3-turbo": "Whisper Turbo"' in source
 
