@@ -43,11 +43,13 @@ def test_send_progress_indicator_is_anchored_after_the_two_action_row_for_each_r
 
     composer_start = run_app.index('with st.container(key="council-composer-panel"):')
     action_row = run_app.index('with st.container(key="council-composer-actions"):', composer_start)
-    send_columns = run_app.index("send_button_col, voice_button_col = st.columns(", action_row)
+    send_columns = run_app.index("send_button_col, transcriber_choice_col, voice_button_col = st.columns(", action_row)
     send_column = run_app.index("with send_button_col:", send_columns)
     form_start = run_app.index("with st.form(", send_column)
     send_button = run_app.index("send_clicked = st.form_submit_button(", form_start)
-    voice_column = run_app.index("with voice_button_col:", send_button)
+    transcriber_column = run_app.index("with transcriber_choice_col:", send_button)
+    transcriber_widget = run_app.index("selected_voice_transcriber = st.selectbox(", transcriber_column)
+    voice_column = run_app.index("with voice_button_col:", transcriber_widget)
     voice_control = run_app.index('with st.container(key="council-composer-voice-button"):', voice_column)
     audio_input = run_app.index("composer_voice_audio = st.audio_input(", voice_control)
     status_slot = run_app.index("send_status_slot = st.empty()", audio_input)
@@ -58,7 +60,7 @@ def test_send_progress_indicator_is_anchored_after_the_two_action_row_for_each_r
     spinner = run_app.index('with st.spinner("جارٍ"):', spinner_slot)
     request_dispatch = run_app.index("results = _run_council(", spinner)
 
-    assert composer_start < action_row < send_columns < send_column < form_start < send_button < voice_column < voice_control < audio_input < status_slot < status_anchor
+    assert composer_start < action_row < send_columns < send_column < form_start < send_button < transcriber_column < transcriber_widget < voice_column < voice_control < audio_input < status_slot < status_anchor
     assert accepted_message < spinner_slot < spinner < request_dispatch
     assert 'with st.spinner("المجلس ينفذ Free API Cascade…")' not in source
     assert 'data-testid="ai-council-send-status-anchor"' in source
