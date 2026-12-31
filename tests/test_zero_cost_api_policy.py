@@ -127,10 +127,14 @@ def test_all_non_gemini_api_providers_are_blocked_before_provider_dispatch(monke
     }
     monkeypatch.setattr(providers, "_setting", _setting(values))
 
-    for key in ("openai", "claude", "grok", "kimi", "deepseek"):
+    for key in ("openai", "claude", "grok", "kimi"):
         seat = SEATS[key]
         assert providers.get_model_candidates_for_dispatch(seat) == ()
         assert "موقوف احترازيًا" in providers.provider_zero_cost_policy_block_reason(seat)
+
+    # DeepSeek is not a Free provider; its paid seat is covered separately by
+    # the owner's explicit prepaid-balance authorization and fixed model list.
+    assert "deepseek" not in providers.ZERO_COST_API_PROVIDER_KEYS
 
 
 def test_non_gemini_diagnostic_does_not_probe_or_call_provider_api(monkeypatch):
