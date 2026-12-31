@@ -11452,7 +11452,7 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions [data-testid="stHorizontalBlock"] {
             display: grid !important;
-            grid-template-columns: minmax(0, 1fr) 5rem 8rem !important;
+            grid-template-columns: minmax(0, 1fr) 8rem 4.8rem !important;
             grid-auto-flow: column !important;
             direction: ltr !important;
             align-items: center !important;
@@ -11476,13 +11476,15 @@ def _render_main_room_shell() -> None:
             grid-column: 1 !important;
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:nth-child(2) {
-            grid-column: 2 !important;
-            width: 5rem !important;
-            min-width: 5rem !important;
-            max-width: 5rem !important;
+            /* The selector is the right-most control, immediately to the right
+               of the recorder in the RTL composer. */
+            grid-column: 3 !important;
+            width: 4.8rem !important;
+            min-width: 4.8rem !important;
+            max-width: 4.8rem !important;
         }
         .st-key-council-composer-actions [data-testid="stColumn"]:last-child {
-            grid-column: 3 !important;
+            grid-column: 2 !important;
             width: 8rem !important;
             min-width: 8rem !important;
             max-width: 8rem !important;
@@ -11555,12 +11557,32 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select {
             display: flex !important;
-            align-items: center !important;
-            width: 5rem !important;
-            min-width: 5rem !important;
-            max-width: 5rem !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            justify-content: center !important;
+            width: 4.8rem !important;
+            min-width: 4.8rem !important;
+            max-width: 4.8rem !important;
+            min-height: 3.15rem !important;
             margin: 0 !important;
-            padding: 0 !important;
+            padding: .12rem .16rem !important;
+            border: 1px solid rgba(13, 148, 136, .30) !important;
+            border-radius: 12px !important;
+            background: linear-gradient(145deg, rgba(240, 253, 250, .98), rgba(239, 246, 255, .98)) !important;
+            box-shadow: 0 3px 9px rgba(15, 23, 42, .08), inset 0 1px 0 rgba(255, 255, 255, .92) !important;
+            box-sizing: border-box !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stWidgetLabel"] {
+            display: block !important;
+            margin: 0 0 .08rem !important;
+            font-size: .57rem !important;
+            font-weight: 850 !important;
+            line-height: 1.1 !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+        }
+        .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stWidgetLabel"] p {
+            margin: 0 !important;
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stSelectbox"] {
             width: 100% !important;
@@ -11569,7 +11591,8 @@ def _render_main_room_shell() -> None:
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-baseweb="select"] {
             min-width: 0 !important;
-            font-size: .64rem !important;
+            min-height: 1.85rem !important;
+            font-size: .61rem !important;
         }
         .st-key-council-composer-actions .st-key-council-composer-transcriber-select [data-testid="stElementContainer"] {
             margin: 0 !important;
@@ -13825,6 +13848,37 @@ def _transcribe_voice_recording_with_gemini(
     }
 
 
+def _sync_voice_transcriber_selection_state(
+    session_state: Any,
+    source_key: str,
+    target_key: str,
+    canonical_key: str,
+) -> str:
+    """Keep the participant-panel and recorder transcriber selectors in sync."""
+    selected = str(
+        session_state.get(source_key)
+        or session_state.get(canonical_key)
+        or "gemini"
+    ).strip().lower()
+    allowed = {"gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS}
+    if selected not in allowed:
+        selected = "gemini"
+    session_state[canonical_key] = selected
+    session_state[target_key] = selected
+    return selected
+
+
+def _voice_transcriber_widget_changed(
+    source_key: str,
+    target_key: str,
+    canonical_key: str,
+) -> None:
+    """Streamlit callback adapter; do not retain Session State in widget args."""
+    _sync_voice_transcriber_selection_state(
+        st.session_state, source_key, target_key, canonical_key
+)
+
+
 def _voice_transcription_provider_label(provider: Any) -> str:
     labels = {
         "gemini": "Gemini",
@@ -15505,6 +15559,24 @@ def run_app() -> None:
         for seat in eligible_provider_seats
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
+    voice_chat_scope = hashlib.sha256(
+        str(chat.get("id") or "").encode("utf-8")
+    ).hexdigest()[:12]
+    voice_transcriber_state_key = f"voice_transcription_provider_{voice_chat_scope}"
+    voice_transcriber_participant_key = f"voice_transcription_provider_participants_{voice_chat_scope}"
+    voice_transcriber_composer_key = f"voice_transcription_provider_composer_{voice_chat_scope}"
+    voice_transcriber_default = str(
+        st.session_state.get(voice_transcriber_state_key) or "gemini"
+    ).strip().lower()
+    if voice_transcriber_default not in {"gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS}:
+        voice_transcriber_default = "gemini"
+    st.session_state[voice_transcriber_state_key] = voice_transcriber_default
+    for voice_transcriber_widget_key in (
+        voice_transcriber_participant_key,
+        voice_transcriber_composer_key,
+    ):
+        if voice_transcriber_widget_key not in st.session_state:
+            st.session_state[voice_transcriber_widget_key] = voice_transcriber_default
     # Gemini is the only Chairman engine. If Gemini is not currently eligible,
     # do not silently substitute Groq or another provider; keep Chairman unavailable.
     chairman_candidate_pool = _gemini_chairman_candidate_pool(eligible_provider_seats)
@@ -15516,6 +15588,28 @@ def run_app() -> None:
     participant_controls_started = time.perf_counter()
     with st.container(key="council-participant-panel"):
         with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
+            st.selectbox(
+                "محرك التفريغ الصوتي",
+                options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
+                format_func=lambda value: {
+                    "gemini": "Gemini",
+                    "whisper-large-v3": "Whisper Large v3",
+                    "whisper-large-v3-turbo": "Whisper Turbo",
+                }.get(str(value), "Gemini"),
+                key=voice_transcriber_participant_key,
+                on_change=_voice_transcriber_widget_changed,
+                args=(
+                    voice_transcriber_participant_key,
+                    voice_transcriber_composer_key,
+                    voice_transcriber_state_key,
+                ),
+                help="اختر النموذج الذي يحوّل التسجيل الصوتي إلى نص. هذا الاختيار متزامن مع القائمة الموجودة بجوار زر التسجيل.",
+            )
+            st.caption(
+                "بجوار زر «🎙️ تسجيل صوتي» توجد قائمة محرك التفريغ الصوتي؛ "
+                "اختر منها Gemini أو Whisper Large v3 أو Whisper Turbo. "
+                "يمكنك تغيير الاختيار من هنا أو من جوار التسجيل، وسيظل الاختيار واحدًا في الموضعين."
+            )
             save_without_ai = bool(st.checkbox(
                 "حفظ الرسالة فقط دون إرسالها إلى نموذج",
                 value=False,
@@ -15658,9 +15752,6 @@ def run_app() -> None:
         f"{st.session_state.composer_text_nonce}"
     )
     file_key = f"council_message_files_{st.session_state.input_nonce}"
-    voice_chat_scope = hashlib.sha256(
-        str(chat.get("id") or "").encode("utf-8")
-    ).hexdigest()[:12]
     voice_input_key = (
         f"council_composer_voice_input_{voice_chat_scope}_"
         f"{int(st.session_state.get('voice_nonce') or 0)}_{st.session_state.input_nonce}"
@@ -15861,7 +15952,7 @@ def run_app() -> None:
                 )
         with transcriber_choice_col:
             with st.container(key="council-composer-transcriber-select"):
-                selected_voice_transcriber = st.selectbox(
+                st.selectbox(
                     "محرك التفريغ",
                     options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
                     format_func=lambda value: {
@@ -15869,9 +15960,18 @@ def run_app() -> None:
                         "whisper-large-v3": "W. Large v3",
                         "whisper-large-v3-turbo": "W. Turbo",
                     }.get(str(value), "Gemini"),
-                    key=f"voice_transcription_provider_{voice_chat_scope}",
-                    label_visibility="collapsed",
-                    help="Gemini أو Whisper Large v3 أو Whisper Large v3 Turbo. أسماء Whisper المختصرة في القائمة تشير إلى هذين النموذجين.",
+                    key=voice_transcriber_composer_key,
+                    on_change=_voice_transcriber_widget_changed,
+                    args=(
+                        voice_transcriber_composer_key,
+                        voice_transcriber_participant_key,
+                        voice_transcriber_state_key,
+                    ),
+                    label_visibility="visible",
+                    help="اختر النموذج الذي يحوّل هذا التسجيل إلى نص. يتزامن هذا الاختيار مع القائمة داخل «اختيار المشاركين في هذه الرسالة».",
+                )
+                selected_voice_transcriber = str(
+                    st.session_state.get(voice_transcriber_state_key) or "gemini"
                 )
         with voice_button_col:
             with st.container(key="council-composer-voice-button"):

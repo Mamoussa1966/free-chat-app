@@ -110,9 +110,9 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "color: #eff6ff !important" in voice_style
     assert "text-shadow: 0 0 7px rgba(191, 219, 254, .92), 0 0 15px rgba(129, 140, 248, .72) !important" in voice_style
     assert "#7c3aed" in voice_style and "#2563eb" in voice_style and "#0891b2" in voice_style
-    assert "grid-template-columns: minmax(0, 1fr) 5rem 8rem !important" in source
-    assert "width: 5rem !important" in source
-    assert "min-width: 5rem !important" in source
+    assert "grid-template-columns: minmax(0, 1fr) 8rem 4.8rem !important" in source
+    assert "width: 4.8rem !important" in source
+    assert "min-width: 4.8rem !important" in source
     assert "column-gap: 0 !important" in source
     assert "padding: 0.55rem 0.2rem !important" in source
     assert "width: 8rem !important" in source
@@ -122,7 +122,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
     assert "GROQ_VOICE_TRANSCRIPTION_MODELS" in source
     assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in source
-    assert 'label_visibility="collapsed"' in source
+    assert 'label_visibility="visible"' in source
     assert '"whisper-large-v3": "Whisper Large v3"' in source
     assert '"whisper-large-v3-turbo": "Whisper Turbo"' in source
 
@@ -145,6 +145,59 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     assert "width=" not in native_audio_call
 
 
+def test_voice_transcriber_selector_state_is_shared_between_both_controls():
+    import main
+
+    state = {
+        "participant": "whisper-large-v3-turbo",
+        "composer": "gemini",
+        "canonical": "gemini",
+    }
+    selected = main._sync_voice_transcriber_selection_state(
+        state, "participant", "composer", "canonical"
+    )
+    assert selected == "whisper-large-v3-turbo"
+    assert state["canonical"] == "whisper-large-v3-turbo"
+    assert state["composer"] == "whisper-large-v3-turbo"
+
+    state["composer"] = "whisper-large-v3"
+    selected = main._sync_voice_transcriber_selection_state(
+        state, "composer", "participant", "canonical"
+    )
+    assert selected == "whisper-large-v3"
+    assert state["canonical"] == "whisper-large-v3"
+    assert state["participant"] == "whisper-large-v3"
+
+    state["participant"] = "not-allowlisted"
+    selected = main._sync_voice_transcriber_selection_state(
+        state, "participant", "composer", "canonical"
+    )
+    assert selected == "gemini"
+    assert state["canonical"] == "gemini"
+    assert state["composer"] == "gemini"
+
+
+def test_voice_transcriber_selector_is_available_in_participants_and_right_of_recorder():
+    source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
+    participant_start = source.index('with st.expander("🎛️ اختيار المشاركين في هذه الرسالة"')
+    participant_end = source.index('_startup_phase_record(st.session_state, "participant_controls_render"', participant_start)
+    participant_panel = source[participant_start:participant_end]
+    assert 'st.selectbox(' in participant_panel
+    assert '"محرك التفريغ الصوتي"' in participant_panel
+    assert 'on_change=_voice_transcriber_widget_changed' in participant_panel
+    assert "voice_transcriber_participant_key" in participant_panel
+    assert "بجوار زر «🎙️ تسجيل صوتي»" in participant_panel
+
+    assert 'grid-template-columns: minmax(0, 1fr) 8rem 4.8rem !important' in source
+    actions_start = source.index('with st.container(key="council-composer-actions"):')
+    actions_end = source.index('with st.container(key="council-composer-feedback"):', actions_start)
+    actions = source[actions_start:actions_end]
+    assert 'voice_transcriber_composer_key' in actions
+    assert 'on_change=_voice_transcriber_widget_changed' in actions
+    assert 'label_visibility="visible"' in actions
+    assert 'grid-column: 3 !important;' in source
+    assert 'grid-column: 2 !important;' in source
+    assert 'width: 4.8rem !important' in source
 
 
 def test_android_native_audio_recorder_retains_scoped_microphone_permission_flow():
