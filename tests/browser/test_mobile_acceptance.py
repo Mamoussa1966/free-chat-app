@@ -641,84 +641,109 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             page.wait_for_timeout(5_250)
             assert not tooltip.is_visible(), "The initial composer help bubble should auto-dismiss."
 
-            # The participant-section help bubble must show its complete text,
-            # stay within the phone viewport, and dismiss itself after five seconds.
+            # Every question-mark control in both target sections must expose full text.
             participant_panel = page.locator(".st-key-council-participant-panel")
             participant_panel.locator("[data-testid='stExpander'] summary").click()
-            participant_help_trigger = participant_panel.locator(
-                "[data-testid='stTooltipHoverTarget']"
-            ).first
-            participant_help_trigger.click()
-            participant_tooltip = page.locator('[data-testid="stTooltipContent"]').last
-            participant_tooltip.wait_for(state="visible", timeout=5_000)
-            participant_help_text = " ".join(participant_tooltip.inner_text().split())
-            expected_participant_help = (
-                "اختر النموذج الذي يحوّل التسجيل الصوتي إلى نص. "
-                "هذا الاختيار متزامن مع القائمة الموجودة بجوار زر التسجيل."
-            )
-            assert expected_participant_help in participant_help_text, participant_help_text
-            participant_timer = participant_tooltip.evaluate(
-                """element => {
-                    const style = getComputedStyle(element);
-                    const rect = element.getBoundingClientRect();
-                    return {
-                        animationName: style.animationName,
-                        animationDuration: style.animationDuration,
-                        left: rect.left,
-                        right: rect.right,
-                        viewportWidth: window.innerWidth
-                    };
-                }"""
-            )
-            assert participant_timer["animationName"] == "council-help-tooltip-auto-dismiss", participant_timer
-            assert participant_timer["animationDuration"] == "5s", participant_timer
-            assert participant_timer["left"] >= -1, participant_timer
-            assert participant_timer["right"] <= participant_timer["viewportWidth"] + 1, participant_timer
-            page.wait_for_timeout(5_250)
-            assert not participant_tooltip.is_visible(), (
-                "Participant help message should disappear automatically after five seconds."
-            )
-
-            # Apply the same five-second in-place behavior to Advanced Options.
             advanced_panel = page.locator(".st-key-council-advanced-panel")
             advanced_panel.locator("[data-testid='stExpander'] summary").click()
-            # The first advanced option remains enabled even before participants
-            # are selected; later help targets may belong to intentionally disabled
-            # controls and therefore cannot be tapped until the user selects models.
-            advanced_help_trigger = advanced_panel.locator(
-                "[data-testid='stTooltipHoverTarget']"
-            ).first
-            advanced_help_trigger.click()
-            advanced_tooltip = page.locator('[data-testid="stTooltipContent"]').last
-            advanced_tooltip.wait_for(state="visible", timeout=5_000)
-            advanced_help_text = " ".join(advanced_tooltip.inner_text().split())
-            expected_advanced_help = (
-                "خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا."
-            )
-            assert expected_advanced_help in advanced_help_text, advanced_help_text
-            advanced_timer = advanced_tooltip.evaluate(
-                """element => {
-                    const style = getComputedStyle(element);
-                    const rect = element.getBoundingClientRect();
-                    return {
-                        animationName: style.animationName,
-                        animationDuration: style.animationDuration,
-                        left: rect.left,
-                        right: rect.right,
-                        viewportWidth: window.innerWidth
-                    };
-                }"""
-            )
-            assert advanced_timer["animationName"] == "council-help-tooltip-auto-dismiss", advanced_timer
-            assert advanced_timer["animationDuration"] == "5s", advanced_timer
-            assert advanced_timer["left"] >= -1, advanced_timer
-            assert advanced_timer["right"] <= advanced_timer["viewportWidth"] + 1, advanced_timer
-            page.wait_for_timeout(5_250)
-            assert not advanced_tooltip.is_visible(), (
-                "Advanced Options help message should disappear automatically after five seconds."
-            )
-            # Restore the original collapsed state so the rest of the mobile
-            # acceptance continues to verify the default main-room layout.
+
+            help_cases = [
+                (
+                    participant_panel,
+                    "participant-transcriber",
+                    "اختر النموذج الذي يحوّل التسجيل الصوتي إلى نص. "
+                    "هذا الاختيار متزامن مع القائمة الموجودة بجوار زر التسجيل.",
+                    True,
+                ),
+                (
+                    participant_panel,
+                    "participant-save-only",
+                    "يحفظ رسالتك في سجل المحادثة دون إرسالها لأي نموذج.",
+                    False,
+                ),
+                (
+                    participant_panel,
+                    "participant-model-selection",
+                    "لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
+                    False,
+                ),
+                (
+                    advanced_panel,
+                    "advanced-two-provider",
+                    "خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
+                    False,
+                ),
+                (
+                    advanced_panel,
+                    "advanced-free-evidence",
+                    "بحث اختياري واحد بعد وصول إجابات المشاركين وقبل تحكيم Chairman. "
+                    "لا يرسل نص السؤال أو المحادثة؛ يرسل فقط موضوع البحث المختصر الذي تدخله أدناه.",
+                    True,
+                ),
+                (
+                    advanced_panel,
+                    "advanced-chairman",
+                    "يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس "
+                    "مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. لا توجد "
+                    "جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي إلى مزوّد "
+                    "آخر أو بديل مدفوع أو Local Engine.",
+                    True,
+                ),
+            ]
+
+            for help_panel, help_key, expected_help_text, must_be_multiline in help_cases:
+                help_button = help_panel.locator(
+                    f".st-key-council-help-trigger-{help_key} button"
+                )
+                # The provider-selection multiselect is only rendered when an eligible
+                # participant is configured. This local no-secret fixture has none.
+                if help_key == "participant-model-selection" and help_button.count() == 0:
+                    continue
+                assert help_button.count() == 1, help_key
+                help_button.click()
+                help_message = page.locator(
+                    f'.council-inline-help-message[data-help-key="{help_key}"]'
+                )
+                help_message.wait_for(state="visible", timeout=5_000)
+                actual_help_text = " ".join(help_message.inner_text().split())
+                normalized_expected = " ".join(expected_help_text.split())
+                assert actual_help_text == normalized_expected, (help_key, actual_help_text)
+                metrics = help_message.evaluate(
+                    """element => {
+                        const style = getComputedStyle(element);
+                        const rect = element.getBoundingClientRect();
+                        const textRange = document.createRange();
+                        textRange.selectNodeContents(element);
+                        const renderedLines = [...textRange.getClientRects()].filter(
+                            line => line.width > 0 && line.height > 0
+                        ).length;
+                        return {
+                            animationName: style.animationName,
+                            animationDuration: style.animationDuration,
+                            renderedLines,
+                            left: rect.left,
+                            right: rect.right,
+                            viewportWidth: window.innerWidth
+                        };
+                    }"""
+                )
+                assert metrics["animationName"] == "council-inline-help-auto-dismiss", (
+                    help_key, metrics
+                )
+                assert metrics["animationDuration"] == "5s", (help_key, metrics)
+                assert metrics["renderedLines"] >= 1, (help_key, metrics)
+                if must_be_multiline:
+                    assert metrics["renderedLines"] >= 2, (help_key, metrics)
+                assert metrics["left"] >= -1, (help_key, metrics)
+                assert metrics["right"] <= metrics["viewportWidth"] + 1, (
+                    help_key, metrics
+                )
+                page.wait_for_timeout(5_250)
+                assert not help_message.is_visible(), (
+                    f"{help_key} help message should disappear automatically after five seconds."
+                )
+
+            # Restore both panels to their original collapsed state.
             advanced_panel.locator("[data-testid='stExpander'] summary").click()
             participant_panel.locator("[data-testid='stExpander'] summary").click()
             page.mouse.move(5, 5)

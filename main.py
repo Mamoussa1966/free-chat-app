@@ -10925,6 +10925,54 @@ def _optimized_council_brand_image(image_path: str) -> bytes:
         return output.getvalue()
 
 
+def _council_timed_help_state_key(help_key: str) -> str:
+    normalized = re.sub(r"[^a-z0-9_-]+", "-", str(help_key).lower()).strip("-_")
+    if not normalized:
+        raise ValueError("A non-empty Council help key is required.")
+    return f"_council_timed_help_started_{normalized}"
+
+
+def _render_council_timed_help_trigger(help_key: str) -> None:
+    """Render a tap-first help control and start/reset its five-second lifetime."""
+    state_key = _council_timed_help_state_key(help_key)
+    if st.button("؟", key=f"council_timed_help_trigger_{help_key}", type="tertiary"):
+        started_at = st.session_state.get(state_key)
+        try:
+            still_visible = (
+                started_at is not None
+                and 0.0 <= time.monotonic() - float(started_at) < 5.0
+            )
+        except (TypeError, ValueError):
+            still_visible = False
+        if still_visible:
+            st.session_state.pop(state_key, None)
+        else:
+            st.session_state[state_key] = time.monotonic()
+
+
+def _render_council_timed_help_message(help_key: str, message: str) -> None:
+    """Render complete help text in-flow; CSS dismisses it five seconds after tap."""
+    state_key = _council_timed_help_state_key(help_key)
+    started_at = st.session_state.get(state_key)
+    if started_at is None:
+        return
+    try:
+        elapsed = max(0.0, time.monotonic() - float(started_at))
+    except (TypeError, ValueError):
+        st.session_state.pop(state_key, None)
+        return
+    if elapsed >= 5.0:
+        st.session_state.pop(state_key, None)
+        return
+    safe_key = re.sub(r"[^a-z0-9_-]+", "-", str(help_key).lower()).strip("-_")
+    st.markdown(
+        f'<div class="council-inline-help-message" data-help-key="{safe_key}" '
+        f'role="note" aria-live="polite" style="animation-delay: -{elapsed:.3f}s;">'
+        f'{html.escape(str(message))}</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def _render_main_room_shell() -> None:
     """Render the owner's approved full-width AI Council brand artwork."""
     st.html(
@@ -11606,8 +11654,76 @@ def _render_main_room_shell() -> None:
             direction: rtl !important;
             text-align: right !important;
         }
-        /* A help message remains readable for five seconds, then dismisses
-           itself without requiring another tap or changing the widget state. */
+        /* Inline tap-first Council help: wrap completely and collapse after five seconds. */
+        .council-help-control-label {
+            margin: 0 !important;
+            padding: .24rem 0 .34rem !important;
+            color: var(--text-color) !important;
+            font-size: .875rem !important;
+            font-weight: 650 !important;
+            line-height: 1.35 !important;
+            direction: rtl !important;
+            text-align: right !important;
+        }
+        [class*="st-key-council-help-trigger-"] [data-testid="stButton"] {
+            display: flex !important;
+            width: 100% !important;
+            justify-content: center !important;
+            margin: 0 !important;
+        }
+        [class*="st-key-council-help-trigger-"] button {
+            width: 2rem !important;
+            min-width: 2rem !important;
+            max-width: 2rem !important;
+            height: 2rem !important;
+            min-height: 2rem !important;
+            padding: 0 !important;
+            border: 1px solid rgba(13, 148, 136, .38) !important;
+            border-radius: 999px !important;
+            background: rgba(236, 253, 250, .96) !important;
+            color: #0f766e !important;
+            font-size: 1rem !important;
+            font-weight: 900 !important;
+            line-height: 1 !important;
+            box-shadow: none !important;
+        }
+        .council-inline-help-message {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            max-height: 18rem;
+            margin: .28rem 0 .48rem !important;
+            padding: .58rem .78rem !important;
+            border: 1px solid rgba(13, 148, 136, .24) !important;
+            border-radius: 12px !important;
+            background: rgba(240, 253, 250, .98) !important;
+            color: #134e4a !important;
+            direction: rtl !important;
+            text-align: right !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+            line-height: 1.62 !important;
+            font-size: .9rem !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+            animation: council-inline-help-auto-dismiss 5s linear forwards;
+        }
+        @keyframes council-inline-help-auto-dismiss {
+            0%, 94% { opacity: 1; visibility: visible; }
+            100% {
+                opacity: 0;
+                visibility: hidden;
+                max-height: 0;
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
+                padding-top: 0 !important;
+                padding-bottom: 0 !important;
+                border-top-width: 0 !important;
+                border-bottom-width: 0 !important;
+            }
+        }
+        /* Preserve the existing five-second dismissal for native help bubbles elsewhere. */
         @keyframes council-help-tooltip-auto-dismiss {
             0%, 96% { opacity: 1; visibility: visible; }
             100% { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -15662,6 +15778,21 @@ def run_app() -> None:
     participant_controls_started = time.perf_counter()
     with st.container(key="council-participant-panel"):
         with st.expander("🎛️ اختيار المشاركين في هذه الرسالة", expanded=False):
+            transcriber_label_col, transcriber_help_col = st.columns(
+                [12, 2], gap="small", vertical_alignment="center"
+            )
+            with transcriber_label_col:
+                st.markdown(
+                    '<div class="council-help-control-label">محرك التفريغ</div>',
+                    unsafe_allow_html=True,
+                )
+            with transcriber_help_col:
+                with st.container(key="council-help-trigger-participant-transcriber"):
+                    _render_council_timed_help_trigger("participant-transcriber")
+            _render_council_timed_help_message(
+                "participant-transcriber",
+                "اختر النموذج الذي يحوّل التسجيل الصوتي إلى نص. هذا الاختيار متزامن مع القائمة الموجودة بجوار زر التسجيل.",
+            )
             st.selectbox(
                 "محرك التفريغ",
                 options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS),
@@ -15677,20 +15808,45 @@ def run_app() -> None:
                     voice_transcriber_composer_key,
                     voice_transcriber_state_key,
                 ),
-                help="اختر النموذج الذي يحوّل التسجيل الصوتي إلى نص. هذا الاختيار متزامن مع القائمة الموجودة بجوار زر التسجيل.",
+                label_visibility="collapsed",
             )
             st.caption(
                 "العلامة «🎙️» بجوار زر التسجيل تفتح القائمة المختصرة للمحرك نفسه. "
                 "اختر اسم النموذج كاملًا من هنا، أو بدّل سريعًا من العلامة بجوار المسجل؛ "
                 "وسيظل الاختيار متزامنًا في الموضعين."
             )
-            save_without_ai = bool(st.checkbox(
-                "حفظ الرسالة فقط دون إرسالها إلى نموذج",
-                value=False,
-                key=f"council_user_only_mode_{selection_nonce}",
-                help="يحفظ رسالتك في سجل المحادثة دون إرسالها لأي نموذج.",
-            ))
+            save_only_col, save_only_help_col = st.columns(
+                [12, 2], gap="small", vertical_alignment="center"
+            )
+            with save_only_col:
+                save_without_ai = bool(st.checkbox(
+                    "حفظ الرسالة فقط دون إرسالها إلى نموذج",
+                    value=False,
+                    key=f"council_user_only_mode_{selection_nonce}",
+                ))
+            with save_only_help_col:
+                with st.container(key="council-help-trigger-participant-save-only"):
+                    _render_council_timed_help_trigger("participant-save-only")
+            _render_council_timed_help_message(
+                "participant-save-only",
+                "يحفظ رسالتك في سجل المحادثة دون إرسالها لأي نموذج.",
+            )
             if eligible_provider_keys:
+                model_choice_label_col, model_choice_help_col = st.columns(
+                    [12, 2], gap="small", vertical_alignment="center"
+                )
+                with model_choice_label_col:
+                    st.markdown(
+                        '<div class="council-help-control-label">اختر النماذج التي تريد أن تجيب عن رسالتك</div>',
+                        unsafe_allow_html=True,
+                    )
+                with model_choice_help_col:
+                    with st.container(key="council-help-trigger-participant-model-selection"):
+                        _render_council_timed_help_trigger("participant-model-selection")
+                _render_council_timed_help_message(
+                    "participant-model-selection",
+                    "لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
+                )
                 selected_provider_keys = tuple(st.multiselect(
                     "اختر النماذج التي تريد أن تجيب عن رسالتك",
                     options=eligible_provider_keys,
@@ -15700,7 +15856,7 @@ def run_app() -> None:
                     # v3 deliberately resets legacy sessions that carried the old auto-selected values.
                     key=f"council_selected_providers_v3_{selection_nonce}",
                     disabled=save_without_ai,
-                    help="لن يُرسل أي طلب إلا إلى النماذج التي تختارها صراحةً.",
+                    label_visibility="collapsed",
                 ))
             else:
                 selected_provider_keys = ()
@@ -15745,19 +15901,39 @@ def run_app() -> None:
     # Keep optional settings immediately above the composer; no option is enabled by default.
     with st.container(key="council-advanced-panel"):
         with st.expander("⚙️ خيارات إضافية (اختياري)", expanded=False):
-            require_two_provider_test = bool(st.checkbox(
-                "اختبار متقدم: مشاركة السياق بين نموذجين",
-                value=False,
-                key=f"council_require_two_providers_{selection_nonce}",
-                help="خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
-            ))
-            free_evidence_search_enabled = bool(st.checkbox(
-                "اكتشاف مراجع علمية مجانية (Crossref) لهذا الطلب",
-                value=False,
-                key=f"council_free_evidence_enabled_{selection_nonce}",
-                disabled=save_without_ai or not selected_provider_keys,
-                help="بحث اختياري واحد بعد وصول إجابات المشاركين وقبل تحكيم Chairman. لا يرسل نص السؤال أو المحادثة؛ يرسل فقط موضوع البحث المختصر الذي تدخله أدناه.",
-            ))
+            advanced_option_col, advanced_help_col = st.columns(
+                [12, 2], gap="small", vertical_alignment="center"
+            )
+            with advanced_option_col:
+                require_two_provider_test = bool(st.checkbox(
+                    "اختبار متقدم: مشاركة السياق بين نموذجين",
+                    value=False,
+                    key=f"council_require_two_providers_{selection_nonce}",
+                ))
+            with advanced_help_col:
+                with st.container(key="council-help-trigger-advanced-two-provider"):
+                    _render_council_timed_help_trigger("advanced-two-provider")
+            _render_council_timed_help_message(
+                "advanced-two-provider",
+                "خيار تقني للاختبار فقط؛ لا يغير قائمة المشاركين ولا يختار أي نموذج تلقائيًا.",
+            )
+            free_evidence_col, free_evidence_help_col = st.columns(
+                [12, 2], gap="small", vertical_alignment="center"
+            )
+            with free_evidence_col:
+                free_evidence_search_enabled = bool(st.checkbox(
+                    "اكتشاف مراجع علمية مجانية (Crossref) لهذا الطلب",
+                    value=False,
+                    key=f"council_free_evidence_enabled_{selection_nonce}",
+                    disabled=save_without_ai or not selected_provider_keys,
+                ))
+            with free_evidence_help_col:
+                with st.container(key="council-help-trigger-advanced-free-evidence"):
+                    _render_council_timed_help_trigger("advanced-free-evidence")
+            _render_council_timed_help_message(
+                "advanced-free-evidence",
+                "بحث اختياري واحد بعد وصول إجابات المشاركين وقبل تحكيم Chairman. لا يرسل نص السؤال أو المحادثة؛ يرسل فقط موضوع البحث المختصر الذي تدخله أدناه.",
+            )
             if free_evidence_search_enabled:
                 st.caption(
                     "أدخل موضوعًا عامًا مختصرًا فقط. لا تدخل بيانات مصنع سرية أو قياسات فعلية أو أسماء عملاء أو كلمات مرور أو نص المحادثة كاملًا. "
@@ -15780,14 +15956,24 @@ def run_app() -> None:
                 )
                 if len(selected_provider_keys) >= 2 else []
             )
-            enable_council_chairman = bool(st.checkbox(
-                "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
-                value=False,
-                # v4 resets legacy sessions where Chairman had been enabled by default.
-                key=f"council_chairman_enabled_v4_{selection_nonce}",
-                disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
-                help="يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
-            ))
+            chairman_checkbox_col, chairman_help_col = st.columns(
+                [12, 2], gap="small", vertical_alignment="center"
+            )
+            with chairman_checkbox_col:
+                enable_council_chairman = bool(st.checkbox(
+                    "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
+                    value=False,
+                    # v4 resets legacy sessions where Chairman had been enabled by default.
+                    key=f"council_chairman_enabled_v4_{selection_nonce}",
+                    disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
+                ))
+            with chairman_help_col:
+                with st.container(key="council-help-trigger-advanced-chairman"):
+                    _render_council_timed_help_trigger("advanced-chairman")
+            _render_council_timed_help_message(
+                "advanced-chairman",
+                "يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
+            )
             if len(selected_provider_keys) < 2:
                 st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
                 enable_council_chairman = False
