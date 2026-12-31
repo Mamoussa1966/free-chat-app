@@ -6,7 +6,7 @@ HOTFIX123 adds an application-owned Production Chat Reliability layer + Producti
 
 ## Current zero-cost production policy
 
-No Local Engine, no paid fallback, and no implicit model selection. A setting named `*_FREE_MODELS` is only a model-list configuration; it is **not** proof that the vendor's API is free.
+No Local Engine, no automatic paid fallback between providers, and no implicit model selection. A setting named `*_FREE_MODELS` is only a model-list configuration; it is **not** proof that the vendor's API is free.
 
 - **Groq Cloud (separate from xAI Grok)** is available as the dedicated seat 8 through the official `https://api.groq.com/openai/v1/chat/completions` endpoint. The initial allowlist is limited to `openai/gpt-oss-20b`, which Groq lists with Free-plan rate limits. Dispatch requires `GROQ_API_KEY`, `GROQ_FREE_MODELS`, `GROQ_API_ZERO_COST_CONFIRMED=true`, `GROQ_API_ZERO_COST_CONFIRMED_KEY_SHA256` (SHA-256 of the active key), `GROQ_API_ZERO_COST_CONFIRMED_BILLING_TIER=FREE`, and `GROQ_API_ZERO_COST_CONFIRMED_NO_PAID_BILLING=true`. These are owner attestations, not a live billing API proof; keep dispatch disabled until the exact account/key Free status is verified. HTTP 429/rate/quota exhaustion stops the single-model attempt; no paid tier, second model, or cross-provider fallback is invoked. Never put the key or its value in chat, repository files, logs, or reports.
 
