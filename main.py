@@ -7746,16 +7746,16 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     # One-shot fallback is retained only for legacy requests
                     # outside the explicitly supported progressive text path.
                     chairman_result = _run_council_chairman(
-                        user_prompt,
-                        all_results,
-                        request_id,
-                        round_no,
-                        normalized_selected_seat_keys,
-                        chairman_seat_key,
-                        credentials,
-                        model_candidates,
-                        chairman_deadline,
-                        bridge_controls,
+                    user_prompt,
+                    all_results,
+                    request_id,
+                    round_no,
+                    normalized_selected_seat_keys,
+                    chairman_seat_key,
+                    credentials,
+                    model_candidates,
+                    chairman_deadline,
+                    bridge_controls,
                     )
                 record = _resolve_request_record_current(chat, request_id, record)
                 if not isinstance(record, dict):
