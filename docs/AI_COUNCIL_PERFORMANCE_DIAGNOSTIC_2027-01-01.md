@@ -237,3 +237,11 @@ This establishes a first-run restore/session path as a measurable contributor in
 - This is browser diagnostics math only. It does not change the UI, render order, Streamlit widgets, room startup flow, Auth/recovery, restore, Saved History, persistence, Send, attachments, Voice, providers, models, participants, Chairman, the retired Auditor, Message→Request→Round, data, secrets, Cloudflare, billing, or permissions. Strict $0 remains.
 - Process timing qualification: main import was 0.4564s. The 285.9404s module-ready-to-first-script interval spans the Streamlit worker's module-ready point to the first session script and is not a browser navigation/load duration. Do not treat it as user-visible app loading time or an import bottleneck.
 - Saved History was deferred and not measured in this sample. The empty-draft restore completed in 0.899s; a later skipped restore reflects the one-time marker being consumed. Runtime Identity diagnostics build took 0.015s; click-to-copy-control-visible was 2.3721s; clipboard-write completion remains unmeasured.
+
+
+## PR #583 first CI attempt — regression-assertion correction — 2027-01-01
+
+- Exact PR-head AI Council CI run #53159353359 passed the continuity preflight and frozen HOTFIX164.30 identity contract, then ended FAILURE in the regression suite: `1,894 passed, 3 skipped, 1 failed`.
+- The only failure was the newly added source regression assertion. It searched for the substring `render_phase_total_ms`, which also appears inside the valid field name `pre_render_phase_total_ms`. The application calculation itself was not the failing assertion; no runtime or functional regression was reported.
+- The test is narrowed to reject only a call to `addDuration("render_phase_total_ms", ...)` inside the `renderStart === 0` branch. The first CI failure remains recorded and is not relabelled. A new exact-head CI run is required on the corrected commit.
+- No production source, UI, Auth/session, restore, History, Send, Voice, provider, database, secrets, billing, Cloudflare, permission or hosting change was made to address this test-only failure.
