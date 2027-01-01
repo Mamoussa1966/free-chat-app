@@ -13,7 +13,23 @@ def _response(status, text, payload=None):
             self.text = text
             self.headers = {}
         def json(self):
-            return payload if payload is not None else {}
+            if payload is None:
+                return {}
+            result = dict(payload)
+            choices = result.get("choices")
+            if isinstance(choices, list):
+                result["choices"] = [
+                    (
+                        {**item, "finish_reason": "stop"}
+                        if isinstance(item, dict)
+                        and "finish_reason" not in item
+                        and isinstance(item.get("message"), dict)
+                        and str(item["message"].get("content") or "").strip()
+                        else item
+                    )
+                    for item in choices
+                ]
+            return result
     return Response()
 
 
