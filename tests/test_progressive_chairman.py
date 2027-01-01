@@ -374,7 +374,6 @@ def test_progressive_chairman_recovers_from_invalid_provisional_json_and_cleanup
         },
     )
     dispatches = []
-    deleted = []
 
     def fake_stream(**kwargs):
         dispatches.append({
@@ -448,6 +447,16 @@ def test_progressive_chairman_recovers_from_invalid_provisional_json_and_cleanup
     assert result["interaction_cleanup"] == {"deleted": 0, "failed": 3}
     assert result["interaction_cleanup_error_class"] == "RuntimeError"
     assert result["failure_phase"] == ""
+    assert result["exception_class"] == ""
+    assert result["attempt_diagnostics"] == [
+        {
+            "model": "gemini-3.8-flash",
+            "provider_status": "COMPLETED",
+            "completion_status": "COMPLETED",
+            "http_status": 200,
+            "interaction_id_observed": True,
+        }
+    ] * 3
     assert any(item.get("status") == "PROVISIONAL" for item in progress)
     assert any(item.get("status") == "FINAL_READY" for item in progress)
 
