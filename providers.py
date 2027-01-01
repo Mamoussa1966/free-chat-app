@@ -2096,15 +2096,72 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             message = str(err.get("message") or "DeepSeek API error").strip()
             raise ProviderError(message, error_class="API_ERROR")
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
-        if not _deepseek_model_identity_matches(model, provider_reported_model):
-            raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
-        text = _chat_text(data)
-        provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model:
-            raise ProviderError("DeepSeek response did not attest model identity", error_class="execution_identity_mismatch")
+            raise ProviderError(
+                "DeepSeek response did not attest model identity",
+                _current_transport_http_status_code(),
+                "execution_identity_mismatch",
+            )
         if not _deepseek_model_identity_matches(model, provider_reported_model):
-            raise ProviderError("DeepSeek provider model identity mismatch", error_class="execution_identity_mismatch")
-        return {"text": text, "provider_reported_model": provider_reported_model}
+            raise ProviderError(
+                "DeepSeek provider model identity mismatch",
+                _current_transport_http_status_code(),
+                "execution_identity_mismatch",
+            )
+        choices = data.get("choices") if isinstance(data, dict) else None
+        first_choice = (
+            choices[0]
+            if isinstance(choices, list) and choices and isinstance(choices[0], dict)
+            else None
+        )
+        if first_choice is None:
+            raise ProviderError(
+                "DeepSeek response did not contain a completion choice",
+                _current_transport_http_status_code(),
+                "invalid_response",
+            )
+        provider_finish_reason = str(first_choice.get("finish_reason") or "").strip().lower()
+        if provider_finish_reason not in {"stop", "length"}:
+            failure_class = (
+                "transient_provider_error"
+                if provider_finish_reason in {"aborted", "insufficient_system_resource"}
+                else "provider_error"
+            )
+            raise ProviderError(
+                "DeepSeek generation did not finish with a normal completion status",
+                _current_transport_http_status_code(),
+                failure_class,
+                provider_error_fields={
+                    "provider_finish_reason": provider_finish_reason.upper() or "MISSING"
+                },
+            )
+        text = _chat_text(data)
+        if not text:
+            raise ProviderError(
+                "DeepSeek response contained no final answer text",
+                _current_transport_http_status_code(),
+                "invalid_response",
+            )
+        response_id = str(data.get("id") or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", response_id):
+            response_id = ""
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        safe_usage = {
+            key: value
+            for key, value in usage.items()
+            if key in {"prompt_tokens", "completion_tokens", "total_tokens"}
+            and isinstance(value, int)
+            and not isinstance(value, bool)
+            and value >= 0
+        }
+        return {
+            "text": text,
+            "provider_reported_model": provider_reported_model,
+            "provider_finish_reason": provider_finish_reason,
+            "provider_response_id": response_id,
+            "provider_usage_metadata": safe_usage,
+            "__runtime_attestation": _take_runtime_payload_attestation(),
+        }
 
     elif seat.kind == "chat_completions":
         content = [{"type": "text", "text": prompt}]
@@ -2636,7 +2693,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             else _take_runtime_payload_attestation()
         )
         if (
-            str(seat.key or "").lower() not in {"gemini", CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}
+            str(seat.key or "").lower() not in {"gemini", "deepseek", CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}
             or not isinstance(captured, dict)
             or not isinstance(captured.get("payload_json"), str)
             or not captured
@@ -2919,7 +2976,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             # Preserve the actual non-empty text as PARTIAL so the Chairman can
             # inspect it without treating truncation as a complete source.
             if (
-                seat.key in {CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}
+                seat.key in {"deepseek", CLOUDFLARE_WORKERS_AI_KEY, GROQ_CLOUD_KEY}
                 and normalized_finish_reason in {"length", "max_tokens"}
             ):
                 result["status"] = "PARTIAL"
