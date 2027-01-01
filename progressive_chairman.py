@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import queue
 import time
 from typing import Any, Callable
@@ -164,6 +165,17 @@ def _progress_result(text: str, request_id: str, round_no: int, model: str, turn
             str(item)[:500] for item in (data.get("open_questions") or [])[:12]
         ] if isinstance(data.get("open_questions"), list) else [],
     }
+
+
+def _safe_latency_seconds(value: Any) -> float | None:
+    """Return a finite, non-negative duration suitable for sanitized diagnostics."""
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(seconds) or seconds < 0:
+        return None
+    return round(seconds, 4)
 
 
 def run_progressive_chairman_session(
@@ -336,6 +348,7 @@ def run_progressive_chairman_session(
                     publish("FINAL_STREAMING" if is_final else "STREAMING", preview)
 
             publish("DISPATCHING", latest_preview, source_count=len(sources))
+            attempt_started = time.perf_counter()
             try:
                 response = stream_gemini_interaction(
                     api_key=credential,
@@ -353,9 +366,18 @@ def run_progressive_chairman_session(
             except GeminiInteractionError as exc:
                 last_error = str(exc)[:180]
                 last_class = exc.error_class
+                attempt_elapsed = _safe_latency_seconds(time.perf_counter() - attempt_started)
                 outcome["attempt_diagnostics"].append({
                     "model": candidate,
                     "provider_status": "FAILED",
+                    "turn_type": "FINAL" if is_final else "PROVISIONAL",
+                    "turn_number": int(turn_count + 1),
+                    "interaction_index": int(interaction_calls),
+                    "source_count": int(len(sources)),
+                    "input_chars": int(len(user_input)),
+                    "output_chars": int(sum(len(chunk) for chunk in raw_chunks)),
+                    "latency_seconds": attempt_elapsed,
+                    "latency_basis": "LOCAL_WALL_CLOCK",
                     "error_class": exc.error_class,
                     "http_status": exc.status_code,
                     "request_may_have_run": bool(exc.request_may_have_run),
@@ -375,13 +397,36 @@ def run_progressive_chairman_session(
                 return None, ""
             if candidate not in outcome["attempted_models"]:
                 outcome["attempted_models"].append(candidate)
-            outcome["attempt_diagnostics"].append({
+            raw_text = str(response.get("text") or "")
+            provider_latency = _safe_latency_seconds(response.get("latency_seconds"))
+            local_elapsed = _safe_latency_seconds(time.perf_counter() - attempt_started)
+            effective_latency = provider_latency if provider_latency is not None else local_elapsed
+            latency_basis = "PROVIDER_REPORTED" if provider_latency is not None else "LOCAL_WALL_CLOCK"
+            usage = response.get("usage") if isinstance(response.get("usage"), dict) else {}
+            total_tokens = usage.get("total_tokens")
+            safe_total_tokens = (
+                int(total_tokens)
+                if isinstance(total_tokens, int) and not isinstance(total_tokens, bool) and total_tokens >= 0
+                else None
+            )
+            diagnostic = {
                 "model": candidate,
                 "provider_status": "COMPLETED",
+                "turn_type": "FINAL" if is_final else "PROVISIONAL",
+                "turn_number": int(turn_count + 1),
+                "interaction_index": int(interaction_calls),
+                "source_count": int(len(sources)),
+                "input_chars": int(len(user_input)),
+                "output_chars": int(len(raw_text)),
+                "latency_seconds": effective_latency,
+                "latency_basis": latency_basis,
                 "completion_status": str(response.get("status") or "").upper(),
                 "http_status": response.get("http_status"),
                 "interaction_id_observed": bool(response.get("interaction_id")),
-            })
+            }
+            if safe_total_tokens is not None:
+                diagnostic["total_tokens"] = safe_total_tokens
+            outcome["attempt_diagnostics"].append(diagnostic)
             reported = str(response.get("model") or "").strip()
             if not reported or not _gemini_model_identity_matches(candidate, reported):
                 last_error = "Gemini Interactions model identity did not match the requested Free cascade candidate."
@@ -393,7 +438,6 @@ def run_progressive_chairman_session(
                 last_error = "Gemini Interactions did not return a stateful interaction identity."
                 last_class = "INTERACTION_ID_MISSING"
                 return None, ""
-            raw_text = str(response.get("text") or "")
             try:
                 usage_total += int((response.get("usage") or {}).get("total_tokens") or 0)
             except (TypeError, ValueError, OverflowError):
@@ -529,7 +573,17 @@ def run_progressive_chairman_session(
             "source_count": int(bundle["source_count"]),
             "distinct_seat_count": int(bundle["distinct_seat_count"]),
             "usage_total_tokens": usage_total,
-            "latency_ms": None,
+            "latency_ms": next(
+                (
+                    int(round(float(item["latency_seconds"]) * 1000))
+                    for item in reversed(outcome["attempt_diagnostics"])
+                    if item.get("turn_type") == "FINAL"
+                    and item.get("provider_status") == "COMPLETED"
+                    and item.get("latency_seconds") is not None
+                    and 0 <= float(item["latency_seconds"]) <= 900
+                ),
+                None,
+            ),
         })
         publish("FINAL_READY" if final_result["status"] == "READY" else "FINAL_PARTIAL", str(final_result.get("executive_summary") or latest_preview), source_count=len(distinct), final_ready=True)
 
