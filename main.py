@@ -3774,7 +3774,8 @@ def _render_auditor_panel(progress: dict) -> None:
             provider = str(participant.get("provider") or participant.get("seat_key") or "Participant")
             seat_status = str(participant.get("status") or "PENDING").upper()
             model = str(participant.get("model") or "").strip()
-            with st.expander(f"{provider} · {seat_status}" + (f" · {model}" if model else ""), expanded=seat_status in {"STREAMING", "CONNECTING"}):
+            round_label = participant.get("round")
+            with st.expander((f"Round {round_label} · " if round_label is not None else "") + f"{provider} · {seat_status}" + (f" · {model}" if model else ""), expanded=seat_status in {"STREAMING", "CONNECTING"}):
                 content = str(participant.get("content") or "")
                 if content:
                     st.text(content)
@@ -4447,7 +4448,7 @@ def _execute_background_council_request(
         if str(seat.key) in {str(key).strip() for key in (selected_seat_keys or ()) if str(key).strip()}
     ]
     auditor_participants = [{"seat_key": seat.key, "provider": seat.name, "label": seat.label} for seat in selected_available]
-    auditor_seat = AuditorSeat(request_id, _authoritative_round_base(worker_chat), user_prompt, selected_participants=auditor_participants)
+    auditor_seat = AuditorSeat(request_id, _authoritative_round_base(worker_chat), user_prompt, selected_participants=auditor_participants, rounds=rounds)
     checkpoint_context["auditor_seat"] = auditor_seat
     _publish_background_auditor_progress(request_id, str(worker_chat.get("conversation_id") or ""), str(worker_chat.get("session_id") or ""), auditor_seat.snapshot())
 
@@ -7088,7 +7089,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 if observer is None:
                     return
                 try:
-                    observer.observe_stream(seat_key, preview, reset=reset, model=model)
+                    observer.observe_stream(seat_key, preview, reset=reset, model=model, round_no=round_no)
                     _publish_background_auditor_progress(request_id, str(chat.get("conversation_id") or ""), str(chat.get("session_id") or ""), observer.snapshot())
                 except Exception:
                     return
