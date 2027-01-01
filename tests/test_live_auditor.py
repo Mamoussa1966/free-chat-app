@@ -95,6 +95,10 @@ def test_auditor_updates_cumulative_summary_once_per_saved_participant(monkeypat
     assert all(call[3] == 120.0 and call[4] == 0 for call in calls)
     assert all("generationConfig" not in call[2] for call in calls)
     assert all("responseJsonSchema" not in str(call[2]) for call in calls)
+    assert all(
+        "independent observer seat" in call[2]["systemInstruction"]["parts"][0]["text"]
+        for call in calls
+    )
     assert progress[-1]["status"] == "FINAL_READY"
     assert result["architecture"] == "INDEPENDENT_STATELESS_GENERATE_CONTENT"
 
