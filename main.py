@@ -33,6 +33,7 @@ from production_platform import PLATFORM_VERSION, compact_context, synthesize_co
 from v23_final_closure_audit import build_v23_final_closure_audit
 from v23_audit_export import build_v23_audit_export, serialize_v23_audit_export
 from council_evidence_tools import (
+    redact_sensitive_text,
     build_council_evidence_matrix,
     build_cross_round_comparison,
     build_request_history_index,
@@ -100,9 +101,11 @@ _ACTIVE_ORCHESTRATOR_REQUESTS: set[str] = set()
 _BACKGROUND_REQUEST_JOBS: dict[str, dict] = {}
 _BACKGROUND_REQUEST_JOBS_LOCK = threading.RLock()
 _PROGRESSIVE_CHAIRMAN_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="progressive-chairman")
+_LIVE_AUDITOR_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="live-auditor")
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
 from progressive_chairman import run_progressive_chairman_session
+from live_auditor import run_live_auditor_session
 
 _MAIN_MODULE_IMPORT_COMPLETED_MONOTONIC = _startup_timing_clock.perf_counter()
 _MAIN_MODULE_IMPORT_COMPLETED_AT_UTC = (
@@ -3762,6 +3765,373 @@ def _render_progressive_chairman_preview(job: dict) -> None:
         if details:
             st.caption(" · ".join(details))
 
+
+
+def _publish_background_auditor_progress(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    update: dict,
+) -> None:
+    """Publish sanitized Auditor progress to the exact process-local Request job."""
+    request_key = str(request_id or "").strip()
+    if not request_key or not isinstance(update, dict):
+        return
+    allowed = {
+        "status", "request_id", "round", "provider", "model", "preview",
+        "source_count", "update_count", "model_calls", "final_snapshot_received",
+        "last_error_class", "updated_at",
+    }
+    safe = {key: copy.deepcopy(value) for key, value in update.items() if key in allowed}
+    preview = str(safe.get("preview") or "")
+    safe["preview"], _ = redact_sensitive_text(preview, limit=max(1, len(preview)))
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if not isinstance(job, dict):
+            return
+        if (
+            str(job.get("conversation_id") or "") != str(conversation_id or "").strip()
+            or str(job.get("session_id") or "") != str(session_id or "").strip()
+        ):
+            return
+        job["auditor_progress"] = safe
+        job["updated_at"] = time.time()
+
+
+def _live_auditor_outcome_projection(result: dict) -> dict:
+    """Persist only the Auditor summary and safe execution metadata, never sources."""
+    source = result if isinstance(result, dict) else {}
+    summary = str(source.get("summary") or "")
+    summary, _ = redact_sensitive_text(summary, limit=max(1, len(summary)))
+    source_seats = source.get("source_seats") if isinstance(source.get("source_seats"), list) else []
+    try:
+        latency = float(source.get("latency_seconds"))
+        if not 0.0 <= latency <= 900.0:
+            latency = None
+    except (TypeError, ValueError, OverflowError):
+        latency = None
+    try:
+        source_count = max(0, min(1000, int(source.get("source_count") or 0)))
+    except (TypeError, ValueError, OverflowError):
+        source_count = 0
+    try:
+        update_count = max(0, min(1000, int(source.get("update_count") or 0)))
+    except (TypeError, ValueError, OverflowError):
+        update_count = 0
+    try:
+        model_calls = max(0, min(1000, int(source.get("model_calls") or 0)))
+    except (TypeError, ValueError, OverflowError):
+        model_calls = 0
+    return {
+        "schema": "ai-council-live-auditor/v1",
+        "request_id": str(source.get("request_id") or "")[:128],
+        "round": int(source.get("round") or 0),
+        "status": str(source.get("status") or "UNKNOWN").upper()[:48],
+        "provider": "Gemini Free",
+        "model": str(source.get("model") or "")[:180],
+        "source_count": source_count,
+        "source_seats": [str(value)[:160] for value in source_seats[:100]],
+        "update_count": update_count,
+        "final_snapshot_received": source.get("final_snapshot_received") is True,
+        "summary": summary,
+        "last_error_class": str(source.get("last_error_class") or "")[:80],
+        "latency_seconds": latency,
+        "model_calls": model_calls,
+        "store_mode": "STATELESS_STORE_FALSE",
+    }
+
+
+def _save_live_auditor_outcome(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    worker_chat: dict,
+    checkpoint_context: dict,
+    result: dict,
+) -> bool:
+    """Save an Auditor sidecar result only after the parent Request is terminal."""
+    lock = checkpoint_context.get("live_auditor_persist_lock")
+    if lock is None:
+        lock = threading.RLock()
+        checkpoint_context["live_auditor_persist_lock"] = lock
+    with lock:
+        request_key = str(request_id or "").strip()
+        with _BACKGROUND_REQUEST_JOBS_LOCK:
+            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+            if not isinstance(job, dict):
+                return False
+            if (
+                str(job.get("conversation_id") or "") != str(conversation_id or "").strip()
+                or str(job.get("session_id") or "") != str(session_id or "").strip()
+            ):
+                return False
+            job_terminal = str(job.get("status") or "").upper() in {"COMPLETED", "FAILED"}
+        if not job_terminal:
+            checkpoint_context["live_auditor_pending_result"] = copy.deepcopy(result)
+            return False
+
+        record = next(
+            (
+                row for row in worker_chat.get("request_records", [])
+                if isinstance(row, dict)
+                and str(row.get("request_id") or "").strip() == request_key
+            ),
+            None,
+        )
+        if not isinstance(record, dict):
+            return False
+        projection = _live_auditor_outcome_projection(result)
+        synthesis = record.get("synthesis")
+        if not isinstance(synthesis, dict):
+            synthesis = {}
+            record["synthesis"] = synthesis
+        storage_enabled = bool(checkpoint_context.get("storage_enabled"))
+        projection["storage_status"] = "OWNER_SCOPED_STORE" if storage_enabled else "SESSION_ONLY"
+        synthesis["auditor"] = projection
+        try:
+            canonical_upsert_request(worker_chat, record, None)
+        except Exception:
+            projection["storage_status"] = "PERSISTENCE_NOT_CONFIRMED"
+            with _BACKGROUND_REQUEST_JOBS_LOCK:
+                job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+                if isinstance(job, dict):
+                    job["auditor_outcome"] = copy.deepcopy(projection)
+                    job["snapshot"] = copy.deepcopy(worker_chat)
+                    job["updated_at"] = time.time()
+            return False
+
+        if storage_enabled:
+            persist_chat = checkpoint_context.get("persist_chat")
+            try:
+                persisted = callable(persist_chat) and bool(persist_chat(worker_chat))
+            except Exception:
+                persisted = False
+            if not persisted:
+                projection["storage_status"] = "PERSISTENCE_NOT_CONFIRMED"
+                try:
+                    canonical_upsert_request(worker_chat, record, None)
+                except Exception:
+                    pass
+            else:
+                transport_state = checkpoint_context.get("canonical_session_transport")
+                if isinstance(transport_state, dict):
+                    try:
+                        commit_canonical_record(worker_chat, transport_state)
+                    except Exception:
+                        # Owner-scoped storage already accepted the exact summary.
+                        projection["session_transport_sync"] = "NOT_CONFIRMED"
+        else:
+            transport_state = checkpoint_context.get("canonical_session_transport")
+            if isinstance(transport_state, dict):
+                try:
+                    commit_canonical_record(worker_chat, transport_state)
+                except Exception:
+                    projection["session_transport_sync"] = "NOT_CONFIRMED"
+
+        with _BACKGROUND_REQUEST_JOBS_LOCK:
+            job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+            if isinstance(job, dict) and (
+                str(job.get("conversation_id") or "") == str(conversation_id or "").strip()
+                and str(job.get("session_id") or "") == str(session_id or "").strip()
+            ):
+                job["auditor_outcome"] = copy.deepcopy(projection)
+                job["snapshot"] = copy.deepcopy(worker_chat)
+                current_progress = job.get("auditor_progress")
+                if isinstance(current_progress, dict):
+                    current_progress["storage_status"] = projection["storage_status"]
+                job["updated_at"] = time.time()
+        return projection["storage_status"] in {"OWNER_SCOPED_STORE", "SESSION_ONLY"}
+
+
+def _complete_background_auditor(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    worker_chat: dict,
+    checkpoint_context: dict,
+    result: dict,
+) -> None:
+    """Publish and persist the independent Auditor result without touching Request state."""
+    safe = _live_auditor_outcome_projection(result)
+    _publish_background_auditor_progress(
+        request_id,
+        conversation_id,
+        session_id,
+        {
+            "status": safe["status"],
+            "request_id": request_id,
+            "round": safe["round"],
+            "provider": safe["provider"],
+            "model": safe["model"],
+            "preview": safe["summary"],
+            "source_count": safe["source_count"],
+            "update_count": safe["update_count"],
+            "model_calls": safe["model_calls"],
+            "final_snapshot_received": safe["final_snapshot_received"],
+            "last_error_class": safe["last_error_class"],
+        },
+    )
+    _save_live_auditor_outcome(
+        request_id,
+        conversation_id,
+        session_id,
+        worker_chat,
+        checkpoint_context,
+        safe,
+    )
+
+
+def _render_live_auditor_preview(progress: dict, *, request_id: str = "") -> None:
+    """Render one live Auditor update; it is advisory and never a Chairman verdict."""
+    if not isinstance(progress, dict):
+        return
+    status = str(progress.get("status") or "WAITING").strip().upper()
+    preview = str(progress.get("preview") or "").strip()
+    with st.container(border=True):
+        st.subheader("🛡️ Auditor — المقعد المستقل")
+        st.caption(
+            "مراجعة مستقلة ومتجددة لإجابات المشاركين المحفوظة. "
+            "لا تتحكم في تنفيذ الطلب أو إجابات المشاركين أو قرار Chairman."
+        )
+        if preview:
+            st.markdown(preview)
+        elif status == "BLOCKED_ZERO_COST_POLICY":
+            st.warning("لم يبدأ Auditor لأن تأكيد Gemini Free الحالي غير متاح؛ لم يُستخدم أي مزوّد مدفوع.")
+        elif status in {"UNAVAILABLE", "FAILED", "UPDATE_FAILED"}:
+            st.info("تعذر إنتاج تحديث Auditor مؤكد لهذه المرحلة؛ لم يتأثر تنفيذ المجلس.")
+        else:
+            st.info("Auditor ينتظر أول إجابة مشارك مؤكدة الحفظ.")
+        details = []
+        if progress.get("source_count") is not None:
+            details.append(f"إجابات مستلمة: {progress.get('source_count')}")
+        if progress.get("update_count") is not None:
+            details.append(f"التحديثات: {progress.get('update_count')}")
+        if progress.get("model"):
+            details.append(f"النموذج: {progress.get('model')}")
+        if progress.get("storage_status"):
+            details.append(f"الحفظ: {progress.get('storage_status')}")
+        if request_id:
+            details.append(f"Request: {request_id}")
+        if details:
+            st.caption(" · ".join(details))
+
+
+def _merge_background_auditor_result(chat: dict, snapshot: dict, request_id: str) -> bool:
+    """Merge only the exact Request's Auditor projection; never replace a newer chat."""
+    target = str(request_id or "").strip()
+    if not isinstance(chat, dict) or not isinstance(snapshot, dict) or not target:
+        return False
+    source_record = next(
+        (
+            row for row in snapshot.get("request_records", [])
+            if isinstance(row, dict) and str(row.get("request_id") or "").strip() == target
+        ),
+        None,
+    )
+    target_record = next(
+        (
+            row for row in chat.get("request_records", [])
+            if isinstance(row, dict) and str(row.get("request_id") or "").strip() == target
+        ),
+        None,
+    )
+    if not isinstance(source_record, dict) or not isinstance(target_record, dict):
+        return False
+    source_synthesis = source_record.get("synthesis")
+    source_auditor = source_synthesis.get("auditor") if isinstance(source_synthesis, dict) else None
+    if not isinstance(source_auditor, dict):
+        return False
+    target_synthesis = target_record.get("synthesis")
+    if not isinstance(target_synthesis, dict):
+        target_synthesis = {}
+        target_record["synthesis"] = target_synthesis
+    target_synthesis["auditor"] = copy.deepcopy(source_auditor)
+    return True
+
+
+def _render_latest_council_auditor(chat: dict, request_id: str = "") -> None:
+    """Render the latest saved Auditor summary without invoking a provider."""
+    records = chat.get("request_records") if isinstance(chat, dict) else None
+    if not isinstance(records, list):
+        return
+    target = str(request_id or "").strip()
+    record = next(
+        (
+            row for row in reversed(records)
+            if isinstance(row, dict)
+            and (not target or str(row.get("request_id") or "").strip() == target)
+            and isinstance(row.get("synthesis"), dict)
+            and isinstance(row.get("synthesis", {}).get("auditor"), dict)
+        ),
+        None,
+    )
+    if not isinstance(record, dict):
+        return
+    auditor = record["synthesis"]["auditor"]
+    with st.container(border=True):
+        st.subheader("🛡️ Auditor — المقعد المستقل")
+        st.caption("ملخص مستقل لإجابات المشاركين. ليس قرار Chairman ولا يغير نتائج المجلس.")
+        summary = str(auditor.get("summary") or "").strip()
+        if summary:
+            st.markdown(summary)
+        else:
+            status = str(auditor.get("status") or "UNKNOWN").upper()
+            st.info("لا تتوفر خلاصة نصية من Auditor لهذه المحادثة. الحالة: " + status)
+        st.caption(
+            "مصادر: " + str(auditor.get("source_count") or 0)
+            + " · تحديثات: " + str(auditor.get("update_count") or 0)
+            + " · حفظ: " + str(auditor.get("storage_status") or "UNKNOWN")
+        )
+
+
+@st.fragment(run_every=1.0)
+def _render_active_live_auditor_fragment(
+    watches: list[dict],
+    conversation_id: str,
+    session_id: str,
+    chat: dict,
+    auditor_slot,
+) -> None:
+    """Watch independent Auditor jobs after Request completion without blocking Send."""
+    current = (
+        st.session_state.get("_council_live_auditor_watches")
+        if isinstance(st.session_state.get("_council_live_auditor_watches"), list)
+        else list(watches or [])
+    )
+    retained = []
+    completed_for_render = []
+    auditor_slot.empty()
+    for watch in current:
+        if not isinstance(watch, dict):
+            continue
+        watch_conversation = str(watch.get("conversation_id") or "")
+        watch_session = str(watch.get("session_id") or "")
+        request_key = str(watch.get("request_id") or "").strip()
+        if not request_key:
+            continue
+        if watch_conversation != str(conversation_id or "") or watch_session != str(session_id or ""):
+            retained.append(watch)
+            continue
+        job = _background_request_job_snapshot(request_key, watch_conversation, watch_session)
+        if job is None:
+            # Process-local state can disappear after a process restart. Persisted
+            # Request history remains authoritative; never replay the Auditor.
+            retained.append(watch)
+            with auditor_slot.container():
+                st.info("تعذر استعادة تحديث Auditor الحي من العملية السابقة؛ لم نعد إرسال أي نموذج.")
+            continue
+        progress = job.get("auditor_progress") if isinstance(job.get("auditor_progress"), dict) else {}
+        state = str(job.get("status") or "RUNNING").upper()
+        saved = _merge_background_auditor_result(chat, job.get("snapshot") or {}, request_key)
+        if state in {"COMPLETED", "FAILED"} and saved:
+            completed_for_render.append(request_key)
+            with auditor_slot.container():
+                _render_latest_council_auditor(chat, request_key)
+        else:
+            retained.append(watch)
+            with auditor_slot.container():
+                _render_live_auditor_preview(progress, request_id=request_key)
+    st.session_state["_council_live_auditor_watches"] = retained
 
 def _authoritative_ui_projection(chat: dict, request_id: str) -> dict:
     """HOTFIX147/HOTFIX130 compatibility API.
