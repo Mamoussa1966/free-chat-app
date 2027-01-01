@@ -23,6 +23,7 @@ on:
       - "supabase_streamlit_auth.py"
       - "supabase_browser_session_component/**"
       - "scripts/test_supabase_auth_postgrest_live.py"
+      - "scripts/test_cloudflare_worker_admin_non_operator_rpc_live.py"
       - ".github/workflows/supabase-auth-live-acceptance.yml"
 
 permissions:
@@ -98,3 +99,7 @@ jobs:
       - name: Run real Auth sign-in/refresh and PostgREST two-owner isolation
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.phase == 'auth-postgrest') || github.event_name == 'pull_request' }}
         run: PYTHONPATH=. python scripts/test_supabase_auth_postgrest_live.py
+
+      - name: Verify real PostgREST denial for non-operator Worker Admin RPC
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.phase == 'auth-postgrest') || github.event_name == 'pull_request' }}
+        run: PYTHONPATH=. python scripts/test_cloudflare_worker_admin_non_operator_rpc_live.py
