@@ -118,7 +118,7 @@ Do not proactively surface unrelated historical gate descriptions or residuals i
 
 When new evidence changes a status:
 1. Update the JSON current-state file and its action ledger.
-2. Add one concise superseding note to the authoritative Baseline.
+2. Keep the pinned Acceptance Baseline immutable; record later deltas in an append-only evidence-branch note and the Current State JSON/action ledger. Never append to or rewrite the Baseline.
 3. Add one matching summary comment to Issue #79.
 4. Update the daily automation prompt only if its operating instructions or current snapshot references need a change.
 5. Verify each write by fetching the exact saved path/comment and rechecking Production HEAD is unchanged.

@@ -42,7 +42,8 @@
       "latest_issue_comment_id": 8286324469,
       "immutable_baseline_commit": "0d636f59ba8a79bbe011a4d68d4ba733fda3c646",
       "immutable_baseline_blob": "0c2958a4c6886a5a169c68c131cd087067b50284",
-      "no_production_mutation": true
+      "no_production_mutation": true,
+      "protocol_update": "Immutable Baseline rule corrected in update transaction; no Baseline writes."
     },
     "latest_issue_79_comment_before_this_snapshot": 7815844970,
     "baseline_update_commit": "48940ef007e8b35c020e23b5db6af7a90b997cfe",
@@ -130,7 +131,8 @@
     "baseline_immutable": true,
     "latest_evidence_record": "evidence/continuation/20270101-executive-quality-performance-checkpoint.md",
     "latest_evidence_record_commit": "a9aa7e452b572b8c3bef325f0d50aaccf230d021",
-    "current_state_json_blob_before_this_sync": "f4a4131e8e018535438b438764f6b004423f536a"
+    "current_state_json_blob_before_this_sync": "f4a4131e8e018535438b438764f6b004423f536a",
+    "continuity_protocol_blob": "24ce5d33dddec4ada817cacc1bd823317861ff9e"
   },
   "owner_release_decision": {
     "status": "PUBLIC BETA — GO",
@@ -11635,7 +11637,8 @@
     "paid_operations": 0,
     "secrets_billing_permissions_cloudflare_mutations": 0,
     "manual_workflow_dispatches_or_reruns": 0,
-    "streamlit_reboot": false
+    "streamlit_reboot": false,
+    "protocol_update_conflict_resolved": true
   },
   "daily_weekly_followup": {
     "status": "ACTIVE_PROMPTS_REFRESHED_AND_READ_BACK",
