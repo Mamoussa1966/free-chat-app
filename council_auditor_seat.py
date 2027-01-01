@@ -16,33 +16,32 @@ class AuditorSeat:
         round_no: int,
         user_prompt: str,
         selected_participants: list[dict[str, Any]] | None = None,
-        rounds: int = 1,
     ) -> None:
         self.request_id = str(request_id or "").strip()
         self.round_no = int(round_no or 1)
-        self.rounds = max(1, int(rounds or 1))
         self.user_prompt = str(user_prompt or "")
         self._lock = threading.RLock()
         self._participants: dict[str, dict[str, Any]] = {}
         self._results: dict[str, dict[str, Any]] = {}
-        round_numbers = range(self.round_no, self.round_no + self.rounds)
-        for round_number in round_numbers:
-            for item in selected_participants or []:
-                if not isinstance(item, dict):
-                    continue
-                seat_key = str(item.get("seat_key") or item.get("seat") or "").strip()
-                if not seat_key:
-                    continue
-                key = self._participant_key(round_number, seat_key)
-                self._participants[key] = {
-                    "round": round_number,
-                    "seat_key": seat_key,
-                    "provider": str(item.get("provider") or item.get("name") or seat_key),
-                    "model": "",
-                    "status": "PENDING",
-                    "content": "",
-                    "partial_unconfirmed": False,
-                }
+        # Show the participants selected for the Request's already-reserved
+        # first Round. Later rounds are added only when real stream/result events
+        # arrive; the Auditor never invents future PENDING rounds in advance.
+        for item in selected_participants or []:
+            if not isinstance(item, dict):
+                continue
+            seat_key = str(item.get("seat_key") or item.get("seat") or "").strip()
+            if not seat_key:
+                continue
+            key = self._participant_key(self.round_no, seat_key)
+            self._participants[key] = {
+                "round": self.round_no,
+                "seat_key": seat_key,
+                "provider": str(item.get("provider") or item.get("name") or seat_key),
+                "model": "",
+                "status": "PENDING",
+                "content": "",
+                "partial_unconfirmed": False,
+            }
 
     @staticmethod
     def _participant_key(round_no: int, seat_key: str) -> str:
@@ -155,11 +154,13 @@ class AuditorSeat:
             if not summary:
                 summary = "Auditor يستقبل إجابات المشاركين؛ سيظهر الملخص مع وصول النص."
             total = len(participants)
+            observed_rounds = sorted({int(row.get("round") or self.round_no) for row in participants})
             return {
                 "schema": "ai-council-auditor-seat/v1",
                 "request_id": self.request_id,
                 "round": self.round_no,
-                "round_count": self.rounds,
+                "round_count": len(observed_rounds),
+                "observed_rounds": observed_rounds,
                 "status": "COMPLETED" if total and completed >= total else "OBSERVING",
                 "participant_count": total,
                 "completed_count": completed,
