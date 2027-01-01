@@ -1185,3 +1185,13 @@ The section is read-only provenance and appears below the entire final answer. I
 - The only failure was the newly added source regression assertion. It searched for the substring `render_phase_total_ms`, which also appears inside the valid field name `pre_render_phase_total_ms`. The application calculation itself was not the failing assertion; no runtime or functional regression was reported.
 - The test is narrowed to reject only a call to `addDuration("render_phase_total_ms", ...)` inside the `renderStart === 0` branch. The first CI failure remains recorded and is not relabelled. A new exact-head CI run is required on the corrected commit.
 - No production source, UI, Auth/session, restore, History, Send, Voice, provider, database, secrets, billing, Cloudflare, permission or hosting change was made to address this test-only failure.
+
+
+## Owner live execution-speed observation — 2027-01-01 — Request a6ea80e5
+
+- Owner reports that Send and all three participant answers felt markedly faster after the latest PR. Runtime PID 247 reports exact protected Production checkout `aa2bc4374083b704678b734871afe2aed2daddf6`, branch `gitops-v0.4-final`, HOTFIX123 PASS, Runtime Match=True, V26.3 persistence chain present, complete source bundle and Public Runtime Probe PASS.
+- Request `a6ea80e5319c4e83a9a91fdd2ea3c996`, Round 1: DeepSeek `3.167s` (HTTP 200/SUCCESS/STOP), Groq `1.475s` (HTTP 200/SUCCESS/STOP), Cloudflare `8.574s` (HTTP 200/SUCCESS/STOP). All three independently returned the correct C) 16% mass-balance result.
+- The Chairman/Gemini final summary failed with `PROGRESSIVE_CHAIRMAN_WORKER_EXCEPTION`; request is not an end-to-end PASS. Groq/Cloudflare context-transfer receipt remains `NOT_PROVEN`.
+- PR #587 preserves DeepSeek finish reason, response ID, usage metadata and transport attestation; it does not alter Send, scheduling, concurrency, models, prompts or budgets. Owner-observed speed is recorded as a positive temporal signal, not causal proof that #587 improved latency. No comparable before/after end-to-end timings were supplied.
+- DeepSeek is a paid/prepaid seat, not Free. The owner-initiated live call is not $0 evidence; no charge amount is inferred. No further DeepSeek call is authorized by this record.
+- Do not repeat the successful live test absent a code-relevant reason. Keep the immutable Acceptance Baseline pinned and all production/cost/security invariants unchanged.
