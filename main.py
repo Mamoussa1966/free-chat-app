@@ -3897,6 +3897,9 @@ def _save_live_auditor_outcome(
                 if isinstance(job, dict):
                     job["auditor_outcome"] = copy.deepcopy(projection)
                     job["snapshot"] = copy.deepcopy(worker_chat)
+                    current_progress = job.get("auditor_progress")
+                    if isinstance(current_progress, dict):
+                        current_progress["storage_status"] = "PERSISTENCE_NOT_CONFIRMED"
                     job["updated_at"] = time.time()
             return False
 
@@ -4122,11 +4125,29 @@ def _render_active_live_auditor_fragment(
             continue
         progress = job.get("auditor_progress") if isinstance(job.get("auditor_progress"), dict) else {}
         state = str(job.get("status") or "RUNNING").upper()
+        audit_status = str(progress.get("status") or "WAITING").upper()
+        storage_status = str(progress.get("storage_status") or "")
         saved = _merge_background_auditor_result(chat, job.get("snapshot") or {}, request_key)
-        if state in {"COMPLETED", "FAILED"} and saved:
+        skipped_statuses = {"NOT_SCHEDULED", "SKIPPED_SPECIAL_DIAGNOSTIC", "UNAVAILABLE"}
+        finished_auditor_statuses = {
+            "FINAL_READY", "FINAL_UNAVAILABLE", "PARTIAL", "NO_SUMMARY",
+            "FAILED", "BLOCKED_ZERO_COST_POLICY", "UPDATE_FAILED",
+        }
+        storage_confirmed_or_attempted = storage_status in {
+            "OWNER_SCOPED_STORE", "SESSION_ONLY", "PERSISTENCE_NOT_CONFIRMED"
+        }
+        if state in {"COMPLETED", "FAILED"} and (
+            saved and audit_status in finished_auditor_statuses and storage_confirmed_or_attempted
+            or audit_status in skipped_statuses
+        ):
             completed_for_render.append(request_key)
             with auditor_slot.container():
-                _render_latest_council_auditor(chat, request_key)
+                if saved:
+                    _render_latest_council_auditor(chat, request_key)
+                elif audit_status == "SKIPPED_SPECIAL_DIAGNOSTIC":
+                    st.caption("Auditor was not run for this special Bridge diagnostic Request.")
+                elif audit_status == "UNAVAILABLE":
+                    st.caption("Auditor was unavailable for this Request; participant and Chairman execution were unaffected.")
         else:
             retained.append(watch)
             with auditor_slot.container():
@@ -4812,6 +4833,20 @@ def _execute_background_council_request(
                     "preview": "",
                 },
             )
+    elif not selected_available:
+        _publish_background_auditor_progress(
+            request_id,
+            str(worker_chat.get("conversation_id") or ""),
+            str(worker_chat.get("session_id") or ""),
+            {"status": "NOT_SCHEDULED", "preview": ""},
+        )
+    else:
+        _publish_background_auditor_progress(
+            request_id,
+            str(worker_chat.get("conversation_id") or ""),
+            str(worker_chat.get("session_id") or ""),
+            {"status": "SKIPPED_SPECIAL_DIAGNOSTIC", "preview": ""},
+        )
     from attachment_utils import is_image as _is_progressive_image
     has_image_input = any(_is_progressive_image(item) for item in (attachments or []))
     progressive_eligible = bool(
