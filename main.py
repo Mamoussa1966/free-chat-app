@@ -29,6 +29,7 @@ import streamlit as st
 from attachment_utils import normalize_uploaded_files, public_metadata
 from providers import get_seats, VERSION as PROVIDER_VERSION, ProviderError, _canonical_error_classification, call_seat, capture_credentials, capture_model_candidates, configured_count, credential_sources, diagnostic_seat, get_model_candidates, get_secret, model_config_fingerprint, model_config_sources, transcribe_audio_gemini, transcribe_audio_groq, _deepseek_model_identity_matches, _gemini_model_identity_matches, HOTFIX_RELEASE_VERSION, CURRENT_HOTFIX_RELEASE_VERSION, PLATFORM_RELEASE_VERSION, provider_zero_cost_policy_block_reason, get_model_candidates_for_dispatch, gemini_free_tier_is_confirmed, GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS, GEMINI_VOICE_TRANSCRIPTION_MODELS, GROQ_VOICE_TRANSCRIPTION_MODELS, PROVIDER_SEAT_BUDGET_SECONDS
 from production_core import RequestLifecycle, ProviderExecutionContract, SeatExecutionLedger, RequestRoundExecutionRegistry
+from live_auditor import run_live_auditor
 from production_platform import PLATFORM_VERSION, compact_context, synthesize_council_results, provider_health_snapshot, security_audit, build_v23_platform_audit, multi_request_regression_audit, read_only_existing_records_audit as _base_read_only_existing_records_audit, _strict_live_bridge_evidence_complete
 from v23_final_closure_audit import build_v23_final_closure_audit
 from v23_audit_export import build_v23_audit_export, serialize_v23_audit_export
@@ -100,6 +101,7 @@ _ACTIVE_ORCHESTRATOR_REQUESTS: set[str] = set()
 _BACKGROUND_REQUEST_JOBS: dict[str, dict] = {}
 _BACKGROUND_REQUEST_JOBS_LOCK = threading.RLock()
 _PROGRESSIVE_CHAIRMAN_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="progressive-chairman")
+_LIVE_AUDITOR_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="live-auditor")
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
 from progressive_chairman import run_progressive_chairman_session
@@ -3717,6 +3719,92 @@ def _publish_background_chairman_progress(
         job["updated_at"] = time.time()
 
 
+def _publish_background_auditor_progress(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+    update: dict,
+) -> None:
+    """Publish an independent Auditor update to the exact Request room."""
+    request_key = str(request_id or "").strip()
+    if not request_key or not isinstance(update, dict):
+        return
+    allowed = {
+        "status", "request_id", "provider", "model", "preview",
+        "source_count", "completed_count", "selected_count",
+        "update_count", "model_calls", "final_snapshot_received",
+        "latency_seconds", "last_error_class", "updated_at",
+    }
+    safe = {key: copy.deepcopy(value) for key, value in update.items() if key in allowed}
+    try:
+        from council_evidence_tools import redact_sensitive_text
+        safe["preview"], _ = redact_sensitive_text(
+            str(safe.get("preview") or ""),
+            limit=24_000,
+        )
+    except Exception:
+        safe["preview"] = ""
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if not isinstance(job, dict):
+            return
+        if (
+            str(job.get("conversation_id") or "") != str(conversation_id or "").strip()
+            or str(job.get("session_id") or "") != str(session_id or "").strip()
+        ):
+            return
+        job["auditor_progress"] = safe
+        job["updated_at"] = time.time()
+
+
+def _render_live_auditor_preview(job: dict) -> None:
+    """Render Auditor's plain-language running summary without parsing or gating it."""
+    progress = job.get("auditor_progress") if isinstance(job, dict) else None
+    if not isinstance(progress, dict) or not progress:
+        return
+    status = str(progress.get("status") or "").strip().upper()
+    if status in {"NOT_SCHEDULED", "WAITING"} and not str(progress.get("preview") or "").strip():
+        return
+    preview = str(progress.get("preview") or "").strip()
+    with st.container(border=True):
+        st.markdown("**Auditor**")
+        model = str(progress.get("model") or "").strip()
+        source_count = int(progress.get("source_count") or 0)
+        update_count = int(progress.get("update_count") or 0)
+        st.caption(
+            f"مراقب مستقل · {model or 'Gemini Free'} · "
+            f"إجابات مستلمة: {source_count} · تحديثات الملخص: {update_count}"
+        )
+        if preview:
+            st.markdown(preview)
+        elif status == "BLOCKED_ZERO_COST_POLICY":
+            st.caption("لم يبدأ Auditor لأن أهلية Gemini المجانية غير مؤكدة؛ تنفيذ المجلس لم يتأثر.")
+        elif status == "UNAVAILABLE":
+            st.caption("Auditor غير متاح حاليًا؛ إجابات المشاركين وتنفيذ المجلس مستمران دون تغيير.")
+        elif status in {"ANALYZING", "WAITING"}:
+            st.caption("Auditor يستقبل إجابات المشاركين ويُحدّث الملخص بالتوازي.")
+        elif status == "UPDATE_FAILED":
+            st.caption("تعذر تحديث هذه اللقطة؛ سيحتفظ Auditor بآخر ملخص ناجح ويتابع مع الإجابة التالية.")
+        if status == "FINAL_READY":
+            st.caption("اكتمل الملخص المستقل لجميع الإجابات المستلمة.")
+        elif status == "PARTIAL":
+            st.caption("ملخص جزئي للإجابات التي وصلت قبل توقف الطلب.")
+        elif status == "UPDATE_FAILED" and preview:
+            st.caption("آخر ملخص ناجح محفوظ في ذاكرة عملية التطبيق؛ لم تُعد المحاولة على نفس الإجابة.")
+
+
+@st.fragment(run_every=1.0)
+def _render_latest_live_auditor_fragment(
+    request_id: str,
+    conversation_id: str,
+    session_id: str,
+) -> None:
+    """Poll the process-local Auditor seat for the exact active conversation."""
+    job = _background_request_job_snapshot(request_id, conversation_id, session_id)
+    if job is not None:
+        _render_live_auditor_preview(job)
+
+
 def _render_progressive_chairman_preview(job: dict) -> None:
     """Render the current provisional Chairman commentary, never raw JSON/SSE."""
     progress = job.get("chairman_progress") if isinstance(job, dict) else None
@@ -4302,6 +4390,7 @@ def _background_request_job_snapshot(
             "require_two_provider_test": bool(job.get("require_two_provider_test")),
             "model_candidates": copy.deepcopy(job.get("model_candidates") or {}),
             "chairman_progress": copy.deepcopy(job.get("chairman_progress") or {}),
+            "auditor_progress": copy.deepcopy(job.get("auditor_progress") or {}),
         }
 
 
@@ -4353,6 +4442,63 @@ def _execute_background_council_request(
         seat for seat in selected_available
         if str(seat.key) != str(chairman_seat_key or "").strip()
     ]
+    auditor_queue = None
+    auditor_future = None
+    auditor_eligible = bool(
+        selected_available
+        and not _is_bridge_test_prompt(user_prompt, bridge_controls)
+        and not _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
+    )
+    if auditor_eligible:
+        try:
+            auditor_queue = queue.Queue()
+            checkpoint_context["live_auditor_queue"] = auditor_queue
+            checkpoint_context["live_auditor_selected_count"] = len(selected_available)
+            auditor_future = _LIVE_AUDITOR_EXECUTOR.submit(
+                run_live_auditor,
+                events=auditor_queue,
+                task=user_prompt,
+                request_id=request_id,
+                credentials=copy.deepcopy(credentials or {}),
+                expected_participants=len(selected_available),
+                on_progress=lambda update: _publish_background_auditor_progress(
+                    request_id,
+                    str(worker_chat.get("conversation_id") or ""),
+                    str(worker_chat.get("session_id") or ""),
+                    update,
+                ),
+            )
+            checkpoint_context["live_auditor_future"] = auditor_future
+            _publish_background_auditor_progress(
+                request_id,
+                str(worker_chat.get("conversation_id") or ""),
+                str(worker_chat.get("session_id") or ""),
+                {
+                    "status": "WAITING",
+                    "request_id": request_id,
+                    "provider": "Gemini Free",
+                    "source_count": 0,
+                    "update_count": 0,
+                    "model_calls": 0,
+                    "preview": "",
+                },
+            )
+        except Exception as exc:
+            auditor_queue = None
+            auditor_future = None
+            checkpoint_context.pop("live_auditor_queue", None)
+            checkpoint_context.pop("live_auditor_future", None)
+            _publish_background_auditor_progress(
+                request_id,
+                str(worker_chat.get("conversation_id") or ""),
+                str(worker_chat.get("session_id") or ""),
+                {
+                    "status": "UNAVAILABLE",
+                    "request_id": request_id,
+                    "last_error_class": type(exc).__name__[:80],
+                    "preview": "",
+                },
+            )
     from attachment_utils import is_image as _is_progressive_image
     has_image_input = any(_is_progressive_image(item) for item in (attachments or []))
     progressive_eligible = bool(
@@ -4483,6 +4629,11 @@ def _execute_background_council_request(
                     )
                 except BaseException:
                     pass
+    if auditor_queue is not None:
+        try:
+            auditor_queue.put_nowait({"type": "STOP"})
+        except Exception:
+            pass
     request_record = next(
         (
             row for row in worker_chat.get("request_records", [])
@@ -4593,6 +4744,13 @@ def _start_background_council_request(
                 "preview": "",
                 "turn_count": 0,
                 "interaction_count": 0,
+            },
+            "auditor_progress": {
+                "status": "WAITING" if selected_seat_keys else "NOT_SCHEDULED",
+                "preview": "",
+                "source_count": 0,
+                "update_count": 0,
+                "model_calls": 0,
             },
         }
 
@@ -7021,6 +7179,25 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     results=[*all_results, *partial_round_results],
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULT_CHECKPOINT_NOT_CONFIRMED")
+                auditor_queue = (
+                    checkpoint_context.get("live_auditor_queue")
+                    if isinstance(checkpoint_context, dict) else None
+                )
+                if auditor_queue is not None:
+                    try:
+                        auditor_queue.put_nowait({
+                            "type": "PARTICIPANT_RESULT",
+                            "result": copy.deepcopy(public_result),
+                            "round": int(round_no),
+                            "completed_count": len(partial_round_results),
+                            "selected_count": int(
+                                checkpoint_context.get("live_auditor_selected_count")
+                                or len(partial_round_results)
+                            ),
+                        })
+                    except Exception:
+                        # The Auditor is an observer; queue failure cannot affect the saved result.
+                        pass
                 if progressive_queue is not None:
                     counter_lock = checkpoint_context.get("progressive_chairman_counter_lock")
                     if counter_lock is None:
@@ -14939,6 +15116,11 @@ def _finalize_background_request_ui(
     ):
         st.session_state.pop("_council_submission_in_progress", None)
 
+    st.session_state["_council_live_auditor_watch"] = {
+        "request_id": str(request_id),
+        "conversation_id": str(chat.get("conversation_id") or ""),
+        "session_id": str(chat.get("session_id") or ""),
+    }
     st.session_state.pop("_council_active_background_request", None)
     st.rerun(scope="app")
 
@@ -15031,9 +15213,11 @@ def _render_active_background_request_fragment(
             )
             _render_latest_council_chairman(display_snapshot)
             _render_progressive_chairman_preview(job)
+            _render_live_auditor_preview(job)
         return
 
     if not _claim_background_request_finalization(request_id, conversation_id, session_id):
+        _render_live_auditor_preview(job)
         return
 
     # Merge the worker's detached canonical snapshot into the exact active chat
@@ -17265,6 +17449,18 @@ def run_app() -> None:
             )
     if not send_clicked and not active_background_matches:
         _render_latest_council_chairman(answer_room_chat)
+        auditor_watch = st.session_state.get("_council_live_auditor_watch")
+        if (
+            isinstance(auditor_watch, dict)
+            and str(auditor_watch.get("conversation_id") or "") == str(chat.get("conversation_id") or "")
+            and str(auditor_watch.get("session_id") or "") == str(chat.get("session_id") or "")
+            and str(auditor_watch.get("request_id") or "").strip()
+        ):
+            _render_latest_live_auditor_fragment(
+                str(auditor_watch.get("request_id") or ""),
+                str(chat.get("conversation_id") or ""),
+                str(chat.get("session_id") or ""),
+            )
         if pending_answer_room_request_id:
             _clear_request_answer_room_projection(
                 st.session_state,
