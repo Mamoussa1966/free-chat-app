@@ -1142,3 +1142,10 @@ The section is read-only provenance and appears below the entire final answer. I
 - Anonymous public live-SHA workflow #53084276525 failed after 15 attempts with `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT`, health HTTP 200, runtime SHA NOT_PROVEN. This does not override the owner-authenticated exact-SHA Runtime Identity PASS. Keep the two evidence sources distinct.
 - Candidate `perf/return-restore-diagnostic-outcome-20270101` changes only diagnostic transport: a local allowlisted category result is returned from restore and passed into existing startup telemetry instead of using a transient SessionState key. No restore/Auth/Send/History/persistence/provider/UI behavior changes. Tests verify timeout/repository classification and explicit handoff without session-state mutation.
 - No production Auth/RLS/schema/data, secrets, Cloudflare, billing, permissions, hosting or provider changes. Strict $0; immutable Acceptance Baseline unchanged.
+
+
+## PR #580 first CI attempt — test expectation correction — 2027-01-01
+
+- First push CI run `#53086552216` completed the full regression attempt with `1,891 passed, 3 skipped, 1 failed`. The only failure was the source-order assertion `test_latest_restore_runs_after_first_room_title_but_before_sidebar_and_active_chat`, which still searched for the former direct restore-function call after the candidate intentionally routed it through `_restore_latest_saved_conversation_with_diagnostics()`.
+- This was a stale test expectation, not an observed application/runtime regression. The follow-up commit changes only that source-level assertion to verify the wrapper remains between the room title and sidebar; the restore execution semantics remain unchanged. Exact-head CI must rerun on the corrected SHA; the failed attempt is retained, not relabelled PASS.
+- No Production source, hosting, Auth/session, Supabase data, secrets, billing, Cloudflare or provider configuration was changed.

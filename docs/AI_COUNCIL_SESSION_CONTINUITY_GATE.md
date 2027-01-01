@@ -873,3 +873,10 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - Restore run 2 still recorded ERROR (`0.9051s`), then run 3 SKIPPED. The run-2 phase event lacks the classification introduced in PR #579; do not infer cause or mark restore PASS. Preserve the recovery readiness/Auth gate (`1.7642s`, ALLOWED), exact owner scope, encrypted active pointer, canonical validation/checksums and fail-closed Send behavior.
 - Candidate branch `perf/return-restore-diagnostic-outcome-20270101` passes the fixed category through an explicit local output object to phase telemetry; this removes reliance on a transient SessionState key while preserving every restore outcome and side effect. Candidate is not merged; exact-head CI/full suite/ZIP SHA, Mobile/Auth, Voice and isolated RLS must pass before squash merge.
 - Strict $0; no inference/provider call, production DB write, Auth/RLS/schema/data changes, secrets, Cloudflare, billing, permissions or hosting changes. Immutable Acceptance Baseline remains unchanged.
+
+
+## PR #580 first CI attempt — test expectation correction — 2027-01-01
+
+- First push CI run `#53086552216` completed the full regression attempt with `1,891 passed, 3 skipped, 1 failed`. The only failure was the source-order assertion `test_latest_restore_runs_after_first_room_title_but_before_sidebar_and_active_chat`, which still searched for the former direct restore-function call after the candidate intentionally routed it through `_restore_latest_saved_conversation_with_diagnostics()`.
+- This was a stale test expectation, not an observed application/runtime regression. The follow-up commit changes only that source-level assertion to verify the wrapper remains between the room title and sidebar; the restore execution semantics remain unchanged. Exact-head CI must rerun on the corrected SHA; the failed attempt is retained, not relabelled PASS.
+- No Production source, hosting, Auth/session, Supabase data, secrets, billing, Cloudflare or provider configuration was changed.

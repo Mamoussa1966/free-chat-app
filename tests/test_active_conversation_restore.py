@@ -208,9 +208,9 @@ def test_latest_restore_runs_after_first_room_title_but_before_sidebar_and_activ
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app() -> None:"):]
     assert run_app.index('st.title("غرفة المجلس")') < run_app.index(
-        "_restore_latest_saved_conversation_on_new_session()"
+        "_restore_latest_saved_conversation_with_diagnostics()"
     )
-    assert run_app.index("_restore_latest_saved_conversation_on_new_session()") < run_app.index(
+    assert run_app.index("_restore_latest_saved_conversation_with_diagnostics()") < run_app.index(
         "_render_sidebar("
     )
     assert run_app.index("_render_sidebar(") < run_app.index("_active_chat()")
