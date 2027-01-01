@@ -3799,10 +3799,20 @@ def _render_latest_live_auditor_fragment(
     conversation_id: str,
     session_id: str,
 ) -> None:
-    """Poll the process-local Auditor seat for the exact active conversation."""
+    """Poll the process-local Auditor seat until its independent worker finishes."""
     job = _background_request_job_snapshot(request_id, conversation_id, session_id)
-    if job is not None:
-        _render_live_auditor_preview(job)
+    if job is None:
+        return
+    _render_live_auditor_preview(job)
+    progress = job.get("auditor_progress") if isinstance(job, dict) else {}
+    status = str((progress or {}).get("status") or "").upper()
+    if status in {
+        "FINAL_READY", "PARTIAL", "NO_SUMMARY", "FAILED",
+        "UNAVAILABLE", "BLOCKED_ZERO_COST_POLICY", "NOT_SCHEDULED",
+    }:
+        # Re-enter the normal app script once so the completed panel is rendered
+        # without leaving a one-second polling fragment mounted indefinitely.
+        st.rerun(scope="app")
 
 
 def _render_progressive_chairman_preview(job: dict) -> None:
@@ -4443,7 +4453,6 @@ def _execute_background_council_request(
         if str(seat.key) != str(chairman_seat_key or "").strip()
     ]
     auditor_queue = None
-    auditor_future = None
     auditor_eligible = bool(
         selected_available
         and not _is_bridge_test_prompt(user_prompt, bridge_controls)
@@ -4454,7 +4463,7 @@ def _execute_background_council_request(
             auditor_queue = queue.Queue()
             checkpoint_context["live_auditor_queue"] = auditor_queue
             checkpoint_context["live_auditor_selected_count"] = len(selected_available)
-            auditor_future = _LIVE_AUDITOR_EXECUTOR.submit(
+            _LIVE_AUDITOR_EXECUTOR.submit(
                 run_live_auditor,
                 events=auditor_queue,
                 task=user_prompt,
@@ -4468,7 +4477,6 @@ def _execute_background_council_request(
                     update,
                 ),
             )
-            checkpoint_context["live_auditor_future"] = auditor_future
             _publish_background_auditor_progress(
                 request_id,
                 str(worker_chat.get("conversation_id") or ""),
@@ -4485,9 +4493,7 @@ def _execute_background_council_request(
             )
         except Exception as exc:
             auditor_queue = None
-            auditor_future = None
             checkpoint_context.pop("live_auditor_queue", None)
-            checkpoint_context.pop("live_auditor_future", None)
             _publish_background_auditor_progress(
                 request_id,
                 str(worker_chat.get("conversation_id") or ""),
@@ -17479,11 +17485,26 @@ def run_app() -> None:
                     auditor_request_id = candidate_request_id
                     break
         if auditor_request_id:
-            _render_latest_live_auditor_fragment(
+            auditor_job = _background_request_job_snapshot(
                 auditor_request_id,
                 str(chat.get("conversation_id") or ""),
                 str(chat.get("session_id") or ""),
             )
+            auditor_status = str(
+                ((auditor_job or {}).get("auditor_progress") or {}).get("status") or ""
+            ).upper()
+            if auditor_status in {
+                "FINAL_READY", "PARTIAL", "NO_SUMMARY", "FAILED",
+                "UNAVAILABLE", "BLOCKED_ZERO_COST_POLICY", "NOT_SCHEDULED",
+            }:
+                if auditor_job is not None:
+                    _render_live_auditor_preview(auditor_job)
+            else:
+                _render_latest_live_auditor_fragment(
+                    auditor_request_id,
+                    str(chat.get("conversation_id") or ""),
+                    str(chat.get("session_id") or ""),
+                )
         if pending_answer_room_request_id:
             _clear_request_answer_room_projection(
                 st.session_state,
