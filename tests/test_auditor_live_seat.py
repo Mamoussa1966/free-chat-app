@@ -43,16 +43,23 @@ def test_auditor_preserves_failed_stream_as_unconfirmed_preview():
     assert row["partial_unconfirmed"] is True
 
 
-def test_auditor_tracks_each_round_separately():
+def test_auditor_starts_with_only_the_reserved_round_and_adds_later_rounds_on_real_events():
     auditor = AuditorSeat(
-        "multi-round", 3, "Explain.",
+        "single-request", 3, "Explain.",
         [{"seat_key": "gemini", "provider": "Gemini"}, {"seat_key": "groq_cloud", "provider": "Groq"}],
-        rounds=2,
     )
-    auditor.observe_stream("gemini", "Round three answer.", round_no=3)
+    initial = auditor.snapshot()
+    assert initial["participant_count"] == 2
+    assert initial["round_count"] == 1
+    assert initial["observed_rounds"] == [3]
+    assert {row["round"] for row in initial["participants"]} == {3}
+
+    # A later Round appears only when the council actually emits an event for it.
     auditor.observe_stream("gemini", "Round four answer.", round_no=4)
     snapshot = auditor.snapshot()
-    assert snapshot["participant_count"] == 4
-    assert {row["round"] for row in snapshot["participants"]} == {3, 4}
-    assert "Round three answer." in snapshot["summary"]
+    assert snapshot["participant_count"] == 3
+    assert snapshot["round_count"] == 2
+    assert snapshot["observed_rounds"] == [3, 4]
+    assert [row for row in snapshot["participants"] if row["round"] == 4][0]["status"] == "STREAMING"
     assert "Round four answer." in snapshot["summary"]
+    assert not any(row["round"] == 4 and row["seat_key"] == "groq_cloud" for row in snapshot["participants"])
