@@ -99,7 +99,11 @@ def test_restore_failure_category_is_fixed_allowlisted_and_message_free():
     snapshot = main._startup_phase_snapshot(state)
     phase = snapshot["phases"]["latest_saved_conversation_restore"]
     assert phase["last_failure_category"] == "TRANSPORT_TIMEOUT"
-    assert snapshot["runs"][-1]["phase_events"][-1]["failure_category"] == "TRANSPORT_TIMEOUT"
+    restore_event = next(
+        event for event in snapshot["runs"][-1]["phase_events"]
+        if event["phase"] == "latest_saved_conversation_restore"
+    )
+    assert restore_event["failure_category"] == "TRANSPORT_TIMEOUT"
     serialized = json.dumps(snapshot, sort_keys=True)
     for forbidden in (
         secret_message,
