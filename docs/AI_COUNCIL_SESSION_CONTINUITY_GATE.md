@@ -907,3 +907,11 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - Source inspection found `renderStart === 0` was accepted as an ordinary timestamp. Per W3C, zero means that no rendering update occurred. The old code therefore mislabeled an absolute navigation-relative frame-end time as render duration. The isolated candidate corrects the zero sentinel and adds a targeted regression assertion.
 - Branch `perf/fix-loaf-zero-renderstart-20270101` is based exactly on Production `567883c6ee46b7b0876e119e3bcf7b0bcdc3219b`. No production change has occurred at this checkpoint. Exact-head CI and applicable mobile browser acceptance must pass before merge.
 - All functional invariants remain fixed: complete conversation records/checksums/ownership/RLS, encrypted active pointer, Auth/session recovery, restore, Message→Request→Round, participant answer bytes, one Chairman call, Send, attachments and Voice. No provider calls, paid API, Paid fallback, Local Engine, secrets, billing, Cloudflare, hosting, permissions, or database mutations.
+
+
+## PR #583 first CI attempt — regression-assertion correction — 2027-01-01
+
+- Exact PR-head AI Council CI run #53159353359 passed the continuity preflight and frozen HOTFIX164.30 identity contract, then ended FAILURE in the regression suite: `1,894 passed, 3 skipped, 1 failed`.
+- The only failure was the newly added source regression assertion. It searched for the substring `render_phase_total_ms`, which also appears inside the valid field name `pre_render_phase_total_ms`. The application calculation itself was not the failing assertion; no runtime or functional regression was reported.
+- The test is narrowed to reject only a call to `addDuration("render_phase_total_ms", ...)` inside the `renderStart === 0` branch. The first CI failure remains recorded and is not relabelled. A new exact-head CI run is required on the corrected commit.
+- No production source, UI, Auth/session, restore, History, Send, Voice, provider, database, secrets, billing, Cloudflare, permission or hosting change was made to address this test-only failure.
