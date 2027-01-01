@@ -4926,7 +4926,7 @@ def test_live_chairman_test_action_is_absent_from_the_production_submit_flow():
     assert "live_chairman_test_clicked" not in source
     assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
     assert "_live_chairman_submission_preflight(" not in run_app
-    assert 'send_clicked = st.form_submit_button(' in run_app
+    assert 'send_clicked = st.button(' in run_app
 
 
 def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_durable_checkpoint():

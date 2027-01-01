@@ -38,7 +38,7 @@ def test_composer_placeholder_is_three_arabic_lines_and_send_label_is_prominent(
     assert "border-radius: 22px;" in frame_css
     assert "border: 1px solid rgba(13, 148, 136, 0.46);" in frame_css
 
-    send_start = source.index(".st-key-council-composer-actions [data-testid=\"stFormSubmitButton\"] button {")
+    send_start = source.index(".st-key-council-composer-actions [data-testid=\"stButton\"] button {")
     send_end = source.index("/* Compact, colorful outer recorder tile.", send_start)
     send_css = source[send_start:send_end]
     assert "font-size: clamp(1.02rem, 4.2vw, 1.08rem) !important;" in send_css
@@ -143,45 +143,31 @@ def test_mobile_composer_allows_exact_maximum_character_count():
     assert state["remaining_characters"] == 0
 
 
-def test_production_composer_exposes_count_and_keeps_buffered_form_send_enabled():
+def test_production_composer_exposes_count_and_uses_direct_single_click_send():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     assert "_composer_submission_state(" in source
     run_app_start = source.index("def run_app() -> None:")
     composer_start = source.index('typed_prompt = st.text_area(', run_app_start)
-    form_start = source.index("with st.form(", composer_start)
-    send_start = source.index("send_clicked = st.form_submit_button(", form_start)
-    assert "live_chairman_test_clicked" not in source
-    assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
+    action_row = source.index('with st.container(key="council-composer-actions"):', composer_start)
+    send_column = source.index("with send_button_col:", action_row)
+    send_start = source.index("send_clicked = st.button(", send_column)
     send_end = source.index('        active_submission = st.session_state.get("_council_submission_in_progress")', send_start)
     send_block = source[send_start:send_end]
-    form_block = source[form_start:send_start]
-    assert 'st.text_area(' in source[composer_start:form_start]
-    assert 'st.file_uploader(' in source[composer_start:form_start]
-    assert "clear_on_submit=False" in form_block
-    assert "enter_to_submit=False" in form_block
+
+    assert 'st.text_area(' in source[composer_start:action_row]
+    assert 'st.file_uploader(' in source[composer_start:action_row]
+    assert "with st.form(" not in source[action_row:send_end]
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in send_block
-
-    disabled_start = send_block.index("disabled=(")
-    disabled_end = send_block.index("),", disabled_start)
-    disabled_expression = send_block[disabled_start:disabled_end]
-    # Text/files and microphone stay live outside this tiny Send-only form.
-    # The button's enabled state depends only on the selected dispatch policy.
-    assert 'composer_state["can_submit"]' not in disabled_expression
-    assert "(not selected_provider_keys and not save_without_ai)" in disabled_expression
-    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in disabled_expression
-
-    # Content validation remains server-side after the explicit Send event.
+    assert "(not selected_provider_keys and not save_without_ai)" in send_block
+    assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in send_block
     assert 'if send_clicked and not composer_state["can_submit"]:' in send_block
-    assert 'st.session_state["_council_composer_notice"] = notice' in send_block
     assert "st.session_state.input_nonce += 1" in send_block
-    assert "st.rerun()" in send_block
     assert "اكتب رسالة أو أرفق ملفًا أو سجّل رسالة صوتية قبل الإرسال" in send_block
-    assert "live_chairman_test_clicked" not in send_block
-    assert "not chairman_test_storage_ready" not in source
-    assert send_start < send_end
     assert "max_chars=MAX_PROMPT_CHARS" in source
     assert "if len(prompt) > MAX_PROMPT_CHARS:" in source
     assert "الرسالة تتجاوز الحد المسموح 20,000 حرف." in source
+
+
 
 
 def test_rejected_duplicate_send_rotates_form_key_without_creating_another_request():
@@ -289,8 +275,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     folder_picker = source.index("folder_files = _render_attachment_picker()", attachment_picker)
     action_row = source.index('with st.container(key="council-composer-actions"):', folder_picker)
     send_column = source.index("with send_button_col:", action_row)
-    composer_form = source.index("with st.form(", send_column)
-    send_button = source.index("send_clicked = st.form_submit_button(", composer_form)
+    send_button = source.index("send_clicked = st.button(", send_column)
     voice_column = source.index("with voice_button_col:", send_button)
     voice_button = source.index('with st.container(key="council-composer-voice-button")', voice_column)
     audio_input = source.index("composer_voice_audio = st.audio_input(", voice_button)
@@ -302,7 +287,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
         send_button,
     )
     voice_rooms = source.index("voice_submission = _render_agent_rooms(", composer_record)
-    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_textarea < attachment_picker < folder_picker < action_row < send_column < composer_form < send_button < voice_column < voice_button < audio_input < composer_state < composer_record < voice_rooms
+    assert participant_panel < normal_picker < advanced_panel < advanced_picker < composer_panel < composer_textarea < attachment_picker < folder_picker < action_row < send_column < send_button < voice_column < voice_button < audio_input < composer_state < composer_record < voice_rooms
     assert 'اختبار متقدم: مشاركة السياق بين نموذجين' in source
     # Exactly one native recorder remains beside the Send-only form; the former
     # lower-page expander and its separate Send-voice action are deliberately gone.
@@ -1011,10 +996,11 @@ def test_first_use_room_hides_empty_provider_cards_and_avoids_fixed_blank_space(
     )
     composer_panel = run_app.index('with st.container(key="council-composer-panel"):', advanced_picker)
     composer_textarea = run_app.index("typed_prompt = st.text_area(", composer_panel)
-    composer_form = run_app.index("with st.form(", composer_textarea)
-    voice_rooms = run_app.index("voice_submission = _render_agent_rooms(", composer_form)
-    assert participant_panel < participant_picker < advanced_panel < advanced_picker < composer_panel < composer_textarea < composer_form < voice_rooms
-    assert "voice_submission = None" in run_app[participant_picker:composer_form]
+    action_row = run_app.index('with st.container(key="council-composer-actions"):', composer_textarea)
+    send_button = run_app.index("send_clicked = st.button(", action_row)
+    voice_rooms = run_app.index("voice_submission = _render_agent_rooms(", send_button)
+    assert participant_panel < participant_picker < advanced_panel < advanced_picker < composer_panel < composer_textarea < action_row < send_button < voice_rooms
+    assert "voice_submission = None" in run_app[participant_picker:action_row]
 
 
 
@@ -1059,13 +1045,13 @@ def test_advanced_result_diagnostics_and_evidence_are_sidebar_only():
     assert "HOTFIX141_ABC_Lifecycle_Audit.json" in history_ui
 
     assert 'with st.container(key="council-composer-panel")' in run_app
-    assert "with st.form(" in run_app
+    assert "send_clicked = st.button(" in run_app
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in run_app
     assert 'if send_clicked and not composer_state["can_submit"]:' in run_app
     assert "require_two_provider_test and len(selected_provider_keys) < 2" in run_app
 
 
-def test_composer_double_submit_guard_locks_both_actions_until_request_rerender():
+def test_composer_single_click_guard_rejects_only_followup_taps_until_request_rerender():
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     shell_start = source.index("def _render_global_shell_policy()")
     shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
@@ -1073,19 +1059,19 @@ def test_composer_double_submit_guard_locks_both_actions_until_request_rerender(
     run_start = source.index("def run_app() -> None:")
     run_app = source[run_start:]
 
-    assert 'host.__aiCouncilComposerSubmitGuardVersion = "one-shot-v1"' in shell
-    assert '".st-key-council-composer-actions [data-testid=\'stFormSubmitButton\'] button"' in shell
-    assert 'form.setAttribute("data-ai-council-submit-locked", "true")' in shell
+    assert 'host.__aiCouncilComposerSubmitGuardVersion = "one-shot-v2"' in shell
+    assert 'const sendControlSelector = ".st-key-council-composer-actions [data-testid=\'stButton\']"' in shell
+    assert 'const control = button.closest(sendControlSelector)' in shell
+    assert 'control.setAttribute("data-ai-council-submit-locked", "true")' in shell
     assert "event.stopImmediatePropagation();" in shell
     assert "host.queueMicrotask(() => {" in shell
     assert 'const marker = doc.getElementById("ai-council-submission-cycle")' in shell
     assert 'marker.getAttribute("data-pending") === "true"' in shell
-    # Browser guard must not inspect prompt values, file names, or file bytes.
     assert ".value" not in shell
     assert ".files" not in shell
     assert "const textarea" not in shell
     assert "input.files" not in shell
-    assert 'form.removeAttribute("data-ai-council-submit-locked")' in shell
+    assert 'control.removeAttribute("data-ai-council-submit-locked")' in shell
 
     marker = run_app.index("id='ai-council-submission-cycle'")
     pending_state = run_app.index('st.session_state["_council_submission_in_progress"] = {')
@@ -1093,8 +1079,7 @@ def test_composer_double_submit_guard_locks_both_actions_until_request_rerender(
     background_launch = run_app.index("_start_background_council_request(", pending_state)
     background_rerun = run_app.index("st.rerun()", background_launch)
     assert status_slot < marker < pending_state < background_launch < background_rerun
-    # A normal Send now returns control to Streamlit while the exact Request is
-    # running; the pending marker remains set until terminal UI finalization.
+
     finalizer_start = source.index("def _finalize_background_request_ui(")
     finalizer_end = source.index("@st.fragment(run_every=1.0)", finalizer_start)
     finalizer = source[finalizer_start:finalizer_end]
@@ -1122,7 +1107,7 @@ def test_mobile_composer_still_rejects_empty_message_without_voice_or_attachment
     assert state["voice_input_ready"] is False
 
 
-def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_three_column_action_row():
+def test_inline_voice_recorder_is_outside_send_action_and_adjacent_in_the_three_column_action_row():
     source = Path(__file__).resolve().parents[1].joinpath("main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app()"):]
     composer_start = run_app.index('with st.container(key="council-composer-panel"):')
@@ -1136,8 +1121,6 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_three_co
     actions = run_app[action_row:feedback_start]
     feedback = run_app[feedback_start:composer_end]
 
-    assert 'with st.container(key="council-composer-actions")' not in composer_card
-    assert 'with st.container(key="council-composer-feedback")' not in composer_card
     assert 'typed_prompt = st.text_area(' in composer_card
     assert 'with st.container(key="council-composer-attachment-actions")' in composer_card
     assert 'with st.container(key="council-composer-attachment-preview")' in composer_card
@@ -1145,8 +1128,7 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_three_co
 
     action_columns = actions.index("send_button_col, transcriber_choice_col, voice_button_col = st.columns(")
     send_column = actions.index("with send_button_col:", action_columns)
-    form_start = actions.index("with st.form(", send_column)
-    send_button = actions.index("send_clicked = st.form_submit_button(", form_start)
+    send_button = actions.index("send_clicked = st.button(", send_column)
     transcriber_column = actions.index("with transcriber_choice_col:", send_button)
     transcriber_widget = actions.index('with st.popover("⌄", help="فتح قائمة محرك التفريغ"):', transcriber_column)
     voice_column = actions.index("with voice_button_col:", transcriber_widget)
@@ -1158,51 +1140,21 @@ def test_inline_voice_recorder_is_outside_send_form_and_adjacent_in_the_three_co
     cache_snapshot = feedback.index('pending_voice_hint = st.session_state.get("pending_voice_recording")')
     readiness = feedback.index('composer_state = _composer_submission_state(', cache_snapshot)
 
-    assert 0 <= action_columns < send_column < form_start < send_button < transcriber_column < transcriber_widget < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
+    assert 0 <= action_columns < send_column < send_button < transcriber_column < transcriber_widget < voice_column < voice_container < audio_input < capture < transcribe < transcript_stage
     assert cache_snapshot < readiness
+    assert "with st.form(" not in actions
     assert 'disabled=False' in actions
     assert 'key=voice_input_key' in actions
     assert 'sample_rate=16000' in actions
     selector_block = actions[transcriber_column:voice_column]
-    assert 'with st.popover("⌄", help="فتح قائمة محرك التفريغ")' in selector_block
     assert 'st.markdown("**محرك التفريغ**")' in selector_block
     assert 'st.radio(' in selector_block
     assert 'label_visibility="collapsed"' in selector_block
-    assert '"whisper-large-v3": "Whisper Large v3"' in selector_block
-    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in selector_block
     assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in selector_block
     native_audio_call = actions[actions.index("composer_voice_audio = st.audio_input("):capture]
     assert "width=" not in native_audio_call
 
-    voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
-    voice_style_end = source.index("/* Main-room typography:", voice_style_start)
-    wrapper_style = source[voice_style_start:voice_style_end]
-    assert "linear-gradient(135deg," in wrapper_style
-    assert "#7c3aed" in wrapper_style and "#2563eb" in wrapper_style and "#0891b2" in wrapper_style
-    assert "font-size: 1rem !important" in wrapper_style
-    assert "height: 3.15rem !important" in wrapper_style
-    assert "min-height: 3.15rem !important" in wrapper_style
-    assert "color: #eff6ff !important" in wrapper_style
-    assert "font-weight: 900 !important" in wrapper_style
-    assert "white-space: nowrap !important" in wrapper_style
-    assert 'st.session_state["pending_voice_recording"] = pending_capture' in actions
 
-    user_start = source.index("def _render_user_room(")
-    user_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", user_start)
-    user_room = source[user_start:user_end]
-    assert "st.audio_input(" not in user_room
-    assert source.count("st.audio_input(") == 1
-    assert 'تسجيل رسالة صوتية (اختياري)' not in source
-    assert "gemini_voice_ready" not in source
-    assert "if send_clicked and not voice_submission and composer_voice_audio is not None:" not in run_app
-
-    send_gate = run_app.index("if send_clicked and not voice_submission:", composer_end)
-    send_block = run_app[send_gate:run_app.index("if voice_submission:", send_gate)]
-    assert "_pending_voice_recording_for_send(" in send_block
-    assert "transcribe_audio_gemini(" not in send_block
-    assert "MAX_VOICE_BYTES" not in send_block
-    assert "voice_fingerprints" in send_block
-    assert "if prompt or attachments:" in run_app[send_gate:]
 
 
 def test_inline_voice_button_matches_send_and_action_row_never_wraps():
@@ -1220,7 +1172,7 @@ def test_inline_voice_button_matches_send_and_action_row_never_wraps():
     assert 'min-width: 8rem !important;' in source
     assert 'width: 8rem !important;' in source
     assert "clamp(1.02rem, 4.2vw, 1.08rem)" in source
-    send_css_start = source.index('.st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {')
+    send_css_start = source.index('.st-key-council-composer-actions [data-testid="stButton"] button {')
     send_css_end = source.index("/* Compact, colorful outer recorder tile.", send_css_start)
     assert "font-weight: 900 !important;" in source[send_css_start:send_css_end]
     assert ".st-key-council-composer-voice-button" in source

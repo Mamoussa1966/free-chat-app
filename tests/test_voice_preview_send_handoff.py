@@ -166,19 +166,18 @@ def test_production_transcription_happens_after_stop_and_before_explicit_send():
     composer_start = source.index('with st.container(key="council-composer-panel"):')
     textarea = source.index("typed_prompt = st.text_area(", composer_start)
     actions = source.index('with st.container(key="council-composer-actions"):', textarea)
-    form_start = source.index("with st.form(", actions)
-    send_button = source.index("send_clicked = st.form_submit_button(", form_start)
+    send_button = source.index("send_clicked = st.button(", actions)
     voice_column = source.index("with voice_button_col:", send_button)
     recorder = source.index("composer_voice_audio = st.audio_input(", voice_column)
     capture = source.index("if composer_voice_audio is not None:", recorder)
     automatic_transcribe = source.index("_transcribe_voice_recording_with_selected_provider(", capture)
-    stage = source.index('_council_voice_transcript_to_insert', automatic_transcribe)
+    stage = source.index("_council_voice_transcript_to_insert", automatic_transcribe)
     composer_done = source.index('_startup_phase_record(st.session_state, "composer_server_render"', stage)
     request_pending = source.index("if send_clicked and not voice_submission:", composer_done)
     request_gate = source.index("if prompt or attachments:", request_pending)
     request_dispatch = source.index("selected_seat_keys=selected_provider_keys", request_gate)
 
-    assert textarea < actions < form_start < send_button < voice_column < recorder < capture
+    assert textarea < actions < send_button < voice_column < recorder < capture
     assert capture < automatic_transcribe < stage < composer_done < request_pending < request_gate < request_dispatch
     assert "gemini_voice_ready" not in source
     assert "اختر Gemini صراحةً ضمن المشاركين" not in source
@@ -192,7 +191,10 @@ def test_production_transcription_happens_after_stop_and_before_explicit_send():
     assert 'type="primary"' in source
     assert source.count("st.audio_input(") == 1
     composer_source = source[composer_start:composer_done]
-    assert composer_source.count("st.form_submit_button(") == 1
+    assert composer_source.count("send_clicked = st.button(") == 1
+    assert composer_source.count("st.form_submit_button(") == 0
+
+
 
 
 def test_selected_transcription_provider_routes_only_to_the_chosen_whisper_model(monkeypatch):

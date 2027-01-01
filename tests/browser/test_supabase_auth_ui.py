@@ -729,7 +729,7 @@ def test_real_auth_ui_encrypted_restore_logout_and_account_switch(authenticated_
                       const textareaWidget = panel?.querySelector("[data-testid='stTextArea']");
                       const nativeTextarea = textareaWidget?.querySelector("textarea");
                       const actionRow = document.querySelector(".st-key-council-composer-actions");
-                      const sendButton = actionRow?.querySelector("[data-testid='stFormSubmitButton'] button");
+                      const sendButton = actionRow?.querySelector("[data-testid='stButton'] button");
                       const visible = (element) => !!element && element.getClientRects().length > 0;
                       const telemetry = window.__aiCouncilStartupTelemetry;
                       return visible(panel) && visible(textareaWidget) && visible(nativeTextarea)
