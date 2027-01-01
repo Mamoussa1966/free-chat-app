@@ -169,28 +169,34 @@ def run_live_auditor_session(
                 # Auditor completion/persistence must never affect participant execution.
                 pass
 
-    gemini = next(
-        (seat for seat in get_seats() if str(getattr(seat, "key", "")) == "gemini"),
-        None,
-    )
-    credential = str((credentials or {}).get("gemini") or "").strip()
-    if gemini is None or not credential:
-        outcome["last_error_class"] = "GEMINI_CREDENTIAL_OR_SEAT_MISSING"
-        publish("UNAVAILABLE")
-        finish()
-        return outcome
-    if not gemini_free_tier_is_confirmed(api_key=credential):
-        outcome["last_error_class"] = "GEMINI_FREE_TIER_ATTESTATION_FAILED"
-        publish("BLOCKED_ZERO_COST_POLICY")
-        finish()
-        return outcome
+    try:
+        gemini = next(
+            (seat for seat in get_seats() if str(getattr(seat, "key", "")) == "gemini"),
+            None,
+        )
+        credential = str((credentials or {}).get("gemini") or "").strip()
+        if gemini is None or not credential:
+            outcome["last_error_class"] = "GEMINI_CREDENTIAL_OR_SEAT_MISSING"
+            publish("UNAVAILABLE")
+            finish()
+            return outcome
+        if not gemini_free_tier_is_confirmed(api_key=credential):
+            outcome["last_error_class"] = "GEMINI_FREE_TIER_ATTESTATION_FAILED"
+            publish("BLOCKED_ZERO_COST_POLICY")
+            finish()
+            return outcome
 
-    candidates = tuple(
-        model for model in get_model_candidates_for_dispatch(gemini)
-        if model in GEMINI_ZERO_COST_MODEL_ALLOWLIST
-    )
-    if not candidates:
-        outcome["last_error_class"] = "NO_APPROVED_FREE_GEMINI_MODEL"
+        candidates = tuple(
+            model for model in get_model_candidates_for_dispatch(gemini)
+            if model in GEMINI_ZERO_COST_MODEL_ALLOWLIST
+        )
+        if not candidates:
+            outcome["last_error_class"] = "NO_APPROVED_FREE_GEMINI_MODEL"
+            publish("UNAVAILABLE")
+            finish()
+            return outcome
+    except Exception as exc:
+        outcome["last_error_class"] = type(exc).__name__[:80]
         publish("UNAVAILABLE")
         finish()
         return outcome
@@ -274,6 +280,7 @@ def run_live_auditor_session(
                 except GeminiInteractionError as exc:
                     last_error = exc
                     local_elapsed = round(max(0.0, time.perf_counter() - attempt_started), 4)
+                    outcome["summary"] = latest_summary
                     # A model-level rejection that proves generation did not start
                     # may move to the next configured Free model. Ambiguous requests
                     # are never replayed.
@@ -283,9 +290,11 @@ def run_live_auditor_session(
                 except Exception as exc:
                     local_elapsed = round(max(0.0, time.perf_counter() - attempt_started), 4)
                     outcome["last_error_class"] = type(exc).__name__[:80]
+                    outcome["summary"] = latest_summary
                     break
 
             if not isinstance(response, dict):
+                outcome["summary"] = latest_summary
                 outcome["last_error_class"] = (
                     last_error.error_class if last_error is not None
                     else str(outcome.get("last_error_class") or "AUDITOR_NO_RESPONSE")
