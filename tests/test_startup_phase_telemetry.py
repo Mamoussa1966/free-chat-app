@@ -1303,3 +1303,75 @@ def test_startup_module_handoff_fails_closed_when_clocks_are_unavailable_or_reve
     assert reversed_clock["status"] == "NOT_PROVEN"
     assert reversed_clock["wall_seconds"] is None
     assert reversed_clock["process_cpu_seconds"] is None
+
+
+def test_first_module_handoff_is_preserved_across_auth_blocked_reruns():
+    state = {}
+    main._startup_phase_begin_run(
+        state,
+        "2027-01-01T02:00:00.000Z",
+        module_ready_monotonic=10.0,
+        run_entry_monotonic=54.171,
+    )
+    first = {
+        "schema": "ai-council-startup-module-handoff/v1",
+        "status": "SAME_THREAD_MEASURED",
+        "wall_seconds": 44.171,
+        "same_thread": True,
+        "thread_cpu_seconds": 0.03,
+        "process_cpu_seconds": 0.2,
+    }
+    assert main._startup_phase_first_module_handoff(state, first) == first
+    main._startup_phase_finish_run(state, "AUTH_BLOCKED")
+
+    main._startup_phase_begin_run(
+        state,
+        "2027-01-01T02:00:02.000Z",
+        module_ready_monotonic=55.0,
+        run_entry_monotonic=55.002,
+    )
+    later = {
+        "schema": "ai-council-startup-module-handoff/v1",
+        "status": "SAME_THREAD_MEASURED",
+        "wall_seconds": 0.002,
+        "same_thread": True,
+        "thread_cpu_seconds": 0.001,
+        "process_cpu_seconds": 0.001,
+    }
+
+    assert main._startup_phase_first_module_handoff(state, later) == first
+    assert (
+        state[main._STARTUP_PHASE_METRICS_KEY]["first_module_handoff_diagnostics"]
+        == first
+    )
+
+
+def test_first_module_handoff_does_not_replace_missing_first_run_evidence():
+    state = {}
+    main._startup_phase_begin_run(
+        state,
+        "2027-01-01T02:00:00.000Z",
+        module_ready_monotonic=10.0,
+        run_entry_monotonic=10.1,
+    )
+    main._startup_phase_finish_run(state, "AUTH_BLOCKED")
+    main._startup_phase_begin_run(
+        state,
+        "2027-01-01T02:00:02.000Z",
+        module_ready_monotonic=55.0,
+        run_entry_monotonic=55.002,
+    )
+
+    later = {
+        "schema": "ai-council-startup-module-handoff/v1",
+        "status": "SAME_THREAD_MEASURED",
+        "wall_seconds": 0.002,
+        "same_thread": True,
+        "thread_cpu_seconds": 0.001,
+        "process_cpu_seconds": 0.001,
+    }
+    result = main._startup_phase_first_module_handoff(state, later)
+
+    assert result["status"] == "NOT_PROVEN"
+    assert result["wall_seconds"] is None
+    assert "first_module_handoff_diagnostics" not in state[main._STARTUP_PHASE_METRICS_KEY]
