@@ -261,6 +261,11 @@ def test_live_auditor_is_independent_and_receives_only_confirmed_saved_participa
     assert "auditor_queue.put_nowait({\"type\": \"STOP\"})" in worker
     assert "auditor_future.result(" not in worker
 
+    orchestrator_start = source.index("def _run_council(")
+    auditor_stop = source.index('live_auditor_queue.put_nowait({"type": "STOP"})', orchestrator_start)
+    chairman_dispatch = source.index('execution_phase = "CHAIRMAN_DISPATCH"', orchestrator_start)
+    assert auditor_stop < chairman_dispatch
+
     callback_start = source.index("def checkpoint_participant_result")
     callback_end = source.index("def checkpoint_participant_stage", callback_start)
     callback = source[callback_start:callback_end]
