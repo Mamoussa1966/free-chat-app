@@ -208,13 +208,14 @@ def test_latest_restore_runs_after_first_room_title_but_before_sidebar_and_activ
     source = (Path(__file__).resolve().parents[1] / "main.py").read_text(encoding="utf-8")
     run_app = source[source.index("def run_app() -> None:"):]
     assert run_app.index('st.title("غرفة المجلس")') < run_app.index(
-        "_restore_latest_saved_conversation_on_new_session()"
+        "_restore_latest_saved_conversation_with_diagnostics()"
     )
-    assert run_app.index("_restore_latest_saved_conversation_on_new_session()") < run_app.index(
+    assert run_app.index("_restore_latest_saved_conversation_with_diagnostics()") < run_app.index(
         "_render_sidebar("
     )
     assert run_app.index("_render_sidebar(") < run_app.index("_active_chat()")
-    assert "failure_category=latest_restore_failure_category" in run_app
+    assert "_restore_latest_saved_conversation_with_diagnostics()" in run_app
+    assert "latest_restore_failure_category" in run_app
     assert "_supabase_load_saved_chats()" not in run_app
 
 ACTIVE_POINTER_USER_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeee0001"
@@ -443,15 +444,19 @@ def test_failed_explicit_active_restore_blocks_send_and_exact_retry_restores_the
     monkeypatch.setattr(main, "_supabase_identity_and_repository", lambda: (owner, repository))
     _quiet_canonical_hydration(monkeypatch)
 
-    assert main._restore_latest_saved_conversation_on_new_session() == "FAILED"
-    assert state["_council_latest_restore_failure_category"] == "TRANSPORT_TIMEOUT"
+    failure_diagnostics = {}
+    assert main._restore_latest_saved_conversation_on_new_session(
+        failure_diagnostics=failure_diagnostics,
+    ) == "FAILED"
+    assert failure_diagnostics == {"category": "TRANSPORT_TIMEOUT"}
+    assert "_council_latest_restore_failure_category" not in state
     assert state["_council_active_restore_blocked_conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
     assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
     assert state["chats"][0]["messages"] == []
 
     # The retry is one exact owner-scoped read of the same conversation pointer.
     assert main._retry_active_conversation_restore() == "COMPLETED"
-    assert main._RESTORE_FAILURE_CATEGORY_KEY not in state
+    assert "_council_latest_restore_failure_category" not in state
     assert repository.load_calls == [
         (owner, ACTIVE_POINTER_CONVERSATION_ID),
         (owner, ACTIVE_POINTER_CONVERSATION_ID),
@@ -523,8 +528,12 @@ def test_repository_setup_failure_blocks_verified_active_pointer_until_retry(mon
 
     monkeypatch.setattr(main, "_supabase_identity_and_repository", unavailable_repository)
 
-    assert main._restore_latest_saved_conversation_on_new_session() == "FAILED"
-    assert state[main._RESTORE_FAILURE_CATEGORY_KEY] == "REPOSITORY_FAILURE"
+    failure_diagnostics = {}
+    assert main._restore_latest_saved_conversation_on_new_session(
+        failure_diagnostics=failure_diagnostics,
+    ) == "FAILED"
+    assert failure_diagnostics == {"category": "REPOSITORY_FAILURE"}
+    assert "_council_latest_restore_failure_category" not in state
     assert state["_council_active_restore_blocked_conversation_id"] == ACTIVE_POINTER_CONVERSATION_ID
     assert state["active_chat_id"] == ACTIVE_POINTER_CONVERSATION_ID
     assert state["chats"][0]["messages"] == []
