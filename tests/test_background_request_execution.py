@@ -240,3 +240,38 @@ def test_send_path_uses_background_worker_and_fragment_instead_of_blocking_norma
     worker_start = source.index("def _execute_background_council_request(")
     worker_end = source.index("def _start_background_council_request(", worker_start)
     assert "st.session_state" not in source[worker_start:worker_end]
+
+
+def test_live_auditor_is_independent_and_receives_only_confirmed_saved_participant_results():
+    from pathlib import Path
+
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    worker_start = source.index("def _execute_background_council_request(")
+    worker_end = source.index("def _start_background_council_request(", worker_start)
+    worker = source[worker_start:worker_end]
+    assert "_LIVE_AUDITOR_EXECUTOR.submit(" in worker
+    assert "run_live_auditor," in worker
+    assert "auditor_eligible = bool(" in worker
+    auditor_gate = worker[
+        worker.index("auditor_eligible = bool("):
+        worker.index("if auditor_eligible:")
+    ]
+    assert "enable_council_chairman" not in auditor_gate
+    assert "progressive_queue" not in auditor_gate
+    assert "auditor_queue.put_nowait({\"type\": \"STOP\"})" in worker
+    assert "auditor_future.result(" not in worker
+
+    callback_start = source.index("def checkpoint_participant_result")
+    callback_end = source.index("def checkpoint_participant_stage", callback_start)
+    callback = source[callback_start:callback_end]
+    durable_at = callback.index("if not _durable_round_checkpoint(")
+    enqueue_at = callback.index('auditor_queue.put_nowait({')
+    assert durable_at < enqueue_at
+    assert "PARTICIPANT_RESULT_SAVED" in callback
+    assert "copy.deepcopy(public_result)" in callback
+
+    fragment_start = source.index("def _render_active_background_request_fragment")
+    fragment_end = source.index("def _render_public_runtime_identity_probe", fragment_start)
+    fragment = source[fragment_start:fragment_end]
+    assert "_render_live_auditor_preview(job)" in fragment
+    assert "_render_latest_live_auditor_fragment(" in source[source.index("def run_app() -> None:"):]
