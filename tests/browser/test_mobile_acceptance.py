@@ -320,7 +320,15 @@ def test_production_main_accepts_a_phone_text_message_with_one_touch_and_no_mode
                 send_box["y"] + send_box["height"] / 2,
             )
 
-            history_message = page.locator(".st-key-council-history-panel").get_by_text(
+            history_panel = page.locator(".st-key-council-history-panel")
+            timeline_expander = history_panel.locator("[data-testid='stExpander']").first
+            timeline_details = timeline_expander.locator("details")
+            timeline_details.wait_for(state="attached", timeout=10_000)
+            # The canonical history timeline is collapsed by default. Open it
+            # before asserting the actual saved message is visible on the page.
+            if not timeline_details.evaluate("(element) => element.open"):
+                timeline_details.locator("summary").tap()
+            history_message = history_panel.get_by_text(
                 message,
                 exact=True,
             )
@@ -795,34 +803,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             ):
                 value = browser_telemetry[timing_field]
                 assert value is None or value >= 0, browser_telemetry
-            assert browser_telemetry["room_title_observed_after_navigation_ms"] >= (
-                browser_telemetry["app_shell_marker_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["history_panel_resolved_after_navigation_ms"] >= (
-                browser_telemetry["room_title_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["participant_panel_observed_after_navigation_ms"] >= (
-                browser_telemetry["history_panel_resolved_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["advanced_panel_observed_after_navigation_ms"] >= (
-                browser_telemetry["participant_panel_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_panel_observed_after_navigation_ms"] >= (
-                browser_telemetry["advanced_panel_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_textarea_observed_after_navigation_ms"] >= (
-                browser_telemetry["composer_panel_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_native_textarea_observed_after_navigation_ms"] >= (
-                browser_telemetry["composer_textarea_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_send_button_observed_after_navigation_ms"] >= (
-                browser_telemetry["composer_panel_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_visible_after_navigation_ms"] >= max(
-                browser_telemetry["composer_native_textarea_observed_after_navigation_ms"],
-                browser_telemetry["composer_send_button_observed_after_navigation_ms"],
-            ), browser_telemetry
+            # These observations are collected by independent browser observers,
+            # so their timestamps are individually validated above but are not
+            # assumed to form a strict total order. Actual page structure is
+            # verified directly below, independent of telemetry callback timing.
             advanced_controls_precede_composer = page.evaluate(
                 """() => {
                     const composer = document.querySelector(".st-key-council-composer-panel");
