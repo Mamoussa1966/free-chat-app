@@ -1167,3 +1167,21 @@ The section is read-only provenance and appears below the entire final answer. I
 
 - The phone acceptance compares the nested LoAF telemetry between the browser snapshot and the later copy action as a live monotonic stream, not as a byte-for-byte immutable snapshot.
 - Counts and duration aggregates must stay monotonic; observer state may advance from OBSERVING to COMPLETE; truncation may switch from false to true only. Duration comparisons allow 0.051 ms for the one-decimal copy projection. Fixed keys, enum buckets, schema and types remain exact.
+
+
+## Owner Runtime Identity and LoAF telemetry correction candidate — 2027-01-01
+
+- Owner-supplied live Runtime Identity now matches protected Production `gitops-v0.4-final` at `567883c6ee46b7b0876e119e3bcf7b0bcdc3219b` (PID 247; HOTFIX123 PASS; Runtime Match=True; complete source bundle; Public Runtime Probe PASS; integrity checks not skipped). Immutable Acceptance Baseline remains `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`.
+- The new browser report records FCP 3.064s, composer panel insertion 6.294s, native textarea insertion 7.067s and visibility 7.072s. Long Tasks total 4.061s with a maximum 875ms. The single LoAF script is classified `module_script` (874.4ms); exact script/package attribution is unavailable, so no frontend dependency upgrade or UI rearrangement is justified.
+- Source audit found a telemetry arithmetic defect: `renderStart === 0` means the frame had no rendering update, but the prior calculation subtracted zero from the absolute frame-end timestamp and mislabeled that timestamp as render duration. This candidate corrects the sentinel handling only and adds a focused regression test.
+- Candidate branch: `perf/fix-loaf-zero-renderstart-20270101`; exact Production base: `567883c6ee46b7b0876e119e3bcf7b0bcdc3219b`. No production merge/deployment is claimed at this candidate checkpoint.
+- Scope is restricted to browser LoAF diagnostic calculations, a source-regression test, and diagnostic/continuity documentation. No UI, application lifecycle, Auth/session, restore, Saved History, Send, Voice, provider, Chairman, Auditor, persistence, Message→Request→Round, data, secrets, Cloudflare, billing, permissions, or hosting changes. Strict $0; no API/provider calls.
+- Require exact-head AI Council CI/regression/package, ZIP/SHA integrity, and the applicable mobile browser acceptance before merge. Verify exact merge-SHA checks, protected Production HEAD, and a fresh owner Runtime Identity separately after merge. Do not repeat unrelated successful gates without a code-relevant trigger.
+
+
+## PR #583 first CI attempt — regression-assertion correction — 2027-01-01
+
+- Exact PR-head AI Council CI run #53159353359 passed the continuity preflight and frozen HOTFIX164.30 identity contract, then ended FAILURE in the regression suite: `1,894 passed, 3 skipped, 1 failed`.
+- The only failure was the newly added source regression assertion. It searched for the substring `render_phase_total_ms`, which also appears inside the valid field name `pre_render_phase_total_ms`. The application calculation itself was not the failing assertion; no runtime or functional regression was reported.
+- The test is narrowed to reject only a call to `addDuration("render_phase_total_ms", ...)` inside the `renderStart === 0` branch. The first CI failure remains recorded and is not relabelled. A new exact-head CI run is required on the corrected commit.
+- No production source, UI, Auth/session, restore, History, Send, Voice, provider, database, secrets, billing, Cloudflare, permission or hosting change was made to address this test-only failure.

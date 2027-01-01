@@ -15722,8 +15722,16 @@ def _render_global_shell_policy() -> None:
                         addDuration("total_blocking_duration_ms", finiteTiming(frameEntry.blockingDuration));
 
                         const renderStart = finiteTiming(frameEntry.renderStart);
-                        if (renderStart !== null) {
-                          const frameEnd = frameStart + frameDuration;
+                        const frameEnd = frameStart + frameDuration;
+                        if (renderStart === 0) {
+                          // A zero renderStart is the API sentinel for a non-rendering LoAF.
+                          // Count the entire frame as pre-render work; no render phase occurred.
+                          addDuration("pre_render_phase_total_ms", frameDuration);
+                        } else if (
+                          renderStart !== null &&
+                          renderStart >= frameStart &&
+                          renderStart <= frameEnd
+                        ) {
                           addDuration("pre_render_phase_total_ms", Math.max(0, renderStart - frameStart));
                           addDuration("render_phase_total_ms", Math.max(0, frameEnd - renderStart));
                         }

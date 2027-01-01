@@ -1508,3 +1508,27 @@ def test_long_animation_frame_telemetry_is_optional_bounded_and_privacy_safe():
     assert "sourceURL" not in copy_projection
     assert "sourceFunctionName" not in copy_projection
     assert "JSON.stringify(loaf" not in copy_projection
+
+
+def test_long_animation_frame_zero_render_start_is_not_counted_as_rendering_time():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_global_shell_policy() -> None:")
+    shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
+    shell = source[shell_start:shell_end]
+    observer_start = shell.index("// Optional Long Animation Frames diagnostics.")
+    observer_end = shell.index("          } catch (_error) {}", observer_start)
+    observer = shell[observer_start:observer_end]
+
+    phase_start = observer.index("const renderStart = finiteTiming(frameEntry.renderStart);")
+    phase_end = observer.index("const scriptEntries = Array.isArray(frameEntry.scripts)", phase_start)
+    phase_logic = observer[phase_start:phase_end]
+    non_render_branch = phase_logic.split("} else if (", 1)[0]
+
+    # W3C defines renderStart === 0 as a LoAF with no rendering update.
+    # It contributes the full frame duration to work, and zero to render time.
+    assert "if (renderStart === 0)" in phase_logic
+    assert 'addDuration("pre_render_phase_total_ms", frameDuration);' in non_render_branch
+    assert 'addDuration("render_phase_total_ms",' not in non_render_branch
+    assert "renderStart >= frameStart" in phase_logic
+    assert "renderStart <= frameEnd" in phase_logic
+    assert 'addDuration("render_phase_total_ms", Math.max(0, frameEnd - renderStart));' in phase_logic
