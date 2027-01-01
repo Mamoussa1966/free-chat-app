@@ -4715,6 +4715,8 @@ def _execute_background_council_request(
     error_class = ""
     progressive_queue = None
     progressive_future = None
+    auditor_queue = None
+    auditor_future = None
     selected_available = [
         seat for seat in get_seats()
         if str(seat.key) in {str(key).strip() for key in (selected_seat_keys or ()) if str(key).strip()}
@@ -4723,6 +4725,91 @@ def _execute_background_council_request(
         seat for seat in selected_available
         if str(seat.key) != str(chairman_seat_key or "").strip()
     ]
+    # The virtual Auditor is independent of Chairman selection and does not
+    # occupy a provider seat. It observes ordinary Council results after their
+    # owner-scoped PARTICIPANT_RESULT_SAVED checkpoint is confirmed.
+    auditor_eligible = bool(
+        selected_available
+        and not _is_bridge_test_prompt(user_prompt, bridge_controls)
+        and not _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
+    )
+    if auditor_eligible:
+        try:
+            auditor_queue = queue.Queue()
+            checkpoint_context["live_auditor_queue"] = auditor_queue
+            checkpoint_context["live_auditor_expected_count"] = len(selected_available)
+            checkpoint_context["live_auditor_completed_count"] = 0
+            checkpoint_context["live_auditor_seen_seats"] = set()
+            checkpoint_context["live_auditor_counter_lock"] = threading.RLock()
+            checkpoint_context["live_auditor_persist_lock"] = threading.RLock()
+            auditor_request_record = next(
+                (
+                    row for row in worker_chat.get("request_records", [])
+                    if isinstance(row, dict)
+                    and str(row.get("request_id") or "").strip() == str(request_id)
+                ),
+                {},
+            )
+            try:
+                auditor_round_no = int(
+                    auditor_request_record.get("canonical_round_base")
+                    or _authoritative_round_base(worker_chat)
+                )
+            except (TypeError, ValueError):
+                auditor_round_no = _authoritative_round_base(worker_chat)
+            auditor_future = _LIVE_AUDITOR_EXECUTOR.submit(
+                run_live_auditor_session,
+                events=auditor_queue,
+                user_prompt=user_prompt,
+                request_id=request_id,
+                round_no=auditor_round_no,
+                credentials=copy.deepcopy(credentials or {}),
+                on_progress=lambda update: _publish_background_auditor_progress(
+                    request_id,
+                    str(worker_chat.get("conversation_id") or ""),
+                    str(worker_chat.get("session_id") or ""),
+                    update,
+                ),
+                on_complete=lambda outcome: _complete_background_auditor(
+                    request_id,
+                    str(worker_chat.get("conversation_id") or ""),
+                    str(worker_chat.get("session_id") or ""),
+                    worker_chat,
+                    checkpoint_context,
+                    outcome,
+                ),
+            )
+            checkpoint_context["live_auditor_future"] = auditor_future
+            _publish_background_auditor_progress(
+                request_id,
+                str(worker_chat.get("conversation_id") or ""),
+                str(worker_chat.get("session_id") or ""),
+                {
+                    "status": "WAITING",
+                    "request_id": request_id,
+                    "round": auditor_round_no,
+                    "provider": "Gemini Free",
+                    "source_count": 0,
+                    "update_count": 0,
+                    "model_calls": 0,
+                    "preview": "",
+                },
+            )
+        except BaseException as exc:
+            auditor_queue = None
+            auditor_future = None
+            checkpoint_context.pop("live_auditor_queue", None)
+            checkpoint_context.pop("live_auditor_future", None)
+            _publish_background_auditor_progress(
+                request_id,
+                str(worker_chat.get("conversation_id") or ""),
+                str(worker_chat.get("session_id") or ""),
+                {
+                    "status": "UNAVAILABLE",
+                    "last_error_class": type(exc).__name__[:80],
+                    "preview": "",
+                },
+            )
     from attachment_utils import is_image as _is_progressive_image
     has_image_input = any(_is_progressive_image(item) for item in (attachments or []))
     progressive_eligible = bool(
@@ -4853,6 +4940,13 @@ def _execute_background_council_request(
                     )
                 except BaseException:
                     pass
+    # Stop the independent Auditor after the participant stream closes. The
+    # worker is intentionally not awaited: Request completion is not gated by audit.
+    if auditor_queue is not None:
+        try:
+            auditor_queue.put_nowait({"type": "STOP"})
+        except Exception:
+            pass
     request_record = next(
         (
             row for row in worker_chat.get("request_records", [])
@@ -4869,19 +4963,33 @@ def _execute_background_council_request(
         terminal_state = "FAILED"
         error_class = error_class or "CANONICAL_REQUEST_RECORD_MISSING"
     status = "COMPLETED" if terminal_state == "COMPLETED" else "FAILED"
-    with _BACKGROUND_REQUEST_JOBS_LOCK:
-        job = _BACKGROUND_REQUEST_JOBS.get(str(request_id))
-        if isinstance(job, dict):
-            job["snapshot"] = copy.deepcopy(worker_chat)
-            job["results"] = copy.deepcopy(results or [])
-            job["status"] = status
-            job["phase"] = (
-                "REQUEST_COMPLETED" if status == "COMPLETED"
-                else "REQUEST_FINALIZATION_FAILED"
+    auditor_persist_lock = checkpoint_context.get("live_auditor_persist_lock")
+    if auditor_persist_lock is None:
+        auditor_persist_lock = threading.RLock()
+    with auditor_persist_lock:
+        with _BACKGROUND_REQUEST_JOBS_LOCK:
+            job = _BACKGROUND_REQUEST_JOBS.get(str(request_id))
+            if isinstance(job, dict):
+                job["snapshot"] = copy.deepcopy(worker_chat)
+                job["results"] = copy.deepcopy(results or [])
+                job["status"] = status
+                job["phase"] = (
+                    "REQUEST_COMPLETED" if status == "COMPLETED"
+                    else "REQUEST_FINALIZATION_FAILED"
+                )
+                job["error_class"] = error_class
+                job["finished_at"] = time.time()
+                job["updated_at"] = job["finished_at"]
+        pending_auditor_result = checkpoint_context.pop("live_auditor_pending_result", None)
+        if isinstance(pending_auditor_result, dict):
+            _save_live_auditor_outcome(
+                request_id,
+                str(worker_chat.get("conversation_id") or ""),
+                str(worker_chat.get("session_id") or ""),
+                worker_chat,
+                checkpoint_context,
+                pending_auditor_result,
             )
-            job["error_class"] = error_class
-            job["finished_at"] = time.time()
-            job["updated_at"] = job["finished_at"]
 
 
 def _start_background_council_request(
