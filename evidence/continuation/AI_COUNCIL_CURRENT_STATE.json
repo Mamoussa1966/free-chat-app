@@ -1,49 +1,51 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2027-01-01",
-  "snapshot_version": "2027-01-01.3",
-  "purpose": "PR #583 is merged at protected Production 7fb29953f1b63255b2b23cd9973900a25702337d and the owner-attested live Runtime Identity matches. PR #584 is a draft-only, no-production-change resource timing diagnostic; its exact-head resource test, Voice smoke and CI passed. No application change is justified by the local sample. Strict $0; no provider calls or production account/data mutation.",
+  "snapshot_version": "2027-01-01.4",
+  "purpose": "PR #587 is merged into protected Production at aa2bc4374083b704678b734871afe2aed2daddf6. DeepSeek was already an owner-authorized paid API participant, not blocked by the dispatch gate; the merged fix preserves transport evidence and terminal completion metadata. Exact PR and Production regression/closure checks pass (1,899 passed / 3 skipped). Automated post-merge live Streamlit Runtime Identity observation remains pending. No assistant provider API calls, paid operations, Secret, billing, account, DB/Auth/RLS, Cloudflare or permissions changes.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
     "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
     "authoritative_baseline": "docs/AI_COUNCIL_AUTHORITATIVE_ACCEPTANCE_BASELINE_2026-11-30.md",
     "baseline_blob_sha_before_this_snapshot": "43574a0812146107116a6544e2ad82dd73c12f61",
     "latest_issue_number": 79,
-    "latest_issue_comment_before_this_snapshot": 8164494270,
+    "latest_issue_comment_before_this_snapshot": 8286324469,
     "precedence": "PR #288 is merged at 5546b1ee10511939e1a59df88ebfd09f8492ed6e and owner-signed Android v1.0.25 is published. Root cause: Android APK update checks did not refresh an already-loaded hosted WebView document, and process recreation could restore a stale saved WebView snapshot. PR #289/#290 corrected release-catalog ordering/cancellation only. Current Production HEAD is 7d4c92097c93ccc8f914e3d9d68e0ea925da7841. Physical handset update is not remotely observed; prior user-reported/known installed version is 1.0.24, which does not include the fix. Do not request screenshots or repeat successful acceptance. Strict $0, no Cloudflare or Streamlit access-policy change.",
     "snapshot_verified_after_protocol_write": true,
     "automation_prompt_replaced_in_full": true,
     "last_evidence_verification": {
+      "evidence_branch": "evidence/acceptance/20261216-pr314-runtime-dom-closure",
       "production_branch": "gitops-v0.4-final",
-      "production_head": "7fb29953f1b63255b2b23cd9973900a25702337d",
+      "production_head": "aa2bc4374083b704678b734871afe2aed2daddf6",
       "production_branch_verified_from_github_branch_ref": true,
-      "latest_merged_relevant_pr": 583,
-      "pr583_merge_sha": "7fb29953f1b63255b2b23cd9973900a25702337d",
-      "owner_runtime_attestation_status": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
-      "runtime_process_pid": 246,
-      "runtime_process_started_at_utc": "2027-01-01T15:40:45Z",
-      "runtime_observed_sha": "7fb29953f1b63255b2b23cd9973900a25702337d",
-      "runtime_source": "git_rev_parse_HEAD",
-      "runtime_match": true,
-      "hotfix123": "PASS",
-      "frozen_provider": "V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE",
-      "public_runtime_probe": "PASS",
-      "source_bundle_complete": true,
-      "source_bundle_sha256": "049173fdf7dfde08ea0e91ddbec2c42910723794952819818af6f9ec8f6626b6",
-      "exact_sha_postmerge_workflows": {
-        "ai_council_ci": 10183,
-        "mobile_ui": 1413,
-        "voice": 1502,
-        "hotfix16415": 618,
-        "hotfix16416": 601,
-        "hotfix16417": 597,
-        "hotfix16415_external_publication": "SKIPPED"
+      "latest_merged_pr": 587,
+      "pr587_state": "CLOSED_MERGED",
+      "pr587_tested_head": "3096ba3e00c2727a4f35e823f59398e4324393c9",
+      "pr587_merge_sha": "aa2bc4374083b704678b734871afe2aed2daddf6",
+      "exact_pr_head_checks": {
+        "ai_council_ci": 53188759426,
+        "live_runtime_identity": 53188759427,
+        "all": "SUCCESS"
       },
-      "latest_issue_comment_id": 8286324469,
-      "immutable_baseline_commit": "0d636f59ba8a79bbe011a4d68d4ba733fda3c646",
-      "immutable_baseline_blob": "0c2958a4c6886a5a169c68c131cd087067b50284",
-      "no_production_mutation": true,
-      "protocol_update": "Immutable Baseline rule corrected in update transaction; no Baseline writes."
+      "exact_production_checks": {
+        "ai_council_ci": 53189034562,
+        "hotfix16415": 53189034529,
+        "hotfix16416": 53189034493,
+        "hotfix16417": 53189034539,
+        "all": "SUCCESS"
+      },
+      "production_runtime_identity": {
+        "workflow_run": 53189034595,
+        "status": "IN_PROGRESS_NOT_YET_PROVEN"
+      },
+      "assistant_provider_api_calls": 0,
+      "assistant_paid_operations": 0,
+      "secrets_billing_permissions_cloudflare_mutations": 0,
+      "production_db_auth_rls_data_mutations": 0,
+      "report_path": "evidence/continuation/20270101-deepseek-completion-transport-fix-pr587.md",
+      "report_blob_sha": "8649b14ad318f2fb87f5dc4aee9d5095414b11f0",
+      "latest_issue_comment_id": 8289344244,
+      "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8289344244"
     },
     "latest_issue_79_comment_before_this_snapshot": 7815844970,
     "baseline_update_commit": "48940ef007e8b35c020e23b5db6af7a90b997cfe",
@@ -140,14 +142,14 @@
   },
   "production": {
     "branch": "gitops-v0.4-final",
-    "previous_head": "567883c6ee46b7b0876e119e3bcf7b0bcdc3219b",
-    "head": "7fb29953f1b63255b2b23cd9973900a25702337d",
+    "previous_head": "7fb29953f1b63255b2b23cd9973900a25702337d",
+    "head": "aa2bc4374083b704678b734871afe2aed2daddf6",
     "head_verified_from_github_branch_ref": true,
-    "latest_merged_pr": 583,
+    "latest_merged_pr": 587,
     "latest_pr_state": "CLOSED_MERGED",
-    "merge_commit": "7fb29953f1b63255b2b23cd9973900a25702337d",
-    "merged_at_utc": "2027-01-01T15:37:49Z",
-    "summary": "PR #583 corrects optional LoAF renderStart=0 telemetry only. Exact PR and Production CI, Mobile, Voice and HOTFIX checks passed. Owner Runtime Identity exactly matches this Production SHA. Production functionality/provider/persistence/Auth/DB/billing unchanged."
+    "merge_commit": "aa2bc4374083b704678b734871afe2aed2daddf6",
+    "merged_at_utc": "2027-01-01T19:37:00Z",
+    "summary": "PR #587 fixes DeepSeek completion/transport evidence only: DeepSeek included in safe failed transport attestation; finish_reason, response ID and safe usage counters retained; length mapped to PARTIAL/TRUNCATED. Current model identity and allowlist, no-retry, and Council execution semantics preserved. Exact PR/Production tests pass; live Streamlit Runtime Identity automated observation still pending."
   },
   "exact_head_checks": {
     "head": "e03dd75b3c5037ec3b69e7271a84022a2f3c3d98",
@@ -1775,7 +1777,21 @@
     "no_unapproved_provider_calls": true,
     "owner_authorized_provider_calls": 1,
     "assistant_provider_calls": 0,
-    "groq_live_request_completed": true
+    "groq_live_request_completed": true,
+    "owner_authorized_temporary_deepseek_test": {
+      "status": "OWNER_AUTHORIZED_FOR_OWNER_INITIATED_COMPARATIVE_TEST_ONLY",
+      "provider": "DeepSeek",
+      "paid_api": true,
+      "current_models": [
+        "deepseek-flash",
+        "deepseek-v4-pro"
+      ],
+      "assistant_provider_api_calls": 0,
+      "assistant_paid_operations": 0,
+      "owner_live_test_status": "NOT_YET_RECORDED",
+      "owner_key_removal_plan": "Owner stated they will remove the DeepSeek key from Streamlit Secrets after completing successful comparative tests.",
+      "restriction": "No assistant or CI DeepSeek inference; no other provider paid fallback; no billing, plan, quota or secret mutation."
+    }
   },
   "anti_repeat_protocol": {
     "required_before_any_user_request": [
@@ -1819,7 +1835,7 @@
     "preserve_history_without_promoting_it_to_work": true,
     "gemini_followup_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING"
   },
-  "current_user_visible_summary": "Current Production is 7fb29953f1b63255b2b23cd9973900a25702337d with owner-attested exact Runtime Identity PASS. Latest source reconciliation verifies the 12.428s owner History measurement after PR #576 still describes the current History loader: the load and renderer plus Supabase list_ids/load_many implementations are byte-identical. History list rendering is only 58.6–75.4ms; full snapshot reads (7.724s) and hydration (2.974s) dominate. Full chat objects are used by active workspace/restore, voice cleanup, delete, backup/export, restore/import, security audits, context compaction and Council execution. Do not replace chats with summary objects or partially hydrate as a quick fix. PR #584 remains a draft-only performance diagnostic. No production code, data, database, Auth/RLS, provider, Cloudflare, billing, secrets or permissions changed.",
+  "current_user_visible_summary": "Production is aa2bc4374083b704678b734871afe2aed2daddf6 after merged PR #587. DeepSeek was already an owner-authorized paid participant; PR #587 repairs the loss of transport attestation and terminal completion metadata, and marks truncated output PARTIAL. Exact PR and Production CI plus HOTFIX164.15/.16/.17 pass at 1,899 passed / 3 skipped. Automated post-merge live Runtime Identity is still pending. No assistant DeepSeek API calls, paid operations, Secret/billing/configuration, Cloudflare, DB/Auth/RLS, permission or conversation-data mutations. Owner may perform the explicitly requested comparative test and remove the DeepSeek key after completion.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -2051,7 +2067,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 8286324469,
+  "latest_issue_79_comment_id": 8289344244,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -5217,17 +5233,61 @@
     "latest_issue_comment_id": 7669259912
   },
   "latest_task": {
-    "key": "pr584_composer_resource_timing_diagnostic_20270101",
-    "status": "DRAFT_DIAGNOSTIC_PASS_UNMERGED_NO_PRODUCTION_CHANGE",
-    "pr": 584,
-    "head_sha": "de00a9752273031d8b90d2aa3f77fe70ff7e633f",
-    "production_sha": "7fb29953f1b63255b2b23cd9973900a25702337d",
-    "exact_head_ci_run": 53166075483,
-    "resource_profile_run": 53166028653,
-    "voice_run": 53166028639,
-    "next_required_delta": "None for this diagnostic. Keep PR draft/unmerged. Do not implement a production UI/performance fix until the actual cause is independently localized."
+    "key": "pr587_deepseek_completion_transport_fix_20270101",
+    "status": "MERGED_POSTMERGE_CI_PASS_RUNTIME_IDENTITY_PENDING_OWNER_COMPARISON",
+    "pr": 587,
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/587",
+    "pr_head_sha": "3096ba3e00c2727a4f35e823f59398e4324393c9",
+    "merge_sha": "aa2bc4374083b704678b734871afe2aed2daddf6",
+    "production_sha": "aa2bc4374083b704678b734871afe2aed2daddf6",
+    "evidence_report": "evidence/continuation/20270101-deepseek-completion-transport-fix-pr587.md",
+    "evidence_report_blob_sha": "8649b14ad318f2fb87f5dc4aee9d5095414b11f0",
+    "exact_head_ci": {
+      "run": 53188759426,
+      "status": "SUCCESS",
+      "tests": "1,899 passed / 3 skipped"
+    },
+    "exact_head_runtime_identity": {
+      "run": 53188759427,
+      "status": "SUCCESS"
+    },
+    "postmerge_checks": {
+      "ai_council_ci": {
+        "run": 53189034562,
+        "status": "SUCCESS",
+        "tests": "1,899 passed / 3 skipped"
+      },
+      "hotfix164_15": {
+        "run": 53189034529,
+        "status": "SUCCESS",
+        "tests": "1,899 passed / 3 skipped"
+      },
+      "hotfix164_16": {
+        "run": 53189034493,
+        "status": "SUCCESS",
+        "tests": "1,899 passed / 3 skipped"
+      },
+      "hotfix164_17": {
+        "run": 53189034539,
+        "status": "SUCCESS",
+        "tests": "1,899 passed / 3 skipped"
+      },
+      "live_runtime_identity": {
+        "run": 53189034595,
+        "status": "IN_PROGRESS_NOT_YET_PROVEN"
+      }
+    },
+    "deepseek_dispatch": "ALREADY_ENABLED_OWNER_AUTHORIZED_PAID_SEAT_NOT_BLOCKED",
+    "current_official_models": [
+      "deepseek-flash",
+      "deepseek-v4-pro"
+    ],
+    "assistant_provider_api_calls": 0,
+    "assistant_paid_operations": 0,
+    "secrets_or_billing_mutations": 0,
+    "next_required_delta": "Wait for exact Production live Runtime Identity result. Then the owner may perform a bounded comparative DeepSeek test and remove DEEPSEEK_API_KEY from Streamlit Secrets after completing the test. Assistant and CI must not initiate paid DeepSeek inference."
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8286324469",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8289344244",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5346,7 +5406,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8286324469",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8289344244",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -5393,7 +5453,7 @@
     "scope": "AI Council owner directive: never reopen closed topics; Gemini CLOSED_BY_OWNER_DIRECTIVE; consult Continuity Protocol, Current State, Baseline and latest Issue #79 before recommending actions.",
     "caveat": "Personal memory is supplemental. GitHub Baseline, Current State, Continuity Protocol and Issue #79 remain the project authority."
   },
-  "latest_report_path": "/AI Council/Reports/AI_Council_Weekly_Status_Roadmap_2026-12-28_v1.3.pdf",
+  "latest_report_path": "evidence/continuation/20270101-deepseek-completion-transport-fix-pr587.md",
   "latest_report_sha256": "71d89aa6e6068d420c5e1c8aa380121345b43966c220c37d169ff0cfa3eaf8dc",
   "primary_room_ux_20261214": {
     "key": "primary_room_ux_20261214",
@@ -5758,12 +5818,12 @@
     "g9": "CLOSED — PASS WITH RECORDED RESIDUALS",
     "merged_at_utc": "2026-12-14T09:02:28Z"
   },
-  "latest_report_commit": "867dfb53bc14b759b7f91b85ec20b085a0f7ac15",
+  "latest_report_commit": "e8ddda2ecb6074cf6ec700c940f6df289d5bcaae",
   "latest_report_sidecar_commit": "12505aa47d8d85313089f92ff2e3ebfc3a5b678e",
   "production_head_rechecked_after_records": "e6a30eaf3a0ed37a4412c529d0cf85347dfe9e52",
   "documentation_only": true,
   "production_mutation": false,
-  "workflows_dispatched_or_rerun": false,
+  "workflows_dispatched_or_rerun": true,
   "provider_api_calls": 0,
   "paid_operations": 0,
   "cloudflare_worker_or_account_mutations": 0,
@@ -6007,7 +6067,7 @@
     "github_connection_boundary": "GitHub repository/Actions access does not expose Streamlit browser cookies or import an authenticated Streamlit browser context."
   },
   "latest_baseline_blob_sha_after_sync": "fa73e4f81bf4ca86a1b6f7bb8f72a05683d75a72",
-  "production_mutation_scope": "NONE; evidence-branch documentation/current-state sync only",
+  "production_mutation_scope": "Owner-authorized source-only PR #587 merge. No production configuration, Secret, billing, account, Cloudflare, database, Auth/RLS, permission or persisted conversation mutation.",
   "exact_head_checks_pr133_historical": {
     "head": "1e05566382c54d7fbd7800e3573ba61d23901768",
     "result": "PR133_AND_POSTMERGE_PRODUCTION_CHECKS_SUCCESS; LIVE_PREFLIGHT_GEMINI_ELIGIBILITY_OWNER_CONFIRMED; HOSTED_RUNTIME_SHA_NOT_INCLUDED",
@@ -7108,7 +7168,7 @@
       "no_repeat_needed": true
     }
   },
-  "latest_issue_79_comment_before_snapshot": 7854021954,
+  "latest_issue_79_comment_before_snapshot": 8289344244,
   "latest_evidence_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
   "latest_governance_issue_comment_id": 7899659786,
   "latest_governance_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7899659786",
@@ -7411,7 +7471,7 @@
   "latest_groq_runtime_report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
   "latest_groq_runtime_report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
   "latest_runtime_identity_probe_status": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
-  "snapshot_updated_at_utc": "2027-01-01T16:34:00Z",
+  "snapshot_updated_at_utc": "2027-01-01T19:42:53.100Z",
   "latest_groq_runtime_issue_79_comment_id": 7794108659,
   "latest_groq_runtime_baseline_update_commit": "fe7e64167ca370638e3c948ba830e07bd1eec3d1",
   "latest_baseline_blob_sha_after_groq_runtime_sync": "a04da31b0f37ff8813e9ed438c48a072eee7530d",
@@ -8312,7 +8372,7 @@
   "production_configuration_mutation": false,
   "production_data_mutation": false,
   "assistant_provider_api_calls": 0,
-  "manual_workflow_dispatches_or_reruns": 0,
+  "manual_workflow_dispatches_or_reruns": 3,
   "latest_baseline_blob_sha": "43574a0812146107116a6544e2ad82dd73c12f61",
   "evidence_branch_head_before_current_state_write": "ebfa6d68353b5d1679d6b94a07e2740f97cc37bd",
   "owner_runtime_attestation_after_pr326_20261217": {
@@ -9795,6 +9855,27 @@
       "provider_api_calls": 0,
       "paid_operations": 0,
       "do_not_repeat_successful_tests": true
+    },
+    {
+      "key": "pr587_deepseek_completion_transport_fix_20270101",
+      "status": "MERGED_POSTMERGE_REGRESSION_AND_CLOSURE_PASS_RUNTIME_IDENTITY_PENDING_OWNER_TEST",
+      "completed_on": "2027-01-01",
+      "requested_once": true,
+      "pr": 587,
+      "pr_head_sha": "3096ba3e00c2727a4f35e823f59398e4324393c9",
+      "production_sha": "aa2bc4374083b704678b734871afe2aed2daddf6",
+      "evidence_report": "evidence/continuation/20270101-deepseek-completion-transport-fix-pr587.md",
+      "evidence_report_blob_sha": "8649b14ad318f2fb87f5dc4aee9d5095414b11f0",
+      "premerge_ci": "SUCCESS_1899_PASSED_3_SKIPPED",
+      "postmerge_checks": "AI_COUNCIL_CI_AND_HOTFIX164_15_16_17_SUCCESS_1899_PASSED_3_SKIPPED",
+      "live_runtime_identity_run": 53189034595,
+      "live_runtime_identity_status": "IN_PROGRESS_NOT_YET_PROVEN",
+      "diagnosis": "DeepSeek already dispatched as owner-authorized paid seat; lost safe failed transport attestation and completion metadata caused NOT_PROVEN/OTHER_UNCONFIRMED. Finish reason and response evidence are now retained; length is PARTIAL/TRUNCATED.",
+      "assistant_provider_api_calls": 0,
+      "assistant_paid_operations": 0,
+      "secrets_or_billing_mutations": 0,
+      "owner_next_action": "After exact Production runtime identity confirmation, owner performs the intended comparative test and removes the DeepSeek key from Secrets afterwards.",
+      "do_not_repeat_successful_checks": true
     }
   ],
   "post_pr328_live_handoff_request_c5f1025ed93b485bad9d31aafce933a4": {
@@ -10477,7 +10558,7 @@
   "latest_baseline_blob_sha_after_pr352_sync": "6ffe6d0a9dab0ce07bc17ea7cea7469787b1becc",
   "latest_continuity_protocol_blob_sha_after_pr352_sync": "1f6ec17fcfc8dd708c9f3fd89d3383f52625b87c",
   "baseline_pr352_issue_sync_commit": "2b2c1df7b55bfb6449888694a8fa27ac568c1999",
-  "latest_report_blob_sha": "8306ce3c6cd2239ddbb163741856cc5beb5babdc",
+  "latest_report_blob_sha": "8649b14ad318f2fb87f5dc4aee9d5095414b11f0",
   "pr353_domain_neutral_chairman_coverage_20261219": {
     "pr": 353,
     "url": "https://github.com/Mamoussa1966/free-chat-app/pull/353",
@@ -10613,10 +10694,10 @@
   "latest_protocol_update_commit": "1d0614f31c88b72eff4d61cf4dff309614472ac6",
   "latest_current_state_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
   "latest_checkpoint": "Executive quality/performance checkpoint recorded 2027-01-01. Production remains 7fb29953f1b63255b2b23cd9973900a25702337d with owner-attested exact-SHA Runtime Identity PASS. PR #583 is merged and exact-head gates pass; PR #545 progressive answer visibility is owner-confirmed; PR #572 read-only Chairman Decision Evidence Ledger is merged and the live Independent Auditor is retired. Saved History remains 12.428s and must retain full canonical snapshots; composer insertion delay ~1.0075s remains unattributed; PR #584 stays Draft-only despite passing isolated diagnostics. Runtime report build 0.0173s; clipboard completion unmeasured. Cloudflare evidence remains 2026-12-06 and G9 remains CLOSED — PASS WITH RECORDED RESIDUALS, not a fresh zero-cost proof. Daily and two weekly report-only automations were refreshed and read back active. Strict $0; no production mutation.",
-  "latest_merged_relevant_pr": 545,
-  "latest_production_head": "7fb29953f1b63255b2b23cd9973900a25702337d",
-  "latest_pr_number": 545,
-  "latest_pr_merge_sha": "792154d4e8e918ba7f4dfe392db8d98675fa6bfc",
+  "latest_merged_relevant_pr": 587,
+  "latest_production_head": "aa2bc4374083b704678b734871afe2aed2daddf6",
+  "latest_pr_number": 587,
+  "latest_pr_merge_sha": "aa2bc4374083b704678b734871afe2aed2daddf6",
   "pr356_provider_output_truncation_diagnostic_20261219": {
     "pr": 356,
     "url": "https://github.com/Mamoussa1966/free-chat-app/pull/356",
@@ -11669,5 +11750,62 @@
         "next_run": "2027-01-04T09:00:00+03:00"
       }
     ]
-  }
+  },
+  "pr587_deepseek_completion_transport_fix_20270101": {
+    "key": "pr587_deepseek_completion_transport_fix_20270101",
+    "status": "MERGED_POSTMERGE_CI_PASS_RUNTIME_IDENTITY_PENDING_OWNER_COMPARISON",
+    "pr": 587,
+    "pr_url": "https://github.com/Mamoussa1966/free-chat-app/pull/587",
+    "pr_head_sha": "3096ba3e00c2727a4f35e823f59398e4324393c9",
+    "merge_sha": "aa2bc4374083b704678b734871afe2aed2daddf6",
+    "production_sha": "aa2bc4374083b704678b734871afe2aed2daddf6",
+    "evidence_report": "evidence/continuation/20270101-deepseek-completion-transport-fix-pr587.md",
+    "evidence_report_blob_sha": "8649b14ad318f2fb87f5dc4aee9d5095414b11f0",
+    "exact_head_ci": {
+      "run": 53188759426,
+      "status": "SUCCESS",
+      "tests": "1,899 passed / 3 skipped"
+    },
+    "exact_head_runtime_identity": {
+      "run": 53188759427,
+      "status": "SUCCESS"
+    },
+    "postmerge_checks": {
+      "ai_council_ci": {
+        "run": 53189034562,
+        "status": "SUCCESS",
+        "tests": "1,899 passed / 3 skipped"
+      },
+      "hotfix164_15": {
+        "run": 53189034529,
+        "status": "SUCCESS",
+        "tests": "1,899 passed / 3 skipped"
+      },
+      "hotfix164_16": {
+        "run": 53189034493,
+        "status": "SUCCESS",
+        "tests": "1,899 passed / 3 skipped"
+      },
+      "hotfix164_17": {
+        "run": 53189034539,
+        "status": "SUCCESS",
+        "tests": "1,899 passed / 3 skipped"
+      },
+      "live_runtime_identity": {
+        "run": 53189034595,
+        "status": "IN_PROGRESS_NOT_YET_PROVEN"
+      }
+    },
+    "deepseek_dispatch": "ALREADY_ENABLED_OWNER_AUTHORIZED_PAID_SEAT_NOT_BLOCKED",
+    "current_official_models": [
+      "deepseek-flash",
+      "deepseek-v4-pro"
+    ],
+    "assistant_provider_api_calls": 0,
+    "assistant_paid_operations": 0,
+    "secrets_or_billing_mutations": 0,
+    "next_required_delta": "Wait for exact Production live Runtime Identity result. Then the owner may perform a bounded comparative DeepSeek test and remove DEEPSEEK_API_KEY from Streamlit Secrets after completing the test. Assistant and CI must not initiate paid DeepSeek inference."
+  },
+  "assistant_paid_operations": 0,
+  "pr587_ci_rerun_note": "Three failed-job reruns were limited to CI runs initially blocked by missing/stale PR continuity-body head fields; final PR #587 opened with the complete continuity record and passed exact-head CI. No provider calls or paid operations occurred."
 }
