@@ -915,3 +915,13 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - The only failure was the newly added source regression assertion. It searched for the substring `render_phase_total_ms`, which also appears inside the valid field name `pre_render_phase_total_ms`. The application calculation itself was not the failing assertion; no runtime or functional regression was reported.
 - The test is narrowed to reject only a call to `addDuration("render_phase_total_ms", ...)` inside the `renderStart === 0` branch. The first CI failure remains recorded and is not relabelled. A new exact-head CI run is required on the corrected commit.
 - No production source, UI, Auth/session, restore, History, Send, Voice, provider, database, secrets, billing, Cloudflare, permission or hosting change was made to address this test-only failure.
+
+
+## 2027-01-01 — Owner-reported faster Send and participant responses — Request a6ea80e5
+
+- Current owner Runtime Identity: PID 247; process start `2027-01-01 22:52:42 AST`; protected Production branch `gitops-v0.4-final`; exact checkout `aa2bc4374083b704678b734871afe2aed2daddf6` via `git_rev_parse_HEAD`; HOTFIX123 PASS; Runtime Match=True; V26.3 Message→Request→Round and HOTFIX145 preserved; complete source bundle; Public Runtime Probe PASS.
+- Owner observed markedly faster Send and quick answers from all three selected participants in Request `a6ea80e5319c4e83a9a91fdd2ea3c996`, Round 1: DeepSeek 3.167s, Groq 1.475s, Cloudflare 8.574s. All three returned HTTP 200 / SUCCESS / STOP and the correct C) 16% result.
+- Qualification: Gemini Chairman final summary FAILED with `PROGRESSIVE_CHAIRMAN_WORKER_EXCEPTION`; context transfer for Groq/Cloudflare remains NOT_PROVEN. Do not call this full Council completion PASS.
+- PR #587 is a DeepSeek completion/transport-evidence fix, not a Send/performance optimization. Record the owner observation as a positive signal and temporal correlation only; no causal claim without matched before/after telemetry.
+- DeepSeek is paid/prepaid, not Free; its owner-initiated live call is not evidence of strict $0 operation. No cost amount is asserted. No further DeepSeek call without explicit authorization.
+- Preserve all invariants and avoid repeating this successful live request just for a newer timestamp. Further comparison, if justified by a real regression/code change, must isolate Send, provider, all-participant and Chairman durations under Free-only conditions.

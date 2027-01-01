@@ -245,3 +245,41 @@ This establishes a first-run restore/session path as a measurable contributor in
 - The only failure was the newly added source regression assertion. It searched for the substring `render_phase_total_ms`, which also appears inside the valid field name `pre_render_phase_total_ms`. The application calculation itself was not the failing assertion; no runtime or functional regression was reported.
 - The test is narrowed to reject only a call to `addDuration("render_phase_total_ms", ...)` inside the `renderStart === 0` branch. The first CI failure remains recorded and is not relabelled. A new exact-head CI run is required on the corrected commit.
 - No production source, UI, Auth/session, restore, History, Send, Voice, provider, database, secrets, billing, Cloudflare, permission or hosting change was made to address this test-only failure.
+
+
+## Owner live Council execution-speed observation — Request a6ea80e5 — 2027-01-01
+
+### Runtime identity and request binding
+
+- Owner supplied the in-app Runtime Identity for PID 247, process start `2027-01-01 22:52:42 AST` / `2027-01-01T19:52:42Z`, on protected Production `gitops-v0.4-final`.
+- App-observed checkout SHA from `git_rev_parse_HEAD`: `aa2bc4374083b704678b734871afe2aed2daddf6`; HOTFIX123 Release Identity Gate PASS; Frozen Provider `V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE`; Runtime Match=True.
+- V26.3 authoritative Conversation Persistence / Message→Request→Round chain and HOTFIX145 core are present. Source bundle is complete; Public Runtime Probe PASS and matches runtime attestation; integrity checks were not skipped.
+- Runtime diagnostics build completed in `0.0176s`; identity validation PASS in `0.0000s`; public Runtime Identity build `0.017s`; payload assembly `0.0005s`.
+- Browser telemetry reports FCP `3,456ms`, room title `5,538ms`, composer visible `10,380.7ms`, and native textarea visible `10,380.7ms`. Browser long tasks: 21 entries, `5,445ms` total, maximum `792ms`. These are room-startup observations, not message-send or provider-generation durations.
+
+### Owner-reported fast Send and participant responses
+
+The owner explicitly reports that after the latest PR, the Send interaction felt markedly faster and all three participant answers arrived very quickly. The live Request shown in the room was `a6ea80e5319c4e83a9a91fdd2ea3c996` (Round 1). The displayed provider execution timings were:
+
+| Participant | Executed model | Provider execution time | Transport / completion |
+|---|---|---:|---|
+| DeepSeek | `deepseek-flash` | `3.167s` | HTTP 200; SUCCESS; STOP |
+| Groq Cloud | `openai/gpt-oss-120b` | `1.475s` | HTTP 200; SUCCESS; STOP |
+| Cloudflare Workers AI | `@cf/google/gemma-4-26b-a4b-it` | `8.574s` | HTTP 200; SUCCESS; STOP |
+
+All three participant responses selected C) 16% and independently showed the correct mass-balance calculation: initial solute mass `40 × 0.20 = 8 kg`; final solution mass `40 + 10 = 50 kg`; final mass fraction `8 / 50 × 100 = 16%`. This is a positive owner-observed live functional/performance signal for this one Request.
+
+### Important qualifications — do not overstate causality or completion
+
+- PR #587 (`fix(deepseek): preserve completion and transport evidence`) changes DeepSeek completion/transport evidence handling; it does not change Send widget topology, provider concurrency, model selection, prompts, time/token budgets, or execution scheduling. The speed observation occurred after its merge, but these timings alone do **not** prove PR #587 caused faster Send or faster generation. Preserve this as temporal correlation and an owner-reported improvement, not a proven causal performance regression/fix.
+- The provider execution durations are per-attempt provider timings, not an end-to-end Send click-to-first-response or Send click-to-all-responses measurement. No prior comparable baseline for this exact prompt/seat set is supplied, so do not calculate a percentage improvement or claim a general speedup.
+- Three participant answers succeeded, but the Chairman/Gemini final summary did **not** complete: `FAILED / PROGRESSIVE_CHAIRMAN_WORKER_EXCEPTION`; no final synthesis was produced. Therefore this Request is not an end-to-end Council PASS. Do not conceal or relabel the Chairman failure.
+- The displayed result says Cloudflare and Groq shared the same Request/Round but their context-transfer receipt is `NOT_PROVEN`. Matching answers do not prove the exact destination request body. Keep the transfer-evidence limitation explicit.
+- DeepSeek is an explicitly owner-authorized **paid/prepaid** API seat, not a Free-tier provider. The owner initiated this live test. Its `3.167s` result is not evidence of compliance with the strict $0-only policy. No claim is made about the exact charge because no billing evidence was supplied. Keep all other provider/infrastructure cost restrictions unchanged; do not initiate further DeepSeek calls absent explicit authorization.
+
+### Interpretation and next measurement boundary
+
+- Positive evidence: one owner-observed Send/response cycle with three fast successful participant outputs, correct independent calculations, and preserved HTTP/finish-reason diagnostics.
+- Not established: a repeatable population-level latency improvement, causality attributable to PR #587, end-to-end Council completion, Chairman performance, or verified Groq/Cloudflare context-body transfer.
+- Do not repeat the successful live request merely to obtain another timestamp. If a future code-relevant change or real regression justifies performance comparison, compare a separately instrumented click-to-accepted-Request, click-to-first-participant, per-provider execution, click-to-all-participants, and Chairman-finalization durations on matched Free-only test conditions. Do not use DeepSeek for a $0 benchmark.
+- Preserve Message→Request→Round identity, participant answer bytes, single Chairman invocation, independent Auditor isolation, provider allowlists/cascades, Send duplicate protection, Auth/session, persistence, and strict $0 / no paid fallback / no Local Engine. No secrets, billing, account, DB, Auth/RLS, Cloudflare or permissions changes are authorized by this observation.
