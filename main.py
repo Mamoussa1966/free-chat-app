@@ -7448,8 +7448,17 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         "attempt_summaries": _history_attempt_summaries(result.get("attempt_diagnostics", []) or []),
                         "request_id": request_id, "result_key": result_key, "created_at": _now(),
                     })
-            # Independent Audit is intentionally not part of Request execution.
-            # It is scheduled only by the UI after the terminal Request has been durably saved.
+            # Close the Auditor input stream as soon as participant execution ends.
+            # Its worker consumes only saved participant events and never waits for Chairman.
+            live_auditor_queue = (
+                checkpoint_context.get("live_auditor_queue")
+                if isinstance(checkpoint_context, dict) else None
+            )
+            if live_auditor_queue is not None:
+                try:
+                    live_auditor_queue.put_nowait({"type": "STOP"})
+                except Exception:
+                    pass
 
             if enable_council_chairman and local_round_no == total_rounds:
                 record = _resolve_request_record_current(chat, request_id, record)
