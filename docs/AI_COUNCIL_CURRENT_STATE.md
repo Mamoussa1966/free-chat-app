@@ -1121,3 +1121,12 @@ The section is read-only provenance and appears below the entire final answer. I
 
 
 - Implementation safeguard: first-run handoff diagnostics are retained inside the existing startup phase metrics report immediately after first-run registration, before the Auth gate can return. Later reruns cannot replace this value; a missing first-run metric stays NOT_PROVEN. The existing startup telemetry object is already covered by the Auth-session preservation regression.
+
+ 
+## 2027-01-01 — Active restore failure classification candidate
+
+- Owner PID 247 Runtime Identity matches protected Production `03e8607c274aa0ac6a761a3402b55d39e3ef0732` with HOTFIX123 PASS, Runtime Match=True, complete source bundle and Public Runtime Probe PASS. Latest owner telemetry contains one `latest_saved_conversation_restore=ERROR` (`0.9921s`); later phase is SKIPPED. The restore is not marked PASS.
+- The `57.1305s` module-to-first-script wall interval consists of `38.441s` before browser navigation plus `18.688s` from navigation to first app script. Module import is `0.4469s`; process CPU across the measured handoff is `2.4777s` and thread identity changed. Do not optimize Python import or bypass the Streamlit/Auth lifecycle based on this interval.
+- Branch `perf/classify-active-restore-failure-20270101` is a measurement-only candidate from exact Production HEAD. It adds fixed allowlisted restore error categories to existing bounded startup diagnostics, without exporting raw exception text or changing restore/auth/send behavior. Exact-head tests and review are pending.
+- Existing browser long-task totals (`2.960s` over 17 entries) have no source attribution; no library or component is identified as the cause. Do not make a speculative dependency/UI change.
+- No production mutation or deployment occurred. Strict $0 and immutable Baseline `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284` unchanged.

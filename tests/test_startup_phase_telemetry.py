@@ -66,6 +66,50 @@ def test_startup_phase_snapshot_aggregates_only_allowlisted_metrics():
         assert sensitive_value not in serialized
 
 
+def test_restore_failure_category_is_fixed_allowlisted_and_message_free():
+    secret_message = "PRIVATE_EXCEPTION_TEXT access_token=NEVER_EXPORT"
+    cause = TimeoutError(secret_message)
+    wrapped = main.ConversationRepositoryError(secret_message)
+    wrapped.__cause__ = cause
+
+    category = main._safe_restore_failure_category(wrapped)
+    assert category == "TRANSPORT_TIMEOUT"
+
+    state = {
+        "access_token": "NEVER_EXPORT_ACCESS_TOKEN",
+        "chat_prompt": "NEVER_EXPORT_PROMPT",
+    }
+    started = main._startup_phase_begin_run(state, "2027-01-01T03:00:00.000Z")
+    main._startup_phase_record(
+        state,
+        "latest_saved_conversation_restore",
+        started,
+        status="FAILED",
+        failure_category=category,
+    )
+    # An arbitrary string is not a permitted telemetry value.
+    main._startup_phase_record(
+        state,
+        "supabase_auth_gate",
+        started,
+        status="BLOCKED",
+        failure_category=secret_message,
+    )
+
+    snapshot = main._startup_phase_snapshot(state)
+    phase = snapshot["phases"]["latest_saved_conversation_restore"]
+    assert phase["last_failure_category"] == "TRANSPORT_TIMEOUT"
+    assert snapshot["runs"][-1]["phase_events"][-1]["failure_category"] == "TRANSPORT_TIMEOUT"
+    serialized = json.dumps(snapshot, sort_keys=True)
+    for forbidden in (
+        secret_message,
+        "NEVER_EXPORT_ACCESS_TOKEN",
+        "NEVER_EXPORT_PROMPT",
+        "access_token",
+    ):
+        assert forbidden not in serialized
+
+
 def test_per_run_lifecycle_correlates_main_and_auth_phases_without_sensitive_state():
     state = {
         "access_token": "NEVER_EXPORT_ACCESS_TOKEN",
