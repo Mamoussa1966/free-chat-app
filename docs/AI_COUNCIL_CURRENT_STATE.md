@@ -1149,3 +1149,21 @@ The section is read-only provenance and appears below the entire final answer. I
 - First push CI run `#53086552216` completed the full regression attempt with `1,891 passed, 3 skipped, 1 failed`. The only failure was the source-order assertion `test_latest_restore_runs_after_first_room_title_but_before_sidebar_and_active_chat`, which still searched for the former direct restore-function call after the candidate intentionally routed it through `_restore_latest_saved_conversation_with_diagnostics()`.
 - This was a stale test expectation, not an observed application/runtime regression. The follow-up commit changes only that source-level assertion to verify the wrapper remains between the room title and sidebar; the restore execution semantics remain unchanged. Exact-head CI must rerun on the corrected SHA; the failed attempt is retained, not relabelled PASS.
 - No Production source, hosting, Auth/session, Supabase data, secrets, billing, Cloudflare or provider configuration was changed.
+## 2027-01-01 — Optional LoAF startup diagnostics
+
+- Production base at start: 15575676990921407bab95d47c5d490d4e73d91a; immutable Acceptance Baseline remains 0d636f59ba8a79bbe011a4d68d4ba733fda3c646 / 0c2958a4c6886a5a169c68c131cd087067b50284.
+- Added a bounded optional Long Animation Frames observer to the existing browser startup telemetry. The original v5 startup schema and existing Long Tasks observer are preserved; LoAF is a separately versioned nested diagnostic record.
+- Captures aggregates only (frame/script duration, blocking/render phases, allowlisted callback-type and frame-context counts); no script URLs, function names, invoker strings, user content, form values, session/Auth state, or raw Performance entries are retained or exported.
+- Feature detection and an explicit UNSUPPORTED state protect browsers without LoAF support. The 15-second observation window and per-frame script-entry cap bound overhead.
+- This is diagnostics only: no UI behavior, authentication, recovery, restore, History, persistence, Message->Request->Round, participant/Chairman calls, Send, voice or provider execution changed. See the Performance Diagnostic record for limitations and browser-API references.
+
+## 2027-01-01 — LoAF phone acceptance schema coverage
+
+- PR #582's phone-viewport browser acceptance now asserts that the existing startup telemetry v5 contract contains exactly the original fields plus the versioned LoAF record.
+- The nested LoAF record is checked for its exact allowlisted field set, schema/version, supported status values, non-negative numeric aggregates, truncation flag type and exact callback/window enum bucket keys.
+- The test does not require LoAF support from every browser: UNSUPPORTED is an accepted safe result. It does not trigger a provider call or use user data.
+
+## 2027-01-01 — LoAF telemetry snapshot/copy comparison
+
+- The phone acceptance compares the nested LoAF telemetry between the browser snapshot and the later copy action as a live monotonic stream, not as a byte-for-byte immutable snapshot.
+- Counts and duration aggregates must stay monotonic; observer state may advance from OBSERVING to COMPLETE; truncation may switch from false to true only. Duration comparisons allow 0.051 ms for the one-decimal copy projection. Fixed keys, enum buckets, schema and types remain exact.

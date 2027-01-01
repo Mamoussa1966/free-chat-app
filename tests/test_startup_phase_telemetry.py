@@ -1460,3 +1460,51 @@ def test_first_module_handoff_does_not_replace_missing_first_run_evidence():
     assert result["status"] == "NOT_PROVEN"
     assert result["wall_seconds"] is None
     assert "first_module_handoff_diagnostics" not in state[main._STARTUP_PHASE_METRICS_KEY]
+
+def test_long_animation_frame_telemetry_is_optional_bounded_and_privacy_safe():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    shell_start = source.index("def _render_global_shell_policy() -> None:")
+    shell_end = source.index("\n\n_STARTUP_PHASE_METRICS_KEY", shell_start)
+    shell = source[shell_start:shell_end]
+
+    assert 'schema: "ai-council-browser-startup-telemetry/v5"' in shell
+    assert 'schema: "ai-council-long-animation-frame-telemetry/v1"' in shell
+    assert 'supportedEntryTypes.includes("long-animation-frame")' in shell
+    assert 'observe({type:"long-animation-frame",buffered:true})' in shell
+    assert "const maxScriptsPerFrame = 64" in shell
+    assert "loafObserver?.disconnect()" in shell
+    assert "let loafObserver = null;\n                  try {" in shell
+    assert "Object.prototype.hasOwnProperty.call(invokerTypeKeys,rawInvokerType)" in shell
+    assert "},15000)" in shell
+    assert 'observer_status = "UNSUPPORTED"' in shell
+    assert "scriptEntry.invokerType" in shell
+    assert "scriptEntry.windowAttribution" in shell
+    assert "scriptEntry.forcedStyleAndLayoutDuration" in shell
+    assert "script_entries_truncated" in shell
+
+    observer_start = shell.index("// Optional Long Animation Frames diagnostics.")
+    observer_end = shell.index("          } catch (_error) {}", observer_start)
+    observer = shell[observer_start:observer_end]
+    for forbidden in (
+        "sourceURL",
+        "sourceFunctionName",
+        "scriptEntry.invoker;",
+        "scriptEntry.window;",
+        "scriptEntry.toJSON",
+        "localStorage",
+        "sessionStorage",
+        "navigator",
+        "textContent",
+        "innerText",
+        "host.__aiCouncilStartupLoafEntries",
+    ):
+        assert forbidden not in observer
+
+    copy_start = source.index("const getCopyPayload = () => {")
+    copy_end = source.index("const copyWithFallback = async () => {", copy_start)
+    copy_projection = source[copy_start:copy_end]
+    assert '"long_animation_frame_telemetry: (() => {"' in copy_projection
+    assert "ai-council-long-animation-frame-telemetry/v1" in copy_projection
+    assert "sourceURL" not in copy_projection
+    assert "sourceFunctionName" not in copy_projection
+    assert "JSON.stringify(loaf" not in copy_projection

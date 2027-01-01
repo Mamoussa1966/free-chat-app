@@ -203,3 +203,24 @@ This establishes a first-run restore/session path as a measurable contributor in
 - First push CI run `#53086552216` completed the full regression attempt with `1,891 passed, 3 skipped, 1 failed`. The only failure was the source-order assertion `test_latest_restore_runs_after_first_room_title_but_before_sidebar_and_active_chat`, which still searched for the former direct restore-function call after the candidate intentionally routed it through `_restore_latest_saved_conversation_with_diagnostics()`.
 - This was a stale test expectation, not an observed application/runtime regression. The follow-up commit changes only that source-level assertion to verify the wrapper remains between the room title and sidebar; the restore execution semantics remain unchanged. Exact-head CI must rerun on the corrected SHA; the failed attempt is retained, not relabelled PASS.
 - No Production source, hosting, Auth/session, Supabase data, secrets, billing, Cloudflare or provider configuration was changed.
+## 2027-01-01 — Optional Long Animation Frames (LoAF) diagnostic
+
+- Added as a browser-only, measurement-only extension to the existing startup timing report. The existing ai-council-browser-startup-telemetry/v5 contract remains unchanged; the new nested record is separately versioned as ai-council-long-animation-frame-telemetry/v1.
+- The observer is feature-detected through PerformanceObserver.supportedEntryTypes, observes only for a bounded 15-second window, processes at most 64 script-attribution entries per frame, and retains aggregate durations/counts only.
+- The copied report exposes only numeric aggregates plus fixed, allowlisted invokerType and windowAttribution enum buckets. It does not expose sourceURL, function names, the raw invoker string, Window references, script objects, prompts, text, form values, conversations, URLs, browser storage, credentials or Auth/session state.
+- The observer is optional: unsupported or failed feature detection is recorded as UNSUPPORTED; no Council or UI function depends on the API. The full existing Long Tasks observer remains unchanged.
+- Interpretation limit: the enum buckets identify the browser callback category and execution-window relationship, not a specific JavaScript package or source file. MDN marks LoAF script attribution as limited availability/experimental; cross-origin frames and worker execution may not provide script attribution. Do not claim a unique root cause when the API reports no attribution.
+- This change does not alter room rendering order, Auth/recovery, restore, History, persistence, Send, participants, Chairman, voice, provider dispatch, Message->Request->Round, secrets, Cloudflare, Supabase or billing. Strict $0 remains.
+- References: https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Long_animation_frame_timing ; https://developer.mozilla.org/en-US/docs/Web/API/PerformanceScriptTiming ; https://www.w3.org/TR/long-animation-frames/.
+
+## PR #582 — mobile acceptance integration
+
+- The first PR-head phone browser attempt exposed a stale exact-key assertion that listed only the original v5 telemetry fields. The application layout, brand, release badge and spacer assertions passed before the test failed only because the additive `long_animation_frame_telemetry` field was not yet in the expected set.
+- The mobile acceptance test is updated to include the nested record and validate its exact allowlisted keys, schema, status, numeric aggregates, boolean truncation flag, and the fixed invoker/window enum buckets.
+- The failed attempt remains recorded as FAILURE; only a new final-head run can establish acceptance. The test permits `UNSUPPORTED` so LoAF remains optional across browser versions.
+
+## PR #582 — monotonic LoAF comparison in phone acceptance
+
+- The first nested-record phone check exposed a second expected behavior: the observer's aggregate values advance between the initial browser snapshot and the later Runtime Diagnostics clipboard copy. A byte-for-byte comparison was therefore invalid.
+- The test now requires exact schema/keys and legal observer state progression, while checking monotonic frame/script counts, duration aggregates, callback/window buckets and truncation state. It allows 0.051 ms only for the one-decimal serialization precision used by the copy projection.
+- This is a test/diagnostic consistency correction only; the application observer and Council behavior remain unchanged.

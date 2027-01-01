@@ -11053,7 +11053,55 @@ def _render_operational_evidence_cockpit(
                     "stylesheet_resource_count: stylesheetResourceSummary.count,"
                     "stylesheet_resource_transfer_bytes: stylesheetResourceSummary.transferBytes,"
                     "stylesheet_resource_max_duration_ms: stylesheetResourceSummary.maxDurationMs,"
-                     "composer_wait_long_task_max_ms: waitLongTaskMaxMs"
+                     "composer_wait_long_task_max_ms: waitLongTaskMaxMs,"
+                    "long_animation_frame_telemetry: (() => {"
+                    "const loaf = candidate.long_animation_frame_telemetry;"
+                    "const loafStatus = ['NOT_STARTED','OBSERVING','COMPLETE','UNSUPPORTED'].includes(loaf && loaf.observer_status) ? loaf.observer_status : 'NOT_AVAILABLE';"
+                    "const invokers = loaf && loaf.script_invoker_type_counts ? loaf.script_invoker_type_counts : {};"
+                    "const invokerDurations = loaf && loaf.script_duration_by_invoker_type_ms ? loaf.script_duration_by_invoker_type_ms : {};"
+                    "const windows = loaf && loaf.script_window_attribution_counts ? loaf.script_window_attribution_counts : {};"
+                    "return {"
+                    "schema: 'ai-council-long-animation-frame-telemetry/v1',"
+                    "observer_status: loafStatus,"
+                    "entry_count: safeCount(loaf && loaf.entry_count),"
+                    "total_duration_ms: safeNumber(loaf && loaf.total_duration_ms),"
+                    "max_duration_ms: safeNumber(loaf && loaf.max_duration_ms),"
+                    "total_blocking_duration_ms: safeNumber(loaf && loaf.total_blocking_duration_ms),"
+                    "pre_render_phase_total_ms: safeNumber(loaf && loaf.pre_render_phase_total_ms),"
+                    "render_phase_total_ms: safeNumber(loaf && loaf.render_phase_total_ms),"
+                    "script_entry_count: safeCount(loaf && loaf.script_entry_count),"
+                    "script_duration_total_ms: safeNumber(loaf && loaf.script_duration_total_ms),"
+                    "script_max_duration_ms: safeNumber(loaf && loaf.script_max_duration_ms),"
+                    "script_forced_style_layout_total_ms: safeNumber(loaf && loaf.script_forced_style_layout_total_ms),"
+                    "script_entries_truncated: loaf && loaf.script_entries_truncated === true,"
+                    "script_invoker_type_counts: {"
+                    "event_listener: safeCount(invokers.event_listener),"
+                    "user_callback: safeCount(invokers.user_callback),"
+                    "resolve_promise: safeCount(invokers.resolve_promise),"
+                    "reject_promise: safeCount(invokers.reject_promise),"
+                    "classic_script: safeCount(invokers.classic_script),"
+                    "module_script: safeCount(invokers.module_script),"
+                    "unknown: safeCount(invokers.unknown)"
+                    "},"
+                    "script_duration_by_invoker_type_ms: {"
+                    "event_listener: safeNumber(invokerDurations.event_listener),"
+                    "user_callback: safeNumber(invokerDurations.user_callback),"
+                    "resolve_promise: safeNumber(invokerDurations.resolve_promise),"
+                    "reject_promise: safeNumber(invokerDurations.reject_promise),"
+                    "classic_script: safeNumber(invokerDurations.classic_script),"
+                    "module_script: safeNumber(invokerDurations.module_script),"
+                    "unknown: safeNumber(invokerDurations.unknown)"
+                    "},"
+                    "script_window_attribution_counts: {"
+                    "self: safeCount(windows.self),"
+                    "ancestor: safeCount(windows.ancestor),"
+                    "descendant: safeCount(windows.descendant),"
+                    "same_page: safeCount(windows.same_page),"
+                    "other: safeCount(windows.other),"
+                    "unknown: safeCount(windows.unknown)"
+                    "}"
+                    "};"
+                    "})()"
                     "};"
                     "}"
                     "} catch (_error) {}"
@@ -15244,12 +15292,18 @@ def _render_global_shell_policy() -> None:
               try {
                 host.__aiCouncilStartupTelemetryObserver?.disconnect();
                 host.__aiCouncilStartupTelemetryPaintObserver?.disconnect();
+                host.__aiCouncilStartupLoafObserver?.disconnect();
                 if (host.__aiCouncilStartupTelemetryTimeout) {
                   host.clearTimeout(host.__aiCouncilStartupTelemetryTimeout);
+                }
+                if (host.__aiCouncilStartupLoafTimeout) {
+                  host.clearTimeout(host.__aiCouncilStartupLoafTimeout);
                 }
               } catch (_error) {}
               host.__aiCouncilStartupTelemetryObserver = null;
               host.__aiCouncilStartupTelemetryTimeout = null;
+              host.__aiCouncilStartupLoafObserver = null;
+              host.__aiCouncilStartupLoafTimeout = null;
 
               const finiteMs = (value) => (
                 Number.isFinite(value) && value > 0
@@ -15543,6 +15597,199 @@ def _render_global_shell_policy() -> None:
                 } catch (_error) {}
               }
             }
+
+            // Optional Long Animation Frames diagnostics. This observer is additive,
+            // bounded, and never participates in rendering or Council execution.
+            // Only numeric aggregates and fixed enum buckets are retained.
+            const startupTelemetryForLoaf = host.__aiCouncilStartupTelemetry;
+            if (
+              startupTelemetryForLoaf &&
+              startupTelemetryForLoaf.schema === "ai-council-browser-startup-telemetry/v5"
+            ) {
+              let loafTelemetry = startupTelemetryForLoaf.long_animation_frame_telemetry;
+              if (
+                !loafTelemetry ||
+                loafTelemetry.schema !== "ai-council-long-animation-frame-telemetry/v1"
+              ) {
+                loafTelemetry = {
+                  schema: "ai-council-long-animation-frame-telemetry/v1",
+                  observer_status: "NOT_STARTED",
+                  entry_count: 0,
+                  total_duration_ms: 0,
+                  max_duration_ms: 0,
+                  total_blocking_duration_ms: 0,
+                  pre_render_phase_total_ms: 0,
+                  render_phase_total_ms: 0,
+                  script_entry_count: 0,
+                  script_duration_total_ms: 0,
+                  script_max_duration_ms: 0,
+                  script_forced_style_layout_total_ms: 0,
+                  script_entries_truncated: false,
+                  script_invoker_type_counts: {
+                    event_listener: 0,
+                    user_callback: 0,
+                    resolve_promise: 0,
+                    reject_promise: 0,
+                    classic_script: 0,
+                    module_script: 0,
+                    unknown: 0
+                  },
+                  script_duration_by_invoker_type_ms: {
+                    event_listener: 0,
+                    user_callback: 0,
+                    resolve_promise: 0,
+                    reject_promise: 0,
+                    classic_script: 0,
+                    module_script: 0,
+                    unknown: 0
+                  },
+                  script_window_attribution_counts: {
+                    self: 0,
+                    ancestor: 0,
+                    descendant: 0,
+                    same_page: 0,
+                    other: 0,
+                    unknown: 0
+                  }
+                };
+                startupTelemetryForLoaf.long_animation_frame_telemetry = loafTelemetry;
+              }
+
+              if (
+                loafTelemetry.observer_status === "NOT_STARTED" &&
+                !host.__aiCouncilStartupLoafObserver
+              ) {
+                const supportedEntryTypes = host.PerformanceObserver &&
+                  host.PerformanceObserver.supportedEntryTypes;
+                const loafSupported = typeof host.PerformanceObserver === "function" &&
+                  Array.isArray(supportedEntryTypes) &&
+                  supportedEntryTypes.includes("long-animation-frame");
+
+                if (!loafSupported) {
+                  loafTelemetry.observer_status = "UNSUPPORTED";
+                } else {
+                  let loafObserver = null;
+                  try {
+                    const maxScriptsPerFrame = 64;
+                    const finiteTiming = (value) => (
+                      typeof value === "number" && Number.isFinite(value) && value >= 0
+                        ? value
+                        : null
+                    );
+                    const addDuration = (key, value) => {
+                      if (value === null) return;
+                      loafTelemetry[key] = Math.round((loafTelemetry[key] + value) * 10) / 10;
+                    };
+                    const incrementCount = (counts, key) => {
+                      counts[key] = Math.min(1000000, counts[key] + 1);
+                    };
+                    const invokerTypeKeys = {
+                      "event-listener": "event_listener",
+                      "user-callback": "user_callback",
+                      "resolve-promise": "resolve_promise",
+                      "reject-promise": "reject_promise",
+                      "classic-script": "classic_script",
+                      "module-script": "module_script"
+                    };
+                    const windowAttributionKeys = {
+                      "self": "self",
+                      "ancestor": "ancestor",
+                      "descendant": "descendant",
+                      "same-page": "same_page",
+                      "other": "other"
+                    };
+                    const addScriptDurationByInvoker = (key, value) => {
+                      if (value === null) return;
+                      const durationBuckets = loafTelemetry.script_duration_by_invoker_type_ms;
+                      durationBuckets[key] = Math.round((durationBuckets[key] + value) * 10) / 10;
+                    };
+
+                    loafObserver = new host.PerformanceObserver((list) => {
+                      if (
+                        host.__aiCouncilStartupTelemetry !== startupTelemetryForLoaf ||
+                        startupTelemetryForLoaf.long_animation_frame_telemetry !== loafTelemetry ||
+                        host.__aiCouncilStartupLoafObserver !== loafObserver
+                      ) return;
+
+                      for (const frameEntry of list.getEntries()) {
+                        const frameStart = finiteTiming(frameEntry && frameEntry.startTime);
+                        const frameDuration = finiteTiming(frameEntry && frameEntry.duration);
+                        if (frameStart === null || frameDuration === null) continue;
+
+                        loafTelemetry.entry_count = Math.min(1000000, loafTelemetry.entry_count + 1);
+                        addDuration("total_duration_ms", frameDuration);
+                        loafTelemetry.max_duration_ms = Math.max(loafTelemetry.max_duration_ms, frameDuration);
+                        addDuration("total_blocking_duration_ms", finiteTiming(frameEntry.blockingDuration));
+
+                        const renderStart = finiteTiming(frameEntry.renderStart);
+                        if (renderStart !== null) {
+                          const frameEnd = frameStart + frameDuration;
+                          addDuration("pre_render_phase_total_ms", Math.max(0, renderStart - frameStart));
+                          addDuration("render_phase_total_ms", Math.max(0, frameEnd - renderStart));
+                        }
+
+                        const scriptEntries = Array.isArray(frameEntry.scripts) ? frameEntry.scripts : [];
+                        if (scriptEntries.length > maxScriptsPerFrame) {
+                          loafTelemetry.script_entries_truncated = true;
+                        }
+                        const scriptLimit = Math.min(scriptEntries.length, maxScriptsPerFrame);
+                        for (let scriptIndex = 0; scriptIndex < scriptLimit; scriptIndex += 1) {
+                          const scriptEntry = scriptEntries[scriptIndex];
+                          const scriptDuration = finiteTiming(scriptEntry && scriptEntry.duration);
+                          const forcedLayoutDuration = finiteTiming(
+                            scriptEntry && scriptEntry.forcedStyleAndLayoutDuration
+                          );
+                          const rawInvokerType = scriptEntry && scriptEntry.invokerType;
+                          const invokerKey = Object.prototype.hasOwnProperty.call(invokerTypeKeys,rawInvokerType)
+                            ? invokerTypeKeys[rawInvokerType]
+                            : "unknown";
+                          const rawWindowAttribution = scriptEntry && scriptEntry.windowAttribution;
+                          const windowKey = Object.prototype.hasOwnProperty.call(windowAttributionKeys,rawWindowAttribution)
+                            ? windowAttributionKeys[rawWindowAttribution]
+                            : "unknown";
+
+                          incrementCount(loafTelemetry.script_invoker_type_counts,invokerKey);
+                          incrementCount(loafTelemetry.script_window_attribution_counts,windowKey);
+                          loafTelemetry.script_entry_count = Math.min(
+                            1000000,loafTelemetry.script_entry_count + 1
+                          );
+                          addDuration("script_duration_total_ms",scriptDuration);
+                          addDuration("script_forced_style_layout_total_ms",forcedLayoutDuration);
+                          addScriptDurationByInvoker(invokerKey,scriptDuration);
+                          if (scriptDuration !== null) {
+                            loafTelemetry.script_max_duration_ms = Math.max(
+                              loafTelemetry.script_max_duration_ms,scriptDuration
+                            );
+                          }
+                        }
+                      }
+                    });
+
+                    loafObserver.observe({type:"long-animation-frame",buffered:true});
+                    host.__aiCouncilStartupLoafObserver = loafObserver;
+                    loafTelemetry.observer_status = "OBSERVING";
+                    host.__aiCouncilStartupLoafTimeout = host.setTimeout(() => {
+                      if (host.__aiCouncilStartupLoafObserver !== loafObserver) return;
+                      loafObserver.disconnect();
+                      host.__aiCouncilStartupLoafObserver = null;
+                      if (
+                        host.__aiCouncilStartupTelemetry === startupTelemetryForLoaf &&
+                        startupTelemetryForLoaf.long_animation_frame_telemetry === loafTelemetry
+                      ) {
+                        loafTelemetry.observer_status = "COMPLETE";
+                      }
+                      host.__aiCouncilStartupLoafTimeout = null;
+                    },15000);
+                  } catch (_error) {
+                    loafObserver?.disconnect();
+                    loafTelemetry.observer_status = "UNSUPPORTED";
+                    host.__aiCouncilStartupLoafObserver = null;
+                    host.__aiCouncilStartupLoafTimeout = null;
+                  }
+                }
+              }
+            }
+
           } catch (_error) {}
         })();
         </script>
