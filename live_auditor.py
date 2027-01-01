@@ -241,7 +241,10 @@ def run_live_auditor(
                 response = _post(
                     gemini.endpoint.format(model=model),
                     {"x-goog-api-key": credential, "Content-Type": "application/json"},
-                    {"contents": [{"role": "user", "parts": [{"text": prompt}]}]},
+                    {
+                        "systemInstruction": {"parts": [{"text": _SYSTEM_INSTRUCTION}]},
+                        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    },
                     timeout=120.0,
                     retries=0,
                 )
