@@ -83,10 +83,11 @@ def stream_gemini_interaction(
     model: str,
     user_input: str,
     system_instruction: str,
-    response_schema: dict,
+    response_schema: dict | None = None,
     previous_interaction_id: str = "",
-    max_output_tokens: int = 1024,
-    thinking_level: str = "low",
+    max_output_tokens: int | None = 1024,
+    thinking_level: str | None = "low",
+    store: bool = True,
     timeout_seconds: float = 420.0,
     on_text_delta: Callable[[str], None] | None = None,
     on_interaction_created: Callable[[str, str], None] | None = None,
@@ -106,35 +107,46 @@ def stream_gemini_interaction(
             "Interactions request is missing required inputs.",
             error_class="CONFIGURATION",
         )
-    if not isinstance(response_schema, dict) or not response_schema:
+    if response_schema is not None and (not isinstance(response_schema, dict) or not response_schema):
         raise GeminiInteractionError(
-            "Interactions structured output schema is missing.",
+            "Interactions structured output schema is invalid.",
             error_class="CONFIGURATION",
         )
-    try:
-        max_tokens = max(256, min(int(max_output_tokens), 8192))
-    except (TypeError, ValueError, OverflowError):
-        max_tokens = 1024
-    level = str(thinking_level or "low").strip().lower()
-    if level not in {"minimal", "low", "medium", "high"}:
-        level = "low"
+    stateless = store is False
+    parent_id = str(previous_interaction_id or "").strip()
+    if stateless and parent_id:
+        raise GeminiInteractionError(
+            "Stateless Gemini interactions cannot use a previous interaction ID.",
+            error_class="CONFIGURATION",
+        )
+
     payload: dict[str, Any] = {
         "model": candidate,
         "input": prompt,
         "system_instruction": instruction,
-        "store": True,
+        "store": bool(store),
         "stream": True,
-        "generation_config": {
-            "thinking_level": level,
-            "max_output_tokens": max_tokens,
-        },
-        "response_format": {
+    }
+    generation_config: dict[str, Any] = {}
+    if max_output_tokens is not None:
+        try:
+            max_tokens = max(256, min(int(max_output_tokens), 8192))
+        except (TypeError, ValueError, OverflowError):
+            max_tokens = 1024
+        generation_config["max_output_tokens"] = max_tokens
+    level = str(thinking_level or "").strip().lower()
+    if level:
+        if level not in {"minimal", "low", "medium", "high"}:
+            level = "low"
+        generation_config["thinking_level"] = level
+    if generation_config:
+        payload["generation_config"] = generation_config
+    if isinstance(response_schema, dict):
+        payload["response_format"] = {
             "type": "text",
             "mime_type": "application/json",
             "schema": response_schema,
-        },
-    }
-    parent_id = str(previous_interaction_id or "").strip()
+        }
     if parent_id:
         payload["previous_interaction_id"] = parent_id
 
@@ -307,7 +319,7 @@ def stream_gemini_interaction(
             pass
 
     text = "".join(streamed_text)
-    if not interaction_id:
+    if not stateless and not interaction_id:
         raise GeminiInteractionError(
             "Gemini Interactions returned no interaction identity.",
             error_class="INTERACTION_ID_MISSING",
