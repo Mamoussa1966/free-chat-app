@@ -101,7 +101,7 @@ _ACTIVE_ORCHESTRATOR_REQUESTS: set[str] = set()
 _BACKGROUND_REQUEST_JOBS: dict[str, dict] = {}
 _BACKGROUND_REQUEST_JOBS_LOCK = threading.RLock()
 _PROGRESSIVE_CHAIRMAN_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="progressive-chairman")
-_LIVE_AUDITOR_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="live-auditor")
+_LIVE_AUDITOR_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="live-auditor")
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
 from progressive_chairman import run_progressive_chairman_session
@@ -17450,14 +17450,28 @@ def run_app() -> None:
     if not send_clicked and not active_background_matches:
         _render_latest_council_chairman(answer_room_chat)
         auditor_watch = st.session_state.get("_council_live_auditor_watch")
+        auditor_request_id = ""
         if (
             isinstance(auditor_watch, dict)
             and str(auditor_watch.get("conversation_id") or "") == str(chat.get("conversation_id") or "")
             and str(auditor_watch.get("session_id") or "") == str(chat.get("session_id") or "")
-            and str(auditor_watch.get("request_id") or "").strip()
         ):
+            auditor_request_id = str(auditor_watch.get("request_id") or "").strip()
+        if not auditor_request_id:
+            for prior_request in reversed(chat.get("request_records") or []):
+                if not isinstance(prior_request, dict):
+                    continue
+                candidate_request_id = str(prior_request.get("request_id") or "").strip()
+                if candidate_request_id and _background_request_job_snapshot(
+                    candidate_request_id,
+                    str(chat.get("conversation_id") or ""),
+                    str(chat.get("session_id") or ""),
+                ) is not None:
+                    auditor_request_id = candidate_request_id
+                    break
+        if auditor_request_id:
             _render_latest_live_auditor_fragment(
-                str(auditor_watch.get("request_id") or ""),
+                auditor_request_id,
                 str(chat.get("conversation_id") or ""),
                 str(chat.get("session_id") or ""),
             )
