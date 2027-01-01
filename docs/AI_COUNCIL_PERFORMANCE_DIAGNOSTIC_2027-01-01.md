@@ -162,3 +162,11 @@ This establishes a first-run restore/session path as a measurable contributor in
 - The new fixed-schema projection is attached to the existing Runtime diagnostics build telemetry JSON; legacy Runtime source identity JSON remains final, and the existing report format / identity hashing / fail-closed checks remain intact.
 - Three focused tests cover same-thread measurement, thread change without comparing different thread CPU clocks, and unavailable/reversed clock inputs. No UI, rendering, lifecycle, provider dispatch, Auth, restore, persistence, History, voice, Send or Council behavior is altered.
 - The measurements do not label a 44-second interval as a fault or automatically infer CPU saturation. They provide enough independent clock evidence to classify the next owner report without requesting unavailable browser-only fields.
+
+
+### First-run evidence retention correction
+
+- Code-order review found that the initial report contained AUTH_BLOCKED script runs before the first run that builds Runtime Attestation. Storing the handoff metric only in the Runtime Attestation would therefore risk losing the exact first-run measurement or replacing it with a later, faster rerun.
+- The candidate now writes the first handoff projection immediately after startup-phase run registration into the existing startup phase metrics report. This is the existing telemetry object explicitly preserved across Auth session clearing; it is not a new independent session key or persistent record.
+- Later Streamlit reruns return the retained first-run measurement and cannot overwrite it. If first-run evidence is absent, later runs report NOT_PROVEN rather than substituting their own timing.
+- Two additional regressions verify retention across an AUTH_BLOCKED rerun and fail-closed behavior when the first-run measurement is missing. Total new focused tests in this candidate: five.
