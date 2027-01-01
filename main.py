@@ -15668,6 +15668,7 @@ def _render_global_shell_policy() -> None:
                 if (!loafSupported) {
                   loafTelemetry.observer_status = "UNSUPPORTED";
                 } else {
+                  let loafObserver = null;
                   try {
                     const maxScriptsPerFrame = 64;
                     const finiteTiming = (value) => (
@@ -15703,7 +15704,6 @@ def _render_global_shell_policy() -> None:
                       durationBuckets[key] = Math.round((durationBuckets[key] + value) * 10) / 10;
                     };
 
-                    let loafObserver = null;
                     loafObserver = new host.PerformanceObserver((list) => {
                       if (
                         host.__aiCouncilStartupTelemetry !== startupTelemetryForLoaf ||
