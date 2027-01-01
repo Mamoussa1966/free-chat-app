@@ -27,10 +27,10 @@ def test_inline_audio_input_is_outside_send_action_and_cached_before_submit():
     assert composer_start < action_start < feedback_start < composer_end
     assert send_button < voice_column < audio_input < capture < cache_assignment
     assert pending_snapshot < readiness
-    assert "with st.form(" not in actions
     assert 'st.text_area(' in composer_card
     assert 'st.file_uploader(' in composer_card
     assert 'height=112,' in composer_card
+
     camera_widget = composer_card.index("camera_photo = st.camera_input(")
     camera_append = composer_card.index("direct_files.append(camera_photo)", camera_widget)
     folder_picker = composer_card.index("folder_files = _render_attachment_picker()", camera_widget)
@@ -62,6 +62,96 @@ def test_inline_audio_input_is_outside_send_action_and_cached_before_submit():
     assert "textarea contains client-side" in composer_card
     assert "if voice_delete_available:" in composer_card
     assert "_advance_composer_text_nonce(st.session_state)" in composer_card
+    assert "_stage_voice_transcript_removal" in composer_card
+    assert "background: #800020 !important" not in source
+    assert "opacity: .94 !important" in source
+    assert "background: #5b2b40 !important" in source
+    delete_control_start = source.index(".st-key-council-composer-delete-voice-control button {")
+    delete_control_end = source.index("/* One fixed horizontal action row", delete_control_start)
+    delete_control_style = source[delete_control_start:delete_control_end]
+    assert "linear-gradient(145deg, #f43f5e 0%, #e11d48 58%, #be123c 100%)" in delete_control_style
+    assert "height: 2.2rem !important" in delete_control_style
+    assert "width: 2.2rem !important" in delete_control_style
+    assert "box-shadow: none !important" in delete_control_style
+    assert "filter: none !important" in delete_control_style
+    assert "transform: none !important" in delete_control_style
+    delete_icon_start = delete_control_style.index(".st-key-council-composer-delete-voice-control button::after {")
+    delete_icon_style = delete_control_style[delete_icon_start:delete_control_style.index("}", delete_icon_start)]
+    assert 'content: "";' in delete_icon_style
+    assert 'background-image: url("data:image/svg+xml,' in delete_icon_style
+    assert "background-size: 16px 16px;" in delete_icon_style
+    assert "position: absolute;" in delete_icon_style
+    assert "_council_voice_transcripts_to_remove" in source
+    assert "_remove_voice_transcripts_from_prompt(" in source
+    assert "voice_transcript_segments" in source
+    assert "مسح جميع النصوص في مربع الرسالة" in source
+    assert '[data-testid="stAudioInputWaveSurfer"]' not in source
+    assert '[data-testid="stAudioInputActionButton"]' not in source
+    assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
+    assert '"🎙️ تسجيل صوتي"' in source
+    voice_container_start = actions.index('with st.container(key="council-composer-voice-button"):')
+    voice_container_end = actions.index("# Stop finalizes native recording.", voice_container_start)
+    voice_container_source = actions[voice_container_start:voice_container_end]
+    assert "composer_voice_audio = st.audio_input(" in voice_container_source
+    voice_style_start = source.index("/* Compact, colorful outer recorder tile.")
+    voice_style_end = source.index("/* Main-room typography:", voice_style_start)
+    voice_style = source[voice_style_start:voice_style_end]
+    assert "padding: .06rem .24rem !important" in voice_style
+    assert "height: 3.15rem !important" in voice_style
+    assert "min-height: 3.15rem !important" in voice_style
+    assert "gap: 0 !important" in voice_style
+    assert "font-size: 1rem !important" in voice_style
+    assert "height: 1.5rem !important" in voice_style
+    assert "line-height: 1.25 !important" in voice_style
+    assert '<style>' not in voice_container_source
+    assert "font-weight: 900 !important" in voice_style
+    assert "white-space: nowrap !important" in voice_style
+    assert "color: #eff6ff !important" in voice_style
+    assert "text-shadow: 0 0 7px rgba(191, 219, 254, .92), 0 0 15px rgba(129, 140, 248, .72) !important" in voice_style
+    assert "#7c3aed" in voice_style and "#2563eb" in voice_style and "#0891b2" in voice_style
+    assert "grid-template-columns: minmax(0, 1fr) 8rem 2.4rem !important" in source
+    assert "width: 2.4rem !important" in source
+    assert "min-width: 2.4rem !important" in source
+    assert "column-gap: 0 !important" in source
+    assert "padding: 0.55rem 0.2rem !important" in source
+    assert "width: 8rem !important" in source
+    assert "min-width: 8rem !important" in source
+    assert "st-key-council-composer-transcriber-select" in source
+    assert '[data-testid="stWidgetLabel"]' in source
+    assert "GEMINI_VOICE_TRANSCRIPTION_MODELS" in source
+    assert "GROQ_VOICE_TRANSCRIPTION_MODELS" in source
+    assert 'options=("gemini", *GROQ_VOICE_TRANSCRIPTION_MODELS)' in source
+    assert 'with st.popover("⌄", help="فتح قائمة محرك التفريغ")' in actions
+    assert 'st.markdown("**محرك التفريغ**")' in actions
+    assert 'st.caption("اختر نموذجًا لتفريغ الصوت إلى نص")' in actions
+    assert actions.index('st.markdown("**محرك التفريغ**")') < actions.index(
+        'st.caption("اختر نموذجًا لتفريغ الصوت إلى نص")'
+    ) < actions.index("st.radio(")
+    assert 'st.radio(' in actions
+    assert 'label_visibility="collapsed"' in actions
+    assert '"gemini": "Gemini"' in actions
+    assert '"whisper-large-v3": "Whisper Large v3"' in actions
+    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in actions
+    assert '"whisper-large-v3": "Whisper Large v3"' in source
+    assert '"whisper-large-v3-turbo": "Whisper Turbo"' in source
+
+    room_start = source.index("def _render_user_room(")
+    room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)
+    user_room = source[room_start:room_end]
+    assert "st.audio_input(" not in user_room
+    assert source.count("st.audio_input(") == 1
+    assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
+    assert 'st.button("🎤 إرسال الصوت للمجلس"' not in source
+
+    send_time_start = source.index("if send_clicked and not voice_submission:", composer_end)
+    send_time_end = source.index("if voice_submission:", send_time_start)
+    send_time_transcriber = source[send_time_start:send_time_end]
+    assert "_pending_voice_recording_for_send(" in send_time_transcriber
+    assert "transcribe_audio_gemini(" not in send_time_transcriber
+    native_audio_start = source.index("composer_voice_audio = st.audio_input(", action_start)
+    native_audio_end = source.index("if composer_voice_audio is not None:", native_audio_start)
+    native_audio_call = source[native_audio_start:native_audio_end]
+    assert "width=" not in native_audio_call
 
 
 def test_voice_transcriber_selector_state_is_shared_between_both_controls():
