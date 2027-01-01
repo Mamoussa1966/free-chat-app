@@ -203,6 +203,7 @@ def run_progressive_chairman_session(
     except (TypeError, ValueError, OverflowError):
         timeout_budget = 420.0
     session_deadline: float | None = None
+    active_phase = "INITIALIZATION"
 
     outcome: dict[str, Any] = {
         "schema": "ai-council-chairman/v4",
@@ -222,6 +223,12 @@ def run_progressive_chairman_session(
         "source_manifest": [],
         "generation_termination_status": "UNCONFIRMED",
         "interaction_cleanup": {"deleted": 0, "failed": 0},
+        "interaction_cleanup_error_class": "",
+        "attempt_diagnostics": [],
+        "progressive_update_failure_count": 0,
+        "progressive_update_failures": [],
+        "failure_phase": "",
+        "exception_class": "",
         "usage_total_tokens": 0,
     }
     if gemini is None or not credential:
@@ -298,7 +305,8 @@ def run_progressive_chairman_session(
     ) -> tuple[dict | None, str]:
         nonlocal selected_model, cascade_position, previous_interaction_id
         nonlocal turn_count, interaction_calls, usage_total, last_error, last_class
-        nonlocal session_deadline
+        nonlocal session_deadline, active_phase
+        active_phase = "FINAL_PROVIDER_DISPATCH" if is_final else "PROGRESS_PROVIDER_DISPATCH"
         if session_deadline is None:
             session_deadline = time.monotonic() + timeout_budget
         remaining = session_deadline - time.monotonic()
@@ -345,6 +353,13 @@ def run_progressive_chairman_session(
             except GeminiInteractionError as exc:
                 last_error = str(exc)[:180]
                 last_class = exc.error_class
+                outcome["attempt_diagnostics"].append({
+                    "model": candidate,
+                    "provider_status": "FAILED",
+                    "error_class": exc.error_class,
+                    "http_status": exc.status_code,
+                    "request_may_have_run": bool(exc.request_may_have_run),
+                })
                 if candidate not in outcome["attempted_models"]:
                     outcome["attempted_models"].append(candidate)
                 # A cascade transition is allowed only before an interaction was
@@ -360,6 +375,13 @@ def run_progressive_chairman_session(
                 return None, ""
             if candidate not in outcome["attempted_models"]:
                 outcome["attempted_models"].append(candidate)
+            outcome["attempt_diagnostics"].append({
+                "model": candidate,
+                "provider_status": "COMPLETED",
+                "completion_status": str(response.get("status") or "").upper(),
+                "http_status": response.get("http_status"),
+                "interaction_id_observed": bool(response.get("interaction_id")),
+            })
             reported = str(response.get("model") or "").strip()
             if not reported or not _gemini_model_identity_matches(candidate, reported):
                 last_error = "Gemini Interactions model identity did not match the requested Free cascade candidate."
@@ -379,7 +401,33 @@ def run_progressive_chairman_session(
             turn_count += 1
             if is_final:
                 return {"text": raw_text, "model": reported, "latency_seconds": response.get("latency_seconds")}, raw_text
-            progress = _progress_result(raw_text, rid, round_no, reported, turn_count)
+            active_phase = "PROGRESS_OUTPUT_VALIDATION"
+            try:
+                progress = _progress_result(raw_text, rid, round_no, reported, turn_count)
+            except Exception as exc:
+                # A completed stateful turn with malformed provisional JSON is not
+                # a transport failure. Keep its interaction ID as the parent and
+                # continue the same session to later participants/final synthesis.
+                outcome["progressive_update_failure_count"] += 1
+                failures = outcome["progressive_update_failures"]
+                failures.append({
+                    "turn": int(turn_count),
+                    "error_class": type(exc).__name__[:80],
+                })
+                outcome["progressive_update_failures"] = failures[-_MAX_CHAIRMAN_TURNS:]
+                last_class = "PROGRESSIVE_UPDATE_OUTPUT_INVALID"
+                publish(
+                    "PROVISIONAL_UNAVAILABLE",
+                    latest_preview,
+                    classification=last_class,
+                    source_count=len(sources),
+                )
+                return {
+                    "progress": None,
+                    "model": reported,
+                    "latency_seconds": response.get("latency_seconds"),
+                    "progress_validation_failed": True,
+                }, raw_text
             publish(
                 "FINAL_READY" if is_final else "PROVISIONAL",
                 progress["supervisor_update"],
@@ -392,7 +440,7 @@ def run_progressive_chairman_session(
         return None, ""
 
     def do_final(latest: dict | None) -> None:
-        nonlocal final_result, final_requested, last_error, last_class
+        nonlocal final_result, final_requested, last_error, last_class, active_phase
         if final_requested:
             return
         final_requested = True
@@ -401,6 +449,7 @@ def run_progressive_chairman_session(
             last_class = "TWO_DISTINCT_SUCCESSFUL_PARTICIPANT_SOURCES_REQUIRED"
             publish("INSUFFICIENT_SOURCES", latest_preview, classification=last_class, source_count=len(distinct))
             return
+        active_phase = "FINAL_PROMPT_SCHEMA_BUILD"
         try:
             bundle = build_council_chairman_prompt(
                 user_prompt,
@@ -417,7 +466,14 @@ def run_progressive_chairman_session(
             publish("FAILED", latest_preview, classification=last_class)
             return
         final_system = str(bundle.get("system_instruction") or "")
-        final_input = _final_payload(bundle, latest)
+        active_phase = "FINAL_PAYLOAD_BUILD"
+        try:
+            final_input = _final_payload(bundle, latest)
+        except Exception as exc:
+            last_error = type(exc).__name__[:120]
+            last_class = "FINAL_PAYLOAD_BUILD_FAILED"
+            publish("FAILED", latest_preview, classification=last_class)
+            return
         publish("FINAL_STREAMING", latest_preview, source_count=len(distinct), final_ready=True)
         response, raw_text = dispatch_turn(
             user_input=final_input,
@@ -430,6 +486,7 @@ def run_progressive_chairman_session(
         )
         if not isinstance(response, dict):
             return
+        active_phase = "FINAL_OUTPUT_VALIDATION"
         try:
             parsed = parse_council_chairman_output(
                 raw_text,
@@ -442,6 +499,7 @@ def run_progressive_chairman_session(
             last_class = "FINAL_OUTPUT_VALIDATION_FAILED"
             publish("FAILED", latest_preview, classification=last_class)
             return
+        active_phase = "FINAL_RESULT_ASSEMBLY"
         final_result = dict(parsed)
         final_result.update({
             "schema": "ai-council-chairman/v4",
@@ -470,6 +528,7 @@ def run_progressive_chairman_session(
         publish("FINAL_READY" if final_result["status"] == "READY" else "FINAL_PARTIAL", str(final_result.get("executive_summary") or latest_preview), source_count=len(distinct), final_ready=True)
 
     try:
+        active_phase = "WAITING_FOR_PARTICIPANTS"
         publish("WAITING_FOR_PARTICIPANTS")
         while True:
             try:
@@ -493,6 +552,7 @@ def run_progressive_chairman_session(
                 break
             if not isinstance(item, dict) or item.get("type") != "PARTICIPANT_RESULT":
                 continue
+            active_phase = "PARTICIPANT_RESULT_VALIDATION"
             current_event = item
             raw_row = item.get("result")
             source_added = False
@@ -524,6 +584,7 @@ def run_progressive_chairman_session(
             # Every successful participant answer, including the last one, must
             # enter the same stateful interaction before the final synthesis turn.
             latest_source = sources[-1]
+            active_phase = "PROGRESS_PAYLOAD_BUILD"
             provisional_input = _progress_payload(task, latest_source, len(sources))
             turn_response, _ = dispatch_turn(
                 user_input=provisional_input,
@@ -577,10 +638,17 @@ def run_progressive_chairman_session(
             status="FAILED",
             classification="PROGRESSIVE_CHAIRMAN_WORKER_EXCEPTION",
             error=type(exc).__name__[:120],
+            exception_class=type(exc).__name__[:120],
+            failure_phase=str(active_phase or "UNKNOWN")[:80],
         )
         publish("FAILED", latest_preview, classification=outcome["classification"])
         return outcome
     finally:
         # Stored stateful turns remain on Google until deleted or the Free-tier
-        # retention window expires. Delete every observed ID at Request closure.
-        outcome["interaction_cleanup"] = delete_gemini_interactions(credential, ids)
+        # retention window expires. Cleanup is best-effort and must never erase a
+        # confirmed Chairman result or turn it into a failed Request.
+        try:
+            outcome["interaction_cleanup"] = delete_gemini_interactions(credential, ids)
+        except Exception as cleanup_exc:
+            outcome["interaction_cleanup"] = {"deleted": 0, "failed": len(ids)}
+            outcome["interaction_cleanup_error_class"] = type(cleanup_exc).__name__[:80]
