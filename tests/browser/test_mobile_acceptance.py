@@ -340,8 +340,13 @@ def test_production_main_accepts_a_phone_text_message_with_one_touch_and_no_mode
                 }""",
                 timeout=15_000,
             )
+            # The same canonical user message is projected once in the
+            # expanded timeline and once in the separate "رسائلك" history room.
+            # Exactly one occurrence inside the canonical timeline is the
+            # duplicate-dispatch guard; the second page-wide occurrence is the
+            # independent user-room projection, not a second saved message.
             assert history_message.count() == 1
-            assert page.get_by_text(message, exact=True).count() == 1
+            assert page.get_by_text(message, exact=True).count() == 2
             assert participant_panel.get_by_text(
                 "الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.",
                 exact=False,
