@@ -2,29 +2,28 @@
 
 ## Status and environment boundary
 
-This implementation is a candidate for review on
-`security/cloudflare-admin-authenticated-gateway-20261109`.
+Implementation history: originally reviewed on
+`security/cloudflare-admin-authenticated-gateway-20261109`. That initial review
+was test-project-only. The deployment and application status below was
+re-verified read-only on 2026-12-01 and supersedes those original environment
+statements.
 
-- The authenticated Edge Function and gateway migration were deployed/applied to
-  `ai-council-storage-test` only.
-- The gateway intentionally does not expose Worker deletion. It is designed to
-  run with Cloudflare's per-Worker `Individual Workers Editor` permission,
-  which supports reading, version upload, deployment and metadata updates for
-  selected existing Workers but does not grant Worker creation/deletion.
-- No Edge Function was deployed to Supabase Production by this change.
-- No Production secret, Cloudflare token, Worker allow-list row, or Worker was
-  created or modified by this change.
-- The operator allow-list is deliberately empty by default.
-- `cloudflare_worker_admin_client.py` is a server-side adapter candidate. It
-  is not imported by `main.py` or `app.py`, and no Streamlit management UI
-  is wired to it in this PR.
-- Cloudflare Worker operations remain unavailable until a signed-in user is
-  explicitly enrolled by a database owner and each target Worker is separately
-  registered.
-- Runtime tests cover missing/malformed JWT rejection. A successful call using
-  a real, independently issued test-user JWT has not yet been performed; the
-  21 pgTAP tests validate database authorization logic using controlled test
-  claims, not a live Supabase Auth session.
+- Worker deletion is intentionally not exposed. The design uses per-Worker
+  `Individual Workers Editor` permissions for explicitly registered Workers;
+  it does not provide account-wide Worker deletion.
+- No automatic operator enrollment is performed. Production currently has one
+  enabled operator row; its effective action set and identity-verification
+  limitation are documented in the 2026-12-01 audit section below.
+- `cloudflare_worker_admin_client.py` is wired to the Streamlit page
+  `pages/10_Cloudflare_Worker_Admin.py`. The page provides authenticated
+  overview, MFA, Worker registration, policy, version, deploy/rollback, and
+  metadata panels. Source presence does not itself prove that the live
+  Streamlit runtime is serving the current commit.
+- Worker actions remain subject to both the operator allow-list and each
+  Worker's separate registration/action policy. The database rejects delete.
+- The 21 pgTAP assertions validate database authorization logic with controlled
+  test claims. They do not constitute proof of a live request using a real
+  user's Supabase Auth session.
 
 ## Request path
 
@@ -240,3 +239,88 @@ branch has not created or saved a Production token.
 - Before future Production activation, compare the existing Production
   migration/function definitions to this branch and prepare a written
   deployment/rollback plan. Do not reapply the base migration blindly.
+
+
+## Current deployment and security verification — 2026-12-01
+
+**Authoritative Git source:** production branch `gitops-v0.4-final`, HEAD
+`20c0a34ebcead9503d53a93aa54b736aa8acfb3e`.
+
+### Supabase Edge Function deployment
+
+Read-only Supabase function metadata and deployed source inspection confirmed:
+
+| Environment | Project | Status | Version | `verify_jwt` | Last updated (UTC) |
+|---|---|---|---:|---|---|
+| Production | `wzhsilufajemyqtednie` | ACTIVE | 2 | true | 2026-12-01 04:49:38 |
+| Test | `pidcepvwsezdrlhxqksg` | ACTIVE | 3 | true | 2026-11-09 12:05:45 |
+
+The deployed `index.ts` content in both projects matches the Git source
+`supabase/functions/cloudflare-worker-admin/index.ts` byte-for-byte as returned
+by the connected Supabase and GitHub read APIs. No function deployment,
+configuration change, token read, or secret read was performed during this
+audit. The production Edge Function being ACTIVE does not prove that any
+Cloudflare Worker version is currently deployed or receiving traffic.
+
+### Streamlit administration UI
+
+The production Git source contains
+`pages/10_Cloudflare_Worker_Admin.py`. It requires a verified Supabase Auth
+session, uses a publishable/legacy anon API key with the signed-in user's JWT,
+and includes MFA/AAL2 step-up before privileged actions. Its tabs cover
+overview, MFA, Worker registration, policy, versions/deploy/rollback and
+metadata. The live Streamlit runtime SHA remains **UNVERIFIED**, so this
+source-level finding does not prove that the current hosted page is running.
+
+### Production SQL gateway authorization
+
+The read-only catalog review found:
+
+- `public.cloudflare_worker_admin_dispatch(text,text,jsonb,text,uuid)` is
+  owned by `postgres`, uses `SECURITY DEFINER`, and has a fixed
+  `search_path = pg_catalog, auth, private_cloudflare`.
+- Explicit execute ACL grants are limited to `authenticated`; `anon` and
+  `service_role` cannot execute it. This is an authenticated-only RPC façade,
+  not an anonymous endpoint.
+- The function validates `auth.uid()`, the JWT role and anonymous claim,
+  current Auth-user status (not deleted/banned), operator enrollment, the
+  per-operator allowed action list, bounded payload and a fixed operation
+  switch. All non-`list` actions require AAL2. Worker deletion is not
+  supported.
+- The authenticated role has no `USAGE` on `private_cloudflare` and no
+  direct SELECT on the operator or audit tables. Private helper functions are
+  `SECURITY INVOKER`, use a fixed search path and have no authenticated/anon
+  EXECUTE grant.
+- Read-only aggregate metadata found exactly one enabled production operator
+  row. Its allowed action names are
+  `inspect`, `register`, `refresh_versions`, `update_metadata`,
+  `upload_version`, `deploy`, `rollback`, and `set_policy`; delete is
+  absent. The operator UUID was deliberately not exported into this document.
+- This audit did not independently verify that operator row's Auth identity
+  against the repository owner or an approval record. Treat the full action
+  set as a privileged operator assignment requiring separate owner-identity
+  verification before relying on it. Do not silently revoke, modify, or
+  re-enroll it as part of documentation work.
+
+Supabase Security Advisor reports the expected
+`authenticated_security_definer_function_executable` warning because signed-in
+users can invoke this public RPC. The warning is not dismissed: it remains an
+accepted-but-monitored warning only because the function is the intentional
+privileged façade and performs the controls listed above. Reassess it if the
+function body, ACL, search path, operator table, or AAL2 enforcement changes.
+Do not suppress or remove the grant without a tested replacement design.
+
+### Free-plan limitation and open gates
+
+- The production Supabase organization is on the Free plan. Supabase's current
+  password-security documentation states that HaveIBeenPwned leaked-password
+  protection is available on Pro and above. It is disabled in this project;
+  do not upgrade or create a paid dependency. Record this as a Free-plan
+  limitation, not as a bypassable application toggle.
+- No production Auth, RLS, DB, Edge Function, Cloudflare token, operator row,
+  Worker registration, Worker deployment, or rollback was changed in this audit.
+- Cloudflare account plan/billing and the active deployment/traffic state of
+  `ai-council-cloudflare-canary` remain **UNVERIFIED**. A CI canary build or an
+  ACTIVE Supabase Edge Function is not evidence of Worker traffic.
+- Keep the strict $0-only policy. No API/provider test calls, Firecrawl,
+  TinyFish, credit-consuming browser, paid plan, or secret disclosure.
