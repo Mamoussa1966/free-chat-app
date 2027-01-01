@@ -4730,7 +4730,7 @@ def _execute_background_council_request(
     enable_council_chairman: bool,
     chairman_seat_key: str,
 ) -> None:
-    """Run the background Request and, when eligible, its progressive Chairman sidecar."""
+    """Run the Request while independent Chairman and Auditor workers observe saved outputs."""
     results: list[dict] = []
     error_class = ""
     progressive_queue = None
@@ -5016,14 +5016,30 @@ def _execute_background_council_request(
                 job["updated_at"] = job["finished_at"]
         pending_auditor_result = checkpoint_context.pop("live_auditor_pending_result", None)
         if isinstance(pending_auditor_result, dict):
-            _save_live_auditor_outcome(
-                request_id,
-                str(worker_chat.get("conversation_id") or ""),
-                str(worker_chat.get("session_id") or ""),
-                worker_chat,
-                checkpoint_context,
-                pending_auditor_result,
-            )
+            # Final audit persistence runs on the Auditor executor after the
+            # parent Request is already terminal. It never holds up Request UI
+            # finalization or the participant/Chairman completion path.
+            try:
+                _LIVE_AUDITOR_EXECUTOR.submit(
+                    _save_live_auditor_outcome,
+                    request_id,
+                    str(worker_chat.get("conversation_id") or ""),
+                    str(worker_chat.get("session_id") or ""),
+                    worker_chat,
+                    checkpoint_context,
+                    pending_auditor_result,
+                )
+            except Exception as exc:
+                _publish_background_auditor_progress(
+                    request_id,
+                    str(worker_chat.get("conversation_id") or ""),
+                    str(worker_chat.get("session_id") or ""),
+                    {
+                        "status": "PERSISTENCE_NOT_CONFIRMED",
+                        "last_error_class": type(exc).__name__[:80],
+                        "preview": str(pending_auditor_result.get("summary") or ""),
+                    },
+                )
 
 
 def _start_background_council_request(
