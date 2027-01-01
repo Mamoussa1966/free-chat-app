@@ -188,6 +188,12 @@ def test_conversation_history_helper_is_in_the_runtime_source_fingerprint_contra
     assert (ROOT / V26_3_MODULE_FILES["conversation_history"]).is_file()
 
 
+def test_auditor_seat_is_bound_to_both_runtime_source_fingerprint_contracts():
+    assert V26_3_MODULE_FILES["council_auditor_seat"] == "council_auditor_seat.py"
+    assert COUNCIL_RUNTIME_FILES["council_auditor_seat"] == "council_auditor_seat.py"
+    assert (ROOT / "council_auditor_seat.py").is_file()
+
+
 def test_v26_3_fingerprints_bind_imported_modules_to_exact_checkout_files(tmp_path):
     from types import SimpleNamespace
 

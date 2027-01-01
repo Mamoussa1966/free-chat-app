@@ -1553,7 +1553,7 @@ def _post_sse_events(url: str, headers: dict, payload: dict, timeout: Optional[f
             _mark_runtime_transport_attempt("HTTP_ERROR", True, response.status_code, error_class)
             raise ProviderError(f"HTTP {response.status_code}: {body_text or 'empty error body'}", response.status_code, error_class, provider_error_fields=safe_fields)
         _mark_runtime_transport_attempt("HTTP_RESPONSE_RECEIVED", True, response.status_code)
-        for raw in response.iter_lines(decode_unicode=True):
+        for raw in response.iter_lines(chunk_size=1, decode_unicode=True):
             if deadline is not None and (_remaining(deadline) or 0.0) <= 0.0:
                 _mark_runtime_transport_attempt("NETWORK_TIMEOUT", True, response.status_code, "deadline_exceeded")
                 raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")

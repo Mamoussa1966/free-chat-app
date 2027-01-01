@@ -407,7 +407,7 @@ def verify(evidence_path: Path, manifest_path: Path, archive_path: Path, checksu
                     errors.append("RELEASE_ARCHIVE_DUPLICATE_MEMBERS")
                 required = {
                     "VERSION.txt", "providers.py", "main.py", "HOTFIX164.30_RELEASE_MANIFEST.json",
-                    "HOTFIX164.30_DEPLOYMENT_COMMIT_GATE.py", "hotfix16430_deployment_attestation.py", ".github/workflows/hotfix164-30-deployment-commit-closure.yml",
+                    "HOTFIX164.30_DEPLOYMENT_COMMIT_GATE.py", "hotfix16430_deployment_attestation.py", "council_auditor_seat.py", ".github/workflows/hotfix164-30-deployment-commit-closure.yml",
                 }
                 missing = sorted(required - set(names))
                 if missing:

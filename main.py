@@ -2955,7 +2955,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             selected_seats=_parallel_selected,
             on_seat_result=on_seat_result,
             on_seat_stage=on_seat_stage,
-            on_seat_delta=on_seat_delta,
+            **({"on_seat_delta": on_seat_delta} if callable(on_seat_delta) else {}),
         )
     bridge = SharedContextBridge(
         (
@@ -3017,13 +3017,21 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
 
     working_context = bridge.prompt_snapshot(None)
     seat_stream_chunks: list[str] = []
+    last_seat_stream_publish_at = 0.0
     def publish_seat_delta(delta: str, *, reset: bool = False, model: str = "") -> None:
+        nonlocal last_seat_stream_publish_at
         if not callable(on_seat_delta):
             return
         if reset:
             seat_stream_chunks.clear()
+            last_seat_stream_publish_at = time.monotonic()
         else:
             seat_stream_chunks.append(str(delta or ""))
+            now = time.monotonic()
+            # Keep collection lossless, but avoid a full-buffer copy on every token.
+            if now - last_seat_stream_publish_at < 0.25:
+                return
+            last_seat_stream_publish_at = now
         safe_preview = bridge.sanitize_agent_prose("".join(seat_stream_chunks))
         try:
             on_seat_delta(seat.key, safe_preview, reset=bool(reset), model=str(model or ""))
@@ -3250,7 +3258,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 seat, provider_user_prompt, provider_prompt, round_no, False,
                 credentials.get(seat.key), attachments, provider_candidates,
                 provider_deadline, request_id,
-                on_delta=(publish_seat_delta if callable(on_seat_delta) else None),
+                **({"on_delta": publish_seat_delta} if callable(on_seat_delta) else {}),
             )
             result = provider_result
             publish_seat_stage(seat.key, "PROVIDER_CALL_RETURNED")
@@ -3631,7 +3639,7 @@ def _run_parallel_standard_round(
             peer_review_context_by_seat=None,
             on_seat_result=None,
             on_seat_stage=child_stage,
-            on_seat_delta=child_delta,
+            **({"on_seat_delta": child_delta} if callable(on_seat_delta) else {}),
             _allow_parallel_standard=False,
         )
         row = next(
@@ -3785,7 +3793,7 @@ def _render_auditor_panel(progress: dict) -> None:
                     st.warning("هذا بث جزئي لم يصل إلى إجابة نهائية مؤكدة.")
         if progress.get("summary"):
             st.markdown("**ملخص Auditor**")
-            st.write(str(progress.get("summary")))
+            st.text(str(progress.get("summary")))
         findings = progress.get("findings") if isinstance(progress.get("findings"), list) else []
         for finding in findings:
             if isinstance(finding, dict):
@@ -7094,6 +7102,12 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 except Exception:
                     return
 
+            auditor_delta_kwargs = (
+                {"on_seat_delta": checkpoint_participant_delta}
+                if isinstance(checkpoint_context, dict) and checkpoint_context.get("auditor_seat") is not None
+                else {}
+            )
+
             def checkpoint_participant_result(raw_result: dict) -> None:
                 if not isinstance(raw_result, dict):
                     return
@@ -7235,7 +7249,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     independent_provider_context=False,
                     peer_review_context_by_seat=peer_review_context_by_seat,
                     on_seat_result=checkpoint_participant_result,
-                    on_seat_delta=checkpoint_participant_delta,
+                    **auditor_delta_kwargs,
                     on_seat_stage=checkpoint_participant_stage,
                 )
             elif normalized_selected_seat_keys is None:
@@ -7246,7 +7260,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_delta=checkpoint_participant_delta,
+                        **auditor_delta_kwargs,
                         on_seat_stage=checkpoint_participant_stage,
                     )
                 elif enforce_zero_cost_model_policy:
@@ -7255,7 +7269,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=True,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_delta=checkpoint_participant_delta,
+                        **auditor_delta_kwargs,
                         on_seat_stage=checkpoint_participant_stage,
                     )
                 else:
@@ -7263,7 +7277,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_delta=checkpoint_participant_delta,
+                        **auditor_delta_kwargs,
                         on_seat_stage=checkpoint_participant_stage,
                     )
             else:
@@ -7275,7 +7289,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_delta=checkpoint_participant_delta,
+                        **auditor_delta_kwargs,
                         on_seat_stage=checkpoint_participant_stage,
                     )
                 elif enforce_zero_cost_model_policy:
@@ -7285,7 +7299,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=True,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_delta=checkpoint_participant_delta,
+                        **auditor_delta_kwargs,
                         on_seat_stage=checkpoint_participant_stage,
                     )
                 else:
@@ -7294,7 +7308,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_delta=checkpoint_participant_delta,
+                        **auditor_delta_kwargs,
                         on_seat_stage=checkpoint_participant_stage,
                     )
             if participant_stage == "PEER_REVIEW_REVISION" and not peer_review_context_by_seat:
