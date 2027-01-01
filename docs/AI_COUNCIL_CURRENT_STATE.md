@@ -1185,3 +1185,16 @@ The section is read-only provenance and appears below the entire final answer. I
 - The only failure was the newly added source regression assertion. It searched for the substring `render_phase_total_ms`, which also appears inside the valid field name `pre_render_phase_total_ms`. The application calculation itself was not the failing assertion; no runtime or functional regression was reported.
 - The test is narrowed to reject only a call to `addDuration("render_phase_total_ms", ...)` inside the `renderStart === 0` branch. The first CI failure remains recorded and is not relabelled. A new exact-head CI run is required on the corrected commit.
 - No production source, UI, Auth/session, restore, History, Send, Voice, provider, database, secrets, billing, Cloudflare, permission or hosting change was made to address this test-only failure.
+
+
+## 2027-01-02 — Independent Live Auditor seat candidate
+
+- Owner direction: add a new logical in-room seat named **Auditor**. It receives participant answers immediately after each answer's existing durable checkpoint and updates an independent cumulative summary. The owner explicitly rejects reusing the Chairman's architecture, stateful interaction chain, rules or output schema.
+- This new instruction supersedes the historical 2026-12-29 decision to retire the old post-Request Auditor sidecar. It does not restore that sidecar; the new live observer is a separate implementation.
+- Starting protected Production HEAD: `f5591978f35b15bf83e63b1f7148162f4350d405`. Owner-supplied Runtime Identity matches this exact SHA, HOTFIX123 PASS, Runtime Match=True, Public Runtime Probe PASS, complete source bundle.
+- Candidate branch: `feat/independent-live-auditor-20270102`, based exactly on the Production SHA above. It adds a separate `live_auditor.py` using stateless Gemini `generateContent`, plain prose, and one cumulative refresh per saved participant answer. It does not import or call `chairman_interactions.py` or the progressive Chairman executor.
+- Auditor starts regardless of the Chairman toggle, consumes only copies of participant results after `PARTICIPANT_RESULT_SAVED`, and cannot gate, delay, rewrite or control participant/Chairman execution. It has its own executor and UI panel.
+- Existing Gemini Free key/project/model attestation and allowlist remain mandatory. No paid API/fallback, DeepSeek, Local Engine, new provider credential, secrets, billing, Cloudflare, Auth/RLS, schema or hosting changes.
+- Auditor's live report is process-local in this slice; it is deliberately not written through a stale detached full-conversation snapshot. Safe targeted durable storage remains separate work.
+- Candidate is not merged or deployed. Exact-head regression/packaging, mandatory continuity gate, reviews, relevant Mobile/Auth/Voice/RLS gates and post-merge Production/runtime verification remain required.
+- Immutable Acceptance Baseline remains `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`; never modify or re-anchor it.
