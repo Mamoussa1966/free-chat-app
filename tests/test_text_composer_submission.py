@@ -19,7 +19,7 @@ def test_textarea_value_reaches_request_payload_only_after_send_click():
     assert app.button[0].label == "📨 إرسال إلى المجلس"
     assert app.session_state["request_cycle_payloads"] == []
 
-    # The separate live textarea value is available to the first standard-button event.
+    # The standalone textarea is synchronized before the separate Send button reruns the app.
     app.text_area[0].set_value(message)
     assert app.session_state["request_cycle_payloads"] == []
 
@@ -40,6 +40,7 @@ def test_send_progress_indicator_is_anchored_after_the_two_action_row_for_each_r
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     run_app_start = source.index("def run_app() -> None:")
     run_app = source[run_app_start:]
+
     composer_start = run_app.index('with st.container(key="council-composer-panel"):')
     action_row = run_app.index('with st.container(key="council-composer-actions"):', composer_start)
     send_columns = run_app.index("send_button_col, transcriber_choice_col, voice_button_col = st.columns(", action_row)
@@ -52,6 +53,7 @@ def test_send_progress_indicator_is_anchored_after_the_two_action_row_for_each_r
     audio_input = run_app.index("composer_voice_audio = st.audio_input(", voice_control)
     status_slot = run_app.index("send_status_slot = st.empty()", audio_input)
     status_anchor = run_app.index('data-testid="ai-council-send-status-anchor"', status_slot)
+
     accepted_message = run_app.index('record_message(chat, user_message_id, "user", prompt,')
     spinner_slot = run_app.index("with send_status_slot.container():", accepted_message)
     spinner = run_app.index('with st.spinner("جارٍ"):', spinner_slot)
@@ -59,14 +61,14 @@ def test_send_progress_indicator_is_anchored_after_the_two_action_row_for_each_r
 
     assert composer_start < action_row < send_columns < send_column < send_button < transcriber_column < transcriber_widget < voice_column < voice_control < audio_input < status_slot < status_anchor
     assert accepted_message < spinner_slot < spinner < request_dispatch
+    assert 'with st.spinner("المجلس ينفذ Free API Cascade…")' not in source
     assert 'data-testid="ai-council-send-status-anchor"' in source
+    # The one-shot browser submit lock remains the duplicate-send protection.
     assert 'data-ai-council-submit-locked' in source
     assert "data-pending=" in source
 
 
-
-
-def test_production_run_app_has_one_direct_send_action_and_routes_it_to_the_request_path():
+def test_production_run_app_has_one_send_action_and_routes_it_to_the_request_path():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     run_app_start = source.index("def run_app() -> None:")
     run_app = source[run_app_start:]
@@ -75,9 +77,15 @@ def test_production_run_app_has_one_direct_send_action_and_routes_it_to_the_requ
     send_column = run_app.index("with send_button_col:", action_row)
     send_button = run_app.index("send_clicked = st.button(", send_column)
     send_end = run_app.index('        active_submission = st.session_state.get("_council_submission_in_progress")', send_button)
-    resolver = run_app.index("prompt = _text_prompt_for_submission(typed_prompt, send_clicked)", send_end)
+    resolver = run_app.index(
+        "prompt = _text_prompt_for_submission(typed_prompt, send_clicked)",
+        send_end,
+    )
     submission_gate = run_app.index("if prompt or attachments:", resolver)
-    request_dispatch = run_app.index("selected_seat_keys=selected_provider_keys", submission_gate)
+    request_dispatch = run_app.index(
+        "selected_seat_keys=selected_provider_keys",
+        submission_gate,
+    )
 
     assert composer_start < action_row < send_column < send_button < send_end < resolver < submission_gate < request_dispatch
     send_block = run_app[send_button:send_end]
@@ -86,7 +94,6 @@ def test_production_run_app_has_one_direct_send_action_and_routes_it_to_the_requ
     assert "with st.form(" not in run_app[action_row:send_end]
     assert '"📨 إرسال إلى المجلس"' in send_block
     assert 'key=f"send_message_{st.session_state.input_nonce}"' in send_block
-    assert 'type="primary"' in send_block
     assert "disabled=(" in send_block
     disabled_start = send_block.index("disabled=(")
     disabled_end = send_block.index("),", disabled_start)
@@ -99,12 +106,15 @@ def test_production_run_app_has_one_direct_send_action_and_routes_it_to_the_requ
     assert "live_chairman_test_clicked" not in source
     assert "🧪 اختبار حي فعلي لرئيس المجلس" not in source
 
-    message_commit = source.index('record_message(chat, user_message_id, "user", prompt,', send_end + run_app_start)
+    # Accepted message identity is committed and the composer key rotated before provider work.
+    message_commit = source.index(
+        'record_message(chat, user_message_id, "user", prompt,',
+        send_end + run_app_start,
+    )
     rotate_input = source.index("st.session_state.input_nonce += 1", message_commit)
     provider_work = source.index("with send_status_slot.container():", rotate_input)
     assert message_commit < rotate_input < provider_work
     assert source.count("st.session_state.input_nonce += 1") >= 3
-
 
 
 

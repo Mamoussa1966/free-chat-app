@@ -35,8 +35,12 @@ def local_council_app(tmp_path_factory):
         port = sock.getsockname()[1]
 
     base_url = f"http://127.0.0.1:{port}"
+    home = tmp_path_factory.mktemp("mobile-acceptance-home")
     log_path = tmp_path_factory.mktemp("mobile-acceptance") / "streamlit.log"
     env = os.environ.copy()
+    env["HOME"] = str(home)
+    env["USERPROFILE"] = str(home)
+    env["STREAMLIT_CONFIG_DIR"] = str(home / ".streamlit")
     env["STREAMLIT_BROWSER_GATHER_USAGE_STATS"] = "false"
     env.pop("SUPABASE_AUTH_ENABLED", None)
     env.pop("SUPABASE_URL", None)
@@ -47,7 +51,9 @@ def local_council_app(tmp_path_factory):
         "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
         "ANTHROPIC_API_KEY", "XAI_API_KEY", "GROK_API_KEY",
         "KIMI_API_KEY", "MOONSHOT_API_KEY", "DEEPSEEK_API_KEY",
-        "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
+        "GROQ_API_KEY", "GROQ_API_TOKEN", "CEREBRAS_API_KEY",
+        "OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
+        "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY",
         "AI_COUNCIL_EXTRA_AGENTS",
     ):
         env.pop(name, None)
@@ -236,6 +242,96 @@ def test_phone_touch_sends_latest_text_on_the_first_tap(isolated_single_click_co
             page.wait_for_timeout(500)
             assert accepted_marker.get_attribute("data-count") == "1"
             assert page.get_by_text(f"Accepted 1: {message}", exact=True).count() == 1
+        finally:
+            context.close()
+            browser.close()
+
+
+
+
+
+def test_production_main_accepts_a_phone_text_message_with_one_touch_and_no_models(local_council_app):
+    """Exercise main.py's real Send handler once, using user-only mode to prevent provider calls."""
+    from playwright.sync_api import sync_playwright
+
+    message = "PRODUCTION_MAIN_SINGLE_TOUCH_NO_MODEL_QA_20270101"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=1,
+            is_mobile=True,
+            has_touch=True,
+        )
+        port = urlsplit(local_council_app).port
+        assert port is not None
+
+        def allow_local_only(route):
+            parsed = urlsplit(route.request.url)
+            if (
+                parsed.scheme in ("http", "https")
+                and parsed.hostname in ("127.0.0.1", "localhost")
+                and parsed.port == port
+            ):
+                route.continue_()
+            else:
+                route.abort()
+
+        context.route("**/*", allow_local_only)
+        page = context.new_page()
+        try:
+            page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
+            participant_panel = page.locator(".st-key-council-participant-panel")
+            participant_panel.wait_for(state="visible", timeout=45_000)
+            expander = participant_panel.locator("details")
+            expander.wait_for(state="attached", timeout=10_000)
+            if not expander.evaluate("(element) => element.open"):
+                expander.locator("summary").tap()
+
+            save_only = participant_panel.get_by_role(
+                "checkbox",
+                name="حفظ الرسالة فقط دون إرسالها إلى نموذج",
+            )
+            save_only.wait_for(state="visible", timeout=10_000)
+            save_only.check()
+            participant_panel.get_by_text(
+                "الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.",
+                exact=False,
+            ).wait_for(state="visible", timeout=10_000)
+
+            composer = page.locator(".st-key-council-composer-panel textarea").first
+            composer.wait_for(state="visible", timeout=15_000)
+            send = page.get_by_role("button", name="📨 إرسال إلى المجلس")
+            send.wait_for(state="visible", timeout=10_000)
+            assert send.is_enabled(), "User-only mode must enable Send without provider credentials."
+
+            # Type into the actual production textarea and touch Send once without blurring.
+            composer.fill(message)
+            send_box = send.bounding_box()
+            assert send_box is not None, "Production Send button has no phone hit target."
+            page.touchscreen.tap(
+                send_box["x"] + send_box["width"] / 2,
+                send_box["y"] + send_box["height"] / 2,
+            )
+
+            history_message = page.locator(".st-key-council-history-panel").get_by_text(
+                message,
+                exact=True,
+            )
+            history_message.wait_for(state="visible", timeout=20_000)
+            page.wait_for_function(
+                """() => {
+                    const textarea = document.querySelector(".st-key-council-composer-panel textarea");
+                    return !!textarea && textarea.value === "";
+                }""",
+                timeout=15_000,
+            )
+            assert history_message.count() == 1
+            assert page.get_by_text(message, exact=True).count() == 1
+            assert participant_panel.get_by_text(
+                "الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.",
+                exact=False,
+            ).is_visible()
         finally:
             context.close()
             browser.close()
@@ -2225,7 +2321,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
 
 
 
-def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_council_app):
+def test_phone_voice_recorder_is_styled_beside_send_outside_the_form(local_council_app):
     """The original native Streamlit recorder works beside Send without internal CSS overrides."""
     import json
     from playwright.sync_api import sync_playwright
