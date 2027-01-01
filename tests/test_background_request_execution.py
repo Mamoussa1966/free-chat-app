@@ -240,3 +240,142 @@ def test_send_path_uses_background_worker_and_fragment_instead_of_blocking_norma
     worker_start = source.index("def _execute_background_council_request(")
     worker_end = source.index("def _start_background_council_request(", worker_start)
     assert "st.session_state" not in source[worker_start:worker_end]
+
+
+def test_background_auditor_progress_is_request_conversation_and_session_scoped():
+    main._BACKGROUND_REQUEST_JOBS["auditor-scope-request"] = {
+        "request_id": "auditor-scope-request",
+        "conversation_id": "auditor-scope-conversation",
+        "session_id": "auditor-scope-session",
+        "status": "RUNNING",
+        "phase": "REQUEST_QUEUED",
+        "snapshot": {},
+        "results": [],
+        "auditor_progress": {},
+    }
+    try:
+        main._publish_background_auditor_progress(
+            "auditor-scope-request",
+            "auditor-scope-conversation",
+            "auditor-scope-session",
+            {
+                "status": "STREAMING",
+                "request_id": "auditor-scope-request",
+                "preview": "Independent summary so far.",
+                "source_count": 1,
+                "update_count": 1,
+            },
+        )
+        exact = main._background_request_job_snapshot(
+            "auditor-scope-request",
+            "auditor-scope-conversation",
+            "auditor-scope-session",
+        )
+        assert exact["auditor_progress"]["preview"] == "Independent summary so far."
+        main._publish_background_auditor_progress(
+            "auditor-scope-request",
+            "different-conversation",
+            "auditor-scope-session",
+            {"status": "FAILED", "preview": "must not cross session"},
+        )
+        fresh = main._background_request_job_snapshot(
+            "auditor-scope-request",
+            "auditor-scope-conversation",
+            "auditor-scope-session",
+        )
+        assert fresh["auditor_progress"]["preview"] == "Independent summary so far."
+        assert main._background_request_job_snapshot(
+            "auditor-scope-request",
+            "auditor-scope-conversation",
+            "different-session",
+        ) is None
+    finally:
+        main._BACKGROUND_REQUEST_JOBS.pop("auditor-scope-request", None)
+
+
+def test_auditor_snapshot_merges_without_replacing_chairman_or_participant_results():
+    chat = _chat()
+    chat["request_records"][0]["results"] = [{"seat": "groq_cloud", "content": "kept"}]
+    chat["request_records"][0]["synthesis"] = {
+        "chairman": {"status": "READY", "executive_summary": "Chairman remains unchanged."}
+    }
+    snapshot = _chat()
+    snapshot["request_records"][0]["results"] = [{"seat": "groq_cloud", "content": "kept"}]
+    snapshot["request_records"][0]["synthesis"] = {
+        "chairman": {"status": "READY", "executive_summary": "Chairman remains unchanged."},
+        "auditor": {
+            "schema": "ai-council-live-auditor/v1",
+            "status": "FINAL_READY",
+            "summary": "Auditor's independent summary.",
+            "source_count": 1,
+        },
+    }
+
+    assert main._merge_background_auditor_result(
+        chat, snapshot, "background-request"
+    )
+    record = chat["request_records"][0]
+    assert record["synthesis"]["chairman"]["executive_summary"] == "Chairman remains unchanged."
+    assert record["synthesis"]["auditor"]["summary"] == "Auditor's independent summary."
+    assert record["results"][0]["content"] == "kept"
+
+
+def test_auditor_result_waits_for_parent_request_terminal_state_before_persistence():
+    chat = _chat()
+    chat["request_records"][0]["synthesis"] = {
+        "chairman": {"status": "READY", "executive_summary": "Preserve Chairman."}
+    }
+    main._BACKGROUND_REQUEST_JOBS["auditor-persist-request"] = {
+        "request_id": "auditor-persist-request",
+        "conversation_id": "background-conversation",
+        "session_id": "background-session",
+        "status": "RUNNING",
+        "snapshot": {},
+        "auditor_progress": {},
+    }
+    context = {
+        "storage_enabled": False,
+        "canonical_session_transport": None,
+        "live_auditor_persist_lock": threading.RLock(),
+    }
+    outcome = {
+        "request_id": "auditor-persist-request",
+        "round": 1,
+        "status": "FINAL_READY",
+        "summary": "Auditor completes independently.",
+        "source_count": 2,
+        "update_count": 2,
+        "model_calls": 2,
+        "final_snapshot_received": True,
+    }
+    try:
+        saved = main._save_live_auditor_outcome(
+            "auditor-persist-request",
+            "background-conversation",
+            "background-session",
+            chat,
+            context,
+            outcome,
+        )
+        assert saved is False
+        assert context["live_auditor_pending_result"]["summary"] == "Auditor completes independently."
+        assert "auditor" not in chat["request_records"][0]["synthesis"]
+
+        with main._BACKGROUND_REQUEST_JOBS_LOCK:
+            main._BACKGROUND_REQUEST_JOBS["auditor-persist-request"]["status"] = "COMPLETED"
+        pending = context.pop("live_auditor_pending_result")
+        saved = main._save_live_auditor_outcome(
+            "auditor-persist-request",
+            "background-conversation",
+            "background-session",
+            chat,
+            context,
+            pending,
+        )
+        assert saved is True
+        synthesis = chat["request_records"][0]["synthesis"]
+        assert synthesis["chairman"]["executive_summary"] == "Preserve Chairman."
+        assert synthesis["auditor"]["summary"] == "Auditor completes independently."
+        assert synthesis["auditor"]["storage_status"] == "SESSION_ONLY"
+    finally:
+        main._BACKGROUND_REQUEST_JOBS.pop("auditor-persist-request", None)
