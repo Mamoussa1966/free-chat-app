@@ -1103,3 +1103,10 @@ SHA-256 sidecar: `evidence/continuation/20261217-owner-closed-topics-no-reopen-g
 - Five-day report and digest: evidence/continuation/20261229-five-day-engineering-retrospective-20261224-28.md; SHA-256 8b9ca74d5f681501b07e0627d99abdb5aa7e562cb87f92e4f3c2cfdad325494a.
 - Evidence branch pointer before this last pointer-only sync: 494e25c2b182e6fc0f83a01c917ce1d84baa19f2. This is an evidence branch commit, never a Production commit.
 - Existing daily, weekly-roadmap and weekly-health automations were updated by instruction append only. Their enabled state, flexible cadence, Asia/Riyadh timezone and report-only/read-only boundaries remain unchanged. Daily update response confirmed SUCCESS; Weekly Roadmap and Weekly Health prompt suffixes were independently read back.
+
+
+## Owner clarification — immutable Baseline and 2027-01-01 continuity checkpoint
+
+The Acceptance Baseline is pinned and immutable. Do not edit, append to, re-anchor, replace or rewrite its historical Production SHA, blob, or acceptance text. The 2026-11-30 date and historical Production SHA in its header describe that baseline checkpoint and do not represent today's Production. Later operational facts must be recorded in append-only evidence-branch notes, the derived Current State JSON/action ledger, and a matching Issue #79 comment. This owner clarification supersedes any older procedural wording in this protocol that says to update the Baseline.
+
+Latest reviewed Production: `7fb29953f1b63255b2b23cd9973900a25702337d`. Current checkpoint details: `evidence/continuation/20270101-executive-quality-performance-checkpoint.md`. Do not repeat successful checks; preserve strict $0 and all Council, history, Auth/RLS, provider and Message→Request→Round invariants.
