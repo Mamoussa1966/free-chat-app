@@ -62,7 +62,7 @@ def test_deepseek_payload_and_identity_attestation_are_fail_closed():
 
     def fake_post(endpoint, headers, payload, timeout, deadline, retries=None):
         seen.update(payload)
-        return {"model": "deepseek-v4-flash-0731", "choices": [{"message": {"content": "OK"}}]}
+        return {"model": "deepseek-v4-flash-0731", "choices": [{"message": {"content": "OK"}, "finish_reason": "stop"}]}
 
     with patch("providers._post", side_effect=fake_post):
         result = providers.call_seat(
