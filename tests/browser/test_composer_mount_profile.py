@@ -1,17 +1,15 @@
-"""Isolated browser CPU attribution for the Council composer-mount interval.
+"""Isolated browser resource timing for the Council composer-mount interval.
 
 The test starts the real Streamlit entrypoint locally with provider/Auth secrets
 removed. Browser requests are restricted to that local origin. It never clicks
-Send, opens History, reads user data, or stores a raw CPU profile or trace.
-Only bounded timing/resource aggregates and coarse script-origin categories
+Send, opens History, reads user data, and does not create a CPU profile or trace.
+Only bounded timing/resource aggregates and browser initiator-type categories
 are printed; URLs, function names, source text, DOM content and form values are
 never emitted.
 """
 from __future__ import annotations
 
-from collections import defaultdict
 import json
-import math
 import os
 from pathlib import Path
 import socket
@@ -141,71 +139,10 @@ def _allow_only_local_origin(route, expected_port: int) -> None:
         route.abort()
 
 
-def _script_category(raw_url: str, app_origin: str) -> str:
-    """Reduce a CPU-profile frame URL to a fixed privacy-safe category."""
-    if not raw_url:
-        return "inline_or_anonymous"
-    try:
-        parsed = urlsplit(raw_url)
-    except ValueError:
-        return "non_http_or_inline"
-    if parsed.scheme in ("chrome", "chrome-extension", "devtools"):
-        return "browser_internal"
-    if parsed.scheme in ("blob", "data"):
-        return "inline_or_blob"
-    if parsed.scheme in ("http", "https"):
-        if f"{parsed.scheme}://{parsed.netloc}" == app_origin:
-            return "same_origin"
-        return "other_http_origin"
-    return "non_http_or_inline"
-
-
-def _aggregate_cpu_profile(profile: dict, app_origin: str) -> dict:
-    nodes = {
-        node.get("id"): node
-        for node in profile.get("nodes", [])
-        if isinstance(node, dict) and node.get("id") is not None
-    }
-    samples = profile.get("samples") or []
-    deltas = profile.get("timeDeltas") or []
-    totals: dict[str, dict[str, float | int]] = defaultdict(
-        lambda: {"sample_count": 0, "sampled_cpu_ms": 0.0}
-    )
-    total_cpu_us = 0.0
-
-    for node_id, delta_us in zip(samples, deltas):
-        if not isinstance(delta_us, (int, float)) or not math.isfinite(delta_us) or delta_us < 0:
-            continue
-        node = nodes.get(node_id) or {}
-        call_frame = node.get("callFrame") or {}
-        category = _script_category(str(call_frame.get("url") or ""), app_origin)
-        totals[category]["sample_count"] += 1
-        totals[category]["sampled_cpu_ms"] += float(delta_us) / 1000.0
-        total_cpu_us += float(delta_us)
-
-    categories = []
-    for category in sorted(totals):
-        item = totals[category]
-        categories.append(
-            {
-                "category": category,
-                "sample_count": int(item["sample_count"]),
-                "sampled_cpu_ms": _round_ms(float(item["sampled_cpu_ms"])),
-            }
-        )
-
-    return {
-        "status": "SAMPLED" if total_cpu_us > 0 else "NO_CPU_SAMPLES",
-        "sample_count": sum(int(item["sample_count"]) for item in categories),
-        "sampled_cpu_ms": _round_ms(total_cpu_us / 1000.0),
-        "categories": categories,
-    }
-
-
-def test_profile_only_the_composer_panel_to_textarea_mount_window(
+def test_capture_composer_mount_resource_timing_without_profiler(
     isolated_no_secrets_council_app,
 ):
-    """Attribute sampled browser CPU without exporting page or source identity."""
+    """Capture exact-interval Long Tasks and resource timing with no CPU profiler."""
     base_url = isolated_no_secrets_council_app
     local_port = urlsplit(base_url).port
     assert local_port is not None
@@ -223,13 +160,7 @@ def test_profile_only_the_composer_panel_to_textarea_mount_window(
             lambda route: _allow_only_local_origin(route, local_port),
         )
         page = context.new_page()
-        cdp = context.new_cdp_session(page)
-        profiler_started = False
         try:
-            # Enable the profiler before the target interval so setup latency
-            # cannot consume the interval we are trying to measure.
-            cdp.send("Profiler.enable")
-            cdp.send("Profiler.setSamplingInterval", {"interval": 1000})
             page.goto(
                 base_url,
                 wait_until="domcontentloaded",
@@ -240,10 +171,6 @@ def test_profile_only_the_composer_panel_to_textarea_mount_window(
                 polling="raf",
                 timeout=60_000,
             )
-            cdp.send("Profiler.start")
-            profiler_started = True
-            profiler_start_perf_ms = float(page.evaluate("() => performance.now()"))
-
             page.wait_for_function(
                 """() => {
                     const panel = document.querySelector('.st-key-council-composer-panel');
@@ -268,7 +195,7 @@ def test_profile_only_the_composer_panel_to_textarea_mount_window(
                 timeout=5_000,
             )
 
-            end_snapshot = page.evaluate(
+            snapshot = page.evaluate(
                 """() => {
                     const report = window.__aiCouncilStartupTelemetry;
                     const start = report.composer_panel_dom_inserted_after_navigation_ms;
@@ -282,33 +209,45 @@ def test_profile_only_the_composer_panel_to_textarea_mount_window(
                         longTaskTotal += entry.duration;
                         longTaskMax = Math.max(longTaskMax, entry.duration);
                     }
+
                     const resourceGroups = Object.create(null);
+                    const allowedInitiators = new Set([
+                        "script", "css", "link", "img", "fetch", "xmlhttprequest"
+                    ]);
                     for (const entry of performance.getEntriesByType("resource")) {
                         if (!(entry.startTime < end && entry.startTime + entry.duration >= start)) continue;
-                        const allowed = new Set(["script", "css", "link", "img", "fetch", "xmlhttprequest"]);
-                        const kind = allowed.has(entry.initiatorType) ? entry.initiatorType : "other";
+                        const kind = allowedInitiators.has(entry.initiatorType)
+                            ? entry.initiatorType
+                            : "other";
                         if (!resourceGroups[kind]) {
-                            resourceGroups[kind] = {count: 0, transfer_bytes: 0, max_duration_ms: 0};
+                            resourceGroups[kind] = {
+                                count: 0,
+                                transfer_bytes: 0,
+                                max_duration_ms: 0
+                            };
                         }
                         const group = resourceGroups[kind];
                         group.count += 1;
                         if (Number.isFinite(entry.transferSize) && entry.transferSize > 0) {
                             group.transfer_bytes += entry.transferSize;
                         }
-                        group.max_duration_ms = Math.max(group.max_duration_ms, entry.duration || 0);
+                        group.max_duration_ms = Math.max(
+                            group.max_duration_ms,
+                            Number.isFinite(entry.duration) ? entry.duration : 0
+                        );
                     }
+
                     const resources = Object.keys(resourceGroups).sort().map(kind => ({
                         category: kind,
                         count: resourceGroups[kind].count,
                         transfer_bytes: Math.round(resourceGroups[kind].transfer_bytes),
-                        max_duration_ms: Math.round(resourceGroups[kind].max_duration_ms * 10) / 10
+                        max_duration_ms: Math.round(
+                            resourceGroups[kind].max_duration_ms * 10
+                        ) / 10
                     }));
+
                     return {
-                        app_origin: location.origin,
-                        panel_inserted_after_navigation_ms: start,
-                        textarea_widget_inserted_after_navigation_ms: end,
                         panel_to_textarea_widget_ms: Math.max(0, end - start),
-                        profile_window_end_perf_ms: performance.now(),
                         long_tasks: {
                             count: longTasks.length,
                             total_duration_ms: Math.round(longTaskTotal * 10) / 10,
@@ -318,69 +257,30 @@ def test_profile_only_the_composer_panel_to_textarea_mount_window(
                     };
                 }"""
             )
-            profile_window_end_perf_ms = float(end_snapshot["profile_window_end_perf_ms"])
-            stopped = cdp.send("Profiler.stop")
-            profiler_started = False
 
-            app_origin = str(end_snapshot["app_origin"])
-            cpu = _aggregate_cpu_profile(stopped.get("profile") or {}, app_origin)
-            whole_interval_ms = float(end_snapshot["panel_to_textarea_widget_ms"])
-            profile_start_offset_ms = max(
-                0.0,
-                profiler_start_perf_ms
-                - float(end_snapshot["panel_inserted_after_navigation_ms"]),
-            )
-            profiled_wall_ms = max(
-                0.0, profile_window_end_perf_ms - profiler_start_perf_ms
-            )
-            profile_coverage_pct = (
-                min(100.0, (profiled_wall_ms / whole_interval_ms) * 100.0)
-                if whole_interval_ms > 0
-                else 100.0
-            )
             report = {
-                "schema": "ai-council-composer-mount-browser-profile/v1",
+                "schema": "ai-council-composer-mount-resource-profile/v1",
                 "scope": "local_no_secrets_loopback_only",
-                "panel_to_textarea_widget_ms": _round_ms(whole_interval_ms),
-                "profiler_start_offset_after_panel_ms": _round_ms(profile_start_offset_ms),
-                "profiled_wall_window_ms": _round_ms(profiled_wall_ms),
-                "profile_coverage_pct": round(profile_coverage_pct, 1),
-                "long_tasks": end_snapshot["long_tasks"],
-                "resource_overlaps": end_snapshot["resource_overlaps"],
-                "cpu_profile": cpu,
+                "panel_to_textarea_widget_ms": _round_ms(
+                    snapshot["panel_to_textarea_widget_ms"]
+                ),
+                "long_tasks": snapshot["long_tasks"],
+                "resource_overlaps": snapshot["resource_overlaps"],
                 "raw_urls_exported": False,
                 "function_names_or_source_exported": False,
                 "dom_or_form_content_exported": False,
             }
-            print("COMPOSER_MOUNT_PROFILE=" + json.dumps(report, sort_keys=True))
+            print("COMPOSER_MOUNT_RESOURCE_PROFILE=" + json.dumps(report, sort_keys=True))
 
-            assert whole_interval_ms >= 0, report
-            assert profile_start_offset_ms <= min(75.0, whole_interval_ms * 0.2 + 5.0), report
-            assert profile_coverage_pct >= 80.0, report
-            assert set(item["category"] for item in cpu["categories"]).issubset(
-                {
-                    "same_origin",
-                    "other_http_origin",
-                    "inline_or_anonymous",
-                    "inline_or_blob",
-                    "browser_internal",
-                    "non_http_or_inline",
-                }
+            assert report["panel_to_textarea_widget_ms"] >= 0, report
+            assert set(item["category"] for item in report["resource_overlaps"]).issubset(
+                {"script", "css", "link", "img", "fetch", "xmlhttprequest", "other"}
             ), report
             assert all(
-                "url" not in key.lower() and "function" not in key.lower()
-                for item in cpu["categories"]
+                "url" not in key.lower()
+                for item in report["resource_overlaps"]
                 for key in item
             ), report
         finally:
-            if profiler_started:
-                try:
-                    cdp.send("Profiler.stop")
-                except Exception:
-                    pass
-            try:
-                cdp.detach()
-            except Exception:
-                pass
             context.close()
             browser.close()

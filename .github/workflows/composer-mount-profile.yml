@@ -1,4 +1,4 @@
-name: Isolated composer-mount browser CPU profile
+name: Isolated composer-mount browser resource profile
 
 on:
   pull_request:
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   isolated-browser-profile:
     if: github.repository == 'Mamoussa1966/free-chat-app'
-    name: Isolated browser / composer mount CPU attribution
+    name: Isolated browser / composer mount resource timing
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,6 +39,6 @@ jobs:
           python -m pip install -r requirements.txt "playwright==1.64.1"
           python -m playwright install --with-deps chromium
 
-      - name: Profile the local no-secrets Council UI
+      - name: Measure local no-secrets Council resource timing
         run: |
           pytest -q -s tests/browser/test_composer_mount_profile.py
