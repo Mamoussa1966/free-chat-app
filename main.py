@@ -10769,6 +10769,56 @@ def _build_runtime_diagnostics_payload(
         "identity_validation_status": identity_validation_status,
         "identity_validation_seconds": identity_validation_seconds,
         "payload_assembly_seconds": payload_assembly_seconds,
+        "startup_module_handoff": {
+            "schema": (
+                "ai-council-startup-module-handoff/v1"
+                if isinstance(attestation.get("startup_module_handoff_diagnostics"), dict)
+                and attestation["startup_module_handoff_diagnostics"].get("schema")
+                == "ai-council-startup-module-handoff/v1"
+                else "NOT_AVAILABLE"
+            ),
+            "status": (
+                attestation["startup_module_handoff_diagnostics"].get("status")
+                if isinstance(attestation.get("startup_module_handoff_diagnostics"), dict)
+                and attestation["startup_module_handoff_diagnostics"].get("status")
+                in {
+                    "SAME_THREAD_MEASURED", "THREAD_CHANGED",
+                    "THREAD_ID_UNAVAILABLE", "THREAD_CPU_UNAVAILABLE",
+                    "NOT_PROVEN",
+                }
+                else "NOT_AVAILABLE"
+            ),
+            "wall_seconds": (
+                attestation["startup_module_handoff_diagnostics"].get("wall_seconds")
+                if isinstance(attestation.get("startup_module_handoff_diagnostics"), dict)
+                and isinstance(attestation["startup_module_handoff_diagnostics"].get("wall_seconds"), (int, float))
+                and not isinstance(attestation["startup_module_handoff_diagnostics"].get("wall_seconds"), bool)
+                and 0 <= attestation["startup_module_handoff_diagnostics"]["wall_seconds"] <= 86400
+                else None
+            ),
+            "same_thread": (
+                attestation["startup_module_handoff_diagnostics"].get("same_thread")
+                if isinstance(attestation.get("startup_module_handoff_diagnostics"), dict)
+                and isinstance(attestation["startup_module_handoff_diagnostics"].get("same_thread"), bool)
+                else None
+            ),
+            "thread_cpu_seconds": (
+                attestation["startup_module_handoff_diagnostics"].get("thread_cpu_seconds")
+                if isinstance(attestation.get("startup_module_handoff_diagnostics"), dict)
+                and isinstance(attestation["startup_module_handoff_diagnostics"].get("thread_cpu_seconds"), (int, float))
+                and not isinstance(attestation["startup_module_handoff_diagnostics"].get("thread_cpu_seconds"), bool)
+                and 0 <= attestation["startup_module_handoff_diagnostics"]["thread_cpu_seconds"] <= 86400
+                else None
+            ),
+            "process_cpu_seconds": (
+                attestation["startup_module_handoff_diagnostics"].get("process_cpu_seconds")
+                if isinstance(attestation.get("startup_module_handoff_diagnostics"), dict)
+                and isinstance(attestation["startup_module_handoff_diagnostics"].get("process_cpu_seconds"), (int, float))
+                and not isinstance(attestation["startup_module_handoff_diagnostics"].get("process_cpu_seconds"), bool)
+                and 0 <= attestation["startup_module_handoff_diagnostics"]["process_cpu_seconds"] <= 86400
+                else None
+            ),
+        },
         "integrity_checks_skipped": False,
     }
     runtime_telemetry_json = json.dumps(
@@ -15782,6 +15832,73 @@ def _startup_phase_snapshot(session_state) -> dict:
 
 
 
+
+def _startup_module_handoff_diagnostics(
+    *,
+    module_ready_monotonic: object,
+    module_ready_thread_id: object,
+    module_ready_thread_cpu_seconds: object,
+    module_ready_process_cpu_seconds: object,
+    run_app_started_monotonic: object,
+    run_app_thread_id: object,
+    run_app_thread_cpu_seconds: object,
+    run_app_process_cpu_seconds: object,
+) -> dict:
+    """Separate the module-ready handoff wall time from CPU consumed before run_app."""
+    def _delta(start_value: object, end_value: object) -> float | None:
+        if (
+            isinstance(start_value, bool)
+            or isinstance(end_value, bool)
+            or not isinstance(start_value, (int, float))
+            or not isinstance(end_value, (int, float))
+        ):
+            return None
+        start = float(start_value)
+        end = float(end_value)
+        if not (0.0 <= start <= end < float("inf")):
+            return None
+        return round(end - start, 4)
+
+    wall_seconds = _delta(module_ready_monotonic, run_app_started_monotonic)
+    process_cpu_seconds = _delta(
+        module_ready_process_cpu_seconds,
+        run_app_process_cpu_seconds,
+    )
+    valid_thread_ids = (
+        isinstance(module_ready_thread_id, int)
+        and not isinstance(module_ready_thread_id, bool)
+        and isinstance(run_app_thread_id, int)
+        and not isinstance(run_app_thread_id, bool)
+    )
+    same_thread = (
+        module_ready_thread_id == run_app_thread_id
+        if valid_thread_ids else None
+    )
+    thread_cpu_seconds = (
+        _delta(module_ready_thread_cpu_seconds, run_app_thread_cpu_seconds)
+        if same_thread is True else None
+    )
+    if wall_seconds is None or process_cpu_seconds is None:
+        status = "NOT_PROVEN"
+    elif same_thread is None:
+        status = "THREAD_ID_UNAVAILABLE"
+    elif same_thread is False:
+        status = "THREAD_CHANGED"
+    elif thread_cpu_seconds is None:
+        status = "THREAD_CPU_UNAVAILABLE"
+    else:
+        status = "SAME_THREAD_MEASURED"
+
+    return {
+        "schema": "ai-council-startup-module-handoff/v1",
+        "status": status,
+        "wall_seconds": wall_seconds,
+        "same_thread": same_thread,
+        "thread_cpu_seconds": thread_cpu_seconds,
+        "process_cpu_seconds": process_cpu_seconds,
+    }
+
+
 def run_app() -> None:
     # This is the current Streamlit script-run timestamp, not the long-lived
     # Python server process birth time. It advances on each full app rerun.
@@ -15791,6 +15908,25 @@ def run_app() -> None:
         .replace("+00:00", "Z")
     )
     run_app_started_monotonic = _startup_timing_clock.perf_counter()
+    run_app_thread_id = threading.get_ident()
+    try:
+        run_app_thread_cpu_seconds = _startup_timing_clock.thread_time()
+    except (AttributeError, OSError):
+        run_app_thread_cpu_seconds = None
+    try:
+        run_app_process_cpu_seconds = _startup_timing_clock.process_time()
+    except (AttributeError, OSError):
+        run_app_process_cpu_seconds = None
+    startup_module_handoff_diagnostics = _startup_module_handoff_diagnostics(
+        module_ready_monotonic=_MAIN_MODULE_READY_MONOTONIC,
+        module_ready_thread_id=_MAIN_MODULE_READY_THREAD_ID,
+        module_ready_thread_cpu_seconds=_MAIN_MODULE_READY_THREAD_CPU_SECONDS,
+        module_ready_process_cpu_seconds=_MAIN_MODULE_READY_PROCESS_CPU_SECONDS,
+        run_app_started_monotonic=run_app_started_monotonic,
+        run_app_thread_id=run_app_thread_id,
+        run_app_thread_cpu_seconds=run_app_thread_cpu_seconds,
+        run_app_process_cpu_seconds=run_app_process_cpu_seconds,
+    )
     _startup_phase_begin_run(
         st.session_state,
         app_script_execution_started_at_utc,
@@ -15859,6 +15995,7 @@ def run_app() -> None:
     runtime_attestation["run_app_entry_delay_seconds"] = round(
         max(0.0, run_app_started_monotonic - _MAIN_MODULE_READY_MONOTONIC), 4
     )
+    runtime_attestation["startup_module_handoff_diagnostics"] = startup_module_handoff_diagnostics
     st.session_state["_hotfix16430_runtime_attestation"] = runtime_attestation
     # HOTFIX164.19: intercept the forensic page before normal state hydration,
     # health checks, provider configuration, context rebuilding, or audit tests.
@@ -17637,6 +17774,16 @@ _MAIN_MODULE_READY_MONOTONIC = _startup_timing_clock.perf_counter()
 _MAIN_MODULE_READY_AT_UTC = (
     _startup_datetime.now(_startup_timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 )
+_MAIN_MODULE_READY_THREAD_ID = threading.get_ident()
+try:
+    _MAIN_MODULE_READY_THREAD_CPU_SECONDS = _startup_timing_clock.thread_time()
+except (AttributeError, OSError):
+    _MAIN_MODULE_READY_THREAD_CPU_SECONDS = None
+try:
+    _MAIN_MODULE_READY_PROCESS_CPU_SECONDS = _startup_timing_clock.process_time()
+except (AttributeError, OSError):
+    _MAIN_MODULE_READY_PROCESS_CPU_SECONDS = None
+
 
 
 if __name__ == "__main__":
