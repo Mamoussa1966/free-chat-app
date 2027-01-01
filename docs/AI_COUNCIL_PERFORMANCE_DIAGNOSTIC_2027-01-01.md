@@ -136,3 +136,29 @@ This establishes a first-run restore/session path as a measurable contributor in
 - No further application source change is justified by these timings. Runtime report builder/hash is fast; click-to-report control is ~1.96s; full History loading is dominated by ID listing + snapshot batch reads + hydration, while visible list rendering is ~0.06–0.08s.
 - Any future History performance architecture must retain complete, owner-validated canonical records for every action requiring them or explicitly redesign and regression-test those consumers. Do not mutate `st.session_state.chats` into summary-only records as a quick optimization.
 - The Council room, provider calls, prompts, participant response bytes, Message→Request→Round, Chairman/Auditor behavior, Send, attachments and voice remain unchanged. Strict $0; no secrets, billing, permissions, Cloudflare, Supabase data/schema/Auth/RLS, or hosting settings changed. Immutable Acceptance Baseline unchanged.
+ 
+## Owner Runtime Identity update — PID 246 — 2027-01-01
+
+### Exact live source and deployment
+
+- The owner supplied a fresh in-app Runtime Identity for protected Production \`f0147564c8f4b4885a132e54bd4a15bb973c3dc8\`, source \`git_rev_parse_HEAD\`, branch \`gitops-v0.4-final\`.
+- HOTFIX123 Release Identity Gate = PASS; Frozen Provider remains \`V22.1-HOTFIX123.2-SINGLE-REQUEST-DETERMINISM-LIVE-CASCADE\`; Runtime Match=True.
+- V26.3 authoritative persistence, Message→Request→Round and HOTFIX145 core remain present. Source bundle is complete; Public Runtime Probe PASS and matches the runtime attestation.
+- Runtime diagnostics construction took \`0.0142s\`; full public Runtime Identity build \`0.0138s\`; identity validation PASS; payload assembly \`0.0003s\`; integrity checks were not skipped.
+- Protected Production post-merge checks on \`f0147564...\` are green. This is a documentation-only successor to the application source SHA proven by the prior report; the owner’s current PID 246 identity directly closes the new runtime SHA.
+
+### Startup interval interpretation
+
+- Process start: \`2027-01-01T02:26:05Z\`; import start \`02:26:10.849Z\`; import completion \`02:26:11.237Z\`; module-ready \`02:26:11.248Z\`; first script entry \`02:26:55.419Z\`.
+- Main module import duration is \`0.3883s\`; module definition duration is \`0.011s\`; module-ready → first app-script entry is \`44.1707s\` (reported rounded as \`44.171s\`).
+- The source places \`_MAIN_MODULE_READY_MONOTONIC\` and its UTC timestamp at the module tail immediately before the \`if __name__ == "__main__": run_app()\` call. Thus this interval is **not** main-module import duration, and it is not one of the measured in-app phases. The supplied report does not distinguish thread scheduling / Streamlit runner handoff from CPU work occurring between the two timestamps.
+- The first script contained three auth-related/intermediate runs (AUTH_BLOCKED, RERUN_OR_ABORT_UNCLASSIFIED, AUTH_BLOCKED) before the first completed room run. The first room run completed in \`1.5727s\`; it included one \`latest_saved_conversation_restore=ERROR\` (\`1.3665s\`). A later run completed in \`0.0752s\`; restore was SKIPPED. Do not call that earlier restore PASS or infer its exact underlying failure from the generic status.
+- History remained \`DEFERRED\`; no full-history load was triggered. Runtime identity build remains fast. The user should not be asked to extract Browser telemetry fields that were not part of the Runtime Identity report they supplied.
+
+### Narrow diagnostic candidate
+
+- Candidate branch: \`perf/startup-runner-handoff-diagnostics-20270101\`, exact Production base \`f0147564c8f4b4885a132e54bd4a15bb973c3dc8\`.
+- Measurement-only addition records the module-ready → \`run_app()\` entry wall-clock interval, same-thread CPU interval (only if both timestamps are from the same thread), process CPU interval, and a boolean same-thread indicator. Raw thread IDs are not exported.
+- The new fixed-schema projection is attached to the existing Runtime diagnostics build telemetry JSON; legacy Runtime source identity JSON remains final, and the existing report format / identity hashing / fail-closed checks remain intact.
+- Three focused tests cover same-thread measurement, thread change without comparing different thread CPU clocks, and unavailable/reversed clock inputs. No UI, rendering, lifecycle, provider dispatch, Auth, restore, persistence, History, voice, Send or Council behavior is altered.
+- The measurements do not label a 44-second interval as a fault or automatically infer CPU saturation. They provide enough independent clock evidence to classify the next owner report without requesting unavailable browser-only fields.
