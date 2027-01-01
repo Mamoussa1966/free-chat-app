@@ -4456,7 +4456,22 @@ def _execute_background_council_request(
         if str(seat.key) in {str(key).strip() for key in (selected_seat_keys or ()) if str(key).strip()}
     ]
     auditor_participants = [{"seat_key": seat.key, "provider": seat.name, "label": seat.label} for seat in selected_available]
-    auditor_seat = AuditorSeat(request_id, _authoritative_round_base(worker_chat), user_prompt, selected_participants=auditor_participants, rounds=rounds)
+    # The Request already reserved its canonical first Round before this worker
+    # starts. Read that immutable reservation; asking for the next conversation
+    # ordinal here would incorrectly advance the Auditor to a phantom Round.
+    auditor_request_record = next(
+        (
+            row for row in reversed(worker_chat.get("request_records", []))
+            if isinstance(row, dict)
+            and str(row.get("request_id") or "").strip() == str(request_id or "").strip()
+        ),
+        {},
+    )
+    try:
+        auditor_round_no = int(auditor_request_record.get("canonical_round_base") or 1)
+    except (TypeError, ValueError):
+        auditor_round_no = 1
+    auditor_seat = AuditorSeat(request_id, auditor_round_no, user_prompt, selected_participants=auditor_participants)
     checkpoint_context["auditor_seat"] = auditor_seat
     _publish_background_auditor_progress(request_id, str(worker_chat.get("conversation_id") or ""), str(worker_chat.get("session_id") or ""), auditor_seat.snapshot())
 
