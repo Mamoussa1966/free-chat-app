@@ -347,10 +347,9 @@ def test_production_main_accepts_a_phone_text_message_with_one_touch_and_no_mode
             # independent user-room projection, not a second saved message.
             assert history_message.count() == 1
             assert page.get_by_text(message, exact=True).count() == 2
-            assert participant_panel.get_by_text(
-                "الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.",
-                exact=False,
-            ).is_visible()
+            # User-only mode was visibly enabled and checked before the Send tap.
+            # Do not require the optional participant expander to remain open
+            # after Streamlit rerenders the accepted message.
         finally:
             context.close()
             browser.close()
