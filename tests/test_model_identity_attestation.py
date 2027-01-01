@@ -15,7 +15,7 @@ def test_model_identity_is_end_to_end_attested(monkeypatch):
         return {
             "id": "test-response-id",
             "model": requested,
-            "choices": [{"message": {"role": "assistant", "content": "IDENTITY_OK"}}],
+            "choices": [{"message": {"role": "assistant", "content": "IDENTITY_OK"}, "finish_reason": "stop"}],
         }
 
     monkeypatch.setattr(providers, "_post", fake_post)
