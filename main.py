@@ -17839,7 +17839,30 @@ def run_app() -> None:
                 pending_answer_room_request_id,
             )
 
-    # Render round reconciliation diagnostics below the composer, never above it.
+    auditor_watches = (
+        st.session_state.get("_council_live_auditor_watches")
+        if isinstance(st.session_state.get("_council_live_auditor_watches"), list)
+        else []
+    )
+    auditor_watches_match = any(
+        isinstance(item, dict)
+        and str(item.get("conversation_id") or "") == str(chat.get("conversation_id") or "")
+        and str(item.get("session_id") or "") == str(chat.get("session_id") or "")
+        for item in auditor_watches
+    )
+    auditor_watch_slot = st.empty()
+    if auditor_watches_match:
+        _render_active_live_auditor_fragment(
+            auditor_watches,
+            str(chat.get("conversation_id") or ""),
+            str(chat.get("session_id") or ""),
+            chat,
+            auditor_watch_slot,
+        )
+    elif not send_clicked:
+        _render_latest_council_auditor(answer_room_chat)
+
+    # Render round reconciliation diagnostics below the composer, never above the composer.
     round_repair = st.session_state.get("_canonical_round_status_repair")
     if isinstance(round_repair, dict) and str(round_repair.get("conversation_id") or "") == str(chat.get("conversation_id") or ""):
         started_count = int(round_repair.get("started_rounds") or 0)
@@ -18163,6 +18186,21 @@ def run_app() -> None:
                     "session_id": str(chat.get("session_id") or ""),
                     "request_id": str(request_id),
                 }
+                if tuple(selected_provider_keys or ()):
+                    auditor_watches = st.session_state.get("_council_live_auditor_watches")
+                    if not isinstance(auditor_watches, list):
+                        auditor_watches = []
+                    if not any(
+                        isinstance(item, dict)
+                        and str(item.get("request_id") or "") == str(request_id)
+                        for item in auditor_watches
+                    ):
+                        auditor_watches.append({
+                            "conversation_id": str(chat.get("conversation_id") or ""),
+                            "session_id": str(chat.get("session_id") or ""),
+                            "request_id": str(request_id),
+                        })
+                    st.session_state["_council_live_auditor_watches"] = auditor_watches
             except Exception as exc:
                 failed_request = next(
                     (
