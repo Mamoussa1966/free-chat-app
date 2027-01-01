@@ -334,3 +334,19 @@ This role is not the in-app Independent Auditor and is not a new provider seat:
 For moderator output, preserve source text exactly, identify provider/model and source IDs where present, separate agreement/disagreement, cite each externally verified material fact, and label unverified claims, assumptions, confidence limits and open questions. Do not fabricate quotations or treat model consensus as proof. The owner reviews/approves the final synthesis.
 
 The related Sign in with ChatGPT / hosted-app request is a separate unresolved product-access track and does not implement this moderator role. The request destination is uncertain (owner recalls Google; supplied historical response names OpenAI); connected mailbox searches found no primary support acknowledgement or outbound request. No OAuth or API integration is authorized pending primary evidence and current official approval. See AI_COUNCIL_OWNER_MODERATOR_AND_EXTERNAL_ACCESS_2027-01-01.md.
+
+
+---
+
+## 2027-01-02 — Owner replaces retired Auditor with an independent live observer seat
+
+The owner's 2027-01-02 direction explicitly supersedes the 2026-12-29 retirement of the old Independent Auditor sidecar. The new requirement is **not** to restore the old post-Request sidecar or to extend the Chairman architecture. Create a separate in-room logical seat named **Auditor** that receives each participant answer immediately after its existing save checkpoint and continuously updates a cumulative summary.
+
+The new design is documented in `docs/AI_COUNCIL_LIVE_AUDITOR_SEAT_2027-01-02.md`:
+- Separate stateless Gemini `generateContent` calls, one per newly saved participant answer, each using the full cumulative participant snapshot.
+- Plain prose, no Chairman JSON/schema parser, no stateful Interactions chain, no `previous_interaction_id`, and no import of the Chairman interaction helper.
+- Separate worker/queue and room panel. Auditor does not wait for Chairman, depend on its toggle, alter participant outputs, or control Request/Round lifecycle.
+- Existing Gemini Free attestation and model allowlist remain mandatory; no paid fallback or new credential.
+- Live summary remains process-local in this slice. No stale full-conversation snapshot write is permitted; targeted durable storage is separate work.
+
+Candidate branch: `feat/independent-live-auditor-20270102`, based on exact Production `f5591978f35b15bf83e63b1f7148162f4350d405`. Candidate is not merged/deployed; exact-head CI and release/governance gates remain mandatory.
