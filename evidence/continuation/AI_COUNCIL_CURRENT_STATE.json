@@ -1,7 +1,7 @@
 {
   "schema": "ai-council-current-operational-state/v1",
   "snapshot_date": "2027-01-01",
-  "snapshot_version": "2027-01-01.1",
+  "snapshot_version": "2027-01-01.2",
   "purpose": "PR #583 is merged at protected Production 7fb29953f1b63255b2b23cd9973900a25702337d and the owner-attested live Runtime Identity matches. PR #584 is a draft-only, no-production-change resource timing diagnostic; its exact-head resource test, Voice smoke and CI passed. No application change is justified by the local sample. Strict $0; no provider calls or production account/data mutation.",
   "authority": {
     "repository": "Mamoussa1966/free-chat-app",
@@ -1845,7 +1845,7 @@
     "preserve_history_without_promoting_it_to_work": true,
     "gemini_followup_disposition": "CLOSED_BY_OWNER_DIRECTIVE_DO_NOT_REOPEN_OR_SURFACE_AS_PENDING"
   },
-  "current_user_visible_summary": "Production remains 7fb29953f1b63255b2b23cd9973900a25702337d and owner-attested Runtime Identity matches it. PR #584 is a draft-only resource timing diagnostic, not a release. Exact-head resource test and Voice passed; CI 1,895 passed / 4 skipped, frozen identities and release ZIP integrity passed. Local resource timing: 199.7ms panel-to-textarea, zero long tasks, 32 script resources and one image overlapped the interval; overlap does not prove causation. CPU Profiler was discarded because its setup lost most of the target interval. No production code or settings changed.",
+  "current_user_visible_summary": "Current Production is 7fb29953f1b63255b2b23cd9973900a25702337d with owner-attested exact Runtime Identity PASS. Latest source reconciliation verifies the 12.428s owner History measurement after PR #576 still describes the current History loader: the load and renderer plus Supabase list_ids/load_many implementations are byte-identical. History list rendering is only 58.6–75.4ms; full snapshot reads (7.724s) and hydration (2.974s) dominate. Full chat objects are used by active workspace/restore, voice cleanup, delete, backup/export, restore/import, security audits, context compaction and Council execution. Do not replace chats with summary objects or partially hydrate as a quick fix. PR #584 remains a draft-only performance diagnostic. No production code, data, database, Auth/RLS, provider, Cloudflare, billing, secrets or permissions changed.",
   "pr_164_premerge_checks": {
     "head": "20bf12c65fdc3faa618d1152be28af3ede535a1e",
     "pr": 164,
@@ -2077,7 +2077,7 @@
     "evidence_note": "evidence/continuation/20261206-owner-confirmed-closure-correction.md",
     "production_head_at_recording": "09b627b28654d9fa4dc53be747535afb5d0bebcc"
   },
-  "latest_issue_79_comment_id": 8285634823,
+  "latest_issue_79_comment_id": 8285952400,
   "daily_followup": {
     "title": "AI Council Daily Progress",
     "automation_id": "6b13ea528fa081918aa532e69c381463",
@@ -3700,7 +3700,7 @@
     "exact_production_report_run": 47858742608,
     "exact_production_report_status": "PARTIAL_UNVERIFIED"
   },
-  "latest_issue_comment_id": 8285634823,
+  "latest_issue_comment_id": 8285952400,
   "runtime_owner_attestation_after_pr184": {
     "production_sha": "e4e4d9b74d54416f30a4634b7a52ebb99c408c73",
     "classification": "PASS_OWNER_ATTESTED_EXACT_PRODUCTION_SHA_MATCH",
@@ -5253,7 +5253,7 @@
     "voice_run": 53166028639,
     "next_required_delta": "None for this diagnostic. Keep PR draft/unmerged. Do not implement a production UI/performance fix until the actual cause is independently localized."
   },
-  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8285634823",
+  "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8285952400",
   "pr269_webview_compatibility_warning_2026_12_13": {
     "status": "MERGED_PRODUCTION_ACCEPTANCE_PENDING",
     "pr": 269,
@@ -5372,7 +5372,7 @@
     "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710",
     "latest_issue_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-7672749710"
   },
-  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8285634823",
+  "latest_issue_79_comment_url": "https://github.com/Mamoussa1966/free-chat-app/issues/79#issuecomment-8285952400",
   "android_version_badge_live_confirmation_20261214": {
     "status": "CLOSED_OWNER_CONFIRMED_LIVE_BADGE_1_0_24",
     "production_branch": "gitops-v0.4-final",
@@ -7437,7 +7437,7 @@
   "latest_groq_runtime_report_path": "evidence/continuation/pr317-groq-runtime-identity-20261217.md",
   "latest_groq_runtime_report_sha256": "8454dc556273618c75501d5a78b912167e2bc26d80eeb8f7b2ec4906caee9d88",
   "latest_runtime_identity_probe_status": "PASS_OWNER_SUPPLIED_PUBLIC_RUNTIME_IDENTITY_PROBE",
-  "snapshot_updated_at_utc": "2027-01-01T16:31:48Z",
+  "snapshot_updated_at_utc": "2027-01-01T16:34:00Z",
   "latest_groq_runtime_issue_79_comment_id": 7794108659,
   "latest_groq_runtime_baseline_update_commit": "fe7e64167ca370638e3c948ba830e07bd1eec3d1",
   "latest_baseline_blob_sha_after_groq_runtime_sync": "a04da31b0f37ff8813e9ed438c48a072eee7530d",
@@ -10373,7 +10373,7 @@
   "baseline_final_runtime_owner_attestation_blob": "d951d3538190a6b03a09b1ce5eb6ed55a06efcd8",
   "continuity_protocol_runtime_owner_attestation_commit": "0b51020f7b610be5cc907a8522f39ee28b793ae9",
   "continuity_protocol_runtime_owner_attestation_blob": "a821054e3dc8a2c6fdba98c4fa3573e33d3cb1fa",
-  "owner_next_action": "No immediate owner action. Keep PR #584 draft/unmerged; do not change composer order, Streamlit version, logo assets, Auth/session, persistence or production settings from this local diagnostic alone. Revisit only with a reproducible current-host/physical-device regression or new root-cause evidence. Do not rerun the successful exact-head CI/resource/Voice checks without a relevant source change.",
+  "owner_next_action": "No immediate owner action. Keep PR #584 draft/unmerged. Do not rework Saved History into summary-only chats, increase fetch batch size, parallelize repository calls, or change active restore until a separate typed summary/snapshot architecture is designed and tested against every consumer in the dependency audit. The current measured server path is complete and owner/checksum validated; visible list rendering is negligible. Revisit only with a demonstrable current-production regression or a fully audited architectural proposal. Do not repeat successful CI/resource/Voice checks without a relevant source change.",
   "latest_user_handoff_comment_id": 7824474124,
   "latest_sha_typo_correction_comment_id": 7824480666,
   "latest_baseline_blob_sha_after_final_issue_sync": "d83a22e6e4d423feb4bf6e1e955b06f36f9a95f3",
@@ -10638,7 +10638,7 @@
   "latest_baseline_blob_sha_after_pr353_issue_sync": "563f8ac34c219cbde71d7560677b46b07ffede6a",
   "latest_protocol_update_commit": "1d0614f31c88b72eff4d61cf4dff309614472ac6",
   "latest_current_state_sync_commit": "ac0bb2f7a3b065c20c814617a7614dd5ca957cff",
-  "latest_checkpoint": "PR #583 is merged at Production 7fb29953f1b63255b2b23cd9973900a25702337d. Owner-authenticated live Runtime Identity exactly matches that SHA; HOTFIX123 PASS, Runtime Match=True, public probe PASS and source bundle complete. Exact Production CI, Mobile, Voice and HOTFIX164.15/.16/.17 passed. PR #584 remains OPEN / DRAFT / UNMERGED as a test-only resource timing diagnostic. Exact-head Resource Timing, Voice and CI passed; CI reports 1,895 passed / 4 skipped and release ZIP/SHA round-trip PASS. Local composer interval was 199.7ms with zero long tasks; resource overlap is diagnostic only and does not identify a root cause. No Production app change, reboot, provider call, or account/data mutation. Immutable Acceptance Baseline unchanged.",
+  "latest_checkpoint": "Production remains 7fb29953f1b63255b2b23cd9973900a25702337d. PR #584 remains draft-only, unmerged. The latest read-only review reconciled the owner-supplied 12.428s Saved History load measurement after PR #576 with current Production: _supabase_load_saved_chats, _render_sidebar_conversation_history, repository list_ids and load_many are byte-identical to the measured source. The read-only dependency audit confirms full chat objects are required by active restore, voice cleanup, deletion, backup/export, restore/import, audits, compaction and Council execution. Summary-only/partial chat records are therefore rejected as a quick optimization. Visible History list rendering was only 58.6/75.4ms; the main measured cost is full snapshot reads and hydration. No application or DB change is justified by this evidence. Exact Production Runtime Identity after PR #583 remains owner-attested PASS. Strict $0 and immutable baseline unchanged.",
   "latest_merged_relevant_pr": 545,
   "latest_production_head": "7fb29953f1b63255b2b23cd9973900a25702337d",
   "latest_pr_number": 545,
@@ -11484,5 +11484,90 @@
     "hotfix164_16": 601,
     "hotfix164_17": 597,
     "status": "all listed checks SUCCESS; HOTFIX164.15 external publication step SKIPPED"
-  }
+  },
+  "history_performance_source_reconciliation_20270101": {
+    "status": "READ_ONLY_SOURCE_RECONCILIATION_COMPLETE_NO_CHANGE_JUSTIFIED",
+    "production_sha": "7fb29953f1b63255b2b23cd9973900a25702337d",
+    "baseline_commit": "0d636f59ba8a79bbe011a4d68d4ba733fda3c646",
+    "baseline_blob": "0c2958a4c6886a5a169c68c131cd087067b50284",
+    "owner_history_measurement_source_sha": "5b1c3b2bfb19e83bc690b70f2f95a1c1ec0b1da2",
+    "current_production_source_sha": "7fb29953f1b63255b2b23cd9973900a25702337d",
+    "byte_identical_function_bodies": [
+      {
+        "file": "main.py",
+        "function": "_supabase_load_saved_chats",
+        "characters": 6114,
+        "old_blob": "8ad9d98054e3c1bf3acf9931249a625e593d0734",
+        "current_blob": "5c21d7c2ecfe81ec5d095861a97869d4a7419583"
+      },
+      {
+        "file": "main.py",
+        "function": "_render_sidebar_conversation_history",
+        "characters": 5514,
+        "old_blob": "8ad9d98054e3c1bf3acf9931249a625e593d0734",
+        "current_blob": "5c21d7c2ecfe81ec5d095861a97869d4a7419583"
+      },
+      {
+        "file": "supabase_conversation_repository.py",
+        "function": "list_ids",
+        "characters": 3694,
+        "old_blob": "ade318058b19625f30cb6456847eb3df71c91379",
+        "current_blob": "ade318058b19625f30cb6456847eb3df71c91379"
+      },
+      {
+        "file": "supabase_conversation_repository.py",
+        "function": "load_many",
+        "characters": 4620,
+        "old_blob": "ade318058b19625f30cb6456847eb3df71c91379",
+        "current_blob": "ade318058b19625f30cb6456847eb3df71c91379"
+      }
+    ],
+    "owner_measurement": {
+      "total_seconds": 12.428,
+      "id_listing_seconds": 1.7262,
+      "snapshot_batch_seconds": 7.724,
+      "snapshot_batch_seconds_by_batch": [
+        2.8593,
+        1.7608,
+        2.1998,
+        0.9041
+      ],
+      "hydration_seconds": 2.9742,
+      "hydration_seconds_by_batch": [
+        0.7056,
+        0.5565,
+        0.4111,
+        1.301
+      ],
+      "session_merge_seconds": 0.0004,
+      "visible_list_render_ms": [
+        58.6,
+        75.4
+      ],
+      "source_pr": 576,
+      "source_production_sha": "5b1c3b2bfb19e83bc690b70f2f95a1c1ec0b1da2",
+      "qualification": "same source functions verified byte-identical in current Production; timing itself remains an owner-supplied historical in-app measurement, not a new run"
+    },
+    "dependency_audit_blob": "3d8689d22561bda596c06bd97707e1c384995005",
+    "full_chat_consumers": [
+      "active workspace/canonical hydration",
+      "encrypted active pointer",
+      "History navigation",
+      "voice media retention and cleanup",
+      "durable deletion",
+      "backup/export",
+      "restore/import",
+      "security/platform audits",
+      "context compaction",
+      "Council execution / Message→Request→Round"
+    ],
+    "decision": "no summary-only chat records, partial hydration, parallel fetch, batch-cap increase, pagination rewrite, or UI change without a separately designed typed summary/snapshot architecture and regression coverage across all consumers",
+    "issue_comment_id": 8285952400,
+    "production_mutations": 0,
+    "db_or_auth_mutations": 0,
+    "provider_api_calls": 0,
+    "paid_operations": 0,
+    "secrets_billing_permissions_cloudflare_mutations": 0
+  },
+  "no_production_mutation": true
 }
