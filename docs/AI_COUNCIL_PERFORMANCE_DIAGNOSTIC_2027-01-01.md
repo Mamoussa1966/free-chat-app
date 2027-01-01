@@ -212,3 +212,9 @@ This establishes a first-run restore/session path as a measurable contributor in
 - Interpretation limit: the enum buckets identify the browser callback category and execution-window relationship, not a specific JavaScript package or source file. MDN marks LoAF script attribution as limited availability/experimental; cross-origin frames and worker execution may not provide script attribution. Do not claim a unique root cause when the API reports no attribution.
 - This change does not alter room rendering order, Auth/recovery, restore, History, persistence, Send, participants, Chairman, voice, provider dispatch, Message->Request->Round, secrets, Cloudflare, Supabase or billing. Strict $0 remains.
 - References: https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Long_animation_frame_timing ; https://developer.mozilla.org/en-US/docs/Web/API/PerformanceScriptTiming ; https://www.w3.org/TR/long-animation-frames/.
+
+## PR #582 — mobile acceptance integration
+
+- The first PR-head phone browser attempt exposed a stale exact-key assertion that listed only the original v5 telemetry fields. The application layout, brand, release badge and spacer assertions passed before the test failed only because the additive `long_animation_frame_telemetry` field was not yet in the expected set.
+- The mobile acceptance test is updated to include the nested record and validate its exact allowlisted keys, schema, status, numeric aggregates, boolean truncation flag, and the fixed invoker/window enum buckets.
+- The failed attempt remains recorded as FAILURE; only a new final-head run can establish acceptance. The test permits `UNSUPPORTED` so LoAF remains optional across browser versions.

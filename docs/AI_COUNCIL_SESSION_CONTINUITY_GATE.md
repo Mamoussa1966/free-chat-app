@@ -888,3 +888,8 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - LoAF is experimental/limited-availability and is not required for app operation. Preserve the existing Long Tasks telemetry and report UNSUPPORTED when feature detection fails.
 - Coarse enum buckets do not identify an exact package/function or establish root cause. Do not implement a performance optimization until fresh owner telemetry identifies a repeatable, attributable cost centre.
 - No change to Council execution, persistence, History, restore, Auth, Send, voice, providers, Chairman, Message->Request->Round, external services, billing or secrets.
+
+## 2027-01-01 — Mobile acceptance guard for LoAF telemetry
+
+- The mobile browser test now explicitly accepts and validates the additive LoAF nested record instead of treating the intentional new field as an unknown v5 top-level schema change.
+- It verifies a strict nested allowlist and data types; unsupported LoAF browsers remain an accepted fallback. This is an acceptance-test correction only and does not change the Council runtime path.

@@ -1156,3 +1156,9 @@ The section is read-only provenance and appears below the entire final answer. I
 - Captures aggregates only (frame/script duration, blocking/render phases, allowlisted callback-type and frame-context counts); no script URLs, function names, invoker strings, user content, form values, session/Auth state, or raw Performance entries are retained or exported.
 - Feature detection and an explicit UNSUPPORTED state protect browsers without LoAF support. The 15-second observation window and per-frame script-entry cap bound overhead.
 - This is diagnostics only: no UI behavior, authentication, recovery, restore, History, persistence, Message->Request->Round, participant/Chairman calls, Send, voice or provider execution changed. See the Performance Diagnostic record for limitations and browser-API references.
+
+## 2027-01-01 — LoAF phone acceptance schema coverage
+
+- PR #582's phone-viewport browser acceptance now asserts that the existing startup telemetry v5 contract contains exactly the original fields plus the versioned LoAF record.
+- The nested LoAF record is checked for its exact allowlisted field set, schema/version, supported status values, non-negative numeric aggregates, truncation flag type and exact callback/window enum bucket keys.
+- The test does not require LoAF support from every browser: UNSUPPORTED is an accepted safe result. It does not trigger a provider call or use user data.
