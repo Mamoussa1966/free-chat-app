@@ -26,7 +26,29 @@ def _response(status, text, payload=None, headers=None):
             self.text = text
             self.headers = headers or {}
         def json(self):
-            return payload if payload is not None else {}
+            if payload is None:
+                return {}
+            # The current official Chat Completions contract always includes
+            # finish_reason. Older deterministic fixtures omitted it; default
+            # their otherwise-valid content responses to a normal stop.
+            result = dict(payload)
+            choices = result.get("choices")
+            if isinstance(choices, list):
+                normalized = []
+                for item in choices:
+                    if isinstance(item, dict):
+                        item = dict(item)
+                        message = item.get("message")
+                        if (
+                            "finish_reason" not in item
+                            and isinstance(message, dict)
+                            and isinstance(message.get("content"), str)
+                            and message["content"].strip()
+                        ):
+                            item["finish_reason"] = "stop"
+                    normalized.append(item)
+                result["choices"] = normalized
+            return result
     return Response()
 
 
@@ -97,6 +119,31 @@ def test_deepseek_http_200_invalid_json_retains_proven_transport_status():
     assert attempt["classification"] == "API_ERROR"
     assert attempt["status_code"] == 200
     assert attempt["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
+    assert attempt["transport_http_status_code"] == 200
+
+
+def test_deepseek_missing_finish_reason_is_not_reported_as_complete():
+    class MissingFinishReasonResponse:
+        status_code = 200
+        text = '{"id":"deepseek-response-3","model":"deepseek-flash","choices":[{"message":{"content":"UNCONFIRMED"}}]}'
+        headers = {}
+        def json(self):
+            return {
+                "id": "deepseek-response-3",
+                "model": "deepseek-flash",
+                "choices": [{"message": {"content": "UNCONFIRMED"}}],
+            }
+
+    with patch("providers.requests.post", return_value=MissingFinishReasonResponse()):
+        result = call_seat(
+            DEEPSEEK, "Hello", "", 1, False, "fake-key", [],
+            ("deepseek-flash",), request_id="deepseek-missing-finish-1",
+        )
+
+    attempt = result["attempt_diagnostics"][0]
+    assert result["status"] == "FAILED"
+    assert attempt["classification"] == "API_ERROR"
+    assert attempt["status_code"] == 200
     assert attempt["transport_http_status_code"] == 200
 
 
