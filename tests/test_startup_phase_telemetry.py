@@ -66,6 +66,71 @@ def test_startup_phase_snapshot_aggregates_only_allowlisted_metrics():
         assert sensitive_value not in serialized
 
 
+def test_restore_failure_category_is_fixed_allowlisted_and_message_free():
+    secret_message = "PRIVATE_EXCEPTION_TEXT access_token=NEVER_EXPORT"
+    cause = TimeoutError(secret_message)
+    wrapped = main.ConversationRepositoryError(secret_message)
+    wrapped.__cause__ = cause
+
+    category = main._safe_restore_failure_category(wrapped)
+    assert category == "TRANSPORT_TIMEOUT"
+
+    state = {
+        "access_token": "NEVER_EXPORT_ACCESS_TOKEN",
+        "chat_prompt": "NEVER_EXPORT_PROMPT",
+    }
+    started = main._startup_phase_begin_run(state, "2027-01-01T03:00:00.000Z")
+    main._startup_phase_record(
+        state,
+        "latest_saved_conversation_restore",
+        started,
+        status="FAILED",
+        failure_category=category,
+    )
+    # An arbitrary string is not a permitted telemetry value.
+    main._startup_phase_record(
+        state,
+        "supabase_auth_gate",
+        started,
+        status="BLOCKED",
+        failure_category=secret_message,
+    )
+
+    snapshot = main._startup_phase_snapshot(state)
+    phase = snapshot["phases"]["latest_saved_conversation_restore"]
+    assert phase["last_failure_category"] == "TRANSPORT_TIMEOUT"
+    restore_event = next(
+        event for event in snapshot["runs"][-1]["phase_events"]
+        if event["phase"] == "latest_saved_conversation_restore"
+    )
+    assert restore_event["failure_category"] == "TRANSPORT_TIMEOUT"
+    serialized = json.dumps(snapshot, sort_keys=True)
+    for forbidden in (
+        secret_message,
+        "NEVER_EXPORT_ACCESS_TOKEN",
+        "NEVER_EXPORT_PROMPT",
+        "access_token",
+    ):
+        assert forbidden not in serialized
+
+    # A later non-failure attempt clears only the current aggregate category;
+    # the historical failed event retains its safe diagnosis.
+    main._startup_phase_record(
+        state,
+        "latest_saved_conversation_restore",
+        started,
+        status="SKIPPED",
+    )
+    after_skip = main._startup_phase_snapshot(state)
+    assert "last_failure_category" not in after_skip["phases"]["latest_saved_conversation_restore"]
+    restore_events = [
+        event for event in after_skip["runs"][-1]["phase_events"]
+        if event["phase"] == "latest_saved_conversation_restore"
+    ]
+    assert restore_events[0]["failure_category"] == "TRANSPORT_TIMEOUT"
+    assert "failure_category" not in restore_events[-1]
+
+
 def test_per_run_lifecycle_correlates_main_and_auth_phases_without_sensitive_state():
     state = {
         "access_token": "NEVER_EXPORT_ACCESS_TOKEN",

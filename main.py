@@ -13522,6 +13522,48 @@ def _supabase_identity_and_repository(*, session_state=None, supabase_config=Non
     return owner, repository
 
 
+_RESTORE_FAILURE_CATEGORY_KEY = "_council_latest_restore_failure_category"
+_RESTORE_FAILURE_CATEGORIES = frozenset({
+    "TRANSPORT_TIMEOUT",
+    "TRANSPORT_CONNECTION",
+    "AUTH_TRANSIENT_FAILURE",
+    "AUTH_FAILURE",
+    "REPOSITORY_FAILURE",
+    "LOCAL_VALIDATION_FAILURE",
+    "UNCLASSIFIED",
+})
+
+
+def _safe_restore_failure_category(exc: BaseException) -> str:
+    """Return one fixed diagnostic category; never expose exception text or IDs."""
+    chain: list[BaseException] = []
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    for _ in range(6):
+        if not isinstance(current, BaseException) or id(current) in seen:
+            break
+        seen.add(id(current))
+        chain.append(current)
+        current = current.__cause__ or current.__context__
+
+    class_names = {type(item).__name__ for item in chain}
+    if class_names.intersection({"Timeout", "ReadTimeout", "ConnectTimeout", "TimeoutError"}):
+        return "TRANSPORT_TIMEOUT"
+    if class_names.intersection({
+        "ConnectionError", "ProxyError", "SSLError", "ChunkedEncodingError", "RequestException",
+    }):
+        return "TRANSPORT_CONNECTION"
+    if "SupabaseAuthTransientError" in class_names:
+        return "AUTH_TRANSIENT_FAILURE"
+    if any(isinstance(item, SupabaseAuthError) for item in chain):
+        return "AUTH_FAILURE"
+    if any(isinstance(item, ConversationRepositoryError) for item in chain):
+        return "REPOSITORY_FAILURE"
+    if any(isinstance(item, (ValueError, TypeError, KeyError, AttributeError, IndexError)) for item in chain):
+        return "LOCAL_VALIDATION_FAILURE"
+    return "UNCLASSIFIED"
+
+
 def _restore_latest_saved_conversation_on_new_session() -> str:
     """Restore the explicitly selected owner workspace, else the legacy latest chat.
 
@@ -13529,6 +13571,7 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
     draft is reconstructed with the same IDs and never replaced by another chat.
     """
     state = st.session_state
+    state.pop(_RESTORE_FAILURE_CATEGORY_KEY, None)
     if state.pop("_council_initial_chat_restore_pending", False) is not True:
         return "SKIPPED"
     if not is_supabase_auth_active(st):
@@ -13654,7 +13697,8 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
         state.pop("_supabase_last_storage_error", None)
         state.pop("_council_active_restore_blocked_conversation_id", None)
         return "COMPLETED"
-    except Exception:
+    except Exception as exc:
+        state[_RESTORE_FAILURE_CATEGORY_KEY] = _safe_restore_failure_category(exc)
         # An encrypted, owner-matching active pointer is the user's selected
         # workspace. Never let Send continue against its empty reconstructed shell
         # after the exact owner-scoped restore failed or returned an incomplete view.
@@ -13687,8 +13731,17 @@ def _retry_active_conversation_restore() -> str:
         or str(selection.get("session_id") or "") != str(chat.get("session_id") or "")
     ):
         return "SKIPPED"
+    retry_started = time.perf_counter()
     state["_council_initial_chat_restore_pending"] = True
     status = _restore_latest_saved_conversation_on_new_session()
+    failure_category = state.pop(_RESTORE_FAILURE_CATEGORY_KEY, None)
+    _startup_phase_record(
+        state,
+        "latest_saved_conversation_restore",
+        retry_started,
+        status=status,
+        failure_category=failure_category,
+    )
     if status not in {"COMPLETED", "EMPTY_DRAFT_RESTORED"}:
         state["_council_active_restore_blocked_conversation_id"] = blocked_id
     return status
@@ -15697,11 +15750,22 @@ def _startup_phase_finish_run(session_state, status: str) -> None:
 def _startup_phase_record(
     session_state, phase: str, started_monotonic: float, *,
     status: str = "COMPLETED", origin_monotonic: float | None = None,
+    failure_category: str | None = None,
 ) -> None:
     """Store bounded timings and sanitized per-run lifecycle events."""
     if phase not in _STARTUP_PHASE_NAMES:
         return
     safe_status = status if status in _STARTUP_PHASE_STATUSES else "ERROR"
+    safe_failure_category = (
+        failure_category
+        if (
+            phase == "latest_saved_conversation_restore"
+            and safe_status in {"FAILED", "ERROR"}
+            and isinstance(failure_category, str)
+            and failure_category in _RESTORE_FAILURE_CATEGORIES
+        )
+        else ""
+    )
     finish_status = None
     try:
         finished = time.perf_counter()
@@ -15718,6 +15782,13 @@ def _startup_phase_record(
         item["max_duration_seconds"] = round(max(float(item.get("max_duration_seconds") or 0.0), duration), 4)
         item["last_duration_seconds"] = duration
         item["last_status"] = safe_status
+        if phase == "latest_saved_conversation_restore":
+            if safe_failure_category:
+                item["last_failure_category"] = safe_failure_category
+            else:
+                # A later non-failure result supersedes the aggregate diagnosis;
+                # the original per-run event remains available as history.
+                item.pop("last_failure_category", None)
         runs = report.get("runs")
         if isinstance(runs, list) and runs and isinstance(runs[-1], dict):
             current = runs[-1]
@@ -15727,10 +15798,13 @@ def _startup_phase_record(
                 origin = float(origin_monotonic) if origin_monotonic is not None else float(current_started)
                 item["last_elapsed_from_script_entry_seconds"] = round(max(0.0, finished - origin), 4)
                 events = current.get("phase_events") if isinstance(current.get("phase_events"), list) else []
-                events.append({
+                event = {
                     "phase": phase, "status": safe_status, "duration_seconds": duration,
                     "elapsed_from_script_entry_seconds": elapsed,
-                })
+                }
+                if safe_failure_category:
+                    event["failure_category"] = safe_failure_category
+                events.append(event)
                 current["phase_events"] = events[-_STARTUP_PHASE_MAX_EVENTS_PER_RUN:]
             if phase == "normal_room_script_completion":
                 finish_status = "ROOM_COMPLETED"
@@ -15768,6 +15842,14 @@ def _startup_phase_snapshot(session_state) -> dict:
             }
             if value["last_status"] not in _STARTUP_PHASE_STATUSES:
                 value["last_status"] = "ERROR"
+            failure_category_value = item.get("last_failure_category")
+            if (
+                phase == "latest_saved_conversation_restore"
+                and value["last_status"] in {"FAILED", "ERROR"}
+                and isinstance(failure_category_value, str)
+                and failure_category_value in _RESTORE_FAILURE_CATEGORIES
+            ):
+                value["last_failure_category"] = failure_category_value
             elapsed = item.get("last_elapsed_from_script_entry_seconds")
             if isinstance(elapsed, (int, float)) and not isinstance(elapsed, bool) and elapsed >= 0:
                 value["last_elapsed_from_script_entry_seconds"] = round(float(elapsed), 4)
@@ -15811,6 +15893,14 @@ def _startup_phase_snapshot(session_state) -> dict:
                     number = event.get(key)
                     if isinstance(number, (int, float)) and not isinstance(number, bool) and number >= 0:
                         safe_event[key] = round(float(number), 4)
+                event_failure_category = event.get("failure_category")
+                if (
+                    event_phase == "latest_saved_conversation_restore"
+                    and event_status in {"FAILED", "ERROR"}
+                    and isinstance(event_failure_category, str)
+                    and event_failure_category in _RESTORE_FAILURE_CATEGORIES
+                ):
+                    safe_event["failure_category"] = event_failure_category
                 safe_run["phase_events"].append(safe_event)
             safe_runs.append(safe_run)
         return {
@@ -16111,11 +16201,13 @@ def run_app() -> None:
     # the complete owner history still loads only when the operator requests it.
     latest_restore_started = time.perf_counter()
     latest_restore_status = _restore_latest_saved_conversation_on_new_session()
+    latest_restore_failure_category = st.session_state.pop(_RESTORE_FAILURE_CATEGORY_KEY, None)
     _startup_phase_record(
         st.session_state,
         "latest_saved_conversation_restore",
         latest_restore_started,
         status=latest_restore_status,
+        failure_category=latest_restore_failure_category,
     )
     provider_config_started = time.perf_counter()
     credentials = capture_credentials()

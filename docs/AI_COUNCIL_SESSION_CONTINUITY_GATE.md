@@ -854,3 +854,12 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 
 
 - First-run retention was explicitly reviewed because the observed initial session included AUTH_BLOCKED reruns before Runtime Attestation is built. The candidate now stores the metric in the existing startup telemetry report before the Auth gate, keeps it across reruns, and refuses to substitute a later run if initial evidence is absent. New regressions cover both cases.
+
+ 
+## 2027-01-01 — Active-restore diagnostic classification gate
+
+- Current protected Production base for this candidate: `03e8607c274aa0ac6a761a3402b55d39e3ef0732`. Owner PID 247 Runtime Identity matches this exact SHA; HOTFIX123 PASS, Runtime Match=True, complete source bundle and Public Runtime Probe PASS.
+- One latest saved conversation restore failure remains unclassified in the owner report. Do not weaken owner-scoped repository loading, checksum/canonical validation, encrypted active pointer, exact retry, fail-closed Send block, or Auth recovery readiness to improve apparent startup speed.
+- Candidate branch `perf/classify-active-restore-failure-20270101` adds only a fixed allowlisted exception category to existing startup telemetry. Raw exception strings, tracebacks, identifiers, user content, credentials and URLs are forbidden. Tests must prove the allowlist and no-message-leak behavior.
+- Candidate is not merged. Mandatory exact-head regression/ZIP-SHA and relevant Mobile/Auth, Voice and RLS checks remain prerequisites. After any merge, independently verify Production HEAD and a fresh owner Runtime Identity for the exact merge SHA before a deployment claim.
+- Strict $0, no Paid API/fallback, no Local Engine, no secret/billing/Cloudflare/permission/hosting/Auth/RLS/schema/data changes; immutable Acceptance Baseline is unchanged.
