@@ -4746,7 +4746,7 @@ def _start_background_council_request(
                 "interaction_count": 0,
             },
             "auditor_progress": {
-                "status": "WAITING" if selected_seat_keys else "NOT_SCHEDULED",
+                "status": "NOT_SCHEDULED",
                 "preview": "",
                 "source_count": 0,
                 "update_count": 0,
