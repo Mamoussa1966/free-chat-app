@@ -15782,10 +15782,13 @@ def _startup_phase_record(
         item["max_duration_seconds"] = round(max(float(item.get("max_duration_seconds") or 0.0), duration), 4)
         item["last_duration_seconds"] = duration
         item["last_status"] = safe_status
-        if safe_failure_category:
-            item["last_failure_category"] = safe_failure_category
-        elif phase == "latest_saved_conversation_restore" and safe_status in {"COMPLETED", "EMPTY_DRAFT_RESTORED"}:
-            item.pop("last_failure_category", None)
+        if phase == "latest_saved_conversation_restore":
+            if safe_failure_category:
+                item["last_failure_category"] = safe_failure_category
+            else:
+                # A later non-failure result supersedes the aggregate diagnosis;
+                # the original per-run event remains available as history.
+                item.pop("last_failure_category", None)
         runs = report.get("runs")
         if isinstance(runs, list) and runs and isinstance(runs[-1], dict):
             current = runs[-1]
@@ -15842,6 +15845,7 @@ def _startup_phase_snapshot(session_state) -> dict:
             failure_category_value = item.get("last_failure_category")
             if (
                 phase == "latest_saved_conversation_restore"
+                and value["last_status"] in {"FAILED", "ERROR"}
                 and isinstance(failure_category_value, str)
                 and failure_category_value in _RESTORE_FAILURE_CATEGORIES
             ):

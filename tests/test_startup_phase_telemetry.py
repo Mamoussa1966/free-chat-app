@@ -113,6 +113,23 @@ def test_restore_failure_category_is_fixed_allowlisted_and_message_free():
     ):
         assert forbidden not in serialized
 
+    # A later non-failure attempt clears only the current aggregate category;
+    # the historical failed event retains its safe diagnosis.
+    main._startup_phase_record(
+        state,
+        "latest_saved_conversation_restore",
+        started,
+        status="SKIPPED",
+    )
+    after_skip = main._startup_phase_snapshot(state)
+    assert "last_failure_category" not in after_skip["phases"]["latest_saved_conversation_restore"]
+    restore_events = [
+        event for event in after_skip["runs"][-1]["phase_events"]
+        if event["phase"] == "latest_saved_conversation_restore"
+    ]
+    assert restore_events[0]["failure_category"] == "TRANSPORT_TIMEOUT"
+    assert "failure_category" not in restore_events[-1]
+
 
 def test_per_run_lifecycle_correlates_main_and_auth_phases_without_sensitive_state():
     state = {
