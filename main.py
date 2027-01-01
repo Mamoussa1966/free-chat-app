@@ -4103,6 +4103,7 @@ def _render_active_live_auditor_fragment(
     )
     retained = []
     completed_for_render = []
+    should_rerun_app = False
     auditor_slot.empty()
     for watch in current:
         if not isinstance(watch, dict):
@@ -4141,18 +4142,14 @@ def _render_active_live_auditor_fragment(
             or audit_status in skipped_statuses
         ):
             completed_for_render.append(request_key)
-            with auditor_slot.container():
-                if saved:
-                    _render_latest_council_auditor(chat, request_key)
-                elif audit_status == "SKIPPED_SPECIAL_DIAGNOSTIC":
-                    st.caption("Auditor was not run for this special Bridge diagnostic Request.")
-                elif audit_status == "UNAVAILABLE":
-                    st.caption("Auditor was unavailable for this Request; participant and Chairman execution were unaffected.")
+            should_rerun_app = True
         else:
             retained.append(watch)
             with auditor_slot.container():
                 _render_live_auditor_preview(progress, request_id=request_key)
     st.session_state["_council_live_auditor_watches"] = retained
+    if should_rerun_app:
+        st.rerun(scope="app")
 
 def _authoritative_ui_projection(chat: dict, request_id: str) -> dict:
     """HOTFIX147/HOTFIX130 compatibility API.
