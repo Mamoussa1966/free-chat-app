@@ -226,6 +226,10 @@ def test_profile_only_the_composer_panel_to_textarea_mount_window(
         cdp = context.new_cdp_session(page)
         profiler_started = False
         try:
+            # Enable the profiler before the target interval so setup latency
+            # cannot consume the interval we are trying to measure.
+            cdp.send("Profiler.enable")
+            cdp.send("Profiler.setSamplingInterval", {"interval": 1000})
             page.goto(
                 base_url,
                 wait_until="domcontentloaded",
@@ -236,8 +240,6 @@ def test_profile_only_the_composer_panel_to_textarea_mount_window(
                 polling="raf",
                 timeout=60_000,
             )
-            cdp.send("Profiler.enable")
-            cdp.send("Profiler.setSamplingInterval", {"interval": 1000})
             cdp.send("Profiler.start")
             profiler_started = True
             profiler_start_perf_ms = float(page.evaluate("() => performance.now()"))
@@ -331,12 +333,18 @@ def test_profile_only_the_composer_panel_to_textarea_mount_window(
             profiled_wall_ms = max(
                 0.0, profile_window_end_perf_ms - profiler_start_perf_ms
             )
+            profile_coverage_pct = (
+                min(100.0, (profiled_wall_ms / whole_interval_ms) * 100.0)
+                if whole_interval_ms > 0
+                else 100.0
+            )
             report = {
                 "schema": "ai-council-composer-mount-browser-profile/v1",
                 "scope": "local_no_secrets_loopback_only",
                 "panel_to_textarea_widget_ms": _round_ms(whole_interval_ms),
                 "profiler_start_offset_after_panel_ms": _round_ms(profile_start_offset_ms),
                 "profiled_wall_window_ms": _round_ms(profiled_wall_ms),
+                "profile_coverage_pct": round(profile_coverage_pct, 1),
                 "long_tasks": end_snapshot["long_tasks"],
                 "resource_overlaps": end_snapshot["resource_overlaps"],
                 "cpu_profile": cpu,
@@ -347,7 +355,8 @@ def test_profile_only_the_composer_panel_to_textarea_mount_window(
             print("COMPOSER_MOUNT_PROFILE=" + json.dumps(report, sort_keys=True))
 
             assert whole_interval_ms >= 0, report
-            assert profile_start_offset_ms <= whole_interval_ms + 100, report
+            assert profile_start_offset_ms <= min(75.0, whole_interval_ms * 0.2 + 5.0), report
+            assert profile_coverage_pct >= 80.0, report
             assert set(item["category"] for item in cpu["categories"]).issubset(
                 {
                     "same_origin",
