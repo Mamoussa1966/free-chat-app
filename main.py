@@ -7499,6 +7499,50 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     results=[*all_results, *partial_round_results],
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULT_CHECKPOINT_NOT_CONFIRMED")
+                # Auditor sees the same safe result only after the canonical
+                # participant checkpoint has been confirmed. Its queue is
+                # independent of Chairman and cannot block or mutate this callback.
+                auditor_queue = (
+                    checkpoint_context.get("live_auditor_queue")
+                    if isinstance(checkpoint_context, dict) else None
+                )
+                if auditor_queue is not None:
+                    auditor_counter_lock = checkpoint_context.get("live_auditor_counter_lock")
+                    if auditor_counter_lock is None:
+                        auditor_counter_lock = threading.RLock()
+                    send_to_auditor = False
+                    with auditor_counter_lock:
+                        seen_auditor_seats = checkpoint_context.get("live_auditor_seen_seats")
+                        if not isinstance(seen_auditor_seats, set):
+                            seen_auditor_seats = set()
+                            checkpoint_context["live_auditor_seen_seats"] = seen_auditor_seats
+                        if seat_key not in seen_auditor_seats:
+                            seen_auditor_seats.add(seat_key)
+                            auditor_completed_count = int(
+                                checkpoint_context.get("live_auditor_completed_count") or 0
+                            ) + 1
+                            checkpoint_context["live_auditor_completed_count"] = auditor_completed_count
+                            send_to_auditor = True
+                        else:
+                            auditor_completed_count = int(
+                                checkpoint_context.get("live_auditor_completed_count") or 0
+                            )
+                    if send_to_auditor:
+                        auditor_expected_count = max(
+                            1, int(checkpoint_context.get("live_auditor_expected_count") or 1)
+                        )
+                        try:
+                            auditor_queue.put_nowait({
+                                "type": "PARTICIPANT_RESULT",
+                                "result": copy.deepcopy(public_result),
+                                "completed_count": auditor_completed_count,
+                                "selected_count": auditor_expected_count,
+                                "is_last": auditor_completed_count >= auditor_expected_count,
+                            })
+                        except Exception:
+                            # A sidecar queue fault is isolated from the saved answer
+                            # and from Chairman's independent queue.
+                            pass
                 if progressive_queue is not None:
                     counter_lock = checkpoint_context.get("progressive_chairman_counter_lock")
                     if counter_lock is None:
