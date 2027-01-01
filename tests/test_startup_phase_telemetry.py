@@ -1528,7 +1528,7 @@ def test_long_animation_frame_zero_render_start_is_not_counted_as_rendering_time
     # It contributes the full frame duration to work, and zero to render time.
     assert "if (renderStart === 0)" in phase_logic
     assert 'addDuration("pre_render_phase_total_ms", frameDuration);' in non_render_branch
-    assert "render_phase_total_ms" not in non_render_branch
+    assert 'addDuration("render_phase_total_ms",' not in non_render_branch
     assert "renderStart >= frameStart" in phase_logic
     assert "renderStart <= frameEnd" in phase_logic
     assert 'addDuration("render_phase_total_ms", Math.max(0, frameEnd - renderStart));' in phase_logic
