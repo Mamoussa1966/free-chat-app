@@ -320,8 +320,10 @@ def test_auditor_snapshot_merges_without_replacing_chairman_or_participant_resul
     assert record["results"][0]["content"] == "kept"
 
 
-def test_auditor_result_waits_for_parent_request_terminal_state_before_persistence():
+def test_auditor_result_waits_for_parent_request_terminal_state_before_persistence(monkeypatch):
     chat = _chat()
+    chat["request_records"][0]["request_id"] = "auditor-persist-request"
+    monkeypatch.setattr(main, "canonical_upsert_request", lambda *args, **kwargs: None)
     chat["request_records"][0]["synthesis"] = {
         "chairman": {"status": "READY", "executive_summary": "Preserve Chairman."}
     }
