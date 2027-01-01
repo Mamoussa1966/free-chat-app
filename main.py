@@ -15739,10 +15739,14 @@ def _render_global_shell_policy() -> None:
                           const forcedLayoutDuration = finiteTiming(
                             scriptEntry && scriptEntry.forcedStyleAndLayoutDuration
                           );
-                          const invokerKey = invokerTypeKeys[scriptEntry && scriptEntry.invokerType] || "unknown";
-                          const windowKey = windowAttributionKeys[
-                            scriptEntry && scriptEntry.windowAttribution
-                          ] || "unknown";
+                          const rawInvokerType = scriptEntry && scriptEntry.invokerType;
+                          const invokerKey = Object.prototype.hasOwnProperty.call(invokerTypeKeys,rawInvokerType)
+                            ? invokerTypeKeys[rawInvokerType]
+                            : "unknown";
+                          const rawWindowAttribution = scriptEntry && scriptEntry.windowAttribution;
+                          const windowKey = Object.prototype.hasOwnProperty.call(windowAttributionKeys,rawWindowAttribution)
+                            ? windowAttributionKeys[rawWindowAttribution]
+                            : "unknown";
 
                           incrementCount(loafTelemetry.script_invoker_type_counts,invokerKey);
                           incrementCount(loafTelemetry.script_window_attribution_counts,windowKey);
@@ -15777,6 +15781,7 @@ def _render_global_shell_policy() -> None:
                       host.__aiCouncilStartupLoafTimeout = null;
                     },15000);
                   } catch (_error) {
+                    loafObserver?.disconnect();
                     loafTelemetry.observer_status = "UNSUPPORTED";
                     host.__aiCouncilStartupLoafObserver = null;
                     host.__aiCouncilStartupLoafTimeout = null;

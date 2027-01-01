@@ -1472,6 +1472,8 @@ def test_long_animation_frame_telemetry_is_optional_bounded_and_privacy_safe():
     assert 'supportedEntryTypes.includes("long-animation-frame")' in shell
     assert 'observe({type:"long-animation-frame",buffered:true})' in shell
     assert "const maxScriptsPerFrame = 64" in shell
+    assert "loafObserver?.disconnect()" in shell
+    assert "Object.prototype.hasOwnProperty.call(invokerTypeKeys,rawInvokerType)" in shell
     assert "},15000)" in shell
     assert 'observer_status = "UNSUPPORTED"' in shell
     assert "scriptEntry.invokerType" in shell
