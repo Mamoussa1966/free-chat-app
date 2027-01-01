@@ -787,3 +787,67 @@ def test_live_chairman_smoke_acceptance_supports_progressive_invocations():
         storage_enabled=True,
     )
     assert result["status"] == "PASS"
+
+
+def test_interactions_stateless_mode_omits_state_schema_and_generation_limits(monkeypatch):
+    response = _FakeResponse(_sse(
+        ("step.start", {"event_type": "step.start", "index": 0, "step": {"type": "model_output"}}),
+        ("step.delta", {"event_type": "step.delta", "index": 0, "delta": {"type": "text", "text": "Auditor live summary"}}),
+        ("interaction.completed", {
+            "event_type": "interaction.completed",
+            "interaction": {"status": "completed", "model": "gemini-3.8-flash"},
+        }),
+    ))
+    captured = {}
+
+    def fake_post(url, **kwargs):
+        captured["url"] = url
+        captured["payload"] = kwargs["json"]
+        return response
+
+    monkeypatch.setattr(chairman_interactions.requests, "post", fake_post)
+    chunks = []
+    result = chairman_interactions.stream_gemini_interaction(
+        api_key="test-key",
+        model="gemini-3.8-flash",
+        user_input='{"participant_responses":[]}',
+        system_instruction="Independent Auditor",
+        response_schema=None,
+        previous_interaction_id="",
+        max_output_tokens=None,
+        thinking_level=None,
+        store=False,
+        on_text_delta=chunks.append,
+    )
+
+    assert captured["payload"]["store"] is False
+    assert captured["payload"]["stream"] is True
+    assert "previous_interaction_id" not in captured["payload"]
+    assert "response_format" not in captured["payload"]
+    assert "generation_config" not in captured["payload"]
+    assert result["interaction_id"] == ""
+    assert result["text"] == "Auditor live summary"
+    assert chunks == ["Auditor live summary"]
+    assert result["status"] == "COMPLETED"
+    assert response.closed is True
+
+
+def test_interactions_stateless_mode_rejects_previous_interaction_id_before_network(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        chairman_interactions.requests,
+        "post",
+        lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+    with pytest.raises(chairman_interactions.GeminiInteractionError) as exc:
+        chairman_interactions.stream_gemini_interaction(
+            api_key="test-key",
+            model="gemini-3.8-flash",
+            user_input="snapshot",
+            system_instruction="Independent Auditor",
+            response_schema=None,
+            previous_interaction_id="v1_must_not_be_used",
+            store=False,
+        )
+    assert exc.value.error_class == "CONFIGURATION"
+    assert calls == []
