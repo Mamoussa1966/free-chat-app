@@ -1544,6 +1544,46 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                     assert actual_value in progressive_observer_states.get(
                         expected_value, {expected_value}
                     ), (key, expected_value, actual_value)
+                elif key == "long_animation_frame_telemetry":
+                    expected_loaf = expected_value
+                    actual_loaf = actual_value
+                    assert set(actual_loaf) == set(expected_loaf), (key, expected_loaf, actual_loaf)
+                    assert actual_loaf["schema"] == "ai-council-long-animation-frame-telemetry/v1"
+                    loaf_status_transitions = {
+                        "NOT_STARTED": {"NOT_STARTED", "OBSERVING", "COMPLETE", "UNSUPPORTED", "NOT_AVAILABLE"},
+                        "OBSERVING": {"OBSERVING", "COMPLETE"},
+                        "COMPLETE": {"COMPLETE"},
+                        "UNSUPPORTED": {"UNSUPPORTED"},
+                        "NOT_AVAILABLE": {"NOT_AVAILABLE", "OBSERVING", "COMPLETE", "UNSUPPORTED"},
+                    }
+                    assert actual_loaf["observer_status"] in loaf_status_transitions.get(
+                        expected_loaf["observer_status"], {expected_loaf["observer_status"]}
+                    ), (key, expected_loaf, actual_loaf)
+                    for field in (
+                        "entry_count",
+                        "script_entry_count",
+                    ):
+                        assert isinstance(actual_loaf[field], int) and actual_loaf[field] >= expected_loaf[field], (field, expected_loaf, actual_loaf)
+                    for field in (
+                        "total_duration_ms",
+                        "max_duration_ms",
+                        "total_blocking_duration_ms",
+                        "pre_render_phase_total_ms",
+                        "render_phase_total_ms",
+                        "script_duration_total_ms",
+                        "script_max_duration_ms",
+                        "script_forced_style_layout_total_ms",
+                    ):
+                        assert isinstance(actual_loaf[field], (int, float)) and actual_loaf[field] >= expected_loaf[field] - 0.051, (field, expected_loaf, actual_loaf)
+                    assert isinstance(actual_loaf["script_entries_truncated"], bool)
+                    assert not expected_loaf["script_entries_truncated"] or actual_loaf["script_entries_truncated"], (key, expected_loaf, actual_loaf)
+                    for field in ("script_invoker_type_counts", "script_window_attribution_counts"):
+                        assert set(actual_loaf[field]) == set(expected_loaf[field]), (field, expected_loaf, actual_loaf)
+                        for bucket, expected_count in expected_loaf[field].items():
+                            assert isinstance(actual_loaf[field][bucket], int) and actual_loaf[field][bucket] >= expected_count, (field, bucket, expected_loaf, actual_loaf)
+                    assert set(actual_loaf["script_duration_by_invoker_type_ms"]) == set(expected_loaf["script_duration_by_invoker_type_ms"])
+                    for bucket, expected_duration in expected_loaf["script_duration_by_invoker_type_ms"].items():
+                        assert isinstance(actual_loaf["script_duration_by_invoker_type_ms"][bucket], (int, float)) and actual_loaf["script_duration_by_invoker_type_ms"][bucket] >= expected_duration - 0.051, (bucket, expected_loaf, actual_loaf)
                 else:
                     assert actual_value == expected_value, (key, expected_value, actual_value)
             wait_long_task_fields = {

@@ -893,3 +893,8 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 
 - The mobile browser test now explicitly accepts and validates the additive LoAF nested record instead of treating the intentional new field as an unknown v5 top-level schema change.
 - It verifies a strict nested allowlist and data types; unsupported LoAF browsers remain an accepted fallback. This is an acceptance-test correction only and does not change the Council runtime path.
+
+## 2027-01-01 — LoAF telemetry monotonicity acceptance
+
+- Runtime Diagnostics copies a later observation snapshot. LoAF counts and durations are expected to advance between the initial browser sample and clipboard copy while the 15-second observer is active.
+- Acceptance compares monotonic counters and durations with only a 0.051 ms tolerance for one-decimal serialization; schema, field sets, callback/window enum keys and status-transition rules remain strict.

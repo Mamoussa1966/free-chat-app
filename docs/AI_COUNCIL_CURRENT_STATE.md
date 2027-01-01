@@ -1162,3 +1162,8 @@ The section is read-only provenance and appears below the entire final answer. I
 - PR #582's phone-viewport browser acceptance now asserts that the existing startup telemetry v5 contract contains exactly the original fields plus the versioned LoAF record.
 - The nested LoAF record is checked for its exact allowlisted field set, schema/version, supported status values, non-negative numeric aggregates, truncation flag type and exact callback/window enum bucket keys.
 - The test does not require LoAF support from every browser: UNSUPPORTED is an accepted safe result. It does not trigger a provider call or use user data.
+
+## 2027-01-01 — LoAF telemetry snapshot/copy comparison
+
+- The phone acceptance compares the nested LoAF telemetry between the browser snapshot and the later copy action as a live monotonic stream, not as a byte-for-byte immutable snapshot.
+- Counts and duration aggregates must stay monotonic; observer state may advance from OBSERVING to COMPLETE; truncation may switch from false to true only. Duration comparisons allow 0.051 ms for the one-decimal copy projection. Fixed keys, enum buckets, schema and types remain exact.

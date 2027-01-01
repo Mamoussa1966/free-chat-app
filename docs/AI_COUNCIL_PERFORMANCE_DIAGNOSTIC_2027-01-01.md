@@ -218,3 +218,9 @@ This establishes a first-run restore/session path as a measurable contributor in
 - The first PR-head phone browser attempt exposed a stale exact-key assertion that listed only the original v5 telemetry fields. The application layout, brand, release badge and spacer assertions passed before the test failed only because the additive `long_animation_frame_telemetry` field was not yet in the expected set.
 - The mobile acceptance test is updated to include the nested record and validate its exact allowlisted keys, schema, status, numeric aggregates, boolean truncation flag, and the fixed invoker/window enum buckets.
 - The failed attempt remains recorded as FAILURE; only a new final-head run can establish acceptance. The test permits `UNSUPPORTED` so LoAF remains optional across browser versions.
+
+## PR #582 — monotonic LoAF comparison in phone acceptance
+
+- The first nested-record phone check exposed a second expected behavior: the observer's aggregate values advance between the initial browser snapshot and the later Runtime Diagnostics clipboard copy. A byte-for-byte comparison was therefore invalid.
+- The test now requires exact schema/keys and legal observer state progression, while checking monotonic frame/script counts, duration aggregates, callback/window buckets and truncation state. It allows 0.051 ms only for the one-decimal serialization precision used by the copy projection.
+- This is a test/diagnostic consistency correction only; the application observer and Council behavior remain unchanged.
