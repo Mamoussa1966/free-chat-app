@@ -898,3 +898,12 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 
 - Runtime Diagnostics copies a later observation snapshot. LoAF counts and durations are expected to advance between the initial browser sample and clipboard copy while the 15-second observer is active.
 - Acceptance compares monotonic counters and durations with only a 0.051 ms tolerance for one-decimal serialization; schema, field sets, callback/window enum keys and status-transition rules remain strict.
+
+
+## 2027-01-01 — PR candidate: LoAF zero-renderStart telemetry correction
+
+- Latest owner-supplied Runtime Identity confirms protected Production `567883c6ee46b7b0876e119e3bcf7b0bcdc3219b`, PID 247, HOTFIX123 PASS, Runtime Match=True, complete source bundle, Public Runtime Probe PASS and integrity checks not skipped.
+- The current report records one LoAF script entry (874.4ms) of `module_script` type, but this enum does not identify its source file. No Streamlit dependency bump, custom widget substitution, or composer reordering is justified from this evidence.
+- Source inspection found `renderStart === 0` was accepted as an ordinary timestamp. Per W3C, zero means that no rendering update occurred. The old code therefore mislabeled an absolute navigation-relative frame-end time as render duration. The isolated candidate corrects the zero sentinel and adds a targeted regression assertion.
+- Branch `perf/fix-loaf-zero-renderstart-20270101` is based exactly on Production `567883c6ee46b7b0876e119e3bcf7b0bcdc3219b`. No production change has occurred at this checkpoint. Exact-head CI and applicable mobile browser acceptance must pass before merge.
+- All functional invariants remain fixed: complete conversation records/checksums/ownership/RLS, encrypted active pointer, Auth/session recovery, restore, Message→Request→Round, participant answer bytes, one Chairman call, Send, attachments and Voice. No provider calls, paid API, Paid fallback, Local Engine, secrets, billing, Cloudflare, hosting, permissions, or database mutations.
