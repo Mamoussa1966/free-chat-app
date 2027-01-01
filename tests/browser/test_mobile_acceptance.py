@@ -293,7 +293,13 @@ def test_production_main_accepts_a_phone_text_message_with_one_touch_and_no_mode
                 name="حفظ الرسالة فقط دون إرسالها إلى نموذج",
             )
             save_only.wait_for(state="visible", timeout=10_000)
-            save_only.check()
+            # Streamlit/React-Aria renders the input under a pointer-intercepting
+            # label. Tap its visible Arabic label, then verify the actual input state.
+            participant_panel.get_by_text(
+                "حفظ الرسالة فقط دون إرسالها إلى نموذج",
+                exact=True,
+            ).tap()
+            assert save_only.is_checked()
             participant_panel.get_by_text(
                 "الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.",
                 exact=False,
