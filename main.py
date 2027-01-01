@@ -15899,6 +15899,44 @@ def _startup_module_handoff_diagnostics(
     }
 
 
+
+def _startup_phase_first_module_handoff(session_state, current_diagnostics: dict) -> dict:
+    """Retain the first script-run handoff across Auth-blocked reruns for later reporting."""
+    unavailable = {
+        "schema": "ai-council-startup-module-handoff/v1",
+        "status": "NOT_PROVEN",
+        "wall_seconds": None,
+        "same_thread": None,
+        "thread_cpu_seconds": None,
+        "process_cpu_seconds": None,
+    }
+    try:
+        report = session_state.get(_STARTUP_PHASE_METRICS_KEY)
+        if not isinstance(report, dict) or report.get("schema") != _STARTUP_PHASE_METRICS_SCHEMA:
+            return unavailable
+        existing = report.get("first_module_handoff_diagnostics")
+        if (
+            isinstance(existing, dict)
+            and existing.get("schema") == "ai-council-startup-module-handoff/v1"
+        ):
+            return dict(existing)
+        run_count = report.get("script_run_count")
+        if (
+            isinstance(run_count, bool)
+            or not isinstance(run_count, int)
+            or run_count != 1
+            or not isinstance(current_diagnostics, dict)
+            or current_diagnostics.get("schema") != "ai-council-startup-module-handoff/v1"
+        ):
+            return unavailable
+        first = dict(current_diagnostics)
+        report["first_module_handoff_diagnostics"] = first
+        session_state[_STARTUP_PHASE_METRICS_KEY] = report
+        return first
+    except Exception:
+        return unavailable
+
+
 def run_app() -> None:
     # This is the current Streamlit script-run timestamp, not the long-lived
     # Python server process birth time. It advances on each full app rerun.
@@ -15932,6 +15970,10 @@ def run_app() -> None:
         app_script_execution_started_at_utc,
         module_ready_monotonic=_MAIN_MODULE_READY_MONOTONIC,
         run_entry_monotonic=run_app_started_monotonic,
+    )
+    startup_module_handoff_diagnostics = _startup_phase_first_module_handoff(
+        st.session_state,
+        startup_module_handoff_diagnostics,
     )
     # The public runtime probe returns before Auth, conversation hydration,
     # provider setup, or any normal application lifecycle.
