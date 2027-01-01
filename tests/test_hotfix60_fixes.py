@@ -38,7 +38,7 @@ def test_missing_credential_is_authentication_classification():
 def test_deepseek_payload_is_explicit_non_streaming_and_identity_attested():
     response = type("Response", (), {
         "status_code": 200,
-        "text": '{"id":"hf60","model":"deepseek-v4-flash-0731","choices":[{"message":{"content":"OK"}}]}',
+        "text": '{"id":"hf60","model":"deepseek-v4-flash-0731","choices":[{"message":{"content":"OK"},"finish_reason":"stop"}]}',
         "headers": {},
         "json": lambda self: {"id":"hf60","model":"deepseek-v4-flash-0731","choices":[{"message":{"content":"OK"}}]},
     })()
