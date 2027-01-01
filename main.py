@@ -13522,7 +13522,6 @@ def _supabase_identity_and_repository(*, session_state=None, supabase_config=Non
     return owner, repository
 
 
-_RESTORE_FAILURE_CATEGORY_KEY = "_council_latest_restore_failure_category"
 _RESTORE_FAILURE_CATEGORIES = frozenset({
     "TRANSPORT_TIMEOUT",
     "TRANSPORT_CONNECTION",
@@ -13564,14 +13563,15 @@ def _safe_restore_failure_category(exc: BaseException) -> str:
     return "UNCLASSIFIED"
 
 
-def _restore_latest_saved_conversation_on_new_session() -> str:
+def _restore_latest_saved_conversation_on_new_session(
+    *, failure_diagnostics: dict[str, str] | None = None,
+) -> str:
     """Restore the explicitly selected owner workspace, else the legacy latest chat.
 
     An encrypted active pointer wins over latest-history recovery. An unsaved empty
     draft is reconstructed with the same IDs and never replaced by another chat.
     """
     state = st.session_state
-    state.pop(_RESTORE_FAILURE_CATEGORY_KEY, None)
     if state.pop("_council_initial_chat_restore_pending", False) is not True:
         return "SKIPPED"
     if not is_supabase_auth_active(st):
@@ -13698,7 +13698,8 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
         state.pop("_council_active_restore_blocked_conversation_id", None)
         return "COMPLETED"
     except Exception as exc:
-        state[_RESTORE_FAILURE_CATEGORY_KEY] = _safe_restore_failure_category(exc)
+        if isinstance(failure_diagnostics, dict):
+            failure_diagnostics["category"] = _safe_restore_failure_category(exc)
         # An encrypted, owner-matching active pointer is the user's selected
         # workspace. Never let Send continue against its empty reconstructed shell
         # after the exact owner-scoped restore failed or returned an incomplete view.
@@ -13714,6 +13715,16 @@ def _restore_latest_saved_conversation_on_new_session() -> str:
             "لن نرسل إلى نسخة محلية ناقصة."
         )
         return "FAILED"
+
+
+def _restore_latest_saved_conversation_with_diagnostics() -> tuple[str, str | None]:
+    """Return restore status plus a fixed diagnostic without using session state as a mailbox."""
+    diagnostics: dict[str, str] = {}
+    status = _restore_latest_saved_conversation_on_new_session(
+        failure_diagnostics=diagnostics,
+    )
+    category = diagnostics.get("category")
+    return status, category if category in _RESTORE_FAILURE_CATEGORIES else None
 
 
 def _retry_active_conversation_restore() -> str:
@@ -13733,8 +13744,7 @@ def _retry_active_conversation_restore() -> str:
         return "SKIPPED"
     retry_started = time.perf_counter()
     state["_council_initial_chat_restore_pending"] = True
-    status = _restore_latest_saved_conversation_on_new_session()
-    failure_category = state.pop(_RESTORE_FAILURE_CATEGORY_KEY, None)
+    status, failure_category = _restore_latest_saved_conversation_with_diagnostics()
     _startup_phase_record(
         state,
         "latest_saved_conversation_restore",
@@ -16200,8 +16210,9 @@ def run_app() -> None:
     # Recover only the latest saved workspace after a new Streamlit session;
     # the complete owner history still loads only when the operator requests it.
     latest_restore_started = time.perf_counter()
-    latest_restore_status = _restore_latest_saved_conversation_on_new_session()
-    latest_restore_failure_category = st.session_state.pop(_RESTORE_FAILURE_CATEGORY_KEY, None)
+    latest_restore_status, latest_restore_failure_category = (
+        _restore_latest_saved_conversation_with_diagnostics()
+    )
     _startup_phase_record(
         st.session_state,
         "latest_saved_conversation_restore",

@@ -131,6 +131,26 @@ def test_restore_failure_category_is_fixed_allowlisted_and_message_free():
     assert "failure_category" not in restore_events[-1]
 
 
+def test_restore_diagnostic_wrapper_returns_allowlisted_category_without_session_state(monkeypatch):
+    state = {"sentinel": "preserve"}
+    monkeypatch.setattr(main, "st", SimpleNamespace(session_state=state))
+
+    def fake_restore(*, failure_diagnostics):
+        failure_diagnostics["category"] = "TRANSPORT_TIMEOUT"
+        return "FAILED"
+
+    monkeypatch.setattr(
+        main,
+        "_restore_latest_saved_conversation_on_new_session",
+        fake_restore,
+    )
+    status, category = main._restore_latest_saved_conversation_with_diagnostics()
+
+    assert status == "FAILED"
+    assert category == "TRANSPORT_TIMEOUT"
+    assert state == {"sentinel": "preserve"}
+
+
 def test_per_run_lifecycle_correlates_main_and_auth_phases_without_sensitive_state():
     state = {
         "access_token": "NEVER_EXPORT_ACCESS_TOKEN",
