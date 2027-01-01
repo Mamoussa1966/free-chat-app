@@ -841,3 +841,16 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - One latest-saved restore ERROR occurred (`1.3335s` maximum); later statuses SKIPPED, therefore no restore PASS claim.
 - Anonymous post-merge runtime workflow #53053749469 failed with `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT` after 15 attempts despite health HTTP 200/ok. Owner authenticated in-app Runtime Identity is a separate exact-SHA PASS. Maintain both facts distinctly and do not convert the anonymous check to PASS.
 - No Council room/provider/persistence/Auth/RLS/voice/Send or production data/config changes followed this report. Strict $0.
+ 
+## 2027-01-01 — Startup module-to-runner handoff diagnostic candidate
+
+- Mandatory preflight refreshed against immutable Acceptance Baseline commit/blob, newest Issue #79 comment `8263787509`, protected Production `f0147564c8f4b4885a132e54bd4a15bb973c3dc8`, 26-open-PR inventory, relevant PR diffs/reviews/threads, exact Production checks and active ruleset `25483477`.
+- Owner PID 246 Runtime Identity matches Production exactly via `git_rev_parse_HEAD`; HOTFIX123 PASS; Runtime Match=True; complete HOTFIX164.30 source bundle; Public Runtime Probe PASS and matching attestation.
+- Measured module-ready to first app-script entry is `44.1707s`, distinct from `0.3883s` module import and `0.011s` module definition. Existing source already times wall clock only; it does not explain whether the delay is CPU work, same-thread waiting or a runner/thread handoff.
+- Isolated candidate `perf/startup-runner-handoff-diagnostics-20270101` adds measurement-only wall, same-thread CPU (only if same thread), process CPU and a boolean thread-match projection. No raw thread IDs, user data, conversation content, credentials, URLs, Auth/session data or browser storage are exported.
+- Candidate leaves UI/room rendering, Auth/session/recovery, active conversation restoration, History, owner/checksum/RLS validation, Message→Request→Round, models/providers, Chairman, participant output, voice and Send unchanged. It performs no provider calls, DB writes or external requests.
+- Exact final-head CI/release ZIP-SHA, Mobile/Auth, Voice and isolated RLS checks must pass before squash merge. After merge, independently verify Production HEAD and the owner’s live Runtime Identity for the exact merge SHA. No deployment/reboot or production setting change without the post-merge proof requirement.
+- Immutable Acceptance Baseline remains `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`. Strict $0; no Paid API/fallback, Local Engine, secret, billing, permissions, Cloudflare, Auth/RLS or Supabase schema/data changes.
+
+
+- First-run retention was explicitly reviewed because the observed initial session included AUTH_BLOCKED reruns before Runtime Attestation is built. The candidate now stores the metric in the existing startup telemetry report before the Auth gate, keeps it across reruns, and refuses to substitute a later run if initial evidence is absent. New regressions cover both cases.
