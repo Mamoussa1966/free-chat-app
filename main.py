@@ -4132,7 +4132,7 @@ def _render_active_live_auditor_fragment(
         skipped_statuses = {"NOT_SCHEDULED", "SKIPPED_SPECIAL_DIAGNOSTIC", "UNAVAILABLE"}
         finished_auditor_statuses = {
             "FINAL_READY", "FINAL_UNAVAILABLE", "PARTIAL", "NO_SUMMARY",
-            "FAILED", "BLOCKED_ZERO_COST_POLICY", "UPDATE_FAILED",
+            "FAILED", "BLOCKED_ZERO_COST_POLICY", "UPDATE_FAILED", "PERSISTENCE_NOT_CONFIRMED",
         }
         storage_confirmed_or_attempted = storage_status in {
             "OWNER_SCOPED_STORE", "SESSION_ONLY", "PERSISTENCE_NOT_CONFIRMED"
