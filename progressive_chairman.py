@@ -463,6 +463,8 @@ def run_progressive_chairman_session(
         except Exception as exc:
             last_error = type(exc).__name__[:120]
             last_class = "FINAL_PROMPT_OR_SCHEMA_BUILD_FAILED"
+            outcome["failure_phase"] = active_phase
+            outcome["exception_class"] = type(exc).__name__[:120]
             publish("FAILED", latest_preview, classification=last_class)
             return
         final_system = str(bundle.get("system_instruction") or "")
@@ -472,6 +474,8 @@ def run_progressive_chairman_session(
         except Exception as exc:
             last_error = type(exc).__name__[:120]
             last_class = "FINAL_PAYLOAD_BUILD_FAILED"
+            outcome["failure_phase"] = active_phase
+            outcome["exception_class"] = type(exc).__name__[:120]
             publish("FAILED", latest_preview, classification=last_class)
             return
         publish("FINAL_STREAMING", latest_preview, source_count=len(distinct), final_ready=True)
@@ -497,6 +501,8 @@ def run_progressive_chairman_session(
         except Exception as exc:
             last_error = type(exc).__name__[:120]
             last_class = "FINAL_OUTPUT_VALIDATION_FAILED"
+            outcome["failure_phase"] = active_phase
+            outcome["exception_class"] = type(exc).__name__[:120]
             publish("FAILED", latest_preview, classification=last_class)
             return
         active_phase = "FINAL_RESULT_ASSEMBLY"
@@ -614,7 +620,13 @@ def run_progressive_chairman_session(
         elif last_class == "NO_SUCCESSFUL_PARTICIPANT_SOURCES":
             outcome.update(status="FAILED", classification=last_class, generation_termination_status="UNCONFIRMED")
         elif last_error:
-            outcome.update(status="FAILED", classification=last_class or "PROGRESSIVE_CHAIRMAN_FAILED", error=last_error, generation_termination_status="UNCONFIRMED")
+            outcome.update(
+                status="FAILED",
+                classification=last_class or "PROGRESSIVE_CHAIRMAN_FAILED",
+                error=last_error,
+                failure_phase=str(active_phase or "UNKNOWN")[:80],
+                generation_termination_status="UNCONFIRMED",
+            )
         elif stop_requested and sources:
             outcome.update(
                 status="PARTIAL",
