@@ -851,3 +851,6 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - Candidate leaves UI/room rendering, Auth/session/recovery, active conversation restoration, History, owner/checksum/RLS validation, Message→Request→Round, models/providers, Chairman, participant output, voice and Send unchanged. It performs no provider calls, DB writes or external requests.
 - Exact final-head CI/release ZIP-SHA, Mobile/Auth, Voice and isolated RLS checks must pass before squash merge. After merge, independently verify Production HEAD and the owner’s live Runtime Identity for the exact merge SHA. No deployment/reboot or production setting change without the post-merge proof requirement.
 - Immutable Acceptance Baseline remains `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`. Strict $0; no Paid API/fallback, Local Engine, secret, billing, permissions, Cloudflare, Auth/RLS or Supabase schema/data changes.
+
+
+- First-run retention was explicitly reviewed because the observed initial session included AUTH_BLOCKED reruns before Runtime Attestation is built. The candidate now stores the metric in the existing startup telemetry report before the Auth gate, keeps it across reruns, and refuses to substitute a later run if initial evidence is absent. New regressions cover both cases.
