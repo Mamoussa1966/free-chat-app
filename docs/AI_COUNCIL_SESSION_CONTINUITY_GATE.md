@@ -915,3 +915,15 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - The only failure was the newly added source regression assertion. It searched for the substring `render_phase_total_ms`, which also appears inside the valid field name `pre_render_phase_total_ms`. The application calculation itself was not the failing assertion; no runtime or functional regression was reported.
 - The test is narrowed to reject only a call to `addDuration("render_phase_total_ms", ...)` inside the `renderStart === 0` branch. The first CI failure remains recorded and is not relabelled. A new exact-head CI run is required on the corrected commit.
 - No production source, UI, Auth/session, restore, History, Send, Voice, provider, database, secrets, billing, Cloudflare, permission or hosting change was made to address this test-only failure.
+
+
+## 2027-01-02 — Owner-authorized independent Live Auditor candidate
+
+- Owner's new explicit request supersedes the 2026-12-29 decision to retire the old Auditor sidecar. Do not restore the old post-Request implementation. The new feature is a live observer seat with a separate stateless architecture.
+- Production base and owner Runtime Identity: `f5591978f35b15bf83e63b1f7148162f4350d405`; HOTFIX123 PASS; Runtime Match=True; complete source bundle; Public Runtime Probe PASS.
+- Candidate branch `feat/independent-live-auditor-20270102` receives participant result copies only after their existing durable `PARTICIPANT_RESULT_SAVED` checkpoint. A separate worker makes one ordinary Gemini Free `generateContent` call per new saved answer, with all answers received so far, and renders ordinary prose in a separate Auditor panel.
+- No Chairman interaction helper, stateful interaction ID, JSON/schema contract, Chairman option dependency, Chairman prompt/result mutation, participant mutation, participant wait, or Request-worker wait is introduced.
+- Strict $0 / Free-only / no Paid fallback / no Local Engine. The existing Gemini Free project/key/model attestation is required. No secret, billing, Cloudflare, Auth/RLS, schema, account, permission or hosting changes.
+- The live summary is process-local only in this candidate. Do not persist it using a stale detached conversation snapshot; any targeted durable Auditor storage requires separate concurrency/RLS review.
+- Candidate is not Production. Exact-head CI, mandatory continuity/release checks, applicable reviews and relevant gates must pass before merge. After merge, independently verify exact Production SHA and owner in-app Runtime Identity for that SHA.
+- Immutable Acceptance Baseline remains pinned at `0d636f59ba8a79bbe011a4d68d4ba733fda3c646` / `0c2958a4c6886a5a169c68c131cd087067b50284`.
