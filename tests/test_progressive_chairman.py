@@ -298,6 +298,11 @@ def test_progressive_chairman_updates_once_per_answer_then_finalizes_once(monkey
     assert result["progress_update_count"] == 2
     assert result["final_synthesis_count"] == 1
     assert result["invocation_count"] == 3
+    diagnostics = result["attempt_diagnostics"]
+    assert [item["turn_type"] for item in diagnostics] == ["PROVISIONAL", "PROVISIONAL", "FINAL"]
+    assert [item["source_count"] for item in diagnostics] == [1, 2, 2]
+    assert all(item["latency_seconds"] == 0.1 for item in diagnostics)
+    assert result["latency_ms"] == 100
     assert [call["model"] for call in dispatches] == ["gemini-3.8-flash"] * 3
     assert dispatches[0]["previous"] == ""
     assert dispatches[1]["previous"] == "v1_progressive_001"
@@ -448,15 +453,19 @@ def test_progressive_chairman_recovers_from_invalid_provisional_json_and_cleanup
     assert result["interaction_cleanup_error_class"] == "RuntimeError"
     assert result["failure_phase"] == ""
     assert result["exception_class"] == ""
-    assert result["attempt_diagnostics"] == [
-        {
-            "model": "gemini-3.8-flash",
-            "provider_status": "COMPLETED",
-            "completion_status": "COMPLETED",
-            "http_status": 200,
-            "interaction_id_observed": True,
-        }
-    ] * 3
+    diagnostics = result["attempt_diagnostics"]
+    assert [item["turn_type"] for item in diagnostics] == ["PROVISIONAL", "PROVISIONAL", "FINAL"]
+    assert [item["turn_number"] for item in diagnostics] == [1, 2, 3]
+    assert [item["interaction_index"] for item in diagnostics] == [1, 2, 3]
+    assert [item["source_count"] for item in diagnostics] == [1, 2, 2]
+    assert all(item["provider_status"] == "COMPLETED" for item in diagnostics)
+    assert all(item["latency_seconds"] == 0.1 for item in diagnostics)
+    assert all(item["latency_basis"] == "PROVIDER_REPORTED" for item in diagnostics)
+    assert all(item["input_chars"] == len(call["input"]) for item, call in zip(diagnostics, dispatches))
+    assert all(item["output_chars"] == len(call["output"]) for item, call in zip(diagnostics, dispatches))
+    assert all(item["http_status"] == 200 and item["interaction_id_observed"] is True for item in diagnostics)
+    assert all(item["total_tokens"] == 20 for item in diagnostics)
+    assert result["latency_ms"] == 100
     assert any(item.get("status") == "PROVISIONAL" for item in progress)
     assert any(item.get("status") == "FINAL_READY" for item in progress)
 
