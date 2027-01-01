@@ -1177,3 +1177,11 @@ The section is read-only provenance and appears below the entire final answer. I
 - Candidate branch: `perf/fix-loaf-zero-renderstart-20270101`; exact Production base: `567883c6ee46b7b0876e119e3bcf7b0bcdc3219b`. No production merge/deployment is claimed at this candidate checkpoint.
 - Scope is restricted to browser LoAF diagnostic calculations, a source-regression test, and diagnostic/continuity documentation. No UI, application lifecycle, Auth/session, restore, Saved History, Send, Voice, provider, Chairman, Auditor, persistence, Message→Request→Round, data, secrets, Cloudflare, billing, permissions, or hosting changes. Strict $0; no API/provider calls.
 - Require exact-head AI Council CI/regression/package, ZIP/SHA integrity, and the applicable mobile browser acceptance before merge. Verify exact merge-SHA checks, protected Production HEAD, and a fresh owner Runtime Identity separately after merge. Do not repeat unrelated successful gates without a code-relevant trigger.
+
+
+## PR #583 first CI attempt — regression-assertion correction — 2027-01-01
+
+- Exact PR-head AI Council CI run #53159353359 passed the continuity preflight and frozen HOTFIX164.30 identity contract, then ended FAILURE in the regression suite: `1,894 passed, 3 skipped, 1 failed`.
+- The only failure was the newly added source regression assertion. It searched for the substring `render_phase_total_ms`, which also appears inside the valid field name `pre_render_phase_total_ms`. The application calculation itself was not the failing assertion; no runtime or functional regression was reported.
+- The test is narrowed to reject only a call to `addDuration("render_phase_total_ms", ...)` inside the `renderStart === 0` branch. The first CI failure remains recorded and is not relabelled. A new exact-head CI run is required on the corrected commit.
+- No production source, UI, Auth/session, restore, History, Send, Voice, provider, database, secrets, billing, Cloudflare, permission or hosting change was made to address this test-only failure.
