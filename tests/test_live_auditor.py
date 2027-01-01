@@ -225,6 +225,7 @@ def test_live_auditor_never_replays_an_ambiguous_provider_request(monkeypatch):
         "selected_count": 1,
         "is_last": True,
     })
+    events.put({"type": "STOP"})
     progress = []
     result = live_auditor.run_live_auditor_session(
         events=events,
