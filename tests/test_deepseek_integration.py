@@ -49,6 +49,79 @@ def test_deepseek_success_records_exact_executed_model():
     assert result["content"] == "DEEPSEEK_OK"
     assert result["model"] == result["executed_model"] == "configured-free-a"
 
+def test_deepseek_success_preserves_completion_metadata_and_transport_attestation():
+    response = _response(
+        200,
+        '{"id":"deepseek-response-1","model":"deepseek-flash","choices":[{"message":{"content":"ANSWER"},"finish_reason":"stop"}]}',
+        {
+            "id": "deepseek-response-1",
+            "model": "deepseek-flash",
+            "choices": [{"message": {"content": "ANSWER"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 12, "completion_tokens": 34, "total_tokens": 46},
+        },
+    )
+    with patch("providers.requests.post", return_value=response):
+        result = call_seat(
+            DEEPSEEK, "Hello", "", 1, False, "fake-key", [],
+            ("deepseek-flash",), request_id="deepseek-meta-1",
+        )
+
+    assert result["status"] == "SUCCESS"
+    assert result["provider_finish_reason"] == "stop"
+    assert result["provider_response_id"] == "deepseek-response-1"
+    assert result["provider_usage_metadata"] == {
+        "prompt_tokens": 12, "completion_tokens": 34, "total_tokens": 46,
+    }
+    attestation = result["_runtime_payload_attestation"]
+    assert attestation["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
+    assert attestation["transport_http_status_code"] == 200
+    assert attestation["prepared_request_verified"] is True
+
+
+def test_deepseek_http_200_invalid_json_retains_proven_transport_status():
+    class InvalidJsonResponse:
+        status_code = 200
+        text = "not-json"
+        headers = {}
+        def json(self):
+            raise ValueError("invalid JSON")
+
+    with patch("providers.requests.post", return_value=InvalidJsonResponse()):
+        result = call_seat(
+            DEEPSEEK, "Hello", "", 1, False, "fake-key", [],
+            ("deepseek-flash",), request_id="deepseek-invalid-json-1",
+        )
+
+    attempt = result["attempt_diagnostics"][0]
+    assert result["status"] == "FAILED"
+    assert attempt["classification"] == "API_ERROR"
+    assert attempt["status_code"] == 200
+    assert attempt["transport_attempt_status"] == "HTTP_RESPONSE_RECEIVED"
+    assert attempt["transport_http_status_code"] == 200
+
+
+def test_deepseek_length_finish_reason_is_partial_not_complete():
+    response = _response(
+        200,
+        '{"id":"deepseek-response-2","model":"deepseek-flash","choices":[{"message":{"content":"PARTIAL"},"finish_reason":"length"}]}',
+        {
+            "id": "deepseek-response-2",
+            "model": "deepseek-flash",
+            "choices": [{"message": {"content": "PARTIAL"}, "finish_reason": "length"}],
+        },
+    )
+    with patch("providers.requests.post", return_value=response):
+        result = call_seat(
+            DEEPSEEK, "Hello", "", 1, False, "fake-key", [],
+            ("deepseek-flash",), request_id="deepseek-length-1",
+        )
+
+    assert result["status"] == "PARTIAL"
+    assert result["classification"] == "PARTIAL_OUTPUT"
+    assert result["generation_termination_status"] == "TRUNCATED"
+    assert result["provider_finish_reason"] == "length"
+
+
 
 def test_deepseek_401_stops_cascade():
     responses = [
