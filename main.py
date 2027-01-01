@@ -4672,6 +4672,8 @@ def _background_request_job_snapshot(
             "require_two_provider_test": bool(job.get("require_two_provider_test")),
             "model_candidates": copy.deepcopy(job.get("model_candidates") or {}),
             "chairman_progress": copy.deepcopy(job.get("chairman_progress") or {}),
+            "auditor_progress": copy.deepcopy(job.get("auditor_progress") or {}),
+            "auditor_outcome": copy.deepcopy(job.get("auditor_outcome") or {}),
         }
 
 
@@ -5072,6 +5074,14 @@ def _start_background_council_request(
                 "turn_count": 0,
                 "interaction_count": 0,
             },
+            "auditor_progress": {
+                "status": "WAITING",
+                "preview": "",
+                "source_count": 0,
+                "update_count": 0,
+                "model_calls": 0,
+            },
+            "auditor_outcome": {},
         }
 
     thread = threading.Thread(
