@@ -1533,6 +1533,150 @@ def _post(url: str, headers: dict, payload: dict, timeout: Optional[float] = Non
     raise last or ProviderError("provider request failed")
 
 
+
+def _post_sse_events(url: str, headers: dict, payload: dict, timeout: Optional[float], deadline: Optional[float], on_event=None) -> list[dict]:
+    prepared = requests.Request("POST", url, headers=headers, json=payload).prepare()
+    body = prepared.body or b""
+    _RUNTIME_ATTESTATION_LOCAL.value = _runtime_payload_attestation(url, payload, body)
+    response = None
+    events: list[dict] = []
+    try:
+        response = requests.post(url, headers=dict(prepared.headers), data=body, timeout=_bounded_timeout(timeout, deadline), stream=True)
+        if response.status_code >= 400:
+            try:
+                error_payload = response.json()
+            except Exception:
+                error_payload = None
+            safe_fields = _safe_provider_error_fields(error_payload)
+            body_text = _sanitize(str(getattr(response, "text", "") or "")[:1600])
+            error_class = _classify(response.status_code, body_text)
+            _mark_runtime_transport_attempt("HTTP_ERROR", True, response.status_code, error_class)
+            raise ProviderError(f"HTTP {response.status_code}: {body_text or 'empty error body'}", response.status_code, error_class, provider_error_fields=safe_fields)
+        _mark_runtime_transport_attempt("HTTP_RESPONSE_RECEIVED", True, response.status_code)
+        for raw in response.iter_lines(chunk_size=1, decode_unicode=True):
+            if deadline is not None and (_remaining(deadline) or 0.0) <= 0.0:
+                _mark_runtime_transport_attempt("NETWORK_TIMEOUT", True, response.status_code, "deadline_exceeded")
+                raise ProviderError("execution deadline exceeded", error_class="deadline_exceeded")
+            if raw is None:
+                continue
+            line = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+            line = line.strip()
+            if not line.startswith("data:"):
+                continue
+            data_text = line[5:].strip()
+            if not data_text:
+                continue
+            if data_text == "[DONE]":
+                break
+            try:
+                event = json.loads(data_text)
+            except (TypeError, ValueError) as exc:
+                raise ProviderError("provider returned an invalid SSE event", response.status_code, "invalid_response") from exc
+            if isinstance(event, dict):
+                events.append(event)
+                if callable(on_event):
+                    try:
+                        on_event(event)
+                    except Exception:
+                        pass
+        if not events:
+            raise ProviderError("provider returned an empty streaming response", response.status_code, "empty_response")
+        return events
+    except ProviderError:
+        raise
+    except requests.Timeout as exc:
+        _mark_runtime_transport_attempt("NETWORK_TIMEOUT", response is not None, getattr(response, "status_code", None), "timeout")
+        raise ProviderError("network timeout while streaming provider response", error_class="timeout") from exc
+    except requests.RequestException as exc:
+        _mark_runtime_transport_attempt("NETWORK_ERROR", response is not None, getattr(response, "status_code", None), "network")
+        raise ProviderError(f"network error: {exc.__class__.__name__}", error_class="network") from exc
+    finally:
+        if response is not None:
+            try:
+                response.close()
+            except Exception:
+                pass
+
+
+def _post_chat_completion_stream(url: str, headers: dict, payload: dict, timeout: Optional[float], deadline: Optional[float], on_delta=None) -> dict:
+    body = dict(payload)
+    body["stream"] = True
+    pieces: list[str] = []
+    state: dict[str, Any] = {"model": "", "finish_reason": "", "usage": {}, "error": ""}
+    def consume(event: dict) -> None:
+        if isinstance(event.get("error"), dict):
+            state["error"] = str(event["error"].get("message") or "provider stream error")
+            return
+        if event.get("model"):
+            state["model"] = str(event["model"])
+        if isinstance(event.get("usage"), dict):
+            state["usage"] = dict(event["usage"])
+        choices = event.get("choices")
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            return
+        choice = choices[0]
+        if choice.get("finish_reason"):
+            state["finish_reason"] = str(choice["finish_reason"])
+        delta = choice.get("delta")
+        value = delta.get("content") if isinstance(delta, dict) else None
+        if isinstance(value, str):
+            chunk = value
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
+            chunk = str(value)
+        elif isinstance(value, list):
+            chunk = "".join(str(part.get("text") or "") for part in value if isinstance(part, dict))
+        else:
+            chunk = ""
+        if chunk:
+            pieces.append(chunk)
+            if callable(on_delta):
+                try:
+                    on_delta(chunk)
+                except Exception:
+                    pass
+    _post_sse_events(url, headers, body, timeout, deadline, on_event=consume)
+    if state["error"]:
+        raise ProviderError("provider stream reported an error", error_class="API_ERROR")
+    return {"model": state["model"], "choices": [{"message": {"content": "".join(pieces)}, "finish_reason": state["finish_reason"]}], "usage": state["usage"]}
+
+
+def _post_gemini_stream(url: str, headers: dict, payload: dict, timeout: Optional[float], deadline: Optional[float], on_delta=None) -> dict:
+    pieces: list[str] = []
+    state: dict[str, Any] = {"model_version": "", "response_id": "", "usage_metadata": {}, "finish_reason": "", "error": ""}
+    def consume(event: dict) -> None:
+        if isinstance(event.get("error"), dict):
+            state["error"] = str(event["error"].get("message") or event["error"].get("status") or "Gemini stream error")
+            return
+        if event.get("modelVersion"):
+            state["model_version"] = str(event["modelVersion"])
+        if event.get("responseId"):
+            state["response_id"] = str(event["responseId"])
+        if isinstance(event.get("usageMetadata"), dict):
+            state["usage_metadata"] = dict(event["usageMetadata"])
+        candidates = event.get("candidates")
+        if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
+            return
+        candidate = candidates[0]
+        if candidate.get("finishReason"):
+            state["finish_reason"] = str(candidate["finishReason"])
+        content = candidate.get("content")
+        parts = content.get("parts") if isinstance(content, dict) else None
+        if not isinstance(parts, list):
+            return
+        chunk = "".join(str(part.get("text") or "") for part in parts if isinstance(part, dict) and part.get("thought") is not True)
+        if chunk:
+            pieces.append(chunk)
+            if callable(on_delta):
+                try:
+                    on_delta(chunk)
+                except Exception:
+                    pass
+    _post_sse_events(url, headers, payload, timeout, deadline, on_event=consume)
+    if state["error"]:
+        raise ProviderError("Gemini stream reported an error", error_class="API_ERROR")
+    return {"modelVersion": state["model_version"], "responseId": state["response_id"], "usageMetadata": state["usage_metadata"], "candidates": [{"content": {"parts": [{"text": "".join(pieces)}]}, "finishReason": state["finish_reason"]}]}
+
+
 def _openai_models_probe(credential: Optional[str], timeout: int = REQUEST_TIMEOUT) -> None:
     key = (credential or "").strip()
     if not key:
@@ -1821,7 +1965,7 @@ def _cloudflare_structured_error(data: dict) -> ProviderError | None:
     return ProviderError(f"{message}{code_suffix}", 200, internal)
 
 
-def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str], timeout: Optional[float] = REQUEST_TIMEOUT, attachments: Optional[list[dict]] = None, deadline: Optional[float] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, thinking_level: Optional[str] = None) -> str:
+def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str], timeout: Optional[float] = REQUEST_TIMEOUT, attachments: Optional[list[dict]] = None, deadline: Optional[float] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, thinking_level: Optional[str] = None, on_delta=None) -> str:
     _RUNTIME_ATTESTATION_LOCAL.value = {}
     key = (credential or "").strip()
     if not key:
@@ -1928,15 +2072,15 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 raise ProviderError("Gemini JSON Schema is invalid or exceeds the safe bound", error_class="configuration")
             generation_config["responseMimeType"] = "application/json"
             generation_config["responseJsonSchema"] = schema
-        data = _post(
-            seat.endpoint.format(model=model),
-            {"x-goog-api-key": key, "Content-Type": "application/json"},
-            {"contents": [{"role": "user", "parts": parts}], "generationConfig": generation_config},
-            timeout,
-            deadline,
-            0,
-            **({"enforce_total_deadline": True} if enforce_total_deadline else {}),
-        )
+        gemini_endpoint = seat.endpoint.format(model=model)
+        gemini_payload = {"contents": [{"role": "user", "parts": parts}], "generationConfig": generation_config}
+        if callable(on_delta) and not structured_mode:
+            stream_endpoint = gemini_endpoint.replace(":generateContent", ":streamGenerateContent")
+            if "?" not in stream_endpoint:
+                stream_endpoint += "?alt=sse"
+            data = _post_gemini_stream(stream_endpoint, {"x-goog-api-key": key, "Content-Type": "application/json"}, gemini_payload, timeout, deadline, on_delta=on_delta)
+        else:
+            data = _post(gemini_endpoint, {"x-goog-api-key": key, "Content-Type": "application/json"}, gemini_payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         if not isinstance(data, dict):
             raise ProviderError("Gemini response envelope is invalid", 200, "gemini_execution_identity_mismatch")
         text = _gemini_text(data)
@@ -2037,15 +2181,10 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         if model == "@cf/zai-org/glm-4.7-flash":
             # Keep the existing GLM-specific participant request contract.
             payload["chat_template_kwargs"] = {"enable_thinking": False}
-        data = _post(
-            endpoint,
-            {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            payload,
-            timeout,
-            deadline,
-            0,
-            **({"enforce_total_deadline": True} if enforce_total_deadline else {}),
-        )
+        if callable(on_delta) and not structured_mode:
+            data = _post_chat_completion_stream(endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, on_delta=on_delta)
+        else:
+            data = _post(endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         structured_error = _cloudflare_structured_error(data)
         if structured_error is not None:
             raise structured_error
@@ -2228,15 +2367,10 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             if effort not in {"low", "medium", "high"}:
                 raise ProviderError("invalid Groq reasoning effort", error_class="configuration")
             payload["reasoning_effort"] = effort
-        data = _post(
-            seat.endpoint,
-            {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            payload,
-            timeout,
-            deadline,
-            0,
-            **({"enforce_total_deadline": True} if enforce_total_deadline else {}),
-        )
+        if seat.key == GROQ_CLOUD_KEY and callable(on_delta) and not structured_mode:
+            data = _post_chat_completion_stream(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, on_delta=on_delta)
+        else:
+            data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         if not provider_reported_model or provider_reported_model != model:
             raise ProviderError(
@@ -2531,7 +2665,7 @@ def _validate_provider_output_schema(
         raise ProviderError("provider output attempted_models is invalid", error_class="invalid_response")
 
 
-def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, request_timeout_seconds: Optional[float] = None, thinking_level: Optional[str] = None, attempt_timeout_seconds: Optional[float] = None) -> dict:
+def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, local_fallback: bool, credential: Optional[str], attachments: Optional[list[dict]] = None, model_candidates: Optional[Tuple[str, ...]] = None, deadline: Optional[float] = None, request_id: str = "", forbidden_bridge_values: Optional[Tuple[str, ...]] = None, response_format: Optional[dict] = None, max_output_tokens: Optional[int] = None, reasoning_effort: Optional[str] = None, request_timeout_seconds: Optional[float] = None, thinking_level: Optional[str] = None, attempt_timeout_seconds: Optional[float] = None, on_delta=None) -> dict:
     del local_fallback
     forbidden_bridge_values = tuple(str(v) for v in (forbidden_bridge_values or ()) if str(v))
     # HOTFIX160: Bridge values are never allowed to cross the provider boundary.
@@ -2823,17 +2957,24 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     "reasoning_effort": reasoning_effort,
                     "thinking_level": thinking_level,
                 }
+            stream_callback = None
+            if callable(on_delta) and not chairman_prompt and seat.key in {"gemini", GROQ_CLOUD_KEY, CLOUDFLARE_WORKERS_AI_KEY}:
+                try:
+                    on_delta("", reset=True, model=executed_model)
+                except Exception:
+                    pass
+                def stream_callback(chunk: str, _model: str = executed_model) -> None:
+                    try:
+                        on_delta(str(chunk or ""), reset=False, model=_model)
+                    except Exception:
+                        return
+            call_options = dict(structured_options)
+            if callable(stream_callback):
+                call_options["on_delta"] = stream_callback
             if deadline is None:
-                # Normal provider calls retain the historical adapter argument seam.
-                raw_response = call_official(
-                    seat, provider_prompt, executed_model, credential,
-                    effective_timeout, provider_attachments, **structured_options
-                )
+                raw_response = call_official(seat, provider_prompt, executed_model, credential, effective_timeout, provider_attachments, **call_options)
             else:
-                raw_response = call_official(
-                    seat, provider_prompt, executed_model, credential,
-                    effective_timeout, provider_attachments, seat_deadline, **structured_options
-                )
+                raw_response = call_official(seat, provider_prompt, executed_model, credential, effective_timeout, provider_attachments, seat_deadline, **call_options)
             attempt_latency = round(time.perf_counter() - attempt_started, 3)
             runtime_attestation = raw_response.get("__runtime_attestation") if isinstance(raw_response, dict) else None
             if isinstance(runtime_attestation, dict) and runtime_attestation:

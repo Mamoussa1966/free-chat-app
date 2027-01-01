@@ -16,14 +16,15 @@ MAIN_ROOM_UI_REVISION = "council-main-room-v4-20261216"
 COUNCIL_RUNTIME_FILES = {
     "council_chairman": "council_chairman.py",
     "council_deterministic_audit": "council_deterministic_audit.py",
+    "council_auditor_seat": "council_auditor_seat.py",
 }
 
 
 def build_public_runtime_identity(root: Path | str | None = None, *, loaded_modules=None) -> dict:
     """Report current public source identity without touching secrets or user state.
 
-    The probe hashes itself and verifies the two loaded Council logic modules in
-    addition to the frozen HOTFIX164.30 source bundle. The legacy nine-file
+    The probe hashes itself and verifies all registered loaded Council logic modules
+    in addition to the frozen HOTFIX164.30 source bundle. The legacy nine-file
     manifest remains unchanged; the combined public fingerprint binds all three.
     """
     base = Path(root).resolve() if root is not None else Path(__file__).resolve().parent

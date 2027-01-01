@@ -27,14 +27,14 @@ SOURCE_FILES = (
     ".github/workflows/hotfix164-30-deployment-commit-closure.yml",
 )
 
-# V26.3 persistence acceptance adds direct fingerprints for the two modules
-# imported by main.py. They remain outside the frozen HOTFIX164.30 nine-file
-# source-bundle contract so the existing deployed-closure manifest is unchanged.
+# V26.3 and subsequent runtime additions are fingerprinted separately from the
+# frozen HOTFIX164.30 nine-file source-bundle contract, keeping that manifest unchanged.
 V26_3_MODULE_FILES = {
     "conversation_persistence_v26": "conversation_persistence_v26.py",
     "conversation_runtime": "conversation_runtime.py",
     # Keep additional imported runtime helpers bound to the deployed checkout.
     "conversation_history": "conversation_history.py",
+    "council_auditor_seat": "council_auditor_seat.py",
 }
 _AUTH_ENABLED_VALUES = {"1", "true", "yes", "on"}
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)

@@ -103,6 +103,7 @@ _PROGRESSIVE_CHAIRMAN_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_p
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
 from progressive_chairman import run_progressive_chairman_session
+from council_auditor_seat import AuditorSeat
 
 _MAIN_MODULE_IMPORT_COMPLETED_MONOTONIC = _startup_timing_clock.perf_counter()
 _MAIN_MODULE_IMPORT_COMPLETED_AT_UTC = (
@@ -2880,7 +2881,7 @@ def hotfix1634_bridge_boundary_self_test() -> dict:
 
 
 
-def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None, on_seat_stage=None, _allow_parallel_standard: bool = True) -> list[dict]:
+def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, deadline: float | None, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, independent_provider_context: bool = False, peer_review_context_by_seat: dict | None = None, on_seat_result=None, on_seat_stage=None, on_seat_delta=None, _allow_parallel_standard: bool = True) -> list[dict]:
     # HOTFIX125.4: a continuation may never reach the round/provider layer.  The
     # orchestrator gate normally catches this earlier; this invariant is defense-in-depth.
     for msg in chat.get("messages", []):
@@ -2954,6 +2955,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             selected_seats=_parallel_selected,
             on_seat_result=on_seat_result,
             on_seat_stage=on_seat_stage,
+            **({"on_seat_delta": on_seat_delta} if callable(on_seat_delta) else {}),
         )
     bridge = SharedContextBridge(
         (
@@ -3014,6 +3016,28 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
         on_seat_result(copy.deepcopy(row))
 
     working_context = bridge.prompt_snapshot(None)
+    seat_stream_chunks: list[str] = []
+    last_seat_stream_publish_at = 0.0
+    def publish_seat_delta(delta: str, *, reset: bool = False, model: str = "") -> None:
+        nonlocal last_seat_stream_publish_at
+        if not callable(on_seat_delta):
+            return
+        if reset:
+            seat_stream_chunks.clear()
+            last_seat_stream_publish_at = time.monotonic()
+        else:
+            seat_stream_chunks.append(str(delta or ""))
+            now = time.monotonic()
+            # Keep collection lossless, but avoid a full-buffer copy on every token.
+            if now - last_seat_stream_publish_at < 0.25:
+                return
+            last_seat_stream_publish_at = now
+        safe_preview = bridge.sanitize_agent_prose("".join(seat_stream_chunks))
+        try:
+            on_seat_delta(seat.key, safe_preview, reset=bool(reset), model=str(model or ""))
+        except Exception:
+            return
+
     # HOTFIX123: one logical seat execution claim per request/round. Free Cascade
     # attempts remain inside call_seat() and therefore cannot create a second
     # seat Request. This is the production boundary for Request Determinism.
@@ -3234,6 +3258,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
                 seat, provider_user_prompt, provider_prompt, round_no, False,
                 credentials.get(seat.key), attachments, provider_candidates,
                 provider_deadline, request_id,
+                **({"on_delta": publish_seat_delta} if callable(on_seat_delta) else {}),
             )
             result = provider_result
             publish_seat_stage(seat.key, "PROVIDER_CALL_RETURNED")
@@ -3565,6 +3590,7 @@ def _run_parallel_standard_round(
     selected_seats: list,
     on_seat_result=None,
     on_seat_stage=None,
+    on_seat_delta=None,
 ) -> list[dict]:
     """Run each selected standard participant in its own isolated worker.
 
@@ -3591,6 +3617,11 @@ def _run_parallel_standard_round(
             with callback_lock:
                 on_seat_stage(copy.deepcopy(stage_row))
 
+        def child_delta(preview: str, *, reset: bool = False, model: str = "") -> None:
+            if callable(on_seat_delta):
+                with callback_lock:
+                    on_seat_delta(seat.key, str(preview or ""), reset=bool(reset), model=str(model or ""))
+
         child_rows = _run_round(
             user_prompt,
             child_chat,
@@ -3609,6 +3640,7 @@ def _run_parallel_standard_round(
             on_seat_result=None,
             on_seat_stage=child_stage,
             _allow_parallel_standard=False,
+            **({"on_seat_delta": child_delta} if callable(on_seat_delta) else {}),
         )
         row = next(
             (
@@ -3715,6 +3747,79 @@ def _publish_background_chairman_progress(
             return
         job["chairman_progress"] = safe
         job["updated_at"] = time.time()
+
+
+def _publish_background_auditor_progress(request_id: str, conversation_id: str, session_id: str, update: dict) -> None:
+    request_key = str(request_id or "").strip()
+    if not request_key or not isinstance(update, dict):
+        return
+    with _BACKGROUND_REQUEST_JOBS_LOCK:
+        job = _BACKGROUND_REQUEST_JOBS.get(request_key)
+        if not isinstance(job, dict):
+            return
+        if str(job.get("conversation_id") or "") != str(conversation_id or "").strip() or str(job.get("session_id") or "") != str(session_id or "").strip():
+            return
+        safe = copy.deepcopy(update)
+        safe["conversation_id"] = str(conversation_id or "")
+        safe["session_id"] = str(session_id or "")
+        job["auditor_progress"] = safe
+        job["updated_at"] = time.time()
+
+
+def _render_auditor_panel(progress: dict) -> None:
+    if not isinstance(progress, dict) or not progress:
+        return
+    request_id = str(progress.get("request_id") or "").strip()
+    participants = progress.get("participants") if isinstance(progress.get("participants"), list) else []
+    completed = int(progress.get("completed_count") or 0)
+    total = int(progress.get("participant_count") or len(participants))
+    with st.container(border=True, key=f"council-auditor-{request_id[:16]}"):
+        st.subheader("🔎 Auditor — مقعد المراقبة المستقل")
+        st.caption(f"Request: {request_id} · Round: {progress.get('round')} · الإجابات المكتملة: {completed}/{total} · {str(progress.get('status') or 'OBSERVING')}")
+        for participant in participants:
+            if not isinstance(participant, dict):
+                continue
+            provider = str(participant.get("provider") or participant.get("seat_key") or "Participant")
+            seat_status = str(participant.get("status") or "PENDING").upper()
+            model = str(participant.get("model") or "").strip()
+            round_label = participant.get("round")
+            with st.expander((f"Round {round_label} · " if round_label is not None else "") + f"{provider} · {seat_status}" + (f" · {model}" if model else ""), expanded=seat_status in {"STREAMING", "CONNECTING"}):
+                content = str(participant.get("content") or "")
+                if content:
+                    st.text(content)
+                elif seat_status == "PENDING":
+                    st.caption("بانتظار بدء إجابة هذا المشارك.")
+                if participant.get("partial_unconfirmed") is True:
+                    st.warning("هذا بث جزئي لم يصل إلى إجابة نهائية مؤكدة.")
+        if progress.get("summary"):
+            st.markdown("**ملخص Auditor**")
+            st.text(str(progress.get("summary")))
+        findings = progress.get("findings") if isinstance(progress.get("findings"), list) else []
+        for finding in findings:
+            if isinstance(finding, dict):
+                st.warning(f"{str(finding.get('severity') or 'REVIEW').upper()} · {str(finding.get('message') or finding.get('finding_code') or '')}")
+        ledger = progress.get("material_claim_ledger")
+        if isinstance(ledger, dict) and ledger:
+            st.caption(f"مرشحات الادعاءات المستخرجة: {ledger.get('claim_count', 0)}")
+        st.caption("لا توجد استدعاءات AI إضافية أو طلبات شبكة؛ لا تتغير إجابات المشاركين أو مدخلات Chairman.")
+
+
+def _render_auditor_live_preview(job: dict) -> None:
+    progress = job.get("auditor_progress") if isinstance(job, dict) else None
+    if isinstance(progress, dict) and progress:
+        _render_auditor_panel(progress)
+
+
+def _render_saved_auditor_report(chat: dict) -> None:
+    progress = st.session_state.get("_council_auditor_final_report")
+    if not isinstance(progress, dict) or not progress:
+        return
+    if str(progress.get("conversation_id") or "") != str((chat or {}).get("conversation_id") or "") or str(progress.get("session_id") or "") != str((chat or {}).get("session_id") or ""):
+        return
+    records = (chat or {}).get("request_records") if isinstance(chat, dict) else None
+    latest = next((row for row in reversed(records or []) if isinstance(row, dict)), None)
+    if isinstance(latest, dict) and str(latest.get("request_id") or "") == str(progress.get("request_id") or ""):
+        _render_auditor_panel(progress)
 
 
 def _render_progressive_chairman_preview(job: dict) -> None:
@@ -4302,6 +4407,7 @@ def _background_request_job_snapshot(
             "require_two_provider_test": bool(job.get("require_two_provider_test")),
             "model_candidates": copy.deepcopy(job.get("model_candidates") or {}),
             "chairman_progress": copy.deepcopy(job.get("chairman_progress") or {}),
+            "auditor_progress": copy.deepcopy(job.get("auditor_progress") or {}),
         }
 
 
@@ -4349,6 +4455,11 @@ def _execute_background_council_request(
         seat for seat in get_seats()
         if str(seat.key) in {str(key).strip() for key in (selected_seat_keys or ()) if str(key).strip()}
     ]
+    auditor_participants = [{"seat_key": seat.key, "provider": seat.name, "label": seat.label} for seat in selected_available]
+    auditor_seat = AuditorSeat(request_id, _authoritative_round_base(worker_chat), user_prompt, selected_participants=auditor_participants, rounds=rounds)
+    checkpoint_context["auditor_seat"] = auditor_seat
+    _publish_background_auditor_progress(request_id, str(worker_chat.get("conversation_id") or ""), str(worker_chat.get("session_id") or ""), auditor_seat.snapshot())
+
     selected_for_chairman = [
         seat for seat in selected_available
         if str(seat.key) != str(chairman_seat_key or "").strip()
@@ -4594,6 +4705,7 @@ def _start_background_council_request(
                 "turn_count": 0,
                 "interaction_count": 0,
             },
+            "auditor_progress": {},
         }
 
     thread = threading.Thread(
@@ -6980,6 +7092,22 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
             execution_phase = "PARTICIPANTS_RUNNING"
             partial_round_results = []
 
+            def checkpoint_participant_delta(seat_key: str, preview: str, *, reset: bool = False, model: str = "") -> None:
+                observer = checkpoint_context.get("auditor_seat") if isinstance(checkpoint_context, dict) else None
+                if observer is None:
+                    return
+                try:
+                    observer.observe_stream(seat_key, preview, reset=reset, model=model, round_no=round_no)
+                    _publish_background_auditor_progress(request_id, str(chat.get("conversation_id") or ""), str(chat.get("session_id") or ""), observer.snapshot())
+                except Exception:
+                    return
+
+            auditor_delta_kwargs = (
+                {"on_seat_delta": checkpoint_participant_delta}
+                if isinstance(checkpoint_context, dict) and checkpoint_context.get("auditor_seat") is not None
+                else {}
+            )
+
             def checkpoint_participant_result(raw_result: dict) -> None:
                 if not isinstance(raw_result, dict):
                     return
@@ -7021,6 +7149,13 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     results=[*all_results, *partial_round_results],
                 ):
                     raise RuntimeError("SUPABASE_PARTICIPANT_RESULT_CHECKPOINT_NOT_CONFIRMED")
+                auditor_observer = checkpoint_context.get("auditor_seat") if isinstance(checkpoint_context, dict) else None
+                if auditor_observer is not None:
+                    try:
+                        auditor_observer.observe_result(public_result)
+                        _publish_background_auditor_progress(request_id, str(chat.get("conversation_id") or ""), str(chat.get("session_id") or ""), auditor_observer.snapshot())
+                    except Exception:
+                        pass
                 if progressive_queue is not None:
                     counter_lock = checkpoint_context.get("progressive_chairman_counter_lock")
                     if counter_lock is None:
@@ -7115,6 +7250,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     peer_review_context_by_seat=peer_review_context_by_seat,
                     on_seat_result=checkpoint_participant_result,
                     on_seat_stage=checkpoint_participant_stage,
+                    **auditor_delta_kwargs,
                 )
             elif normalized_selected_seat_keys is None:
                 if enable_council_chairman:
@@ -7124,7 +7260,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
+                            on_seat_stage=checkpoint_participant_stage,
+                            **auditor_delta_kwargs,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -7132,14 +7269,16 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         enforce_zero_cost_model_policy=True,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
+                            on_seat_stage=checkpoint_participant_stage,
+                            **auditor_delta_kwargs,
                     )
                 else:
                     round_results = _run_round(
                         participant_prompt, chat, round_no, credentials, attachments, model_candidates,
                         current_user_message_id, deadline, request_id, bridge_controls,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
+                            on_seat_stage=checkpoint_participant_stage,
+                            **auditor_delta_kwargs,
                     )
             else:
                 if enable_council_chairman:
@@ -7150,7 +7289,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         enforce_zero_cost_model_policy=enforce_zero_cost_model_policy,
                         independent_provider_context=False,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
+                            on_seat_stage=checkpoint_participant_stage,
+                            **auditor_delta_kwargs,
                     )
                 elif enforce_zero_cost_model_policy:
                     round_results = _run_round(
@@ -7159,7 +7299,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         normalized_selected_seat_keys,
                         enforce_zero_cost_model_policy=True,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
+                            on_seat_stage=checkpoint_participant_stage,
+                            **auditor_delta_kwargs,
                     )
                 else:
                     round_results = _run_round(
@@ -7167,7 +7308,8 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         current_user_message_id, deadline, request_id, bridge_controls,
                         normalized_selected_seat_keys,
                         on_seat_result=checkpoint_participant_result,
-                        on_seat_stage=checkpoint_participant_stage,
+                            on_seat_stage=checkpoint_participant_stage,
+                            **auditor_delta_kwargs,
                     )
             if participant_stage == "PEER_REVIEW_REVISION" and not peer_review_context_by_seat:
                 for skipped in round_results:
@@ -15031,7 +15173,12 @@ def _render_active_background_request_fragment(
             )
             _render_latest_council_chairman(display_snapshot)
             _render_progressive_chairman_preview(job)
+            _render_auditor_live_preview(job)
         return
+
+    auditor_progress = job.get("auditor_progress")
+    if isinstance(auditor_progress, dict) and auditor_progress:
+        st.session_state["_council_auditor_final_report"] = copy.deepcopy(auditor_progress)
 
     if not _claim_background_request_finalization(request_id, conversation_id, session_id):
         return
@@ -17264,6 +17411,7 @@ def run_app() -> None:
                 render_request_rooms=True,
             )
     if not send_clicked and not active_background_matches:
+        _render_saved_auditor_report(answer_room_chat)
         _render_latest_council_chairman(answer_room_chat)
         if pending_answer_room_request_id:
             _clear_request_answer_room_projection(

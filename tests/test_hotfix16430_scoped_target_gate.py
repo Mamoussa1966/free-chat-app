@@ -322,6 +322,7 @@ def _valid_inputs(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
         "HOTFIX164.30_RELEASE_MANIFEST.json",
         "HOTFIX164.30_DEPLOYMENT_COMMIT_GATE.py",
         "hotfix16430_deployment_attestation.py",
+        "council_auditor_seat.py",
         ".github/workflows/hotfix164-30-deployment-commit-closure.yml",
     )
     with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
