@@ -331,6 +331,7 @@ def stream_gemini_interaction(
         "text": text,
         "status": completion_status.upper(),
         "usage": usage,
+        "http_status": int(response.status_code) if isinstance(response.status_code, int) else None,
         "latency_seconds": round(max(0.0, time.perf_counter() - started), 4),
     }
 

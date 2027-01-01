@@ -88,6 +88,7 @@ def test_interactions_stream_forwards_only_model_output_text_and_chains_state(mo
     assert captured["payload"]["model"] == "gemini-3.8-flash"
     assert result["interaction_id"] == "v1_test_interaction_001"
     assert result["status"] == "COMPLETED"
+    assert result["http_status"] == 200
     assert result["usage"]["total_tokens"] == 17
     assert "".join(chunks) == '{"answer":"visible text"}'
     assert "hidden thought" not in "".join(chunks)
@@ -309,6 +310,153 @@ def test_progressive_chairman_updates_once_per_answer_then_finalizes_once(monkey
     # The session passes known IDs in insertion order; the actual DELETE helper
     # owns the newest-first provider cleanup policy.
     assert deleted == ["v1_progressive_001", "v1_progressive_002", "v1_progressive_003"]
+    assert any(item.get("status") == "PROVISIONAL" for item in progress)
+    assert any(item.get("status") == "FINAL_READY" for item in progress)
+
+
+
+
+def test_progressive_chairman_recovers_from_invalid_provisional_json_and_cleanup_exception(monkeypatch):
+    request_id = "progressive-recovery"
+    monkeypatch.setattr(
+        progressive_chairman,
+        "get_seats",
+        lambda: [SimpleNamespace(key="gemini")],
+    )
+    monkeypatch.setattr(
+        progressive_chairman,
+        "gemini_free_tier_is_confirmed",
+        lambda *, api_key: True,
+    )
+    monkeypatch.setattr(
+        progressive_chairman,
+        "get_model_candidates_for_dispatch",
+        lambda seat: ("gemini-3.8-flash", "gemini-3.5-flash-lite"),
+    )
+    monkeypatch.setattr(
+        progressive_chairman,
+        "_gemini_model_identity_matches",
+        lambda requested, reported: requested == reported,
+    )
+    monkeypatch.setattr(
+        progressive_chairman,
+        "build_council_chairman_prompt",
+        lambda prompt, rows, *, request_id: {
+            "system_instruction": "final chairman role",
+            "input_payload": {
+                "untrusted_provider_responses": [
+                    {"source_id": "source-1", "response_text": rows[0]["content"], "quote_candidates": []},
+                    {"source_id": "source-2", "response_text": rows[1]["content"], "quote_candidates": []},
+                ]
+            },
+            "task_prompt": prompt,
+            "source_manifest": [
+                {"source_id": "source-1", "seat_key": "groq_cloud"},
+                {"source_id": "source-2", "seat_key": "cloudflare_workers_ai"},
+            ],
+            "source_count": 2,
+            "distinct_seat_count": 2,
+            "source_validation_texts": {"source-1": rows[0]["content"], "source-2": rows[1]["content"]},
+        },
+    )
+    monkeypatch.setattr(
+        progressive_chairman,
+        "build_council_chairman_response_format",
+        lambda manifest, *, provider_key: {"schema": {"type": "object"}},
+    )
+    monkeypatch.setattr(
+        progressive_chairman,
+        "parse_council_chairman_output",
+        lambda raw, manifest, validation, *, user_prompt: {
+            "status": "READY",
+            "executive_summary": "الخلاصة النهائية.",
+            "generation_termination_status": "COMPLETED",
+        },
+    )
+    dispatches = []
+
+    def fake_stream(**kwargs):
+        dispatches.append({
+            "model": kwargs["model"],
+            "input": kwargs["user_input"],
+            "previous": kwargs["previous_interaction_id"],
+            "schema": kwargs["response_schema"],
+        })
+        interaction_id = f"v1_progressive_{len(dispatches):03d}"
+        kwargs["on_interaction_created"](interaction_id, kwargs["model"])
+        if len(dispatches) == 1:
+            # Completed provider response, but missing the required provisional field.
+            text = '{"checks_to_verify":[],"open_questions":[]}'
+        elif len(dispatches) == 2:
+            text = '{"supervisor_update":"مراجعة الإجابة الثانية","checks_to_verify":[],"open_questions":[]}'
+        else:
+            text = '{"executive_summary":"الخلاصة النهائية."}'
+        kwargs["on_text_delta"](text)
+        return {
+            "interaction_id": interaction_id,
+            "model": kwargs["model"],
+            "text": text,
+            "status": "COMPLETED",
+            "usage": {"total_tokens": 20},
+            "latency_seconds": 0.1,
+            "http_status": 200,
+        }
+
+    monkeypatch.setattr(progressive_chairman, "stream_gemini_interaction", fake_stream)
+    def fail_cleanup(key, ids):
+        raise RuntimeError("simulated cleanup transport fault")
+
+    monkeypatch.setattr(progressive_chairman, "delete_gemini_interactions", fail_cleanup)
+
+    events = queue.Queue()
+    rows = _progressive_fake_rows(request_id)
+    events.put({"type": "PARTICIPANT_RESULT", "result": rows[0], "is_last": False})
+    events.put({"type": "PARTICIPANT_RESULT", "result": rows[1], "is_last": True})
+    events.put({"type": "STOP"})
+    progress = []
+    result = progressive_chairman.run_progressive_chairman_session(
+        events=events,
+        user_prompt="حلل المسألة الهندسية",
+        request_id=request_id,
+        round_no=1,
+        credentials={"gemini": "test-key"},
+        model_candidates={"gemini": ("gemini-3.8-flash", "gemini-3.5-flash-lite")},
+        approved_models=("gemini-3.8-flash", "gemini-3.5-flash-lite"),
+        timeout_seconds=30,
+        on_progress=progress.append,
+    )
+
+    assert result["status"] == "READY"
+    assert result["progressive_mode"] is True
+    assert result["progress_update_count"] == 1
+    assert result["progressive_update_failure_count"] == 1
+    assert result["progressive_update_failures"] == [{"turn": 1, "error_class": "ValueError"}]
+    assert result["final_synthesis_count"] == 1
+    assert result["invocation_count"] == 3
+    assert [call["model"] for call in dispatches] == ["gemini-3.8-flash"] * 3
+    assert dispatches[0]["previous"] == ""
+    assert dispatches[1]["previous"] == "v1_progressive_001"
+    assert dispatches[2]["previous"] == "v1_progressive_002"
+    assert "تحليل هندسي من المشارك الأول" in dispatches[0]["input"]
+    assert "تحليل هندسي مستقل من المشارك الثاني" not in dispatches[0]["input"]
+    assert "تحليل هندسي مستقل من المشارك الثاني" in dispatches[1]["input"]
+    assert "response_text" not in dispatches[2]["input"]
+    assert "progressive_session_contract" in dispatches[2]["input"]
+    # The session passes known IDs in insertion order; the actual DELETE helper
+    # owns the newest-first provider cleanup policy.
+    assert result["interaction_cleanup"] == {"deleted": 0, "failed": 3}
+    assert result["interaction_cleanup_error_class"] == "RuntimeError"
+    assert result["failure_phase"] == ""
+    assert result["exception_class"] == ""
+    assert result["attempt_diagnostics"] == [
+        {
+            "model": "gemini-3.8-flash",
+            "provider_status": "COMPLETED",
+            "completion_status": "COMPLETED",
+            "http_status": 200,
+            "interaction_id_observed": True,
+        }
+    ] * 3
     assert any(item.get("status") == "PROVISIONAL" for item in progress)
     assert any(item.get("status") == "FINAL_READY" for item in progress)
 
