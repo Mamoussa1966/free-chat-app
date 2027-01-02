@@ -204,19 +204,19 @@ def test_composer_clear_button_removes_all_text_including_voice_transcripts(dele
 
 
 def test_production_voice_preview_controls_are_ordered():
-    """The production app has one inline recorder and one explicit Send action."""
+    """Production has one standard Send action and one native recorder beside it."""
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     run_start = source.index("def run_app()")
     composer_start = source.index('with st.container(key="council-composer-panel"):', run_start)
-    form_start = source.index("with st.form(", composer_start)
-    send_button = source.index("send_clicked = st.form_submit_button(", form_start)
-    form_end = source.index("        with voice_button_col:", send_button)
-    audio_input = source.index("composer_voice_audio = st.audio_input(", form_end)
+    send_button = source.index("send_clicked = st.button(", composer_start)
+    voice_column = source.index("with voice_button_col:", send_button)
+    audio_input = source.index("composer_voice_audio = st.audio_input(", voice_column)
     composer_end = source.index("        send_status_slot = st.empty()", audio_input)
 
-    assert form_start < send_button < form_end < audio_input < composer_end
-    send_form = source[form_start:form_end]
-    recorder = source[form_end:composer_end]
+    assert composer_start < send_button < voice_column < audio_input < composer_end
+    send_block = source[send_button:voice_column]
+    recorder = source[voice_column:composer_end]
+    assert "with st.form(" not in send_block
     assert 'disabled=False' in recorder
     assert 'key=voice_input_key' in recorder
     assert 'sample_rate=16000' in recorder
@@ -229,16 +229,11 @@ def test_production_voice_preview_controls_are_ordered():
     native_audio_call_end = recorder.index("                    )", native_audio_call_start)
     native_audio_call = recorder[native_audio_call_start:native_audio_call_end]
     assert "width=" not in native_audio_call
-    # Keep the native Streamlit WaveSurfer/action layout under Streamlit's control.
     assert '[data-testid="stAudioInputWaveSurfer"]' not in source
     assert '[data-testid="stAudioInputActionButton"]' not in source
     assert '[data-testid="stAudioInputWaveformTimeCode"]' not in source
     assert "Gemini" in source[composer_start:composer_end]
 
-    # The dedicated browser test below exercises the native voice widget
-    # using Chromium's synthetic microphone. The trash control is enabled for
-    # manual text and uses a voice-specific accessible suffix only while an
-    # unsent voice preview/transcript exists; this also preserves Android refresh protection.
     room_start = source.index("def _render_user_room(")
     room_end = source.index("_SEAT_EXECUTION_STATUS_LABELS", room_start)
     user_room = source[room_start:room_end]
@@ -249,6 +244,8 @@ def test_production_voice_preview_controls_are_ordered():
     assert 'if voice_delete_available else "🗑️ مسح النص"' in source
     assert "disabled=False" in source
     assert 'with st.expander("🎙️ تسجيل رسالة صوتية (اختياري)", expanded=False):' not in source
+
+
 
 
 def test_virtual_microphone_permission_capture_preview_and_discard(streamlit_server):

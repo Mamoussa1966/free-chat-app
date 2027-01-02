@@ -11833,11 +11833,11 @@ def _render_main_room_shell() -> None:
             min-width: 8rem !important;
             max-width: 8rem !important;
         }
-        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] {
+        .st-key-council-composer-actions [data-testid="stButton"] {
             width: 100% !important;
             min-width: 0 !important;
         }
-        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {
+        .st-key-council-composer-actions [data-testid="stButton"] button {
             width: 100% !important;
             min-width: 0 !important;
             min-height: 3.15rem !important;
@@ -11851,8 +11851,8 @@ def _render_main_room_shell() -> None:
             line-height: 1.35 !important;
             box-shadow: 0 6px 16px rgba(13, 148, 136, 0.22) !important;
         }
-        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button [data-testid="stMarkdownContainer"],
-        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button [data-testid="stMarkdownContainer"] p {
+        .st-key-council-composer-actions [data-testid="stButton"] button [data-testid="stMarkdownContainer"],
+        .st-key-council-composer-actions [data-testid="stButton"] button [data-testid="stMarkdownContainer"] p {
             width: max-content !important;
             max-width: none !important;
             white-space: nowrap !important;
@@ -12327,14 +12327,14 @@ def _render_main_room_shell() -> None:
             text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) !important;
             line-height: 1.5 !important;
         }
-        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {
+        .st-key-council-composer-actions [data-testid="stButton"] button {
             color: #ffffff !important;
             background: linear-gradient(118deg, #0f766e, #2563eb) !important;
             border: 0 !important;
             box-shadow: 0 6px 16px rgba(13, 148, 136, 0.22) !important;
             transition: filter 150ms ease, transform 150ms ease;
         }
-        .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button:hover {
+        .st-key-council-composer-actions [data-testid="stButton"] button:hover {
             filter: brightness(1.06) saturate(1.08);
             transform: translateY(-1px);
         }
@@ -12414,7 +12414,7 @@ def _render_main_room_shell() -> None:
         /* Preserve the established mobile layout; only retain the owner-approved
            3.4rem Send/voice control height, extending upward from the top edge. */
         @media (max-width: 768px) {
-            .st-key-council-composer-actions [data-testid="stFormSubmitButton"] button {
+            .st-key-council-composer-actions [data-testid="stButton"] button {
                 min-height: 3.4rem !important;
                 position: relative !important;
                 top: 0 !important;
@@ -15430,7 +15430,7 @@ def _render_global_shell_policy() -> None:
                 capture("composer_textarea_widget_dom_inserted_after_navigation_ms", composerInputWidget);
                 const composerNativeTextarea = composerInputWidget?.querySelector("textarea");
                 capture("composer_native_textarea_dom_inserted_after_navigation_ms", composerNativeTextarea);
-                const composerSendButton = doc.querySelector(".st-key-council-composer-actions [data-testid='stFormSubmitButton'] button");
+                const composerSendButton = doc.querySelector(".st-key-council-composer-actions [data-testid='stButton'] button");
                 capture("composer_send_button_dom_inserted_after_navigation_ms", composerSendButton);
               };
 
@@ -15482,7 +15482,7 @@ def _render_global_shell_policy() -> None:
                 const composerPanel = doc.querySelector(".st-key-council-composer-panel");
                 const composerInputWidget = composerPanel?.querySelector("[data-testid='stTextArea']");
                 const composerNativeTextarea = composerInputWidget?.querySelector("textarea");
-                const composerSendButton = doc.querySelector(".st-key-council-composer-actions [data-testid='stFormSubmitButton'] button");
+                const composerSendButton = doc.querySelector(".st-key-council-composer-actions [data-testid='stButton'] button");
                 captureVisibleElement("composer_panel_status", "composer_panel_observed_after_navigation_ms", composerPanel);
                 captureVisibleElement("composer_textarea_status", "composer_textarea_observed_after_navigation_ms", composerInputWidget);
                 // Native input readiness is separate from the Streamlit widget wrapper.
@@ -15858,19 +15858,22 @@ def _render_global_shell_policy() -> None:
           try {
             const host = window;
             const doc = window.document;
-            if (host.__aiCouncilComposerSubmitGuardVersion === "one-shot-v1") return;
-            host.__aiCouncilComposerSubmitGuardVersion = "one-shot-v1";
+            if (host.__aiCouncilComposerSubmitGuardVersion === "one-shot-v2") return;
+            host.__aiCouncilComposerSubmitGuardVersion = "one-shot-v2";
+
+            const sendControlSelector = ".st-key-council-composer-actions [data-testid='stButton']";
+            const sendButtonSelector = sendControlSelector + " button";
 
             const releaseCompletedSubmission = () => {
               const marker = doc.getElementById("ai-council-submission-cycle");
               if (!marker || marker.getAttribute("data-pending") === "true") return;
               const currentRun = String(marker.getAttribute("data-run-token") || "");
-              for (const form of doc.querySelectorAll(
-                ".st-key-council-composer-actions form[data-ai-council-submit-locked='true']"
+              for (const control of doc.querySelectorAll(
+                sendControlSelector + "[data-ai-council-submit-locked='true']"
               )) {
-                const lockedRun = String(form.getAttribute("data-ai-council-submit-run") || "");
+                const lockedRun = String(control.getAttribute("data-ai-council-submit-run") || "");
                 if (!currentRun || !lockedRun || currentRun === lockedRun) continue;
-                for (const button of form.querySelectorAll("[data-testid='stFormSubmitButton'] button")) {
+                for (const button of control.querySelectorAll("button")) {
                   const prior = button.getAttribute("data-ai-council-prior-disabled");
                   if (prior !== null) {
                     button.disabled = prior === "true";
@@ -15878,39 +15881,37 @@ def _render_global_shell_policy() -> None:
                     button.removeAttribute("aria-disabled");
                   }
                 }
-                form.removeAttribute("data-ai-council-submit-locked");
-                form.removeAttribute("data-ai-council-submit-run");
-                form.removeAttribute("aria-busy");
+                control.removeAttribute("data-ai-council-submit-locked");
+                control.removeAttribute("data-ai-council-submit-run");
+                control.removeAttribute("aria-busy");
               }
             };
 
             doc.addEventListener("click", (event) => {
               const target = event.target;
               if (!target || typeof target.closest !== "function") return;
-              const button = target.closest(
-                ".st-key-council-composer-actions [data-testid='stFormSubmitButton'] button"
-              );
+              const button = target.closest(sendButtonSelector);
               if (!button) return;
-              const form = button.closest("form");
-              if (!form) return;
-              if (form.getAttribute("data-ai-council-submit-locked") === "true") {
+              const control = button.closest(sendControlSelector);
+              if (!control) return;
+              if (control.getAttribute("data-ai-council-submit-locked") === "true") {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 return;
               }
               const marker = doc.getElementById("ai-council-submission-cycle");
-              // Never inspect or export prompt/file values in browser JavaScript.
-              // Server-side form validation handles an empty submit and rotates
-              // the form key so this one-shot lock is released safely.
-              form.setAttribute("data-ai-council-submit-locked", "true");
-              form.setAttribute(
+              // Never inspect or export prompt values, file names or file bytes.
+              // Lock synchronously against a second tap, but let Streamlit process
+              // this first button event before applying the visual disabled state.
+              control.setAttribute("data-ai-council-submit-locked", "true");
+              control.setAttribute(
                 "data-ai-council-submit-run",
                 String(marker?.getAttribute("data-run-token") || "")
               );
-              form.setAttribute("aria-busy", "true");
-              // Let Streamlit receive the first click, then disable both submit actions.
+              control.setAttribute("aria-busy", "true");
               host.queueMicrotask(() => {
-                for (const submit of form.querySelectorAll("[data-testid='stFormSubmitButton'] button")) {
+                if (!control.isConnected) return;
+                for (const submit of control.querySelectorAll("button")) {
                   if (!submit.hasAttribute("data-ai-council-prior-disabled")) {
                     submit.setAttribute("data-ai-council-prior-disabled", submit.disabled ? "true" : "false");
                   }
@@ -17024,23 +17025,20 @@ def run_app() -> None:
             wrap=False,
         )
         with send_button_col:
-            # The existing explicit form submit is preserved as the sole Council dispatch action.
-            with st.form(
-                key=f"council_message_form_{st.session_state.input_nonce}",
-                clear_on_submit=False,
-                enter_to_submit=False,
-            ):
-                send_clicked = st.form_submit_button(
-                    "📨 إرسال إلى المجلس",
-                    type="primary",
-                    use_container_width=True,
-                    key=f"send_message_{st.session_state.input_nonce}",
-                    disabled=(
-                        active_restore_blocked
-                        or (not selected_provider_keys and not save_without_ai)
-                        or (require_two_provider_test and len(selected_provider_keys) < 2)
-                    ),
-                )
+            # The textarea and attachments are live widgets outside this action row.
+            # A normal button submits their latest synchronized state in the same
+            # Streamlit rerun, instead of submitting an otherwise empty form.
+            send_clicked = st.button(
+                "📨 إرسال إلى المجلس",
+                type="primary",
+                use_container_width=True,
+                key=f"send_message_{st.session_state.input_nonce}",
+                disabled=(
+                    active_restore_blocked
+                    or (not selected_provider_keys and not save_without_ai)
+                    or (require_two_provider_test and len(selected_provider_keys) < 2)
+                ),
+            )
         with transcriber_choice_col:
             with st.container(key="council-composer-transcriber-select"):
                 with st.popover("⌄", help="فتح قائمة محرك التفريغ"):

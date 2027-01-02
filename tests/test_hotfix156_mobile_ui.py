@@ -14,18 +14,22 @@ def test_hotfix156_uses_multiline_mobile_composer_not_chat_input():
 
 
 def test_hotfix156_submission_is_explicitly_button_gated_and_disabled_without_provider():
-    form_start = TEXT.index("with st.form(")
-    send_start = TEXT.index("send_clicked = st.form_submit_button(", form_start)
+    run_start = TEXT.index("def run_app() -> None:")
+    send_start = TEXT.index("send_clicked = st.button(", run_start)
     send_end = TEXT.index("\n\n    prompt = ", send_start)
-    form_block = TEXT[form_start:send_start]
     send_block = TEXT[send_start:send_end]
-    assert "clear_on_submit=False" in form_block
-    assert "enter_to_submit=False" in form_block
     assert '"📨 إرسال إلى المجلس"' in send_block
     assert "disabled=(" in send_block
-    assert 'not composer_state["can_submit"]' in send_block
-    assert "(not selected_provider_keys and not save_without_ai)" in send_block
+    disabled_start = send_block.index("disabled=(")
+    disabled_end = send_block.index("),", disabled_start)
+    disabled_expression = send_block[disabled_start:disabled_end]
+    # The button stays enabled according to participant policy only.
+    # Empty text and attachment validation remains server-side after the click.
+    assert 'composer_state["can_submit"]' not in disabled_expression
+    assert "(not selected_provider_keys and not save_without_ai)" in disabled_expression
+    assert 'if send_clicked and not composer_state["can_submit"]:' in TEXT
     assert "(require_two_provider_test and len(selected_provider_keys) < 2)" in send_block
+    assert "with st.form(" not in TEXT[run_start:send_end]
     assert "elif send_clicked:" in TEXT
     assert "_text_prompt_for_submission(typed_prompt, send_clicked)" in TEXT
 

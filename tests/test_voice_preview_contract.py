@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
+def test_inline_audio_input_is_outside_send_action_and_cached_before_submit():
     root = Path(__file__).resolve().parents[1]
     source = (root / "main.py").read_text(encoding="utf-8")
     composer_start = source.index('with st.container(key="council-composer-panel"):')
@@ -16,8 +16,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     actions = source[action_start:feedback_start]
     feedback = source[feedback_start:composer_end]
 
-    form_start = actions.index("with st.form(")
-    send_button = actions.index("send_clicked = st.form_submit_button(", form_start)
+    send_button = actions.index("send_clicked = st.button(")
     voice_column = actions.index("with voice_button_col:", send_button)
     audio_input = actions.index("composer_voice_audio = st.audio_input(", voice_column)
     capture = actions.index("if composer_voice_audio is not None:", audio_input)
@@ -26,7 +25,7 @@ def test_inline_audio_input_is_outside_send_form_and_cached_before_submit():
     readiness = feedback.index('composer_state = _composer_submission_state(', pending_snapshot)
 
     assert composer_start < action_start < feedback_start < composer_end
-    assert form_start < send_button < voice_column < audio_input < capture < cache_assignment
+    assert send_button < voice_column < audio_input < capture < cache_assignment
     assert pending_snapshot < readiness
     assert 'st.text_area(' in composer_card
     assert 'st.file_uploader(' in composer_card

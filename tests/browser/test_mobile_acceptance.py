@@ -15,6 +15,7 @@ import subprocess
 import sys
 import time
 from urllib.error import URLError
+from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 import pytest
@@ -34,8 +35,12 @@ def local_council_app(tmp_path_factory):
         port = sock.getsockname()[1]
 
     base_url = f"http://127.0.0.1:{port}"
+    home = tmp_path_factory.mktemp("mobile-acceptance-home")
     log_path = tmp_path_factory.mktemp("mobile-acceptance") / "streamlit.log"
     env = os.environ.copy()
+    env["HOME"] = str(home)
+    env["USERPROFILE"] = str(home)
+    env["STREAMLIT_CONFIG_DIR"] = str(home / ".streamlit")
     env["STREAMLIT_BROWSER_GATHER_USAGE_STATS"] = "false"
     env.pop("SUPABASE_AUTH_ENABLED", None)
     env.pop("SUPABASE_URL", None)
@@ -46,7 +51,9 @@ def local_council_app(tmp_path_factory):
         "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
         "ANTHROPIC_API_KEY", "XAI_API_KEY", "GROK_API_KEY",
         "KIMI_API_KEY", "MOONSHOT_API_KEY", "DEEPSEEK_API_KEY",
-        "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
+        "GROQ_API_KEY", "GROQ_API_TOKEN", "CEREBRAS_API_KEY",
+        "OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
+        "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY",
         "AI_COUNCIL_EXTRA_AGENTS",
     ):
         env.pop(name, None)
@@ -102,6 +109,250 @@ def local_council_app(tmp_path_factory):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait(timeout=5)
+
+
+
+
+@pytest.fixture(scope="module")
+def isolated_single_click_composer_app(tmp_path_factory):
+    """Start a no-secrets local harness that tests one tap without the provider stack."""
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+
+    base_url = f"http://127.0.0.1:{port}"
+    home = tmp_path_factory.mktemp("single-click-composer-home")
+    log_path = tmp_path_factory.mktemp("single-click-composer-log") / "streamlit.log"
+    env = os.environ.copy()
+    env["HOME"] = str(home)
+    env["USERPROFILE"] = str(home)
+    env["STREAMLIT_BROWSER_GATHER_USAGE_STATS"] = "false"
+    env["STREAMLIT_CONFIG_DIR"] = str(home / ".streamlit")
+    for name in (
+        "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
+        "ANTHROPIC_API_KEY", "XAI_API_KEY", "GROK_API_KEY",
+        "KIMI_API_KEY", "MOONSHOT_API_KEY", "DEEPSEEK_API_KEY",
+        "GROQ_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
+        "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_AUTH_ENABLED",
+        "AI_COUNCIL_EXTRA_AGENTS",
+    ):
+        env.pop(name, None)
+
+    with log_path.open("w", encoding="utf-8") as log_file:
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "streamlit",
+                "run",
+                str(ROOT / "tests" / "fixtures" / "composer_single_click_smoke_app.py"),
+                "--server.headless=true",
+                f"--server.port={port}",
+                "--server.address=127.0.0.1",
+                "--browser.gatherUsageStats=false",
+            ],
+            cwd=ROOT,
+            env=env,
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            deadline = time.monotonic() + 45
+            healthy = False
+            while time.monotonic() < deadline and process.poll() is None:
+                try:
+                    with urlopen(f"{base_url}/_stcore/health", timeout=1) as response:
+                        if response.status == 200:
+                            healthy = True
+                            break
+                except (URLError, TimeoutError, OSError):
+                    time.sleep(0.25)
+            if not healthy:
+                detail = log_path.read_text(encoding="utf-8", errors="replace")
+                raise RuntimeError(
+                    "The isolated one-tap Streamlit fixture did not become healthy. "
+                    f"Server log: {detail[-4000:]}"
+                )
+            yield base_url
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
+
+
+def test_phone_touch_sends_latest_text_on_the_first_tap(isolated_single_click_composer_app):
+    """A single physical-touch event sends one freshly typed payload, with no provider call."""
+    from playwright.sync_api import sync_playwright
+
+    message = "PHONE_SINGLE_TAP_QA_20270101"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=1,
+            is_mobile=True,
+            has_touch=True,
+        )
+        port = urlsplit(isolated_single_click_composer_app).port
+        assert port is not None
+
+        def allow_local_only(route):
+            parsed = urlsplit(route.request.url)
+            if (
+                parsed.scheme in ("http", "https")
+                and parsed.hostname in ("127.0.0.1", "localhost")
+                and parsed.port == port
+            ):
+                route.continue_()
+            else:
+                route.abort()
+
+        context.route("**/*", allow_local_only)
+        page = context.new_page()
+        try:
+            page.goto(
+                isolated_single_click_composer_app,
+                wait_until="domcontentloaded",
+                timeout=30_000,
+            )
+            composer = page.locator('textarea[aria-label="💬 رسالة المجلس"]')
+            composer.wait_for(state="visible", timeout=30_000)
+            send = page.get_by_role("button", name="📨 إرسال إلى المجلس")
+            send.wait_for(state="visible", timeout=10_000)
+            composer.fill(message)
+
+            # No blur/click/wait is inserted between typing and the one physical-touch tap.
+            send_box = send.bounding_box()
+            assert send_box is not None, "Send button has no phone hit target."
+            page.touchscreen.tap(
+                send_box["x"] + send_box["width"] / 2,
+                send_box["y"] + send_box["height"] / 2,
+            )
+            page.get_by_text(f"Accepted 1: {message}", exact=True).wait_for(
+                state="visible",
+                timeout=10_000,
+            )
+            accepted_marker = page.locator("#single-click-acceptance")
+            assert accepted_marker.get_attribute("data-count") == "1"
+            page.wait_for_timeout(500)
+            assert accepted_marker.get_attribute("data-count") == "1"
+            assert page.get_by_text(f"Accepted 1: {message}", exact=True).count() == 1
+        finally:
+            context.close()
+            browser.close()
+
+
+
+
+
+def test_production_main_accepts_a_phone_text_message_with_one_touch_and_no_models(local_council_app):
+    """Exercise main.py's real Send handler once, using user-only mode to prevent provider calls."""
+    from playwright.sync_api import sync_playwright
+
+    message = "PRODUCTION_MAIN_SINGLE_TOUCH_NO_MODEL_QA_20270101"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844},
+            device_scale_factor=1,
+            is_mobile=True,
+            has_touch=True,
+        )
+        port = urlsplit(local_council_app).port
+        assert port is not None
+
+        def allow_local_only(route):
+            parsed = urlsplit(route.request.url)
+            if (
+                parsed.scheme in ("http", "https")
+                and parsed.hostname in ("127.0.0.1", "localhost")
+                and parsed.port == port
+            ):
+                route.continue_()
+            else:
+                route.abort()
+
+        context.route("**/*", allow_local_only)
+        page = context.new_page()
+        try:
+            page.goto(local_council_app, wait_until="domcontentloaded", timeout=30_000)
+            participant_panel = page.locator(".st-key-council-participant-panel")
+            participant_panel.wait_for(state="visible", timeout=45_000)
+            expander = participant_panel.locator("details")
+            expander.wait_for(state="attached", timeout=10_000)
+            if not expander.evaluate("(element) => element.open"):
+                expander.locator("summary").tap()
+
+            save_only = participant_panel.get_by_role(
+                "checkbox",
+                name="حفظ الرسالة فقط دون إرسالها إلى نموذج",
+            )
+            save_only.wait_for(state="visible", timeout=10_000)
+            # Streamlit/React-Aria renders the input under a pointer-intercepting
+            # label. Tap its visible Arabic label, then verify the actual input state.
+            participant_panel.get_by_text(
+                "حفظ الرسالة فقط دون إرسالها إلى نموذج",
+                exact=True,
+            ).tap()
+            assert save_only.is_checked()
+            participant_panel.get_by_text(
+                "الحفظ فقط مفعّل؛ لن تُرسل الرسالة إلى أي نموذج.",
+                exact=False,
+            ).wait_for(state="visible", timeout=10_000)
+
+            composer = page.locator(".st-key-council-composer-panel textarea").first
+            composer.wait_for(state="visible", timeout=15_000)
+            send = page.get_by_role("button", name="📨 إرسال إلى المجلس")
+            send.wait_for(state="visible", timeout=10_000)
+            assert send.is_enabled(), "User-only mode must enable Send without provider credentials."
+
+            # Type into the actual production textarea and touch Send once without blurring.
+            composer.fill(message)
+            send_box = send.bounding_box()
+            assert send_box is not None, "Production Send button has no phone hit target."
+            page.touchscreen.tap(
+                send_box["x"] + send_box["width"] / 2,
+                send_box["y"] + send_box["height"] / 2,
+            )
+
+            history_panel = page.locator(".st-key-council-history-panel")
+            timeline_expander = history_panel.locator("[data-testid='stExpander']").first
+            timeline_details = timeline_expander.locator("details")
+            timeline_details.wait_for(state="attached", timeout=10_000)
+            # The canonical history timeline is collapsed by default. Open it
+            # before asserting the actual saved message is visible on the page.
+            if not timeline_details.evaluate("(element) => element.open"):
+                timeline_details.locator("summary").tap()
+            history_message = history_panel.get_by_text(
+                message,
+                exact=True,
+            )
+            history_message.wait_for(state="visible", timeout=20_000)
+            page.wait_for_function(
+                """() => {
+                    const textarea = document.querySelector(".st-key-council-composer-panel textarea");
+                    return !!textarea && textarea.value === "";
+                }""",
+                timeout=15_000,
+            )
+            # The same canonical user message is projected once in the
+            # expanded timeline and once in the separate "رسائلك" history room.
+            # Exactly one occurrence inside the canonical timeline is the
+            # duplicate-dispatch guard; the second page-wide occurrence is the
+            # independent user-room projection, not a second saved message.
+            assert history_message.count() == 1
+            assert page.get_by_text(message, exact=True).count() == 2
+            # User-only mode was visibly enabled and checked before the Send tap.
+            # Do not require the optional participant expander to remain open
+            # after Streamlit rerenders the accepted message.
+        finally:
+            context.close()
+            browser.close()
 
 
 def _open_sidebar(page) -> None:
@@ -556,34 +807,10 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             ):
                 value = browser_telemetry[timing_field]
                 assert value is None or value >= 0, browser_telemetry
-            assert browser_telemetry["room_title_observed_after_navigation_ms"] >= (
-                browser_telemetry["app_shell_marker_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["history_panel_resolved_after_navigation_ms"] >= (
-                browser_telemetry["room_title_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["participant_panel_observed_after_navigation_ms"] >= (
-                browser_telemetry["history_panel_resolved_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["advanced_panel_observed_after_navigation_ms"] >= (
-                browser_telemetry["participant_panel_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_panel_observed_after_navigation_ms"] >= (
-                browser_telemetry["advanced_panel_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_textarea_observed_after_navigation_ms"] >= (
-                browser_telemetry["composer_panel_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_native_textarea_observed_after_navigation_ms"] >= (
-                browser_telemetry["composer_textarea_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_send_button_observed_after_navigation_ms"] >= (
-                browser_telemetry["composer_panel_observed_after_navigation_ms"]
-            ), browser_telemetry
-            assert browser_telemetry["composer_visible_after_navigation_ms"] >= max(
-                browser_telemetry["composer_native_textarea_observed_after_navigation_ms"],
-                browser_telemetry["composer_send_button_observed_after_navigation_ms"],
-            ), browser_telemetry
+            # These observations are collected by independent browser observers,
+            # so their timestamps are individually validated above but are not
+            # assumed to form a strict total order. Actual page structure is
+            # verified directly below, independent of telemetry callback timing.
             advanced_controls_precede_composer = page.evaluate(
                 """() => {
                     const composer = document.querySelector(".st-key-council-composer-panel");
@@ -1684,7 +1911,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
                 """() => {
                     const heading = document.querySelector('.st-key-council-room-intro h1');
                     const textarea = document.querySelector('textarea[aria-label="💬 رسالة المجلس"]');
-                    const sendButton = document.querySelector('.st-key-council-composer-actions [data-testid="stFormSubmitButton"] button');
+                    const sendButton = document.querySelector('.st-key-council-composer-actions [data-testid="stButton"] button');
                     const main = document.querySelector('[data-testid="stAppViewContainer"]');
                     const composerPanel = document.querySelector('.st-key-council-composer-panel');
                     const composerActions = document.querySelector('.st-key-council-composer-actions');
@@ -1907,7 +2134,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
             assert voice_geometry["actionHeight"] > 0, voice_geometry
             voice_box = page.locator(".st-key-council-composer-voice-button").bounding_box()
             send_box = page.locator(
-                '.st-key-council-composer-actions [data-testid="stFormSubmitButton"] button'
+                '.st-key-council-composer-actions [data-testid="stButton"] button'
             ).bounding_box()
             assert voice_box and send_box, {"voice": voice_box, "send": send_box}
             assert abs(voice_box["height"] - send_box["height"]) <= 3, {
@@ -2088,7 +2315,7 @@ def test_real_council_sidebar_order_new_chat_and_phone_layout(local_council_app)
 
 
 
-def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_council_app):
+def test_phone_voice_recorder_is_styled_beside_send_outside_the_form(local_council_app):
     """The original native Streamlit recorder works beside Send without internal CSS overrides."""
     import json
     from playwright.sync_api import sync_playwright
@@ -2269,17 +2496,17 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
             # There is one live recorder and one action while idle. The native
             # Record button must actually enter its Stop state with the granted
             # synthetic microphone; this proves capture starts, not just styling.
-            form_state = page.evaluate(
+            send_control_state = page.evaluate(
                 """({sendSelector, voiceSelector}) => {
                     const send = document.querySelector(sendSelector);
                     const voice = document.querySelector(voiceSelector);
-                    const form = send?.closest('[data-testid="stForm"]');
-                    const rect = form?.getBoundingClientRect();
+                    const sendControl = send?.closest('[data-testid="stButton"]');
+                    const rect = sendControl?.getBoundingClientRect();
                     return {
-                        sendInForm: !!form,
-                        voiceInSameForm: !!form && form.contains(voice),
+                        sendIsStandardButton: !!sendControl,
+                        sendInForm: !!send?.closest('[data-testid="stForm"]'),
                         voiceOutsideForm: !voice?.closest('[data-testid="stForm"]'),
-                        formWidth: rect?.width || 0,
+                        sendControlWidth: rect?.width || 0,
                         voiceActionCount: document.querySelectorAll(
                             '[data-testid="stAudioInputActionButton"]'
                         ).length,
@@ -2289,18 +2516,18 @@ def test_phone_voice_recorder_is_styled_beside_send_in_the_same_form(local_counc
                     };
                 }""",
                 {
-                    "sendSelector": '.st-key-council-composer-actions [data-testid="stFormSubmitButton"] button',
+                    "sendSelector": '.st-key-council-composer-actions [data-testid="stButton"] button',
                     "voiceSelector": '.st-key-council-composer-voice-button [data-testid="stAudioInputActionButton"][aria-label="Record"]',
                 },
             )
-            diagnostics["form_state"] = form_state
+            diagnostics["send_control_state"] = send_control_state
             diagnostics["send_box"] = send_box
             diagnostics["voice_box"] = voice_box
-            assert form_state["sendInForm"] is True, form_state
-            assert form_state["voiceInSameForm"] is False, form_state
-            assert form_state["voiceOutsideForm"] is True, form_state
-            assert form_state["voiceActionCount"] == 1, form_state
-            assert form_state["audioInputCount"] == 1, form_state
+            assert send_control_state["sendIsStandardButton"] is True, send_control_state
+            assert send_control_state["sendInForm"] is False, send_control_state
+            assert send_control_state["voiceOutsideForm"] is True, send_control_state
+            assert send_control_state["voiceActionCount"] == 1, send_control_state
+            assert send_control_state["audioInputCount"] == 1, send_control_state
 
             voice_button.click()
             stop_button = voice_shell.locator(

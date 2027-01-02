@@ -1,6 +1,8 @@
-"""Isolated Streamlit AppTest harness for the production text-composer handoff.
+"""Isolated Streamlit AppTest harness matching the production composer topology.
 
-This exercises real Streamlit widget reruns but never calls a provider API.
+The textarea is outside the Send button. One standard-button event consumes the
+latest synchronized text exactly once. No provider API, database or Council
+Request is used in this fixture.
 """
 import streamlit as st
 
@@ -10,27 +12,20 @@ if "request_cycle_payloads" not in st.session_state:
     st.session_state["request_cycle_payloads"] = []
 if "input_nonce" not in st.session_state:
     st.session_state["input_nonce"] = 0
-if "provider_calls" not in st.session_state:
-    st.session_state["provider_calls"] = []
 
 input_nonce = int(st.session_state["input_nonce"])
-with st.form(
-    f"council_message_form_{input_nonce}",
-    clear_on_submit=False,
-    enter_to_submit=False,
-):
-    typed_prompt = st.text_area(
-        "💬 رسالة المجلس",
-        placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
-        key=f"council_message_input_{input_nonce}",
-    )
-    send_clicked = st.form_submit_button(
-        "📨 إرسال إلى المجلس",
-        type="primary",
-        key=f"send_message_{input_nonce}",
-    )
+typed_prompt = st.text_area(
+    "💬 رسالة المجلس",
+    placeholder="اكتب رسالتك هنا… اضغط Enter للانتقال إلى سطر جديد، ثم اضغط زر الإرسال.",
+    key=f"council_message_input_{input_nonce}",
+)
+send_clicked = st.button(
+    "📨 إرسال إلى المجلس",
+    type="primary",
+    key=f"send_message_{input_nonce}",
+)
 
-# The isolated fixture tests only the ordinary user Send action; it never dispatches a provider.
+# This fixture records only the accepted local payload; it never dispatches a provider.
 prompt = _text_prompt_for_submission(typed_prompt, bool(send_clicked))
 if prompt:
     st.session_state["request_cycle_payloads"].append(prompt)
