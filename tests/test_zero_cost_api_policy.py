@@ -132,8 +132,12 @@ def test_unapproved_paid_api_providers_are_blocked_before_provider_dispatch(monk
         assert providers.get_model_candidates_for_dispatch(seat) == ()
         assert "موقوف احترازيًا" in providers.provider_zero_cost_policy_block_reason(seat)
 
-    # DeepSeek is not a Free provider; its paid seat is covered separately by
-    # the owner's explicit prepaid-balance authorization and fixed model list.
+    # DeepSeek remains visible in the registry but its token-billed API
+    # cannot be dispatched under the project's strict zero-cost policy.
+    deepseek = SEATS["deepseek"]
+    assert deepseek.key == "deepseek"
+    assert providers.get_model_candidates_for_dispatch(deepseek) == ()
+    assert "سياسة التكلفة الصفرية" in providers.provider_zero_cost_policy_block_reason(deepseek)
     assert "deepseek" not in providers.ZERO_COST_API_PROVIDER_KEYS
 
 
