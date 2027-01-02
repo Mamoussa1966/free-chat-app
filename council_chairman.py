@@ -27,6 +27,13 @@ MAX_OUTPUT_CHARS = 200_000
 MAX_LIST_ITEMS = 12
 MAX_ITEM_CHARS = 12_000
 
+# Provider-specific wire schemas are registered as capabilities, not selected
+# through a Gemini-only UI path. Future adapters may reuse either schema mode.
+CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS = {
+    "groq_cloud": "strict",
+    "gemini": "gemini",
+}
+
 # Explicitly separate user-facing participant work from private Chairman directives.
 # The legacy heading is recognized because earlier test prompts used it without a
 # transport boundary, causing participants to receive instructions about comparing
@@ -121,9 +128,10 @@ def build_council_chairman_response_format(
         raise ValueError("CHAIRMAN_SOURCE_SLOT_ORDER_INVALID")
 
     provider = str(provider_key or "").strip().lower()
-    if provider not in {"", "groq_cloud", "gemini"}:
+    schema_adapter = CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS.get(provider or "groq_cloud")
+    if schema_adapter not in {"strict", "gemini"}:
         raise ValueError("CHAIRMAN_STRUCTURED_PROVIDER_NOT_ALLOWLISTED")
-    groq_strict_schema = provider in {"", "groq_cloud"}
+    strict_additional_properties = schema_adapter == "strict"
 
     def string_schema() -> dict:
         return {"type": "string"}
@@ -140,7 +148,7 @@ def build_council_chairman_response_format(
             "properties": properties,
             "required": list(properties.keys()),
         }
-        if groq_strict_schema:
+        if strict_additional_properties:
             schema["additionalProperties"] = False
         return schema
 
