@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import providers
 
 
@@ -40,7 +42,7 @@ def test_numeric_workers_ai_delta_is_preserved_as_text(monkeypatch):
 
 
 def test_deepseek_registered_chat_adapter_streams_final_text_without_reasoning(monkeypatch):
-    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "deepseek")
+    seat = replace(next(item for item in providers.BUILTIN_SEATS if item.key == "deepseek"), supports_streaming=True)
     captured = {}
     events = [
         {"id": "ds-1", "model": "deepseek-flash", "choices": [{"delta": {"reasoning_content": "private reasoning"}, "finish_reason": None}]},
@@ -106,30 +108,42 @@ def test_anthropic_stream_collects_only_text_and_waits_for_message_stop(monkeypa
 def test_stream_adapter_selection_uses_registered_protocol_not_provider_names():
     dynamic_chat = providers.Seat(
         "custom_agent", "Custom", "🔑 Custom", (), (), "https://example.invalid/v1/chat/completions",
-        "chat_completions", 9,
+        "chat_completions", 9, True,
     )
     dynamic_responses = providers.Seat(
         "custom_responses", "Custom Responses", "🔑 Custom", (), (), "https://example.invalid/v1/responses",
-        "openai_responses", 10,
+        "openai_responses", 10, True,
     )
     dynamic_deepseek = providers.Seat(
         "deepseek_custom", "DeepSeek-compatible", "🔑 Custom", (), (), "https://example.invalid/v1/chat/completions",
-        "deepseek_chat", 11,
+        "deepseek_chat", 11, True,
+    )
+    custom_sync = providers.Seat(
+        "custom_sync", "Custom Sync", "🔑 Custom", (), (), "https://example.invalid/v1/chat/completions",
+        "chat_completions", 12, False,
     )
     cloudflare = providers.Seat(
         "cloudflare_workers_ai", "Cloudflare", "🔑 Cloudflare", (), (), "https://example.invalid/v1/chat/completions",
-        "cloudflare_workers_ai", 12,
+        "cloudflare_workers_ai", 13, True,
     )
     unsupported = providers.Seat(
-        "custom_unknown", "Unknown", "🔑 Unknown", (), (), "https://example.invalid", "unknown_protocol", 13,
+        "custom_unknown", "Unknown", "🔑 Unknown", (), (), "https://example.invalid", "unknown_protocol", 14, True,
     )
     assert providers._stream_protocol_for_seat(dynamic_chat) == "chat_completions"
     assert providers._stream_protocol_for_seat(dynamic_responses) == "responses"
     assert providers._stream_protocol_for_seat(dynamic_deepseek) == "chat_completions"
-    # Cloudflare uses the documented synchronous OpenAI-compatible endpoint;
-    # it is observed through its completed result, not stream=true.
+    assert providers._stream_protocol_for_seat(custom_sync) == ""
+    # Cloudflare's registered endpoint remains synchronous even if an operator
+    # mistakenly opts the seat into streaming.
     assert providers._stream_protocol_for_seat(cloudflare) == ""
     assert providers._stream_protocol_for_seat(unsupported) == ""
+
+
+def test_deepseek_is_visible_but_blocked_under_strict_zero_cost_policy():
+    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "deepseek")
+    reason = providers.provider_zero_cost_policy_block_reason(seat)
+    assert "سياسة التكلفة الصفرية" in reason
+    assert providers.get_model_candidates_for_dispatch(seat) == ()
 
 
 def test_gemini_stream_collects_text_and_identity(monkeypatch):
