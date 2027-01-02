@@ -63,3 +63,34 @@ def test_auditor_starts_with_only_the_reserved_round_and_adds_later_rounds_on_re
     assert [row for row in snapshot["participants"] if row["round"] == 4][0]["status"] == "STREAMING"
     assert "Round four answer." in snapshot["summary"]
     assert not any(row["round"] == 4 and row["seat_key"] == "groq_cloud" for row in snapshot["participants"])
+
+
+def test_auditor_observes_deepseek_and_dynamic_registry_seats_without_special_cases():
+    selected = [
+        {"seat_key": "deepseek", "provider": "DeepSeek"},
+        {"seat_key": "custom_agent", "provider": "Custom Agent"},
+    ]
+    auditor = AuditorSeat("registry-request", 1, "Compare the answers.", selected)
+    original_deepseek = {
+        "request_id": "registry-request", "round": 1, "seat": "deepseek",
+        "name": "DeepSeek", "executed_model": "deepseek-flash",
+        "status": "SUCCESS", "content": "DeepSeek final answer.",
+    }
+    original_custom = {
+        "request_id": "registry-request", "round": 1, "seat": "custom_agent",
+        "name": "Custom Agent", "executed_model": "custom-model",
+        "status": "SUCCESS", "content": "Custom final answer.",
+    }
+    before = copy.deepcopy([original_deepseek, original_custom])
+    auditor.observe_stream("deepseek", "DeepSeek partial", model="deepseek-flash")
+    auditor.observe_result(original_deepseek)
+    auditor.observe_result(original_custom)
+    snapshot = auditor.snapshot()
+    assert [row["seat_key"] for row in snapshot["participants"]] == ["deepseek", "custom_agent"]
+    assert [row["status"] for row in snapshot["participants"]] == ["SUCCESS", "SUCCESS"]
+    assert "DeepSeek final answer." in snapshot["summary"]
+    assert "Custom final answer." in snapshot["summary"]
+    assert [original_deepseek, original_custom] == before
+    assert snapshot["additional_model_calls"] == 0
+    assert snapshot["network_requests"] == 0
+    assert snapshot["participant_outputs_modified"] is False
