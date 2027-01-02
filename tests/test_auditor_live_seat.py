@@ -188,3 +188,35 @@ def test_auditor_observes_deepseek_and_dynamic_registry_seats_without_special_ca
     assert snapshot["additional_model_calls"] == 0
     assert snapshot["network_requests"] == 0
     assert snapshot["participant_outputs_modified"] is False
+
+
+def test_auditor_completes_for_one_selected_participant_without_chairman_gate():
+    source = {
+        "request_id": "single-participant-auditor",
+        "round": 1,
+        "seat": "groq_cloud",
+        "name": "Groq Cloud",
+        "executed_model": "openai/gpt-oss-120b",
+        "status": "SUCCESS",
+        "content": "One participant response is enough for Auditor observation.",
+        "generation_termination_status": "COMPLETED",
+    }
+    original = copy.deepcopy(source)
+    auditor = AuditorSeat(
+        "single-participant-auditor",
+        1,
+        "Observe the one selected participant.",
+        [{"seat_key": "groq_cloud", "provider": "Groq Cloud"}],
+    )
+
+    auditor.observe_result(source)
+    snapshot = auditor.snapshot()
+
+    assert snapshot["status"] == "COMPLETED"
+    assert snapshot["participant_count"] == 1
+    assert snapshot["completed_count"] == 1
+    assert snapshot["chairman_coupled"] is False
+    assert snapshot["additional_model_calls"] == 0
+    assert snapshot["network_requests"] == 0
+    assert snapshot["participant_outputs_modified"] is False
+    assert source == original
