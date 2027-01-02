@@ -1907,7 +1907,7 @@ def test_groq_strict_json_schema_contract_is_source_count_specific_and_locally_v
         ],
         request_id=REQUEST_ID,
     )
-    assert "structured JSON output mode is active" in bundle["prompt"]
+    assert "Return one valid JSON object matching every required field and type" in bundle["prompt"]
     assert '"source_id":"source-3"' in bundle["prompt"]
     assert '"source_id":"source-4"' not in bundle["prompt"]
     assert '"source_quality"' in bundle["prompt"]
