@@ -3142,16 +3142,28 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
             )
             if structured_requested:
-                if seat.key == GROQ_CLOUD_KEY:
-                    if thinking_level is not None:
-                        raise ProviderError("Gemini thinking level cannot be sent to Groq", error_class="configuration")
-                elif seat.key == "gemini":
+                if max_output_tokens is None:
+                    raise ProviderError("Chairman output token budget is required", error_class="configuration")
+                if seat.kind == "chat_completions":
+                    if (
+                        not isinstance(response_format, dict)
+                        or response_format.get("type") not in {"json_object", "json_schema"}
+                        or thinking_level is not None
+                        or (reasoning_effort is not None and seat.key != GROQ_CLOUD_KEY)
+                    ):
+                        raise ProviderError("Chat Completions Chairman requires its registered JSON output contract", error_class="configuration")
+                elif seat.kind == "cloudflare_workers_ai":
+                    if not isinstance(response_format, dict) or response_format.get("type") != "json_schema" or reasoning_effort is not None or thinking_level is not None:
+                        raise ProviderError("Cloudflare Chairman requires its registered strict JSON Schema contract", error_class="configuration")
+                elif seat.kind == "deepseek_chat":
+                    if response_format != {"type": "json_object"} or reasoning_effort is not None or thinking_level is not None:
+                        raise ProviderError("DeepSeek Chairman requires its official JSON Object output contract", error_class="configuration")
+                elif seat.kind == "gemini":
                     if (
                         not isinstance(response_format, dict)
                         or set(response_format) != {"type", "schema"}
                         or response_format.get("type") != "gemini_json_schema"
                         or not isinstance(response_format.get("schema"), dict)
-                        or max_output_tokens is None
                         or reasoning_effort is not None
                         or (
                             thinking_level is not None
@@ -3163,10 +3175,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                             error_class="configuration",
                         )
                 else:
-                    raise ProviderError(
-                        "structured output is restricted to approved Chairman engines",
-                        error_class="configuration",
-                    )
+                    raise ProviderError("structured output is not registered for this Chairman transport", error_class="configuration")
                 structured_options = {
                     "response_format": response_format,
                     "max_output_tokens": max_output_tokens,
@@ -3269,9 +3278,9 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 result["provider_finish_reason"] = provider_finish_reason
             if response_format is not None:
                 result["provider_output_mode"] = provider_output_mode or (
-                    "GEMINI_JSON_SCHEMA" if seat.key == "gemini"
-                    else "GROQ_JSON_OBJECT" if response_format.get("type") == "json_object"
-                    else "GROQ_JSON_SCHEMA"
+                    "GEMINI_JSON_SCHEMA" if seat.kind == "gemini"
+                    else f"{seat.key.upper()}_JSON_OBJECT" if response_format.get("type") == "json_object"
+                    else f"{seat.key.upper()}_JSON_SCHEMA"
                 )
             if result.get("model") != result.get("executed_model") or result.get("executed_model") != executed_model:
                 raise ProviderError("model execution identity mismatch", error_class="execution_identity_mismatch")
@@ -3308,7 +3317,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 executed_model,
                 max_content_chars=(
                     MAX_CHAIRMAN_RESPONSE_CHARS
-                    if chairman_prompt and seat.key == "gemini"
+                    if chairman_prompt
                     else MAX_RESPONSE_CHARS
                 ),
             )
