@@ -3256,6 +3256,26 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 elif seat.kind == "cloudflare_workers_ai":
                     if not isinstance(response_format, dict) or response_format.get("type") != "json_schema" or reasoning_effort is not None or thinking_level is not None:
                         raise ProviderError("Cloudflare Chairman requires its registered strict JSON Schema contract", error_class="configuration")
+                elif seat.kind == "openai_responses":
+                    if (
+                        not isinstance(response_format, dict)
+                        or response_format.get("type") != "responses_json_schema"
+                        or response_format.get("name") != "ai_council_chairman_v3"
+                        or response_format.get("strict") is not True
+                        or not isinstance(response_format.get("schema"), dict)
+                        or reasoning_effort is not None
+                        or thinking_level is not None
+                    ):
+                        raise ProviderError("OpenAI Responses Chairman requires its strict JSON Schema contract", error_class="configuration")
+                elif seat.kind == "anthropic":
+                    if (
+                        not isinstance(response_format, dict)
+                        or response_format.get("type") != "anthropic_json_schema"
+                        or not isinstance(response_format.get("schema"), dict)
+                        or reasoning_effort is not None
+                        or thinking_level is not None
+                    ):
+                        raise ProviderError("Anthropic Chairman requires its JSON Schema contract", error_class="configuration")
                 elif seat.kind == "deepseek_chat":
                     if response_format != {"type": "json_object"} or reasoning_effort is not None or thinking_level is not None:
                         raise ProviderError("DeepSeek Chairman requires its official JSON Object output contract", error_class="configuration")
