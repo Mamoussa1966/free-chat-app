@@ -32,6 +32,8 @@ MAX_ITEM_CHARS = 12_000
 CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS = {
     "groq_cloud": "strict",
     "gemini": "gemini",
+    "cloudflare_workers_ai": "prompt_json",
+    "deepseek": "json_object",
 }
 
 # Explicitly separate user-facing participant work from private Chairman directives.
@@ -129,8 +131,8 @@ def build_council_chairman_response_format(
 
     provider = str(provider_key or "").strip().lower()
     schema_adapter = CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS.get(provider or "groq_cloud")
-    if schema_adapter not in {"strict", "gemini"}:
-        raise ValueError("CHAIRMAN_STRUCTURED_PROVIDER_NOT_ALLOWLISTED")
+    if schema_adapter not in {"strict", "gemini", "prompt_json", "json_object"}:
+        raise ValueError("CHAIRMAN_STRUCTURED_PROVIDER_NOT_REGISTERED")
     strict_additional_properties = schema_adapter == "strict"
 
     def string_schema() -> dict:
@@ -203,6 +205,13 @@ def build_council_chairman_response_format(
     schema = object_schema(properties)
     if provider == "gemini":
         return {"type": "gemini_json_schema", "schema": schema}
+    if schema_adapter == "json_object":
+        return {"type": "json_object"}
+    if schema_adapter == "prompt_json":
+        # Current Workers Free model cascade is broader than Cloudflare's
+        # JSON-Mode supported-model subset. Ask for the canonical JSON object
+        # in the Chairman prompt and validate it locally with the same V3 parser.
+        return {"type": "prompt_json"}
     return {
         "type": "json_schema",
         "json_schema": {
@@ -737,9 +746,13 @@ def build_council_chairman_prompt(
          "those labels belong only to comparison_matrix accuracy_assessment. Never label a quoted finding "
          "NOT_ESTABLISHED while retaining source IDs or quotes. "
         "Provider agreement is not proof.\n\n"
-        "OUTPUT: Strict JSON Schema mode is active for Groq and Gemini. Return one schema-conforming JSON object matching every required field and type, with "
-        "no Markdown wrapper. The JSON is a transport envelope, not a restriction on your "
-        "reasoning or report quality. Use executive_summary for a substantive, well-developed "
+        "OUTPUT: Return exactly one valid JSON object matching every required field and type, with "
+        "no Markdown wrapper or surrounding prose. The example object above defines the expected "
+        "field names and types. Groq and Gemini additionally receive provider-side structured-output "
+        "constraints; DeepSeek uses its official JSON-object mode; Cloudflare uses prompt-requested "
+        "JSON with the same local V3 validation because the configured Workers Free cascade includes "
+        "models outside Cloudflare's published JSON-Mode model subset. This JSON object is a transport "
+        "envelope, not a restriction on your reasoning or report quality. Use executive_summary for a substantive, well-developed "
         "overall synthesis; use assumptions_and_method to explain your approach. Populate "
         "key_findings, comparison_matrix, source_quality, consensus_points and disagreements "
         "when the task and operator requirements call for them and they can be represented honestly; "
