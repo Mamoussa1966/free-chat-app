@@ -203,6 +203,7 @@ class Seat:
     endpoint: str
     kind: str
     room_slot: int
+    supports_streaming: bool = False
 
 
 # Room seating contract:
@@ -214,7 +215,7 @@ class Seat:
 # The human seat is intentionally NOT part of BUILTIN_SEATS/get_seats().
 BUILTIN_SEATS = (
     Seat("openai", "ChatGPT", "🔑 ChatGPT", ("OPENAI_API_KEY",), ("OPENAI_FREE_MODELS",), "https://api.openai.com/v1/responses", "openai_responses", 1),
-    Seat("gemini", "Gemini", "🔑 Gemini", ("GEMINI_API_KEY", "GOOGLE_API_KEY"), ("GEMINI_FREE_MODELS",), "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", "gemini", 2),
+    Seat("gemini", "Gemini", "🔑 Gemini", ("GEMINI_API_KEY", "GOOGLE_API_KEY"), ("GEMINI_FREE_MODELS",), "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", "gemini", 2, True),
     Seat("claude", "Claude", "🔑 Claude", ("ANTHROPIC_API_KEY",), ("ANTHROPIC_FREE_MODELS", "CLAUDE_FREE_MODELS"), "https://api.anthropic.com/v1/messages", "anthropic", 3),
     Seat("grok", "Grok", "🔑 Grok", ("XAI_API_KEY", "GROK_API_KEY"), ("GROK_FREE_MODELS", "XAI_FREE_MODELS"), "https://api.x.ai/v1/responses", "xai_responses", 4),
     Seat("kimi", "Kimi", "🔑 Kimi", ("KIMI_API_KEY", "MOONSHOT_API_KEY"), ("KIMI_FREE_MODELS", "MOONSHOT_FREE_MODELS"), "https://api.moonshot.ai/v1/chat/completions", "chat_completions", 5),
@@ -233,8 +234,10 @@ def _load_extra_seats() -> Tuple[Seat, ...]:
 
     Configuration is JSON stored in a Secret/environment variable named
     AI_COUNCIL_EXTRA_AGENTS. Each object supplies key, name, optional label,
-    credential_names, model_names, endpoint and kind. Only allow-listed adapter
-    kinds are accepted; credentials themselves must never be embedded in config.
+    credential_names, model_names, endpoint and kind. An optional
+    supports_streaming=true flag opts the registered seat into its protocol
+    adapter; the provider key/name is never used for this decision. Only
+    allow-listed adapter kinds are accepted; credentials must never be embedded.
     """
     import json
     raw = _setting((EXTRA_AGENTS_SETTING,))
@@ -294,7 +297,8 @@ def _load_extra_seats() -> Tuple[Seat, ...]:
         label = str(item.get("label") or f"🔑 {name}").strip()[:80]
         # Reserve room slot 6 for the human operator. Dynamic agents begin
         # at seat 8, or seat 9 when the optional Groq seat is configured.
-        result.append(Seat(key, name[:80], label, credential_names[:5], model_names[:5], endpoint[:500], kind, 8 + len(result)))
+        supports_streaming = item.get("supports_streaming") is True
+        result.append(Seat(key, name[:80], label, credential_names[:5], model_names[:5], endpoint[:500], kind, 8 + len(result), supports_streaming))
     return tuple(result)
 
 def get_seats() -> Tuple[Seat, ...]:
@@ -804,9 +808,10 @@ def provider_zero_cost_policy_block_reason(seat: Seat) -> str:
             or seat.endpoint != "https://api.deepseek.com/chat/completions"
         ):
             return "DeepSeek provider contract mismatch; no request was sent."
-        # Owner-authorized prepaid API seat. It is billable, not Free; normal
-        # dispatch still requires the explicit API key and approved model list.
-        return ""
+        # DeepSeek's official API is token-billed. The seat remains visible, but
+        # the project's strict $0 policy forbids dispatch until a genuinely
+        # zero-cost official API entitlement is independently established.
+        return "موقوف وفق سياسة التكلفة الصفرية: واجهة DeepSeek API تحاسب على التوكنات؛ لم يُرسل أي طلب."
     if seat.key not in ZERO_COST_API_PROVIDER_KEYS:
         return (
             "موقوف احترازيًا: واجهة API لهذا المزود ليست مجانية بصورة دائمة "
@@ -1599,7 +1604,9 @@ def _post_sse_events(url: str, headers: dict, payload: dict, timeout: Optional[f
 
 
 def _stream_protocol_for_seat(seat: Seat) -> str:
-    """Select a stream adapter from the registered API protocol, never a provider key."""
+    """Select a verified stream adapter from Seat capabilities and its API protocol."""
+    if getattr(seat, "supports_streaming", False) is not True:
+        return ""
     kind = str(getattr(seat, "kind", "") or "").strip().lower()
     return {
         "gemini": "gemini",
@@ -2356,7 +2363,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             "thinking": {"type": DEEPSEEK_THINKING_MODE},
         }
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
-        if callable(on_delta) and not structured_mode:
+        if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "chat_completions":
             data = _post_chat_completion_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
         else:
             data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
@@ -2502,7 +2509,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             if effort not in {"low", "medium", "high"}:
                 raise ProviderError("invalid Groq reasoning effort", error_class="configuration")
             payload["reasoning_effort"] = effort
-        if callable(on_delta) and not structured_mode:
+        if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "chat_completions":
             data = _post_chat_completion_stream(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, on_delta=on_delta)
         else:
             data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
