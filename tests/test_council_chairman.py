@@ -803,11 +803,11 @@ def test_gemini_chairman_passes_separate_aggregate_and_attempt_timeouts(monkeypa
     assert result["invocation_count"] == 1
 
 
-def test_groq_chairman_allowlist_contains_only_free_strict_schema_models():
-    assert set(main._chairman_engine_supported_models(providers.GROQ_CLOUD_SEAT)) == {
-        "openai/gpt-oss-20b",
-        "openai/gpt-oss-120b",
-    }
+def test_groq_chairman_uses_the_same_live_approved_model_candidates_as_participants(monkeypatch):
+    candidates = ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda seat: candidates)
+    assert main._chairman_engine_supported_models(providers.GROQ_CLOUD_SEAT) == candidates
+    assert main._chairman_engine_model_candidates(providers.GROQ_CLOUD_SEAT) == candidates
 
 
 def test_chairman_accepts_single_pass_shared_results_and_keeps_source_attribution(monkeypatch):
@@ -1064,39 +1064,32 @@ def test_chairman_defaults_to_gemini_without_changing_provider_eligibility_or_bu
     assert 'key=f"council_chairman_provider_{selection_nonce}_{options_key}"' not in source
 
 
-def test_chairman_candidate_pool_is_dynamic_and_independent_of_participant_selection(monkeypatch):
-    gemini = type("Seat", (), {"key": "gemini"})()
-    groq = type("Seat", (), {"key": "groq_cloud"})()
-    cloudflare = type("Seat", (), {"key": "cloudflare_workers_ai"})()
+def test_chairman_candidate_pool_includes_every_current_transport_and_same_seat_roles(monkeypatch):
+    gemini = type("Seat", (), {"key": "gemini", "kind": "gemini"})()
+    groq = type("Seat", (), {"key": "groq_cloud", "kind": "chat_completions"})()
+    cloudflare = type("Seat", (), {"key": "cloudflare_workers_ai", "kind": "cloudflare_workers_ai"})()
+    deepseek = type("Seat", (), {"key": "deepseek", "kind": "deepseek_chat"})()
+    seats = [gemini, groq, cloudflare, deepseek]
     monkeypatch.setattr(
         main, "_chairman_engine_model_candidates",
-        lambda seat: {
-            "gemini": ("gemini-3.8-flash",),
-            "groq_cloud": ("openai/gpt-oss-120b",),
-            "cloudflare_workers_ai": (),
-        }.get(seat.key, ()),
+        lambda seat: (f"{seat.key}-configured-model",),
     )
 
-    pool = main._chairman_candidate_pool([groq, gemini, cloudflare])
-    assert pool == [groq, gemini]
-    assert main._chairman_candidates_for_request(pool) == [groq, gemini]
-    # The same eligible provider remains available for Chairman when selected as a participant.
-    assert main._chairman_candidates_for_request(pool)[0] is groq
+    pool = main._chairman_candidate_pool(seats)
+    assert pool == seats
+    assert main._chairman_candidates_for_request(pool) == seats
+    # Participant selection does not remove that same provider from the Chairman role.
+    assert main._chairman_candidates_for_request(pool)[-1] is deepseek
 
 
-def test_future_provider_becomes_chairman_eligible_through_registered_capabilities(monkeypatch):
+def test_future_provider_becomes_chairman_eligible_through_registered_transport_capabilities(monkeypatch):
     future = type("Seat", (), {
         "key": "future_agent",
         "name": "Future Agent",
-        "kind": "chat_completions",
+        "kind": "future_json_chat",
     })()
-    monkeypatch.setitem(main.CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS, "future_agent", "chat_completions")
-    monkeypatch.setitem(
-        main.CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST,
-        "future_agent",
-        frozenset({"future-json-model"}),
-    )
-    monkeypatch.setitem(council_chairman.CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS, "future_agent", "strict")
+    monkeypatch.setitem(main.CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS, "future_json_chat", "strict")
+    monkeypatch.setitem(council_chairman.CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS, "future_json_chat", "strict")
     monkeypatch.setattr(
         main, "get_model_candidates_for_dispatch",
         lambda seat: ("future-json-model",) if seat.key == "future_agent" else (),
@@ -1106,7 +1099,7 @@ def test_future_provider_becomes_chairman_eligible_through_registered_capabiliti
     assert main._chairman_candidate_pool([future]) == [future]
     schema = build_council_chairman_response_format(
         [{"source_id": "source-1"}],
-        provider_key="future_agent",
+        provider_key="future_json_chat",
     )
     assert schema["type"] == "json_schema"
     assert schema["json_schema"]["strict"] is True
@@ -1561,7 +1554,7 @@ def test_chairman_flat_wire_output_normalizes_to_stable_v3_and_reaches_ready():
 
 def test_groq_strict_json_schema_contract_is_source_count_specific_and_locally_validated():
     manifest = [{"source_id": f"source-{i}"} for i in range(1, 4)]
-    response_format = build_council_chairman_response_format(manifest, provider_key="groq_cloud")
+    response_format = build_council_chairman_response_format(manifest, provider_key="chat_completions")
     assert response_format["type"] == "json_schema"
     assert response_format["json_schema"]["strict"] is True
     assert response_format["json_schema"]["schema"]["additionalProperties"] is False
@@ -1574,7 +1567,7 @@ def test_groq_strict_json_schema_contract_is_source_count_specific_and_locally_v
         ],
         request_id=REQUEST_ID,
     )
-    assert "Strict JSON Schema mode is active" in bundle["prompt"]
+    assert "structured JSON output mode is active" in bundle["prompt"]
     assert '"source_id":"source-3"' in bundle["prompt"]
     assert '"source_id":"source-4"' not in bundle["prompt"]
     assert '"source_quality"' in bundle["prompt"]
