@@ -1114,11 +1114,19 @@ def test_chairman_response_adapters_cover_deepseek_cloudflare_gemini_and_chat_co
     deepseek = build_council_chairman_response_format(manifest, provider_key="deepseek_chat")
     assert deepseek == {"type": "json_object"}
 
-    for transport in ("chat_completions", "cloudflare_workers_ai"):
-        response_format = build_council_chairman_response_format(manifest, provider_key=transport)
-        assert response_format["type"] == "json_schema"
-        assert response_format["json_schema"]["strict"] is True
-        assert response_format["json_schema"]["schema"]["additionalProperties"] is False
+    response_format = build_council_chairman_response_format(manifest, provider_key="chat_completions")
+    assert response_format["type"] == "json_schema"
+    assert response_format["json_schema"]["strict"] is True
+    assert response_format["json_schema"]["schema"]["additionalProperties"] is False
+
+    # The current Workers AI Gemma model is not in Cloudflare's documented JSON
+    # Mode model list. It remains selectable through prompt-only JSON + local parsing.
+    assert build_council_chairman_response_format(
+        manifest, provider_key="cloudflare_workers_ai"
+    ) is None
+    assert build_council_chairman_response_format(
+        manifest, provider_key="xai_responses"
+    ) is None
 
     responses = build_council_chairman_response_format(manifest, provider_key="openai_responses")
     assert responses["type"] == "responses_json_schema"
@@ -1136,6 +1144,124 @@ def test_chairman_response_adapters_cover_deepseek_cloudflare_gemini_and_chat_co
 
 
 
+
+
+def test_deepseek_can_be_the_same_participant_and_chairman_without_paid_model_fallback(monkeypatch):
+    deepseek = type("Seat", (), {
+        "key": "deepseek",
+        "name": "DeepSeek",
+        "room_slot": 7,
+        "kind": "deepseek_chat",
+        "endpoint": "https://api.deepseek.com/chat/completions",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [deepseek])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(
+        main, "get_model_candidates_for_dispatch",
+        lambda current: ("deepseek-flash", "deepseek-v4-pro"),
+    )
+    monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
+
+    def fake_call_seat(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "content": _chairman_json(),
+            "provider_finish_reason": "stop",
+            "provider_output_mode": "DEEPSEEK_JSON_OBJECT",
+            "model": "deepseek-flash",
+            "executed_model": "deepseek-flash",
+            "provider_reported_model": "deepseek-flash",
+            "attempted_models": ["deepseek-flash"],
+            "latency": 0.25,
+        }
+
+    monkeypatch.setattr(main, "call_seat", fake_call_seat)
+    participants = [
+        _source("deepseek", "DeepSeek", "إجابة مشارك DeepSeek."),
+        _source("gemini", "Gemini", "إجابة مشارك آخر."),
+    ]
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        participants,
+        REQUEST_ID,
+        1,
+        ("deepseek", "gemini"),
+        "deepseek",
+        {"deepseek": "test-credential"},
+        {"deepseek": ("deepseek-flash", "deepseek-v4-pro")},
+        None,
+    )
+
+    assert result["status"] == "READY"
+    assert result["seat_key"] == "deepseek"
+    assert result["invocation_count"] == 1
+    assert result["execution_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
+    assert len(calls) == 1
+    assert calls[0][0][0] is deepseek
+    assert calls[0][1]["model_candidates"] == ("deepseek-flash",)
+    assert calls[0][1]["response_format"] == {"type": "json_object"}
+    assert calls[0][1]["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
+
+
+def test_cloudflare_gemma_can_be_chairman_without_undocumented_json_mode(monkeypatch):
+    cloudflare = type("Seat", (), {
+        "key": "cloudflare_workers_ai",
+        "name": "Cloudflare Workers AI",
+        "room_slot": 9,
+        "kind": "cloudflare_workers_ai",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [cloudflare])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(
+        main, "get_model_candidates_for_dispatch",
+        lambda current: ("@cf/google/gemma-4-26b-a4b-it",),
+    )
+    monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
+
+    def fake_call_seat(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "content": _chairman_json(),
+            "provider_finish_reason": "stop",
+            "provider_output_mode": "PROMPT_JSON_LOCAL_V3_VALIDATION",
+            "model": "@cf/google/gemma-4-26b-a4b-it",
+            "executed_model": "@cf/google/gemma-4-26b-a4b-it",
+            "provider_reported_model": "@cf/google/gemma-4-26b-a4b-it",
+            "attempted_models": ["@cf/google/gemma-4-26b-a4b-it"],
+            "latency": 0.25,
+        }
+
+    monkeypatch.setattr(main, "call_seat", fake_call_seat)
+    participants = [
+        _source("cloudflare_workers_ai", "Cloudflare Workers AI", "إجابة مشارك Cloudflare."),
+        _source("groq_cloud", "Groq Cloud", "إجابة مشارك آخر."),
+    ]
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        participants,
+        REQUEST_ID,
+        1,
+        ("cloudflare_workers_ai", "groq_cloud"),
+        "cloudflare_workers_ai",
+        {"cloudflare_workers_ai": "test-credential"},
+        {"cloudflare_workers_ai": ("@cf/google/gemma-4-26b-a4b-it",)},
+        None,
+    )
+
+    assert result["status"] == "READY"
+    assert result["seat_key"] == "cloudflare_workers_ai"
+    assert result["invocation_count"] == 1
+    assert len(calls) == 1
+    assert calls[0][0][0] is cloudflare
+    assert calls[0][1]["response_format"] is None
+    assert calls[0][1]["max_output_tokens"] == main.CHAIRMAN_MAX_OUTPUT_TOKENS
+    assert calls[0][1]["request_timeout_seconds"] == main.CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
 
 
 def test_deepseek_official_chairman_request_uses_json_object_mode_without_live_network(monkeypatch):
