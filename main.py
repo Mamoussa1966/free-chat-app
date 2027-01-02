@@ -138,13 +138,19 @@ DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
 # eligible registered strict-schema engine for the independent Chairman call.
 CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 60.0
 GEMINI_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 420.0
+DEEPSEEK_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 180.0
+GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS = 45.0
+DEEPSEEK_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS = 55.0
 DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"
 
 
 def _chairman_execution_timeout_seconds(chairman_seat_key: str) -> float:
-    """Return the finite engine-specific Chairman budget."""
-    if str(chairman_seat_key or "").strip() == "gemini":
+    """Return the finite role-owned Chairman budget, independent of participant execution."""
+    key = str(chairman_seat_key or "").strip()
+    if key == "gemini":
         return GEMINI_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
+    if key == "deepseek":
+        return DEEPSEEK_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
     return CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
 MAX_EXECUTION_SECONDS = DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS
 MAX_PROMPT_CHARS = 20_000
@@ -4770,41 +4776,25 @@ def _start_background_council_request(
 CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS = {
     "groq_cloud": "chat_completions",
     "gemini": "gemini",
-}
-CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
-    "groq_cloud": frozenset({
-        "openai/gpt-oss-20b",
-        "openai/gpt-oss-120b",
-    }),
-    "gemini": frozenset({
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3-flash-preview",
-        "gemini-3.1-flash-lite",
-    }),
+    "cloudflare_workers_ai": "cloudflare_workers_ai",
+    "deepseek": "deepseek_chat",
 }
 
 
 def _chairman_engine_supported_models(seat) -> tuple[str, ...]:
-    """Return only exact provider/model pairs with a tested structured-output adapter."""
+    """Use the provider's complete normal dispatch cascade; no second Chairman model allowlist."""
     if seat is None:
         return ()
     key = str(getattr(seat, "key", "") or "").strip()
     expected_kind = CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS.get(key)
     if not expected_kind or getattr(seat, "kind", "") != expected_kind:
         return ()
-    return tuple(CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST.get(key, frozenset()))
+    return tuple(get_model_candidates_for_dispatch(seat) or ())
 
 
 def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
-    """Return only currently approved, zero-cost models with a tested strict-schema adapter."""
-    supported = set(_chairman_engine_supported_models(seat))
-    if not supported:
-        return ()
-    approved = tuple(get_model_candidates_for_dispatch(seat) or ())
-    return tuple(model for model in approved if model in supported)
+    """Return the provider's full dispatch-approved configured cascade for its registered Chairman adapter."""
+    return _chairman_engine_supported_models(seat)
 
 
 GEMINI_CHAIRMAN_PREFERRED_MODEL = "gemini-3.6-flash"
@@ -4982,13 +4972,18 @@ def _run_council_chairman(
     model_candidates: dict,
     deadline: float | None,
     bridge_controls: list[tuple[str, str]] | None = None,
+    deepseek_paid_consent: bool = False,
 ) -> dict:
-    """Run one Chairman dispatch; Gemini may cascade through verified Free models only."""
+    """Run one Chairman dispatch over the chosen provider's own configured model cascade."""
     chairman_timeout_seconds = _chairman_execution_timeout_seconds(chairman_seat_key)
     attempt_timeout_seconds = (
         GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS
         if str(chairman_seat_key or "").strip() == "gemini"
-        else None
+        else (
+            DEEPSEEK_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS
+            if str(chairman_seat_key or "").strip() == "deepseek"
+            else None
+        )
     )
     outcome = {
         "schema": "ai-council-chairman/v3",
@@ -5029,6 +5024,10 @@ def _run_council_chairman(
     chair_key = str(chairman_seat_key or "").strip()
     if not chair_key:
         outcome["status"] = "BLOCKED_CHAIRMAN_ENGINE_NOT_CONFIGURED"
+        return outcome
+    if chair_key == "deepseek" and not deepseek_paid_consent:
+        outcome["status"] = "BLOCKED_DEEPSEEK_PAID_CONSENT_REQUIRED"
+        outcome["classification"] = "DEEPSEEK_PAID_CONSENT_REQUIRED"
         return outcome
 
     seat = next((item for item in get_seats() if item.key == chair_key), None)
@@ -5118,17 +5117,26 @@ def _run_council_chairman(
         "source_count": int(prompt_bundle["source_count"]),
         "distinct_seat_count": int(prompt_bundle["distinct_seat_count"]),
         "call_contract": (
-            "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+            "ONE_CHAIRMAN_DISPATCH_GEMINI_CONFIGURED_FREE_CASCADE"
             if chair_key == "gemini"
             else (
-                "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GROQ_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+                "ONE_CHAIRMAN_DISPATCH_GROQ_CONFIGURED_FREE_CASCADE"
                 if chair_key == "groq_cloud"
-                else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
+                else (
+                    "ONE_CHAIRMAN_DISPATCH_CLOUDFLARE_CONFIGURED_FREE_CASCADE"
+                    if chair_key == "cloudflare_workers_ai"
+                    else "ONE_CHAIRMAN_DISPATCH_DEEPSEEK_CONFIGURED_PAID_CASCADE_NO_CROSS_PROVIDER_FALLBACK"
+                )
             )
         ),
         "configured_model_candidates": list(selected_models),
         "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
-        "provider_schema_mode": "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION",
+        "provider_schema_mode": (
+            "OFFICIAL_JSON_OBJECT_LOCAL_V3_VALIDATION" if chair_key == "deepseek"
+            else "PROMPT_JSON_LOCAL_V3_VALIDATION" if chair_key == "cloudflare_workers_ai"
+            else "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION"
+        ),
+        "paid_cost_consent": bool(chair_key == "deepseek" and deepseek_paid_consent),
     })
     forbidden_values = tuple(
         str(value)
@@ -5282,7 +5290,12 @@ def _run_council_chairman(
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
         "provider_output_mode": str(
             (response or {}).get("provider_output_mode")
-            or ("GEMINI_JSON_SCHEMA" if chair_key == "gemini" else "GROQ_JSON_SCHEMA")
+            or (
+                "GEMINI_JSON_SCHEMA" if chair_key == "gemini"
+                else "DEEPSEEK_JSON_OBJECT" if chair_key == "deepseek"
+                else "CLOUDFLARE_PROMPT_JSON" if chair_key == "cloudflare_workers_ai"
+                else "GROQ_JSON_SCHEMA"
+            )
         ),
         "provider_schema_mode": "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION",
         "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
@@ -6882,7 +6895,7 @@ def _single_pass_round_count(requested_rounds: int | None = None) -> int:
     return 1
 
 
-def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", session_state_override=None, checkpoint_context_override: dict | None = None) -> list[dict]:
+def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, attachments: list[dict], model_candidates: dict, current_user_message_id: str, request_id: str, bridge_controls: list[tuple[str, str]] | None = None, continuation_request_id: str = "", selected_seat_keys: tuple[str, ...] | list[str] | set[str] | None = None, enforce_zero_cost_model_policy: bool = False, enable_council_chairman: bool = False, chairman_seat_key: str = "", session_state_override=None, checkpoint_context_override: dict | None = None, chairman_deepseek_paid_consent: bool = False) -> list[dict]:
     # HOTFIX123.2: one orchestrator invocation per Request ID. A secondary
     # execution path must never create another lifecycle/round/bridge. A completed
     # request is returned from its immutable in-chat result cache.
@@ -6957,6 +6970,9 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
     record["council_chairman_requested"] = bool(enable_council_chairman)
     record["chairman_only_directive_present"] = bool(chairman_directive_present)
     record["council_chairman_seat_key"] = str(chairman_seat_key or "") if enable_council_chairman else ""
+    record["council_chairman_paid_cost_consent"] = bool(
+        enable_council_chairman and chairman_seat_key == "deepseek" and chairman_deepseek_paid_consent
+    )
     # Single-pass architecture: one provider execution per selected participant.
     # Results are persisted to the shared conversation transcript and become
     # available to every participant on subsequent Requests; there is no Stage B.
@@ -7405,6 +7421,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     model_candidates,
                     chairman_deadline,
                     bridge_controls,
+                    deepseek_paid_consent=chairman_deepseek_paid_consent,
                 )
                 record = _resolve_request_record_current(chat, request_id, record)
                 if not isinstance(record, dict):
@@ -16829,10 +16846,23 @@ def run_app() -> None:
                     key=f"council_chairman_provider_v4_{selection_nonce}_{options_key}",
                 )
                 st.caption("المشاركون الفعليون: " + "، ".join(provider_labels.get(key, key) for key in selected_provider_keys) + " · رئيس المجلس: " + provider_labels.get(chairman_seat_key, chairman_seat_key))
+                if chairman_seat_key == "deepseek":
+                    chairman_deepseek_paid_consent = bool(st.checkbox(
+                        "أوافق على تكلفة استدعاء DeepSeek كرئيس المجلس لهذه الرسالة",
+                        value=False,
+                        key=f"council_chairman_deepseek_paid_consent_v1_{selection_nonce}",
+                    ))
+                    st.caption(
+                        "DeepSeek خدمة مدفوعة بالتوكنات. سيستخدم تسلسل النماذج المهيأ له دون تبديل تلقائي إلى مزوّد آخر. "
+                        "وعند اختياره مشاركًا ورئيسًا معًا، ينفّذ طلبين مستقلين وقد تُحتسب تكلفة كل دور."
+                    )
+                    if not chairman_deepseek_paid_consent:
+                        st.warning("لن يبدأ الطلب مع DeepSeek كرئيس قبل الموافقة الصريحة على تكلفته.")
                 st.caption("يُحفظ التوليف داخل Request نفسه؛ لا ينشأ Request أو Round إضافي.")
 
     # The normal text composer is the primary action; optional voice capture
     # and saved response rooms are rendered after the message form.
+    chairman_deepseek_paid_consent = bool(locals().get("chairman_deepseek_paid_consent", False))
     voice_submission = None
 
     # HOTFIX156: mobile-first multiline composer. Streamlit's chat_input treats
@@ -17417,6 +17447,16 @@ def run_app() -> None:
     # and send any test prompt, including HOTFIX163.1 test text. The local
     # read-only diagnostic is exposed only through its explicit sidebar control.
     if prompt or attachments:
+        if (
+            enable_council_chairman
+            and chairman_seat_key == "deepseek"
+            and not chairman_deepseek_paid_consent
+        ):
+            st.error(
+                "تم إيقاف الإرسال قبل إنشاء Message أو Request أو Round: "
+                "يجب تأكيد تكلفة DeepSeek كرئيس المجلس. لم يُرسل أي طلب إلى DeepSeek."
+            )
+            return
         selection_ok, selection_message = _provider_selection_preflight(
             selected_provider_keys,
             require_two_models=require_two_provider_test,
@@ -17705,6 +17745,7 @@ def run_app() -> None:
                             enforce_zero_cost_model_policy=True,
                             enable_council_chairman=enable_council_chairman,
                             chairman_seat_key=chairman_seat_key,
+                            chairman_deepseek_paid_consent=chairman_deepseek_paid_consent,
                         )
         except BaseException as exc:
             active_submission = st.session_state.get("_council_submission_in_progress")
