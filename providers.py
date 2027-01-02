@@ -1598,15 +1598,31 @@ def _post_sse_events(url: str, headers: dict, payload: dict, timeout: Optional[f
                 pass
 
 
+def _stream_protocol_for_seat(seat: Seat) -> str:
+    """Select a stream adapter from the registered API protocol, never a provider key."""
+    kind = str(getattr(seat, "kind", "") or "").strip().lower()
+    return {
+        "gemini": "gemini",
+        "chat_completions": "chat_completions",
+        "deepseek_chat": "chat_completions",
+        "cloudflare_workers_ai": "chat_completions",
+        "openai_responses": "responses",
+        "xai_responses": "responses",
+        "anthropic": "anthropic",
+    }.get(kind, "")
+
+
 def _post_chat_completion_stream(url: str, headers: dict, payload: dict, timeout: Optional[float], deadline: Optional[float], on_delta=None) -> dict:
     body = dict(payload)
     body["stream"] = True
     pieces: list[str] = []
-    state: dict[str, Any] = {"model": "", "finish_reason": "", "usage": {}, "error": ""}
+    state: dict[str, Any] = {"id": "", "model": "", "finish_reason": "", "usage": {}, "error": ""}
     def consume(event: dict) -> None:
         if isinstance(event.get("error"), dict):
             state["error"] = str(event["error"].get("message") or "provider stream error")
             return
+        if event.get("id"):
+            state["id"] = str(event["id"])
         if event.get("model"):
             state["model"] = str(event["model"])
         if isinstance(event.get("usage"), dict):
@@ -1637,7 +1653,108 @@ def _post_chat_completion_stream(url: str, headers: dict, payload: dict, timeout
     _post_sse_events(url, headers, body, timeout, deadline, on_event=consume)
     if state["error"]:
         raise ProviderError("provider stream reported an error", error_class="API_ERROR")
-    return {"model": state["model"], "choices": [{"message": {"content": "".join(pieces)}, "finish_reason": state["finish_reason"]}], "usage": state["usage"]}
+    return {"id": state["id"], "model": state["model"], "choices": [{"message": {"content": "".join(pieces)}, "finish_reason": state["finish_reason"]}], "usage": state["usage"]}
+
+
+def _post_responses_stream(url: str, headers: dict, payload: dict, timeout: Optional[float], deadline: Optional[float], on_delta=None) -> dict:
+    """Consume an OpenAI Responses-compatible SSE stream into its normal response envelope."""
+    body = dict(payload)
+    body["stream"] = True
+    pieces: list[str] = []
+    state: dict[str, Any] = {"id": "", "model": "", "response": None, "completed": False, "error": ""}
+    def consume(event: dict) -> None:
+        event_type = str(event.get("type") or "").strip()
+        response = event.get("response")
+        if isinstance(response, dict):
+            if response.get("id"):
+                state["id"] = str(response["id"])
+            if response.get("model"):
+                state["model"] = str(response["model"])
+            if event_type == "response.completed":
+                state["response"] = dict(response)
+                state["completed"] = True
+            elif event_type in {"response.failed", "response.incomplete"}:
+                state["error"] = "provider response stream did not complete"
+        if event_type in {"error", "response.failed"}:
+            state["error"] = "provider response stream reported an error"
+        if event_type == "response.output_text.delta":
+            delta = event.get("delta")
+            if isinstance(delta, str) and delta:
+                pieces.append(delta)
+                if callable(on_delta):
+                    try:
+                        on_delta(delta)
+                    except Exception:
+                        pass
+    _post_sse_events(url, headers, body, timeout, deadline, on_event=consume)
+    if state["error"]:
+        raise ProviderError(state["error"], error_class="provider_error")
+    if not state["completed"] or not isinstance(state["response"], dict):
+        raise ProviderError("provider response stream ended without a completion event", error_class="invalid_response")
+    response = dict(state["response"])
+    text = _openai_text(response) or "".join(pieces)
+    if not text:
+        raise ProviderError("provider response stream contained no final text", error_class="empty_response")
+    if not _openai_text(response):
+        response["output_text"] = text
+    if not response.get("id") and state["id"]:
+        response["id"] = state["id"]
+    if not response.get("model") and state["model"]:
+        response["model"] = state["model"]
+    return response
+
+
+def _post_anthropic_stream(url: str, headers: dict, payload: dict, timeout: Optional[float], deadline: Optional[float], on_delta=None) -> dict:
+    """Consume Anthropic Messages SSE while exposing only final text deltas."""
+    body = dict(payload)
+    body["stream"] = True
+    pieces: list[str] = []
+    state: dict[str, Any] = {"id": "", "model": "", "stop_reason": "", "usage": {}, "completed": False, "error": ""}
+    def consume(event: dict) -> None:
+        event_type = str(event.get("type") or "").strip()
+        if event_type == "error" or isinstance(event.get("error"), dict):
+            state["error"] = "provider message stream reported an error"
+            return
+        if event_type == "message_start":
+            message = event.get("message")
+            if isinstance(message, dict):
+                state["id"] = str(message.get("id") or state["id"])
+                state["model"] = str(message.get("model") or state["model"])
+                if isinstance(message.get("usage"), dict):
+                    state["usage"].update(message["usage"])
+        elif event_type == "content_block_delta":
+            delta = event.get("delta")
+            chunk = delta.get("text") if isinstance(delta, dict) and delta.get("type") == "text_delta" else ""
+            if isinstance(chunk, str) and chunk:
+                pieces.append(chunk)
+                if callable(on_delta):
+                    try:
+                        on_delta(chunk)
+                    except Exception:
+                        pass
+        elif event_type == "message_delta":
+            delta = event.get("delta")
+            if isinstance(delta, dict) and delta.get("stop_reason"):
+                state["stop_reason"] = str(delta["stop_reason"])
+            if isinstance(event.get("usage"), dict):
+                state["usage"].update(event["usage"])
+        elif event_type == "message_stop":
+            state["completed"] = True
+    _post_sse_events(url, headers, body, timeout, deadline, on_event=consume)
+    if state["error"]:
+        raise ProviderError(state["error"], error_class="API_ERROR")
+    if not state["completed"]:
+        raise ProviderError("provider message stream ended without message_stop", error_class="invalid_response")
+    text = "".join(pieces)
+    if not text:
+        raise ProviderError("provider message stream contained no final text", error_class="empty_response")
+    return {
+        "id": state["id"],
+        "model": state["model"],
+        "content": [{"type": "text", "text": text}],
+        "stop_reason": state["stop_reason"],
+        "usage": state["usage"],
+    }
 
 
 def _post_gemini_stream(url: str, headers: dict, payload: dict, timeout: Optional[float], deadline: Optional[float], on_delta=None) -> dict:
@@ -2025,7 +2142,12 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                     content.append({"type": "input_text", "text": f"Attached file: {att['name']}\n{extracted}"})
                 else:
                     content.append({"type": "input_text", "text": f"Attached binary file not in a supported text/image extraction path: {att['name']}"})
-        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
+        payload = {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        if callable(on_delta) and not structured_mode:
+            data = _post_responses_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
+        else:
+            data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         text = _openai_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         return {"text": text, "provider_reported_model": provider_reported_model}
@@ -2126,7 +2248,12 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             else:
                 extracted = extract_text(att)
                 content.append({"type": "text", "text": f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }"})
-        data = _post(seat.endpoint, {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}, {"model": model, "max_tokens": MAX_OUTPUT_TOKENS, "messages": [{"role": "user", "content": content}]}, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
+        payload = {"model": model, "max_tokens": MAX_OUTPUT_TOKENS, "messages": [{"role": "user", "content": content}]}
+        headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
+        if callable(on_delta) and not structured_mode:
+            data = _post_anthropic_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
+        else:
+            data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         text = _anthropic_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         return {"text": text, "provider_reported_model": provider_reported_model}
@@ -2141,7 +2268,12 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             else:
                 extracted = extract_text(att)
                 content.append({"type": "input_text", "text": f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }"})
-        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
+        payload = {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        if callable(on_delta) and not structured_mode:
+            data = _post_responses_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
+        else:
+            data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         text = _openai_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
         return {"text": text, "provider_reported_model": provider_reported_model}
@@ -2224,7 +2356,11 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             "stream": False,
             "thinking": {"type": DEEPSEEK_THINKING_MODE},
         }
-        data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        if callable(on_delta) and not structured_mode:
+            data = _post_chat_completion_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
+        else:
+            data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         # DeepSeek normally reports HTTP failures as non-2xx responses, which
         # _post() already classifies as API_ERROR and call_seat advances. Some
         # OpenAI-compatible gateways can instead return an error object inside
@@ -2367,7 +2503,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             if effort not in {"low", "medium", "high"}:
                 raise ProviderError("invalid Groq reasoning effort", error_class="configuration")
             payload["reasoning_effort"] = effort
-        if seat.key == GROQ_CLOUD_KEY and callable(on_delta) and not structured_mode:
+        if callable(on_delta) and not structured_mode:
             data = _post_chat_completion_stream(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, on_delta=on_delta)
         else:
             data = _post(seat.endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
@@ -2958,7 +3094,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     "thinking_level": thinking_level,
                 }
             stream_callback = None
-            if callable(on_delta) and not chairman_prompt and seat.key in {"gemini", GROQ_CLOUD_KEY, CLOUDFLARE_WORKERS_AI_KEY}:
+            if callable(on_delta) and not chairman_prompt and _stream_protocol_for_seat(seat):
                 try:
                     on_delta("", reset=True, model=executed_model)
                 except Exception:
