@@ -1605,7 +1605,6 @@ def _stream_protocol_for_seat(seat: Seat) -> str:
         "gemini": "gemini",
         "chat_completions": "chat_completions",
         "deepseek_chat": "chat_completions",
-        "cloudflare_workers_ai": "chat_completions",
         "openai_responses": "responses",
         "xai_responses": "responses",
         "anthropic": "anthropic",
@@ -2313,7 +2312,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
         if model == "@cf/zai-org/glm-4.7-flash":
             # Keep the existing GLM-specific participant request contract.
             payload["chat_template_kwargs"] = {"enable_thinking": False}
-        if callable(on_delta) and not structured_mode:
+        if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "chat_completions":
             data = _post_chat_completion_stream(endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, on_delta=on_delta)
         else:
             data = _post(endpoint, {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
