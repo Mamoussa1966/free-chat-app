@@ -2143,6 +2143,28 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 or thinking_level is not None
             ):
                 raise ProviderError("Cloudflare Chairman requires the registered strict JSON Schema adapter", error_class="configuration")
+        elif seat.kind in {"openai_responses", "xai_responses"}:
+            if (
+                not isinstance(response_format, dict)
+                or set(response_format) != {"type", "name", "strict", "schema"}
+                or response_format.get("type") != "responses_json_schema"
+                or response_format.get("name") != "ai_council_chairman_v3"
+                or response_format.get("strict") is not True
+                or not isinstance(response_format.get("schema"), dict)
+                or reasoning_effort is not None
+                or thinking_level is not None
+            ):
+                raise ProviderError("Responses Chairman requires its registered strict JSON Schema format", error_class="configuration")
+        elif seat.kind == "anthropic":
+            if (
+                not isinstance(response_format, dict)
+                or set(response_format) != {"type", "schema"}
+                or response_format.get("type") != "anthropic_json_schema"
+                or not isinstance(response_format.get("schema"), dict)
+                or reasoning_effort is not None
+                or thinking_level is not None
+            ):
+                raise ProviderError("Anthropic Chairman requires its registered JSON Schema format", error_class="configuration")
         elif seat.kind == "deepseek_chat":
             if (
                 not isinstance(response_format, dict)
@@ -2192,7 +2214,28 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                     content.append({"type": "input_text", "text": f"Attached file: {att['name']}\n{extracted}"})
                 else:
                     content.append({"type": "input_text", "text": f"Attached binary file not in a supported text/image extraction path: {att['name']}"})
-        payload = {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}
+        token_limit = MAX_OUTPUT_TOKENS
+        if max_output_tokens is not None:
+            token_limit = int(max_output_tokens)
+            if not 128 <= token_limit <= 8192:
+                raise ProviderError("Responses Chairman output token limit is outside the safe bound", error_class="configuration")
+        payload = {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": token_limit}
+        if response_format is not None:
+            if (
+                not isinstance(response_format, dict)
+                or set(response_format) != {"type", "name", "strict", "schema"}
+                or response_format.get("type") != "responses_json_schema"
+                or response_format.get("name") != "ai_council_chairman_v3"
+                or response_format.get("strict") is not True
+                or not isinstance(response_format.get("schema"), dict)
+            ):
+                raise ProviderError("Invalid Responses Chairman schema format", error_class="configuration")
+            payload["text"] = {"format": {
+                "type": "json_schema",
+                "name": response_format["name"],
+                "strict": True,
+                "schema": response_format["schema"],
+            }}
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "responses":
             data = _post_responses_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
@@ -2200,7 +2243,18 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         text = _openai_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
-        return {"text": text, "provider_reported_model": provider_reported_model}
+        response_status = str(data.get("status") or "").strip().lower() if isinstance(data, dict) else ""
+        incomplete = data.get("incomplete_details") if isinstance(data, dict) else None
+        incomplete_reason = str(incomplete.get("reason") or "").strip().lower() if isinstance(incomplete, dict) else ""
+        provider_finish_reason = (
+            "stop" if response_status == "completed"
+            else "length" if response_status == "incomplete" and incomplete_reason == "max_output_tokens"
+            else "other" if response_status else ""
+        )
+        result = {"text": text, "provider_reported_model": provider_reported_model}
+        if provider_finish_reason:
+            result["provider_finish_reason"] = provider_finish_reason
+        return result
 
     elif seat.kind == "gemini":
         parts: list[dict] = [{"text": prompt}]
@@ -2298,7 +2352,24 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             else:
                 extracted = extract_text(att)
                 content.append({"type": "text", "text": f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }"})
-        payload = {"model": model, "max_tokens": MAX_OUTPUT_TOKENS, "messages": [{"role": "user", "content": content}]}
+        token_limit = MAX_OUTPUT_TOKENS
+        if max_output_tokens is not None:
+            token_limit = int(max_output_tokens)
+            if not 128 <= token_limit <= 8192:
+                raise ProviderError("Anthropic Chairman output token limit is outside the safe bound", error_class="configuration")
+        payload = {"model": model, "max_tokens": token_limit, "messages": [{"role": "user", "content": content}]}
+        if response_format is not None:
+            if (
+                not isinstance(response_format, dict)
+                or set(response_format) != {"type", "schema"}
+                or response_format.get("type") != "anthropic_json_schema"
+                or not isinstance(response_format.get("schema"), dict)
+            ):
+                raise ProviderError("Invalid Anthropic Chairman schema format", error_class="configuration")
+            payload["output_config"] = {"format": {
+                "type": "json_schema",
+                "schema": response_format["schema"],
+            }}
         headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
         if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "anthropic":
             data = _post_anthropic_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
@@ -2306,7 +2377,16 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         text = _anthropic_text(data)
         provider_reported_model = str(data.get("model") or "").strip() if isinstance(data, dict) else ""
-        return {"text": text, "provider_reported_model": provider_reported_model}
+        stop_reason = str(data.get("stop_reason") or "").strip().lower() if isinstance(data, dict) else ""
+        provider_finish_reason = (
+            "stop" if stop_reason in {"end_turn", "stop_sequence"}
+            else "length" if stop_reason == "max_tokens"
+            else "other" if stop_reason else ""
+        )
+        result = {"text": text, "provider_reported_model": provider_reported_model}
+        if provider_finish_reason:
+            result["provider_finish_reason"] = provider_finish_reason
+        return result
 
     elif seat.kind == "xai_responses":
         content = [{"type": "input_text", "text": prompt}]
@@ -2318,7 +2398,28 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             else:
                 extracted = extract_text(att)
                 content.append({"type": "input_text", "text": f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }"})
-        payload = {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}
+        token_limit = MAX_OUTPUT_TOKENS
+        if max_output_tokens is not None:
+            token_limit = int(max_output_tokens)
+            if not 128 <= token_limit <= 8192:
+                raise ProviderError("Responses Chairman output token limit is outside the safe bound", error_class="configuration")
+        payload = {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": token_limit}
+        if response_format is not None:
+            if (
+                not isinstance(response_format, dict)
+                or set(response_format) != {"type", "name", "strict", "schema"}
+                or response_format.get("type") != "responses_json_schema"
+                or response_format.get("name") != "ai_council_chairman_v3"
+                or response_format.get("strict") is not True
+                or not isinstance(response_format.get("schema"), dict)
+            ):
+                raise ProviderError("Invalid Responses Chairman schema format", error_class="configuration")
+            payload["text"] = {"format": {
+                "type": "json_schema",
+                "name": response_format["name"],
+                "strict": True,
+                "schema": response_format["schema"],
+            }}
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "responses":
             data = _post_responses_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
