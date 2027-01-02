@@ -2693,8 +2693,8 @@ def _live_chairman_submission_preflight(
     }
     if not chairman_enabled:
         return False, "اختبار Chairman الحي متوقف: فعّل رئيس المجلس أولًا. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
-    if len(selected) < 2:
-        return False, "اختبار Chairman الحي يتطلب مشاركين اثنين على الأقل. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
+    if len(selected) < 1:
+        return False, "اختبار Chairman الحي يتطلب اختيار مشارك واحد على الأقل. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
     if not chairman_key:
         return False, "اختبار Chairman الحي مرفوض: لم يُحدد محرك رئيس المجلس. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
     if chairman_key in selected:
@@ -5577,8 +5577,8 @@ def _live_chairman_smoke_test_acceptance(
         if str(key).strip()
     }
     chair_seat = str(result.get("seat_key") or record.get("council_chairman_seat_key") or "").strip()
-    if len(selected) < 2 or not chair_seat or chair_seat in selected:
-        reasons.append("TWO_PARTICIPANTS_AND_DISTINCT_CHAIRMAN_NOT_PROVEN")
+    if len(selected) < 1 or not chair_seat or chair_seat in selected:
+        reasons.append("ONE_PARTICIPANT_AND_DISTINCT_CHAIRMAN_NOT_PROVEN")
     if str(result.get("status") or "").upper() != "READY":
         reasons.append("CHAIRMAN_RESULT_NOT_READY")
     progressive_mode = result.get("progressive_mode") is True
@@ -16813,7 +16813,7 @@ def run_app() -> None:
                 _chairman_candidates_excluding_participants(
                     chairman_candidate_pool, selected_provider_keys
                 )
-                if len(selected_provider_keys) >= 2 else []
+                if len(selected_provider_keys) >= 1 else []
             )
             with st.container(key="council-help-row-advanced-chairman"):
                 chairman_help_col, chairman_checkbox_col = st.columns(
@@ -16828,14 +16828,14 @@ def run_app() -> None:
                         value=False,
                         # v4 resets legacy sessions where Chairman had been enabled by default.
                         key=f"council_chairman_enabled_v4_{selection_nonce}",
-                        disabled=len(selected_provider_keys) < 2 or not chairman_candidates,
+                        disabled=len(selected_provider_keys) < 1 or not chairman_candidates,
                     ))
             _render_council_timed_help_message(
                 "advanced-chairman",
                 "يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
             )
-            if len(selected_provider_keys) < 2:
-                st.caption("رئيس المجلس يتطلب اختيار مقعدين مختلفين على الأقل.")
+            if len(selected_provider_keys) < 1:
+                st.caption("رئيس المجلس يتطلب اختيار مشارك واحد على الأقل.")
                 enable_council_chairman = False
             elif not chairman_candidates:
                 if chairman_candidate_pool:

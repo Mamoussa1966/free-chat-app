@@ -930,3 +930,15 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - The PR body has been corrected to the exact mandatory continuity field names and values. A follow-up commit is being added to preserve the checkpoint in the Current State and Session Continuity Gate logs; a new exact-head CI run is required.
 - PR #596 review inventory at this point: no review submissions and no unresolved inline review threads. Relevant open PR overlaps reviewed: #584 only browser composer timing tests, #585 composer/mobile/voice, #588 docs-only. Cloudflare G9 remains CLOSED — PASS WITH RECORDED RESIDUALS; no Cloudflare work is part of this candidate.
 - No Auth/session/recovery, Supabase RLS/schema/data, Message→Request→Round identity, Bridge contract, participant prompt/answer bytes, other-provider selection/cascade/retries/budgets, secrets, billing settings, GitHub permissions or hosting changes are intended.
+
+
+## 2027-01-02 — Owner-authorized Chairman single-participant unlock candidate
+
+- Immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; do not modify or re-anchor it.
+- Latest Issue #79 checkpoint reviewed before this candidate: comment `8297518084` (PR #596 merge and runtime evidence).
+- Candidate branch `fix/chairman-single-participant-unlock-20270102` starts from exact protected Production SHA `b4e2b2321fe3c02a0fbf00a40ff67d9d020f6bf8`; current candidate head after source/test edits: `8417a57650872f22a11eba25e7c78009ba7d097f`.
+- Root cause confirmed in the live source: Chairman was disabled in the UI unless at least two participants were selected; the eligible Chairman engine list was also hidden until two were selected; the prompt builder and provider JSON schema independently rejected fewer than two usable sources.
+- Candidate removes only that artificial two-participant minimum. Chairman remains explicitly opt-in and must use a distinct, currently eligible engine. One selected participant is sufficient; with one source, Chairman must summarize/assess that source and must not invent comparison, consensus, or disagreement. Consensus/disagreement claims still require at least two issued source IDs.
+- Existing structured output, source-ID/quote provenance, model identity, generation completion, zero-cost provider eligibility, one-final-Chairman-call, Request/Round persistence, participant answer immutability, and Auditor independence remain unchanged. No Auditor constraints or acceptance gates were added.
+- DeepSeek remains a separately owner-authorized token-billed participant, not Free and not a fallback. No provider API call, secret, billing, quota, Cloudflare, Auth/RLS, hosting, permission, or production setting was changed.
+- Focused regression coverage adds one-participant prompt/schema/parser, UI eligibility, and live-smoke preflight/acceptance cases. Exact-head CI and required checks are pending; no Production merge or deployment is claimed.

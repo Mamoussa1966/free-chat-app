@@ -425,17 +425,44 @@ def test_chairman_prompt_uses_only_successful_results_from_exact_request_and_sea
     assert all("127.0.0.1" not in link and "localhost" not in link and ":8443" not in link for link in links)
 
 
-def test_chairman_requires_two_distinct_successful_provider_seats():
+def test_chairman_accepts_one_participant_without_fabricating_comparison():
+    source = _source("groq_cloud", "Groq Cloud", "إجابة المشارك الوحيدة.")
+    bundle = build_council_chairman_prompt("سؤال", [source], request_id=REQUEST_ID)
+
+    assert bundle["source_count"] == 1
+    assert bundle["distinct_seat_count"] == 1
+    assert [row["source_id"] for row in bundle["source_manifest"]] == ["source-1"]
+    schema = build_council_chairman_response_format(
+        bundle["source_manifest"], provider_key="gemini"
+    )
+    assert isinstance(schema, dict)
+
+    data = json.loads(_chairman_json())
+    data["key_findings"] = [data["key_findings"][0]]
+    data["comparison_matrix"] = []
+    data["source_quality"] = [data["source_quality"][0]]
+    data["consensus_points"] = []
+    data["disagreements"] = []
+    data["evidence_assessment"] = [
+        "المشارك الوحيد ذكر المعلومة التالية [source-1]."
+    ]
+    parsed = parse_council_chairman_output(
+        json.dumps(data, ensure_ascii=False),
+        bundle["source_manifest"],
+        bundle["source_validation_texts"],
+    )
+    assert parsed["status"] == "READY"
+    assert len(parsed["source_manifest"]) == 1
+
+
+def test_chairman_does_not_treat_multiple_rounds_from_one_seat_as_multiple_seats():
     rows = [
         _source("groq_cloud", "Groq Cloud", "إجابة الجولة الأولى.", round_no=1),
         _source("groq_cloud", "Groq Cloud", "إجابة الجولة الثانية.", round_no=2),
     ]
-    try:
-        build_council_chairman_prompt("سؤال", rows, request_id=REQUEST_ID)
-    except ValueError as exc:
-        assert str(exc) == "TWO_DISTINCT_USABLE_SOURCES_REQUIRED"
-    else:
-        raise AssertionError("Repeated rounds from one seat must not count as two council members")
+    bundle = build_council_chairman_prompt("سؤال", rows, request_id=REQUEST_ID)
+    assert bundle["distinct_seat_count"] == 1
+    assert len(bundle["source_manifest"]) == 2
 
 
 def test_chairman_parser_accepts_valid_structure_and_checks_application_source_ids():
@@ -993,7 +1020,7 @@ def test_chairman_completed_request_cache_stays_before_second_stage_execution():
     assert chairman_execution < checkpoint_projection < chairman_result_checkpoint < final_round_checkpoint
 
 
-def test_chairman_is_opt_in_with_two_participants_and_a_reserved_engine():
+def test_chairman_is_opt_in_with_one_or_more_participants_and_a_reserved_engine():
     source = Path(main.__file__).read_text(encoding="utf-8")
     marker = source.index('key=f"council_chairman_enabled_v4_{selection_nonce}"')
     assert "value=False" in source[marker - 500:marker + 200]
@@ -1009,7 +1036,7 @@ def test_chairman_is_opt_in_with_two_participants_and_a_reserved_engine():
     )
     assert chairman_active_guard >= 0
     assert chairman_active_caption > chairman_active_guard
-    assert 'len(selected_provider_keys) < 2' in source
+    assert 'len(selected_provider_keys) < 1' in source
     assert 'and _chairman_engine_model_candidates(seat)' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
@@ -4897,7 +4924,16 @@ def test_live_chairman_submission_preflight_rejects_overlap_before_identity_allo
     assert "لم نستدعِ أي مزوّد" in message
 
 
-def test_live_chairman_submission_preflight_accepts_only_distinct_current_eligible_engine():
+def test_live_chairman_submission_preflight_accepts_one_participant_and_distinct_engine():
+    ok, message = main._live_chairman_submission_preflight(
+        ("cloudflare_workers_ai",),
+        "groq_cloud",
+        ("groq_cloud",),
+        chairman_enabled=True,
+    )
+    assert ok is True
+    assert message == ""
+
     ok, message = main._live_chairman_submission_preflight(
         ("gemini", "cloudflare_workers_ai"),
         "groq_cloud",
@@ -4935,7 +4971,7 @@ def test_live_chairman_smoke_acceptance_requires_real_ready_single_call_and_dura
         "live_chairman_smoke_test": True,
         "state": "COMPLETED",
         "rounds_executed": 1,
-        "selected_seat_keys": ["gemini", "cloudflare_workers_ai"],
+        "selected_seat_keys": ["cloudflare_workers_ai"],
         "council_chairman_checkpoint": {
             "status": "READY",
             "invocation_count": 1,
