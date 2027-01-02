@@ -1,39 +1,134 @@
 from __future__ import annotations
+
 import providers
 
-def test_openai_compatible_stream_assembles_answer_and_emits_deltas(monkeypatch):
-    events=[{"model":"free-model","choices":[{"delta":{"content":"Hello"},"finish_reason":None}]},{"model":"free-model","choices":[{"delta":{"content":" world"},"finish_reason":None}]},{"model":"free-model","choices":[{"delta":{},"finish_reason":"stop"}]}]
-    def fake(*args,**kwargs):
-        for event in events: kwargs["on_event"](event)
+
+def _fake_sse(monkeypatch, events, captured=None):
+    def fake(url, headers, payload, timeout, deadline, on_event=None):
+        if captured is not None:
+            captured.update({"url": url, "headers": headers, "payload": dict(payload)})
+        for event in events:
+            on_event(event)
         return events
-    monkeypatch.setattr(providers,"_post_sse_events",fake)
-    chunks=[]
-    result=providers._post_chat_completion_stream("https://example.invalid",{},{"model":"free-model"},5,None,chunks.append)
-    assert result["choices"][0]["message"]["content"]=="Hello world"
-    assert result["choices"][0]["finish_reason"]=="stop"
-    assert chunks==["Hello"," world"]
+    monkeypatch.setattr(providers, "_post_sse_events", fake)
+
+
+def test_openai_compatible_stream_assembles_exact_answer_and_metadata(monkeypatch):
+    events = [
+        {"id": "chat-1", "model": "free-model", "choices": [{"delta": {"content": "Hello"}, "finish_reason": None}]},
+        {"id": "chat-1", "model": "free-model", "choices": [{"delta": {"content": " world"}, "finish_reason": None}]},
+        {"id": "chat-1", "model": "free-model", "choices": [{"delta": {}, "finish_reason": "stop"}], "usage": {"total_tokens": 7}},
+    ]
+    _fake_sse(monkeypatch, events)
+    chunks = []
+    result = providers._post_chat_completion_stream(
+        "https://example.invalid", {}, {"model": "free-model"}, 5, None, chunks.append
+    )
+    assert result["choices"][0]["message"]["content"] == "".join(chunks) == "Hello world"
+    assert result["choices"][0]["finish_reason"] == "stop"
+    assert result["id"] == "chat-1"
+    assert result["usage"] == {"total_tokens": 7}
+    assert chunks == ["Hello", " world"]
+
 
 def test_numeric_workers_ai_delta_is_preserved_as_text(monkeypatch):
-    events=[{"model":"@cf/test","choices":[{"delta":{"content":6},"finish_reason":None}]}]
-    def fake(*args,**kwargs):
-        for event in events: kwargs["on_event"](event)
-        return events
-    monkeypatch.setattr(providers,"_post_sse_events",fake)
-    chunks=[]
-    result=providers._post_chat_completion_stream("https://example.invalid",{}, {},5,None,chunks.append)
-    assert result["choices"][0]["message"]["content"]=="6"
-    assert chunks==["6"]
+    _fake_sse(monkeypatch, [{"model": "@cf/test", "choices": [{"delta": {"content": 6}, "finish_reason": None}]}])
+    chunks = []
+    result = providers._post_chat_completion_stream("https://example.invalid", {}, {}, 5, None, chunks.append)
+    assert result["choices"][0]["message"]["content"] == "6"
+    assert chunks == ["6"]
+
+
+def test_deepseek_registered_chat_adapter_streams_final_text_without_reasoning(monkeypatch):
+    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "deepseek")
+    captured = {}
+    events = [
+        {"id": "ds-1", "model": "deepseek-flash", "choices": [{"delta": {"reasoning_content": "private reasoning"}, "finish_reason": None}]},
+        {"id": "ds-1", "model": "deepseek-flash", "choices": [{"delta": {"content": "DeepSeek answer"}, "finish_reason": None}]},
+        {"id": "ds-1", "model": "deepseek-flash", "choices": [{"delta": {}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7}},
+    ]
+    _fake_sse(monkeypatch, events, captured)
+    chunks = []
+    result = providers.call_official(
+        seat, "Question", "deepseek-flash", "test-key", on_delta=chunks.append
+    )
+    assert captured["payload"]["stream"] is True
+    assert captured["payload"]["thinking"] == {"type": providers.DEEPSEEK_THINKING_MODE}
+    assert result["text"] == "".join(chunks) == "DeepSeek answer"
+    assert "private reasoning" not in "".join(chunks)
+    assert result["provider_reported_model"] == "deepseek-flash"
+    assert result["provider_finish_reason"] == "stop"
+    assert result["provider_response_id"] == "ds-1"
+    assert result["provider_usage_metadata"] == {"prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7}
+
+
+def test_registered_responses_protocol_requires_completion_and_preserves_text(monkeypatch):
+    captured = {}
+    events = [
+        {"type": "response.created", "response": {"id": "resp-1", "model": "response-model"}},
+        {"type": "response.output_text.delta", "delta": "Final "},
+        {"type": "response.output_text.delta", "delta": "answer"},
+        {"type": "response.completed", "response": {"id": "resp-1", "model": "response-model", "output_text": "Final answer"}},
+    ]
+    _fake_sse(monkeypatch, events, captured)
+    chunks = []
+    result = providers._post_responses_stream(
+        "https://example.invalid", {}, {"model": "response-model"}, 5, None, chunks.append
+    )
+    assert captured["payload"]["stream"] is True
+    assert result["output_text"] == "".join(chunks) == "Final answer"
+    assert result["id"] == "resp-1"
+    assert result["model"] == "response-model"
+
+
+def test_anthropic_stream_collects_only_text_and_waits_for_message_stop(monkeypatch):
+    captured = {}
+    events = [
+        {"type": "message_start", "message": {"id": "msg-1", "model": "claude-test", "usage": {"input_tokens": 5}}},
+        {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Chemistry "}},
+        {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "answer"}},
+        {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 9}},
+        {"type": "message_stop"},
+    ]
+    _fake_sse(monkeypatch, events, captured)
+    chunks = []
+    result = providers._post_anthropic_stream(
+        "https://example.invalid", {}, {"model": "claude-test"}, 5, None, chunks.append
+    )
+    assert captured["payload"]["stream"] is True
+    assert result["id"] == "msg-1"
+    assert result["model"] == "claude-test"
+    assert result["content"][0]["text"] == "".join(chunks) == "Chemistry answer"
+    assert result["stop_reason"] == "end_turn"
+    assert result["usage"] == {"input_tokens": 5, "output_tokens": 9}
+
+
+def test_stream_adapter_selection_uses_registered_protocol_not_provider_names():
+    dynamic_chat = providers.Seat(
+        "custom_agent", "Custom", "🔑 Custom", (), (), "https://example.invalid/v1/chat/completions",
+        "chat_completions", 9,
+    )
+    dynamic_responses = providers.Seat(
+        "custom_responses", "Custom Responses", "🔑 Custom", (), (), "https://example.invalid/v1/responses",
+        "openai_responses", 10,
+    )
+    unsupported = providers.Seat(
+        "custom_unknown", "Unknown", "🔑 Unknown", (), (), "https://example.invalid", "unknown_protocol", 11,
+    )
+    assert providers._stream_protocol_for_seat(dynamic_chat) == "chat_completions"
+    assert providers._stream_protocol_for_seat(dynamic_responses) == "responses"
+    assert providers._stream_protocol_for_seat(unsupported) == ""
+
 
 def test_gemini_stream_collects_text_and_identity(monkeypatch):
-    events=[{"modelVersion":"gemini-3.8-flash","responseId":"response_123","candidates":[{"content":{"parts":[{"text":"Ni"}]}}]},{"modelVersion":"gemini-3.8-flash","responseId":"response_123","usageMetadata":{"totalTokenCount":12},"candidates":[{"content":{"parts":[{"text":"ckel"}]},"finishReason":"STOP"}]}]
-    def fake(*args,**kwargs):
-        for event in events: kwargs["on_event"](event)
-        return events
-    monkeypatch.setattr(providers,"_post_sse_events",fake)
-    chunks=[]
-    result=providers._post_gemini_stream("https://example.invalid",{}, {},5,None,chunks.append)
-    assert result["modelVersion"]=="gemini-3.8-flash"
-    assert result["responseId"]=="response_123"
-    assert result["candidates"][0]["content"]["parts"][0]["text"]=="Nickel"
-    assert result["candidates"][0]["finishReason"]=="STOP"
-    assert chunks==["Ni","ckel"]
+    events = [
+        {"modelVersion": "gemini-3.8-flash", "responseId": "response_123", "candidates": [{"content": {"parts": [{"text": "Ni"}]}}]},
+        {"modelVersion": "gemini-3.8-flash", "responseId": "response_123", "usageMetadata": {"totalTokenCount": 12}, "candidates": [{"content": {"parts": [{"text": "ckel"}]}, "finishReason": "STOP"}]},
+    ]
+    _fake_sse(monkeypatch, events)
+    chunks = []
+    result = providers._post_gemini_stream("https://example.invalid", {}, {}, 5, None, chunks.append)
+    assert result["modelVersion"] == "gemini-3.8-flash"
+    assert result["responseId"] == "response_123"
+    assert result["candidates"][0]["content"]["parts"][0]["text"] == "".join(chunks) == "Nickel"
+    assert result["candidates"][0]["finishReason"] == "STOP"
