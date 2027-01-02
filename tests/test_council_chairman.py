@@ -1105,6 +1105,99 @@ def test_future_provider_becomes_chairman_eligible_through_registered_transport_
     assert schema["json_schema"]["strict"] is True
 
 
+
+
+
+def test_chairman_response_adapters_cover_deepseek_cloudflare_gemini_and_chat_completions():
+    manifest = [{"source_id": "source-1"}, {"source_id": "source-2"}]
+
+    deepseek = build_council_chairman_response_format(manifest, provider_key="deepseek_chat")
+    assert deepseek == {"type": "json_object"}
+
+    for transport in ("chat_completions", "cloudflare_workers_ai"):
+        response_format = build_council_chairman_response_format(manifest, provider_key=transport)
+        assert response_format["type"] == "json_schema"
+        assert response_format["json_schema"]["strict"] is True
+        assert response_format["json_schema"]["schema"]["additionalProperties"] is False
+
+    gemini = build_council_chairman_response_format(manifest, provider_key="gemini")
+    assert gemini["type"] == "gemini_json_schema"
+    assert gemini["schema"]["type"] == "object"
+
+
+def test_chairman_deadline_is_started_after_participant_checkpoint_and_is_separate():
+    source = Path(main.__file__).read_text(encoding="utf-8")
+    start = source.index('execution_phase = "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"')
+    deadline_position = source.index(
+        "chairman_deadline = time.monotonic() + _chairman_execution_timeout_seconds(chairman_seat_key)",
+        start,
+    )
+    dispatch_position = source.index("_run_council_chairman(", deadline_position)
+    assert start < deadline_position < dispatch_position
+    assert main._chairman_execution_timeout_seconds("gemini") == 420.0
+    assert main._chairman_execution_timeout_seconds("groq_cloud") == 60.0
+    assert main._chairman_execution_timeout_seconds("cloudflare_workers_ai") == 60.0
+    assert main._chairman_execution_timeout_seconds("deepseek") == 60.0
+
+
+def test_deepseek_can_be_participant_and_chairman_with_one_separate_paid_role_call(monkeypatch):
+    deepseek = type("Seat", (), {
+        "key": "deepseek",
+        "name": "DeepSeek",
+        "room_slot": 7,
+        "kind": "deepseek_chat",
+        "endpoint": "https://api.deepseek.com/chat/completions",
+    })()
+    calls = []
+    monkeypatch.setattr(main, "get_seats", lambda: [deepseek])
+    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
+    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("deepseek-flash", "deepseek-v4-pro"))
+    monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
+
+    def fake_call_seat(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "content": _chairman_json(),
+            "provider_finish_reason": "stop",
+            "provider_output_mode": "DEEPSEEK_JSON_OBJECT",
+            "model": "deepseek-flash",
+            "executed_model": "deepseek-flash",
+            "provider_reported_model": "deepseek-flash",
+            "attempted_models": ["deepseek-flash"],
+            "latency": 0.25,
+        }
+
+    monkeypatch.setattr(main, "call_seat", fake_call_seat)
+    participants = [
+        _source("deepseek", "DeepSeek", "إجابة المشارك الأصلية."),
+        _source("gemini", "Gemini", "إجابة مشارك آخر."),
+    ]
+    result = main._run_council_chairman(
+        "اجمع إجابات المجلس.",
+        participants,
+        REQUEST_ID,
+        1,
+        ("deepseek", "gemini"),
+        "deepseek",
+        {"deepseek": "test-token-billed-credential"},
+        {"deepseek": ("deepseek-flash", "deepseek-v4-pro")},
+        None,
+    )
+
+    assert result["status"] == "READY"
+    assert result["seat_key"] == "deepseek"
+    assert result["invocation_count"] == 1
+    assert len(calls) == 1
+    assert calls[0][0][0] is deepseek
+    assert calls[0][1]["response_format"] == {"type": "json_object"}
+    assert calls[0][1]["request_timeout_seconds"] == 60.0
+    assert calls[0][1]["attempt_timeout_seconds"] is None
+    assert result["provider_schema_mode"] == "REGISTERED_JSON_OBJECT_LOCAL_V3_VALIDATION"
+    assert result["call_contract"] == "ONE_EXPLICITLY_SELECTED_DEEPSEEK_CHAIRMAN_ROLE_CALL_TOKEN_BILLED_NO_CROSS_PROVIDER_FALLBACK"
+
+
 def test_chairman_uses_groq_strict_json_schema_and_keeps_domain_neutral_v3_parser():
     assert CHAIRMAN_RESPONSE_FORMAT["type"] == "json_schema"
     assert CHAIRMAN_RESPONSE_FORMAT["json_schema"]["strict"] is True
@@ -4092,10 +4185,9 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
         None,
     )
 
-    assert set(main._chairman_engine_supported_models(seat)) == {
-        "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash",
-        "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite",
-    }
+    assert main._chairman_engine_supported_models(seat) == (
+        "gemini-3.8-flash", "gemini-3.7-flash"
+    )
     assert len(calls) == 1
     _args, kwargs = calls[0]
     assert kwargs["model_candidates"] == ("gemini-3.8-flash", "gemini-3.7-flash")
@@ -4112,7 +4204,7 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
     assert result["max_output_tokens"] == CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
     assert result["thinking_level"] == CHAIRMAN_GEMINI_THINKING_LEVEL
     assert result["invocation_count"] == 1
-    assert result["call_contract"] == "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
+    assert result["call_contract"] == "ONE_SEPARATE_CHAIRMAN_ROLE_CALL_ON_REGISTERED_ELIGIBLE_TRANSPORT_NO_CROSS_PROVIDER_FALLBACK"
     assert result["configured_model_candidates"] == ["gemini-3.8-flash", "gemini-3.7-flash"]
     assert result["attempted_models"] == ["gemini-3.8-flash"]
     assert result["attempt_count"] == 1
