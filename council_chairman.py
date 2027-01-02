@@ -37,7 +37,6 @@ CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS = {
     "gemini": "gemini",
     "deepseek_chat": "json_object",
     "openai_responses": "responses",
-    "xai_responses": "responses",
     "anthropic": "anthropic",
 }
 
@@ -114,7 +113,7 @@ def split_council_prompt(prompt: Any) -> tuple[str, str]:
 _VALID_CONFIDENCE = {"LOW", "MODERATE", "HIGH"}
 def build_council_chairman_response_format(
     source_manifest: Any,
-    provider_key: str = "groq_cloud",
+    provider_key: str = "chat_completions",
 ) -> dict:
     """Build a provider schema; V3 owns all semantic and cardinality constraints.
 
