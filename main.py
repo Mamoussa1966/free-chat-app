@@ -8283,6 +8283,40 @@ def _phase6_manual_https_url_candidate(value: Any) -> bool:
     return True
 
 
+def _phase6_source_excerpt_for_display(report: Any) -> dict | None:
+    """Expose only a bounded verbatim source excerpt with its exact-text integrity flag."""
+    if not isinstance(report, dict) or report.get("status") != "SOURCE_CONTENT_RETRIEVED":
+        return None
+    assessment = report.get("assessment")
+    assessment = assessment if isinstance(assessment, dict) else {}
+    evidence = assessment.get("evidence_excerpt")
+    evidence = evidence if isinstance(evidence, dict) else {}
+    excerpt = str(evidence.get("text") or "")
+    integrity = report.get("evidence_excerpt_integrity")
+    integrity = integrity if isinstance(integrity, dict) else {}
+    if not excerpt or len(excerpt) > 700:
+        return None
+    try:
+        start = int(integrity.get("source_char_start"))
+        end = int(integrity.get("source_char_end"))
+    except (TypeError, ValueError):
+        return None
+    if start < 0 or end <= start or end - start != len(excerpt):
+        return None
+    excerpt_sha256 = str(integrity.get("excerpt_sha256") or "").lower()
+    if excerpt_sha256 != hashlib.sha256(excerpt.encode("utf-8")).hexdigest():
+        return None
+    return {
+        "text": excerpt,
+        "source_char_start": start,
+        "source_char_end": end,
+        "matched_terms": [
+            str(item)[:60] for item in (evidence.get("matched_terms") or [])[:20]
+        ],
+        "exact_source_slice": integrity.get("exact_source_slice") is True,
+    }
+
+
 def _phase6_pairs_from_dossier(evidence_dossier: Any) -> dict[str, tuple[dict, dict]]:
     """Return only exact saved claim/source links eligible for explicit Phase 6 retrieval."""
     claims = _phase6_claims_from_dossier(evidence_dossier)
@@ -8444,6 +8478,20 @@ def _render_phase6_sidebar(chat: dict) -> None:
 
     phase6_report = st.session_state.get(phase6_report_key) if phase6_report_key else None
     if isinstance(phase6_report, dict):
+        visible_excerpt = _phase6_source_excerpt_for_display(phase6_report)
+        if visible_excerpt:
+            st.markdown("**مقتطف المصدر الأقرب إلى الادعاء — Source Evidence Excerpt**")
+            st.code(visible_excerpt["text"])
+            st.caption(
+                f"موضعه داخل النص المستخرج: {visible_excerpt['source_char_start']}–"
+                f"{visible_excerpt['source_char_end']} · "
+                f"مصطلحات متطابقة محليًا: {len(visible_excerpt['matched_terms'])}"
+            )
+            if not visible_excerpt["exact_source_slice"]:
+                st.warning("تعذر تأكيد تطابق المقتطف مع نطاق النص المحفوظ؛ لا تعتمد عليه كاقتباس موثق.")
+            st.caption(
+                "هذا مقتطف حرفي من النص المستخرج من الرابط، وليس حكمًا بصحة الادعاء أو موثوقية المصدر."
+            )
         if manual_source_selected:
             st.caption("مصدر يدخله المستخدم وربطه يدويًا بالادعاء؛ نتيجة الفحص لا تثبت الحقيقة وحدها.")
         st.caption(

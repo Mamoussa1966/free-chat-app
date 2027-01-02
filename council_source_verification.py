@@ -226,11 +226,118 @@ def _tokens(value):
     return {word for word in words if len(word) >= 3 and word not in stop}
 
 
+def _best_matching_source_excerpt(claim, source_text):
+    """Return a bounded verbatim source window with the highest local claim-token overlap."""
+    text = str(source_text or "")
+    wanted = _tokens(claim)
+    if not wanted or not text:
+        return {
+            "text": "",
+            "char_start": None,
+            "char_end": None,
+            "matched_terms": [],
+            "token_coverage_percent": 0.0,
+            "method": "BOUNDED_LOCAL_TOKEN_OVERLAP_WINDOW/v1",
+        }
+
+    source_tokens = [
+        (match.group(0).casefold(), match.start(), match.end())
+        for match in re.finditer(r"[\w]+", text, flags=re.UNICODE)
+    ]
+    if not source_tokens:
+        return {
+            "text": "",
+            "char_start": None,
+            "char_end": None,
+            "matched_terms": [],
+            "token_coverage_percent": 0.0,
+            "method": "BOUNDED_LOCAL_TOKEN_OVERLAP_WINDOW/v1",
+        }
+
+    # A sliding window prevents widely separated generic words from being
+    # presented as one contiguous evidentiary passage.
+    max_window_tokens = 64
+    max_window_chars = 520
+    left = 0
+    counts = {}
+    best = None
+    best_count = 0
+    best_span = None
+
+    for right, (token, _start, end) in enumerate(source_tokens):
+        if token in wanted:
+            counts[token] = counts.get(token, 0) + 1
+
+        while left <= right and (
+            right - left + 1 > max_window_tokens
+            or end - source_tokens[left][1] > max_window_chars
+        ):
+            old_token = source_tokens[left][0]
+            if old_token in wanted:
+                remaining = counts.get(old_token, 0) - 1
+                if remaining > 0:
+                    counts[old_token] = remaining
+                else:
+                    counts.pop(old_token, None)
+            left += 1
+
+        current_count = len(counts)
+        current_span = end - source_tokens[left][1] if left <= right else 0
+        if (
+            current_count > best_count
+            or (current_count == best_count and current_count > 0
+                and (best_span is None or current_span < best_span))
+        ):
+            best_count = current_count
+            best_span = current_span
+            best = (left, right, sorted(counts))
+
+    if best is None or best_count == 0:
+        return {
+            "text": "",
+            "char_start": None,
+            "char_end": None,
+            "matched_terms": [],
+            "token_coverage_percent": 0.0,
+            "method": "BOUNDED_LOCAL_TOKEN_OVERLAP_WINDOW/v1",
+        }
+
+    first = source_tokens[best[0]][1]
+    last = source_tokens[best[1]][2]
+    excerpt_start = max(0, first - 90)
+    excerpt_end = min(len(text), last + 90)
+    if excerpt_end - excerpt_start > 700:
+        excerpt_start = max(0, first - 90)
+        excerpt_end = min(len(text), excerpt_start + 700)
+        if excerpt_end < last:
+            excerpt_start = max(0, last - 610)
+            excerpt_end = min(len(text), excerpt_start + 700)
+
+    excerpt = text[excerpt_start:excerpt_end]
+    matched_terms = best[2]
+    return {
+        "text": excerpt,
+        "char_start": excerpt_start,
+        "char_end": excerpt_end,
+        "matched_terms": matched_terms[:40],
+        "token_coverage_percent": round(100 * len(matched_terms) / len(wanted), 1),
+        "method": "BOUNDED_LOCAL_TOKEN_OVERLAP_WINDOW/v1",
+    }
+
+
 def assess_claim_against_source(claim, source_text):
     claim_tokens = _tokens(claim)
     source_tokens = _tokens(source_text)
+    evidence_excerpt = _best_matching_source_excerpt(claim, source_text)
     if len(claim_tokens) < 3 or not source_tokens:
-        return {"classification": "INSUFFICIENT_EVIDENCE", "token_coverage_percent": 0.0, "matched_terms": []}
+        return {
+            "classification": "INSUFFICIENT_EVIDENCE",
+            "token_coverage_percent": 0.0,
+            "matched_terms": [],
+            "claim_distinctive_term_count": len(claim_tokens),
+            "matched_term_count": 0,
+            "evidence_excerpt": evidence_excerpt,
+        }
     matched = sorted(claim_tokens & source_tokens)
     coverage = round(100 * len(matched) / len(claim_tokens), 1)
     classification = "SUPPORTING_TEXT_CANDIDATE" if coverage >= 45 and len(matched) >= 3 else "NO_DIRECT_SUPPORT_FOUND"
@@ -240,6 +347,7 @@ def assess_claim_against_source(claim, source_text):
         "matched_terms": matched[:40],
         "claim_distinctive_term_count": len(claim_tokens),
         "matched_term_count": len(matched),
+        "evidence_excerpt": evidence_excerpt,
     }
 
 
@@ -257,14 +365,34 @@ def verify_source_claim(claim, url, *, fetched_at=None):
     try:
         source = _fetch_public_https(url)
         assessment = assess_claim_against_source(statement, source["text"])
+        extracted_text_sha256 = hashlib.sha256(source["text"].encode("utf-8")).hexdigest()
+        evidence_excerpt = assessment.get("evidence_excerpt") or {}
+        evidence_excerpt_text = str(evidence_excerpt.get("text") or "")
+        excerpt_start = evidence_excerpt.get("char_start")
+        excerpt_end = evidence_excerpt.get("char_end")
+        exact_source_slice = (
+            isinstance(excerpt_start, int)
+            and isinstance(excerpt_end, int)
+            and 0 <= excerpt_start <= excerpt_end <= len(source["text"])
+            and source["text"][excerpt_start:excerpt_end] == evidence_excerpt_text
+            and bool(evidence_excerpt_text)
+        )
         payload = {
             "schema": "ai-council-phase6-source-content-check/v1",
             "status": "SOURCE_CONTENT_RETRIEVED",
             "generated_at": (fetched_at or datetime.now(timezone.utc)).isoformat(),
             "claim_excerpt": statement,
             "source": {key: value for key, value in source.items() if key != "text"},
-            "extracted_text_sha256": hashlib.sha256(source["text"].encode("utf-8")).hexdigest(),
+            "extracted_text_sha256": extracted_text_sha256,
             "extracted_text_excerpt": source["text"][:1800],
+            "evidence_excerpt_integrity": {
+                "source_text_sha256": extracted_text_sha256,
+                "excerpt_sha256": hashlib.sha256(evidence_excerpt_text.encode("utf-8")).hexdigest()
+                if evidence_excerpt_text else "",
+                "source_char_start": excerpt_start,
+                "source_char_end": excerpt_end,
+                "exact_source_slice": exact_source_slice,
+            },
             "assessment": assessment,
             "method": "PUBLIC_HTTPS_FETCH_AND_DETERMINISTIC_LEXICAL_EVIDENCE_SCREEN",
             "factual_verification": "NOT_PROVEN_REQUIRES_DOMAIN_AND_CONTEXT_REVIEW",
