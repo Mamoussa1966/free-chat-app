@@ -1250,3 +1250,12 @@ The section is read-only provenance and appears below the entire final answer. I
 - The only failure was a source assertion requiring the existing explicit UI statement that there is no second review round. The implementation already preserved the single-pass flow; the revised help text had omitted that explanatory phrase while describing separate participant and Chairman calls.
 - The Chairman help text now explicitly states that there is no second review round, no participant re-dispatch, no automatic provider switch and no paid fallback. This is a wording-only source correction; the execution path is unchanged.
 - Preserve run `#53296689991` as FAILURE with 1,924/3/1. A fresh exact-head CI run is required.
+
+
+### PR #599 mobile browser acceptance — help-copy fixture synchronized — 2027-01-02
+
+- Exact-head core CI run `#53296938928` passed continuity, frozen release identity, full regression suite (`1,925 passed / 3 skipped`), release ZIP/SHA verification and artifact upload.
+- Voice virtual-microphone browser acceptance run `#53296938987` passed.
+- The mobile browser workflow `#53296939013` failed only because its expected help-text fixture still contained the removed distinct-provider/Gemini-era wording. The actual page rendered the new approved wording correctly; the browser failure was an outdated test expectation, not a layout or runtime defect.
+- The browser fixture was updated to expect the new same-provider role-separation copy. No production UI layout, provider dispatch or runtime source was changed for this fixture failure.
+- RLS and Auth/account-switching workflows remain tracked separately; exact-head acceptance is not closed until all required applicable checks complete.
