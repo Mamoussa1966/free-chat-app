@@ -2096,9 +2096,12 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
     if not key:
         raise ProviderError("no official credential configured", error_class="not_configured")
     model = str(model or "").strip()
+    # A token ceiling alone does not imply that this provider/model supports
+    # a structured-output API feature. Prompt-only Chairman transports still
+    # receive their full independent output budget and are locally parsed.
     structured_mode = any(
         value is not None
-        for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
+        for value in (response_format, reasoning_effort, thinking_level)
     )
     # Every orchestrated provider request receives a finite caller-owned seat/request
     # deadline. Enforce it as an absolute wall-clock bound, not only a read-idle timeout.
@@ -3238,9 +3241,12 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                 ),
             )
             structured_options = {}
+            # max_output_tokens is an execution budget, not a structured-output
+            # capability declaration. A transport without a proven JSON mode may
+            # still run one Chairman call using the explicit JSON prompt and local V3 parser.
             structured_requested = any(
                 value is not None
-                for value in (response_format, max_output_tokens, reasoning_effort, thinking_level)
+                for value in (response_format, reasoning_effort, thinking_level)
             )
             if structured_requested:
                 if max_output_tokens is None:
@@ -3315,6 +3321,8 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     except Exception:
                         return
             call_options = dict(structured_options)
+            if max_output_tokens is not None:
+                call_options.setdefault("max_output_tokens", max_output_tokens)
             if callable(stream_callback):
                 call_options["on_delta"] = stream_callback
             if deadline is None:
@@ -3397,11 +3405,15 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             result["effective_timeout"] = effective_timeout
             if provider_finish_reason:
                 result["provider_finish_reason"] = provider_finish_reason
-            if response_format is not None:
+            if chairman_prompt:
                 result["provider_output_mode"] = provider_output_mode or (
-                    "GEMINI_JSON_SCHEMA" if seat.kind == "gemini"
-                    else f"{seat.key.upper()}_JSON_OBJECT" if response_format.get("type") == "json_object"
-                    else f"{seat.key.upper()}_JSON_SCHEMA"
+                    "PROMPT_JSON_LOCAL_V3_VALIDATION"
+                    if response_format is None
+                    else (
+                        "GEMINI_JSON_SCHEMA" if seat.kind == "gemini"
+                        else f"{seat.key.upper()}_JSON_OBJECT" if response_format.get("type") == "json_object"
+                        else f"{seat.key.upper()}_JSON_SCHEMA"
+                    )
                 )
             if result.get("model") != result.get("executed_model") or result.get("executed_model") != executed_model:
                 raise ProviderError("model execution identity mismatch", error_class="execution_identity_mismatch")
