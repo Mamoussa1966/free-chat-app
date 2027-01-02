@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 
 from council_auditor_seat import AuditorSeat
+import main
 
 
 def test_auditor_observes_live_preview_and_completed_answer_without_mutation():
@@ -63,6 +64,63 @@ def test_auditor_starts_with_only_the_reserved_round_and_adds_later_rounds_on_re
     assert [row for row in snapshot["participants"] if row["round"] == 4][0]["status"] == "STREAMING"
     assert "Round four answer." in snapshot["summary"]
     assert not any(row["round"] == 4 and row["seat_key"] == "groq_cloud" for row in snapshot["participants"])
+
+
+def test_saved_auditor_is_rebuilt_from_canonical_request_results_after_session_reset():
+    request = {
+        "request_id": "restored-auditor-request",
+        "canonical_round_base": 4,
+        "selected_seat_keys": ["deepseek", "custom_agent"],
+        "state": "COMPLETED",
+        "results": [
+            {
+                "request_id": "restored-auditor-request", "round": 4,
+                "seat": "deepseek", "name": "DeepSeek", "status": "API_ERROR",
+                "executed_model": "deepseek-flash", "content": "",
+            },
+            {
+                "request_id": "restored-auditor-request", "round": 4,
+                "seat": "custom_agent", "name": "Custom Agent", "status": "SUCCESS",
+                "executed_model": "custom-model", "content": "Persisted final answer.",
+            },
+        ],
+    }
+    chat = {"conversation_id": "conversation-1", "session_id": "session-2"}
+    report = main._auditor_report_from_request_record(request, chat)
+    assert report["request_id"] == "restored-auditor-request"
+    assert report["round"] == 4
+    assert report["restored_from_persisted_request"] is True
+    assert report["conversation_id"] == "conversation-1"
+    assert report["session_id"] == "session-2"
+    assert report["participant_count"] == 2
+    assert report["completed_count"] == 2
+    rows = {row["seat_key"]: row for row in report["participants"]}
+    assert rows["deepseek"]["status"] == "API_ERROR"
+    assert rows["custom_agent"]["status"] == "SUCCESS"
+    assert rows["custom_agent"]["content"] == "Persisted final answer."
+    assert report["additional_model_calls"] == 0
+    assert report["network_requests"] == 0
+
+
+def test_saved_auditor_can_restore_running_request_with_pending_selected_seats():
+    request = {
+        "request_id": "restored-running-request",
+        "canonical_round_base": 2,
+        "selected_seat_keys": ["groq_cloud", "cloudflare_workers_ai"],
+        "state": "RUNNING",
+        "results": [
+            {
+                "request_id": "restored-running-request", "round": 2,
+                "seat": "groq_cloud", "name": "Groq Cloud", "status": "SUCCESS",
+                "executed_model": "free-model", "content": "Saved partial request result.",
+            },
+        ],
+    }
+    report = main._auditor_report_from_request_record(request, {"conversation_id": "c", "session_id": "s"})
+    rows = {row["seat_key"]: row for row in report["participants"]}
+    assert report["status"] == "OBSERVING"
+    assert rows["groq_cloud"]["content"] == "Saved partial request result."
+    assert rows["cloudflare_workers_ai"]["status"] == "PENDING"
 
 
 def test_auditor_observes_deepseek_and_dynamic_registry_seats_without_special_cases():
