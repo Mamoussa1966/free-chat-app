@@ -3810,15 +3810,103 @@ def _render_auditor_live_preview(job: dict) -> None:
         _render_auditor_panel(progress)
 
 
+def _auditor_report_from_request_record(request_record: dict, chat: dict) -> dict:
+    """Rebuild the Auditor projection from saved Request results, never Session State."""
+    if not isinstance(request_record, dict):
+        return {}
+    request_id = str(request_record.get("request_id") or "").strip()
+    if not request_id:
+        return {}
+    raw_results = request_record.get("results")
+    results = [
+        row for row in raw_results
+        if isinstance(row, dict)
+        and str(row.get("request_id") or request_id).strip() == request_id
+    ] if isinstance(raw_results, list) else []
+
+    selected = request_record.get("selected_seat_keys")
+    selected_keys = list(dict.fromkeys(
+        str(item).strip() for item in selected
+        if str(item).strip()
+    )) if isinstance(selected, (list, tuple, set)) else []
+    if not selected_keys:
+        excluded = {"NOT_SELECTED", "NOT_REQUESTED", "DISPATCH_SUPPRESSED"}
+        selected_keys = list(dict.fromkeys(
+            str(row.get("seat") or row.get("seat_key") or "").strip()
+            for row in results
+            if str(row.get("seat") or row.get("seat_key") or "").strip()
+            and str(row.get("status") or "").strip().upper() not in excluded
+            and row.get("request_routed") is not False
+        ))
+    if not selected_keys:
+        return {}
+
+    seat_by_key = {
+        str(getattr(seat, "key", "") or "").strip(): seat
+        for seat in get_seats()
+        if str(getattr(seat, "key", "") or "").strip()
+    }
+    name_by_key = {
+        str(row.get("seat") or row.get("seat_key") or "").strip():
+            str(row.get("name") or row.get("provider") or row.get("seat") or "").strip()
+        for row in results
+        if str(row.get("seat") or row.get("seat_key") or "").strip()
+    }
+    participants = [
+        {
+            "seat_key": key,
+            "provider": str(getattr(seat_by_key.get(key), "name", "") or name_by_key.get(key) or key),
+        }
+        for key in selected_keys
+    ]
+    try:
+        round_base = int(request_record.get("canonical_round_base") or 0)
+    except (TypeError, ValueError):
+        round_base = 0
+    if round_base <= 0:
+        observed_rounds = []
+        for row in results:
+            try:
+                value = int(row.get("round") or 0)
+            except (TypeError, ValueError):
+                value = 0
+            if value > 0:
+                observed_rounds.append(value)
+        round_base = min(observed_rounds) if observed_rounds else 1
+
+    auditor = AuditorSeat(
+        request_id,
+        round_base,
+        str(request_record.get("user_prompt") or ""),
+        selected_participants=participants,
+    )
+    selected_set = set(selected_keys)
+    for row in results:
+        seat_key = str(row.get("seat") or row.get("seat_key") or "").strip()
+        if seat_key in selected_set:
+            auditor.observe_result(row)
+    report = auditor.snapshot()
+    report["conversation_id"] = str((chat or {}).get("conversation_id") or "")
+    report["session_id"] = str((chat or {}).get("session_id") or "")
+    report["restored_from_persisted_request"] = True
+    report["request_state"] = str(request_record.get("state") or "UNKNOWN").upper()
+    return report
+
+
 def _render_saved_auditor_report(chat: dict) -> None:
-    progress = st.session_state.get("_council_auditor_final_report")
-    if not isinstance(progress, dict) or not progress:
-        return
-    if str(progress.get("conversation_id") or "") != str((chat or {}).get("conversation_id") or "") or str(progress.get("session_id") or "") != str((chat or {}).get("session_id") or ""):
-        return
+    """Render the latest Auditor from canonical RequestRecord results after any rerun."""
     records = (chat or {}).get("request_records") if isinstance(chat, dict) else None
-    latest = next((row for row in reversed(records or []) if isinstance(row, dict)), None)
-    if isinstance(latest, dict) and str(latest.get("request_id") or "") == str(progress.get("request_id") or ""):
+    latest = next(
+        (
+            row for row in reversed(records or [])
+            if isinstance(row, dict) and str(row.get("request_id") or "").strip()
+        ),
+        None,
+    )
+    if not isinstance(latest, dict):
+        return
+    progress = _auditor_report_from_request_record(latest, chat)
+    if progress:
         _render_auditor_panel(progress)
 
 
@@ -15190,10 +15278,6 @@ def _render_active_background_request_fragment(
             _render_progressive_chairman_preview(job)
             _render_auditor_live_preview(job)
         return
-
-    auditor_progress = job.get("auditor_progress")
-    if isinstance(auditor_progress, dict) and auditor_progress:
-        st.session_state["_council_auditor_final_report"] = copy.deepcopy(auditor_progress)
 
     if not _claim_background_request_finalization(request_id, conversation_id, session_id):
         return

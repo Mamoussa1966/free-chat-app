@@ -471,6 +471,57 @@ def test_progressive_chairman_recovers_from_invalid_provisional_json_and_cleanup
 
 
 
+def test_invalid_provisional_with_only_one_successful_source_is_reported_as_insufficient_sources(monkeypatch):
+    request_id = "progressive-one-source"
+    monkeypatch.setattr(progressive_chairman, "get_seats", lambda: [SimpleNamespace(key="gemini")])
+    monkeypatch.setattr(progressive_chairman, "gemini_free_tier_is_confirmed", lambda *, api_key: True)
+    monkeypatch.setattr(progressive_chairman, "get_model_candidates_for_dispatch", lambda seat: ("gemini-3.8-flash",))
+    monkeypatch.setattr(progressive_chairman, "_gemini_model_identity_matches", lambda requested, reported: requested == reported)
+    calls = []
+
+    def fake_stream(**kwargs):
+        calls.append(kwargs)
+        interaction_id = "v1_one_source_001"
+        kwargs["on_interaction_created"](interaction_id, kwargs["model"])
+        raw_text = '{"checks_to_verify":[],"open_questions":[]}'
+        kwargs["on_text_delta"](raw_text)
+        return {
+            "interaction_id": interaction_id,
+            "model": kwargs["model"],
+            "text": raw_text,
+            "status": "COMPLETED",
+            "usage": {},
+            "latency_seconds": 0.1,
+            "http_status": 200,
+        }
+
+    monkeypatch.setattr(progressive_chairman, "stream_gemini_interaction", fake_stream)
+    monkeypatch.setattr(progressive_chairman, "delete_gemini_interactions", lambda key, ids: {"deleted": len(ids), "failed": 0})
+    events = queue.Queue()
+    only_source = _progressive_fake_rows(request_id)[0]
+    events.put({"type": "PARTICIPANT_RESULT", "result": only_source, "is_last": True})
+    events.put({"type": "STOP", "allow_final": True})
+    progress = []
+    result = progressive_chairman.run_progressive_chairman_session(
+        events=events,
+        user_prompt="task",
+        request_id=request_id,
+        round_no=1,
+        credentials={"gemini": "test-key"},
+        model_candidates={"gemini": ("gemini-3.8-flash",)},
+        approved_models=("gemini-3.8-flash",),
+        timeout_seconds=30,
+        on_progress=progress.append,
+    )
+    assert result["status"] == "PARTIAL"
+    assert result["classification"] == "TWO_DISTINCT_SUCCESSFUL_PARTICIPANT_SOURCES_REQUIRED"
+    assert result["progressive_update_failure_count"] == 1
+    assert result["final_synthesis_count"] == 0
+    assert result["invocation_count"] == 1
+    assert len(calls) == 1
+    assert result["generation_termination_status"] == "UNCONFIRMED"
+
+
 def test_non_model_404_does_not_advance_gemini_cascade():
     assert chairman_interactions._error_class(404, "route not found") == ("UNKNOWN", False)
     assert chairman_interactions._error_class(404, "model not found: gemini-3.8-flash") == ("MODEL_UNAVAILABLE", True)
