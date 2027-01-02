@@ -247,7 +247,10 @@ def test_deepseek_model_catalog_remains_visible_but_dispatch_is_blocked(monkeypa
         (values[name] for name in names if name in values), None
     ))
 
-    assert providers.get_model_candidates(DEEPSEEK) == ("deepseek-v4-flash,deepseek-v4-pro,deepseek-v4-flash-vision-exp,deepseek-chat,deepseek-reasoner,unknown-model",)
+    assert providers.get_model_candidates(DEEPSEEK) == (
+        "deepseek-v4-flash", "deepseek-v4-pro", "deepseek-v4-flash-vision-exp",
+        "deepseek-chat", "deepseek-reasoner", "unknown-model",
+    )
     assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == ()
     assert "سياسة التكلفة الصفرية" in providers.provider_zero_cost_policy_block_reason(DEEPSEEK)
 
