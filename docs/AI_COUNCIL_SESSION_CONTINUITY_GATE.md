@@ -956,3 +956,11 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - Auditor implementation, prompts, side-channel timing, validation, completion state and acceptance gates are unchanged. No additional Auditor experiments or strict Auditor tests are introduced.
 - Focused tests now cover dynamic eligible-engine enumeration, future adapter registration, same-provider Chairman invocation count of one, and overlap acceptance in live preflight. Exact-head CI and applicable checks are pending; no Production merge or deployment is claimed.
 - No provider API calls, live Chairman request, DeepSeek paid request, secrets, billing, Cloudflare, Auth/RLS, user data, GitHub permissions or hosting settings were changed.
+
+
+### PR #598 continuity-preflight correction — 2027-01-02
+
+- The first PR #598 pull-request CI run `#53296399965` stopped in `verify_ai_council_continuity_gate.py` before dependencies, regression tests or release packaging. The only failures were two metadata fields that contained explanatory suffixes instead of the exact required value `YES`.
+- The PR description was corrected so both fields contain exactly `YES`; the explanatory runtime-workflow and Cloudflare G9 context was moved to a separate paragraph. No source or test file was changed to address this metadata-only failure.
+- Preserve run `#53296399965` as a continuity-gate FAILURE, not a source-test result. A fresh pull-request event on the corrected exact head is required before any code-test result can be claimed.
+- The separate push-triggered AI Council CI run is tracked independently; do not treat it as a substitute for the pull-request continuity gate.
