@@ -47,8 +47,8 @@ GEMINI_VOICE_TRANSCRIPTION_ATTEMPT_TIMEOUT_SECONDS = 18.0
 GEMINI_VOICE_TRANSCRIPTION_TOTAL_BUDGET_SECONDS = 30.0
 
 # Free API eligibility is restricted to providers with separately verified
-# zero-cost terms. DeepSeek is the sole owner-authorized prepaid API seat;
-# it is not represented as a Free provider and is not an automatic fallback.
+# zero-cost terms. DeepSeek remains a visible registry seat, but its official
+# token-billed API is blocked from dispatch under the strict $0 project policy.
 ZERO_COST_API_PROVIDER_KEYS = frozenset({"gemini", "cloudflare_workers_ai", "groq_cloud"})
 DEEPSEEK_MODEL_ALLOWLIST = frozenset({"deepseek-flash", "deepseek-v4-pro"})
 DEEPSEEK_MODEL_MIGRATIONS = {
