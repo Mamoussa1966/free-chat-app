@@ -224,7 +224,7 @@ def build_council_chairman_response_format(
 
 CHAIRMAN_RESPONSE_FORMAT = build_council_chairman_response_format(
     [{"source_id": "source-1"}, {"source_id": "source-2"}],
-    provider_key="groq_cloud",
+    provider_key="chat_completions",
 )
 
 CHAIRMAN_MAX_OUTPUT_TOKENS = 8192  # Retained for Groq Chairman.
