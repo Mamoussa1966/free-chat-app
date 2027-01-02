@@ -144,3 +144,31 @@ def test_gemini_stream_collects_text_and_identity(monkeypatch):
     assert result["responseId"] == "response_123"
     assert result["candidates"][0]["content"]["parts"][0]["text"] == "".join(chunks) == "Nickel"
     assert result["candidates"][0]["finishReason"] == "STOP"
+
+
+def test_cloudflare_current_openai_compatible_endpoint_stays_synchronous(monkeypatch):
+    seat = providers.Seat(
+        providers.CLOUDFLARE_WORKERS_AI_KEY, "Cloudflare Workers AI", "🔑 Cloudflare",
+        (), (), providers.CLOUDFLARE_WORKERS_AI_ENDPOINT, "cloudflare_workers_ai", 9,
+    )
+    captured = {}
+    def fake_post(url, headers, payload, *args, **kwargs):
+        captured.update({"url": url, "payload": dict(payload)})
+        return {
+            "model": "@cf/google/gemma-4-26b-a4b-it",
+            "choices": [{"message": {"content": "Cloudflare final answer"}, "finish_reason": "stop"}],
+        }
+    monkeypatch.setattr(providers, "_setting", lambda names: "a" * 32)
+    monkeypatch.setattr(providers, "get_model_candidates_for_dispatch", lambda _seat: ("@cf/google/gemma-4-26b-a4b-it",))
+    monkeypatch.setattr(providers, "_post", fake_post)
+    def forbidden_stream(*args, **kwargs):
+        raise AssertionError("Cloudflare synchronous Chat Completions must not be forced into SSE")
+    monkeypatch.setattr(providers, "_post_chat_completion_stream", forbidden_stream)
+    chunks = []
+    result = providers.call_official(
+        seat, "Question", "@cf/google/gemma-4-26b-a4b-it", "test-token", on_delta=chunks.append
+    )
+    assert captured["url"].endswith("/v1/chat/completions")
+    assert "stream" not in captured["payload"]
+    assert result["text"] == "Cloudflare final answer"
+    assert chunks == []
