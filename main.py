@@ -2732,10 +2732,11 @@ def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candi
     """HOTFIX132 authoritative pre-execution dispatch contract.
 
     Validate request identity and credentials. The live user-submission path
-    supplies a fresh application-owned zero-cost allowlist snapshot so each model
-    is revalidated immediately before execution. Internal adapter/harness callers
-    may omit that snapshot to preserve their offline fake-model contracts. This
-    gate is local-only and never calls a provider.
+    supplies a fresh application-owned eligible-model snapshot so each model is
+    revalidated immediately before execution. Free seats retain their Free-tier
+    attestations; DeepSeek is a separately owner-authorized participant seat.
+    Internal adapter/harness callers may omit the snapshot for offline tests.
+    This gate is local-only and never calls a provider.
     """
     if not str(request_id or "").strip():
         return False, "REQUEST_ID_MISSING"
@@ -2759,7 +2760,7 @@ def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candi
         str(model).strip() for model in candidate_values if str(model).strip()
     )
     if not candidates:
-        return False, "FREE_MODEL_LIST_EMPTY"
+        return False, "MODEL_LIST_EMPTY" if getattr(seat, "key", "") == "deepseek" else "FREE_MODEL_LIST_EMPTY"
 
     if approved_model_candidates is not None:
         raw_approved = approved_model_candidates
@@ -2771,11 +2772,16 @@ def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candi
             str(model).strip() for model in approved_values if str(model).strip()
         }
         if not approved:
-            return False, "FREE_MODEL_LIST_EMPTY"
+            return False, "MODEL_LIST_EMPTY" if getattr(seat, "key", "") == "deepseek" else "FREE_MODEL_LIST_EMPTY"
         if any(model not in approved for model in candidates):
-            return False, "FREE_MODEL_NOT_APPROVED"
+            return False, "MODEL_NOT_APPROVED" if getattr(seat, "key", "") == "deepseek" else "FREE_MODEL_NOT_APPROVED"
 
-    return True, "READY_FREE_MODEL"
+    return (
+        True,
+        "READY_OWNER_AUTHORIZED_API_MODEL"
+        if getattr(seat, "key", "") == "deepseek"
+        else "READY_FREE_MODEL",
+    )
 
 
 def hotfix1634_bridge_boundary_self_test() -> dict:
@@ -3262,7 +3268,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             publish_seat_stage(seat.key, "PROVIDER_CALL_RETURNED")
             execution_stage = "PROVIDER_RESULT_VALIDATION"
             result["dispatch_decision"] = "DISPATCH_ACCEPTED"
-            result["dispatch_reason"] = "READY_FREE_MODEL"
+            result["dispatch_reason"] = dispatch_reason
             result["dispatch_accepted"] = True
             result["dispatch_gate"] = "HOTFIX132"
             if strict_live_bridge and seat.key == "gemini":
