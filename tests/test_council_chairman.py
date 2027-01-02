@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import main
+import council_chairman
 from council_chairman import (
     build_council_chairman_decision_evidence_record,
     build_council_chairman_prompt,
@@ -1026,7 +1027,7 @@ def test_chairman_is_opt_in_with_one_or_more_participants_and_a_reserved_engine(
     assert "value=False" in source[marker - 500:marker + 200]
     assert "default=()" in source
     assert 'key=f"council_selected_providers_v3_{selection_nonce}"' in source
-    assert '_gemini_chairman_candidate_pool(eligible_provider_seats)' in source
+    assert 'chairman_candidate_pool = _chairman_candidate_pool(eligible_provider_seats)' in source
     assert 'key for key in ("gemini",)' not in source
     assert "default_chairman_key" not in source
     assert "default_participant_keys" not in source
@@ -1037,7 +1038,7 @@ def test_chairman_is_opt_in_with_one_or_more_participants_and_a_reserved_engine(
     assert chairman_active_guard >= 0
     assert chairman_active_caption > chairman_active_guard
     assert 'len(selected_provider_keys) < 1' in source
-    assert 'and _chairman_engine_model_candidates(seat)' in source
+    assert 'if _chairman_engine_model_candidates(seat):' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
     assert '"qwen/qwen3.8-27b"' not in source
@@ -1058,24 +1059,57 @@ def test_chairman_defaults_to_gemini_without_changing_provider_eligibility_or_bu
     source = Path(main.__file__).read_text(encoding="utf-8")
     assert "preferred = DEFAULT_CHAIRMAN_SEAT_KEY" in source
     assert 'DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"' in source
-    assert 'لن يُستبدل تلقائيًا بـ Groq أو أي مزوّد آخر.' in source
+    assert 'المحركات المؤهلة متاحة للاختيار حتى إذا شاركت في الطلب نفسه' in source
     assert 'key=f"council_chairman_provider_v4_{selection_nonce}_{options_key}"' in source
     assert 'key=f"council_chairman_provider_{selection_nonce}_{options_key}"' not in source
 
 
-def test_chairman_candidates_exclude_groq_even_when_groq_is_eligible(monkeypatch):
+def test_chairman_candidate_pool_is_dynamic_and_independent_of_participant_selection(monkeypatch):
     gemini = type("Seat", (), {"key": "gemini"})()
     groq = type("Seat", (), {"key": "groq_cloud"})()
+    cloudflare = type("Seat", (), {"key": "cloudflare_workers_ai"})()
     monkeypatch.setattr(
         main, "_chairman_engine_model_candidates",
-        lambda seat: ("gemini-3.8-flash",) if seat.key == "gemini" else ("openai/gpt-oss-120b",),
+        lambda seat: {
+            "gemini": ("gemini-3.8-flash",),
+            "groq_cloud": ("openai/gpt-oss-120b",),
+            "cloudflare_workers_ai": (),
+        }.get(seat.key, ()),
     )
 
-    assert main._gemini_chairman_candidate_pool([groq, gemini]) == [gemini]
-    assert main._gemini_chairman_candidate_pool([groq]) == []
-    assert main._chairman_candidates_excluding_participants(
-        main._gemini_chairman_candidate_pool([groq, gemini]), {"gemini"}
-    ) == []
+    pool = main._chairman_candidate_pool([groq, gemini, cloudflare])
+    assert pool == [groq, gemini]
+    assert main._chairman_candidates_for_request(pool) == [groq, gemini]
+    # The same eligible provider remains available for Chairman when selected as a participant.
+    assert main._chairman_candidates_for_request(pool)[0] is groq
+
+
+def test_future_provider_becomes_chairman_eligible_through_registered_capabilities(monkeypatch):
+    future = type("Seat", (), {
+        "key": "future_agent",
+        "name": "Future Agent",
+        "kind": "chat_completions",
+    })()
+    monkeypatch.setitem(main.CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS, "future_agent", "chat_completions")
+    monkeypatch.setitem(
+        main.CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST,
+        "future_agent",
+        frozenset({"future-json-model"}),
+    )
+    monkeypatch.setitem(council_chairman.CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS, "future_agent", "strict")
+    monkeypatch.setattr(
+        main, "get_model_candidates_for_dispatch",
+        lambda seat: ("future-json-model",) if seat.key == "future_agent" else (),
+    )
+
+    assert main._chairman_engine_model_candidates(future) == ("future-json-model",)
+    assert main._chairman_candidate_pool([future]) == [future]
+    schema = build_council_chairman_response_format(
+        [{"source_id": "source-1"}],
+        provider_key="future_agent",
+    )
+    assert schema["type"] == "json_schema"
+    assert schema["json_schema"]["strict"] is True
 
 
 def test_chairman_uses_groq_strict_json_schema_and_keeps_domain_neutral_v3_parser():
@@ -1703,21 +1737,22 @@ def test_chairman_engine_can_be_a_distinct_provider_not_selected_as_participant(
     assert calls[0][0][0] is groq
 
 
-def test_chairman_ui_excludes_every_selected_participant_provider_from_engine_choices():
+def test_chairman_ui_uses_dynamic_engine_pool_and_allows_participant_overlap():
     source = Path(main.__file__).read_text(encoding="utf-8")
+    assert "chairman_candidate_pool = _chairman_candidate_pool(eligible_provider_seats)" in source
     start = source.index("            chairman_candidates = (")
     end = source.index("            enable_council_chairman = bool", start)
     candidate_block = source[start:end]
-    assert "_chairman_candidates_excluding_participants(" in candidate_block
-    assert "chairman_candidate_pool, selected_provider_keys" in candidate_block
-    assert "إبقاء Gemini خارج قائمة المشاركين" in source
-    assert "اختر محرك رئيس المجلس (مزوّد غير مشارك)" in source
+    assert "_chairman_candidates_for_request(chairman_candidate_pool)" in candidate_block
+    assert "def _chairman_candidates_excluding_participants" not in source
+    assert "اختر محرك رئيس المجلس (اختياري)" in source
+    assert "يمكن اختيار المحرك نفسه للمشاركة والرئاسة" in source
 
 
 
 
 
-def test_chairman_blocks_provider_overlap_with_a_selected_participant_before_dispatch(monkeypatch):
+def test_chairman_allows_one_separate_call_on_a_provider_also_selected_as_participant(monkeypatch):
     groq = type("Seat", (), {
         "key": "groq_cloud",
         "name": "Groq Cloud",
@@ -1731,82 +1766,49 @@ def test_chairman_blocks_provider_overlap_with_a_selected_participant_before_dis
         main, "get_model_candidates_for_dispatch",
         lambda current: ("openai/gpt-oss-120b", "openai/gpt-oss-20b"),
     )
-    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: calls.append((args, kwargs)))
+    monkeypatch.setattr(main, "_provider_identity_matches", lambda *args: True)
 
+    def fake_call_seat(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {
+            "status": "SUCCESS",
+            "classification": "SUCCESS",
+            "content": _chairman_json(),
+            "provider_finish_reason": "stop",
+            "provider_output_mode": "GROQ_JSON_SCHEMA",
+            "model": "openai/gpt-oss-120b",
+            "executed_model": "openai/gpt-oss-120b",
+            "provider_reported_model": "openai/gpt-oss-120b",
+            "attempted_models": ["openai/gpt-oss-120b"],
+            "latency": 0.25,
+        }
+
+    monkeypatch.setattr(main, "call_seat", fake_call_seat)
+    participants = [
+        _source("groq_cloud", "Groq Cloud", "إجابة المشارك."),
+        _source("gemini", "Gemini", "إجابة ثانية."),
+    ]
     result = main._run_council_chairman(
         "اجمع إجابات المجلس.",
-        [
-            _source("gemini", "Gemini", "إجابة أولى."),
-            _source("cloudflare_workers_ai", "Cloudflare", "إجابة ثانية."),
-            _source("groq_cloud", "Groq Cloud", "إجابة ثالثة."),
-        ],
+        participants,
         REQUEST_ID,
         1,
-        ("gemini", "cloudflare_workers_ai", "groq_cloud"),
+        ("groq_cloud", "gemini"),
         "groq_cloud",
         {"groq_cloud": "test-credential"},
         {"groq_cloud": ("openai/gpt-oss-120b", "openai/gpt-oss-20b")},
         None,
     )
 
-    assert result["status"] == "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
-    assert result["classification"] == "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT"
-    assert result["invocation_count"] == 0
-    assert calls == []
+    assert result["status"] == "READY"
+    assert result["seat_key"] == "groq_cloud"
+    assert result["invocation_count"] == 1
+    assert len(calls) == 1
+    assert calls[0][0][0] is groq
+    assert calls[0][1]["response_format"]["type"] == "json_schema"
 
 
 
-
-
-def test_chairman_blocks_a_provider_present_in_this_request_even_without_selected_keys(monkeypatch):
-    groq = type("Seat", (), {
-        "key": "groq_cloud",
-        "name": "Groq Cloud",
-        "room_slot": 8,
-        "kind": "chat_completions",
-    })()
-    calls = []
-    monkeypatch.setattr(main, "get_seats", lambda: [groq])
-    monkeypatch.setattr(main, "provider_zero_cost_policy_block_reason", lambda current: "")
-    monkeypatch.setattr(main, "get_model_candidates_for_dispatch", lambda current: ("openai/gpt-oss-120b",))
-    monkeypatch.setattr(main, "call_seat", lambda *args, **kwargs: calls.append((args, kwargs)))
-
-    result = main._run_council_chairman(
-        "اجمع إجابات المجلس.",
-        [
-            {
-                **_source("groq_cloud", "Groq Cloud", "محاولة Groq فعلية فشلت بعد بدء النقل.", status="TRANSIENT_PROVIDER_ERROR"),
-                "seat": "Groq Cloud",
-                "seat_key": "groq_cloud",
-                "provider_key": "groq_cloud",
-                "request_id": REQUEST_ID,
-                "runtime_execution_events": [
-                    {"execution_started": True, "model": "openai/gpt-oss-120b", "attempt": 1}
-                ],
-            },
-            {
-                **_source("cloudflare_workers_ai", "Cloudflare", "إجابة Cloudflare."),
-                "seat": "Cloudflare Workers AI",
-                "seat_key": "cloudflare_workers_ai",
-                "provider_key": "cloudflare_workers_ai",
-                "request_id": REQUEST_ID,
-                "runtime_execution_events": [
-                    {"execution_started": True, "model": "@cf/zai-org/glm-4.7-flash", "attempt": 1}
-                ],
-            },
-        ],
-        REQUEST_ID,
-        1,
-        None,
-        "groq_cloud",
-        {"groq_cloud": "test-credential"},
-        {"groq_cloud": ("openai/gpt-oss-120b",)},
-        None,
-    )
-
-    assert result["status"] == "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
-    assert result["invocation_count"] == 0
-    assert calls == []
 
 
 def test_chairman_ignores_unexecuted_same_request_placeholder_for_reserved_engine(monkeypatch):
@@ -1911,7 +1913,7 @@ def test_runtime_execution_evidence_excludes_placeholders_and_keeps_failed_start
     assert main._runtime_execution_events_for_result(legacy_dispatched)
 
 
-def test_chairman_candidate_filter_requires_a_third_distinct_provider(monkeypatch):
+def test_chairman_candidate_choices_include_all_eligible_engines_regardless_of_participants(monkeypatch):
     seats = [
         type("Seat", (), {"key": "gemini"})(),
         type("Seat", (), {"key": "groq_cloud"})(),
@@ -1922,15 +1924,9 @@ def test_chairman_candidate_filter_requires_a_third_distinct_provider(monkeypatc
         lambda seat: ("approved-model",) if seat.key in {"gemini", "groq_cloud"} else (),
     )
 
-    candidates = main._chairman_candidates_excluding_participants(
-        seats, ("gemini", "cloudflare_workers_ai")
-    )
-    assert [seat.key for seat in candidates] == ["groq_cloud"]
-
-    none_available = main._chairman_candidates_excluding_participants(
-        seats, ("gemini", "groq_cloud", "cloudflare_workers_ai")
-    )
-    assert none_available == []
+    candidates = main._chairman_candidate_pool(seats)
+    assert [seat.key for seat in candidates] == ["gemini", "groq_cloud"]
+    assert main._chairman_candidates_for_request(candidates) == candidates
 
 
 def test_chairman_failure_guidance_explains_provider_overlap_without_retry():
@@ -1938,8 +1934,8 @@ def test_chairman_failure_guidance_explains_provider_overlap_without_retry():
         "seat_key": "groq_cloud",
         "classification": "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT",
     })
-    assert "مزوّده محدد بالفعل كمشارك" in guidance
-    assert "بطلبين متتاليين داخل Request واحد" in guidance
+    assert "تصنيف تاريخي من إصدار سابق" in guidance
+    assert "يسمح الإصدار الحالي باستخدام المحرك نفسه" in guidance
 
 
 def test_chairman_cloudflare_seat_is_blocked_from_claiming_strict_schema(monkeypatch):
@@ -4117,7 +4113,7 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
     assert result["status"] == "READY"
     assert result["provider"] == "Gemini"
     assert result["model"] == "gemini-3.8-flash"
-    assert result["provider_schema_mode"] == "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
+    assert result["provider_schema_mode"] == "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION"
     assert result["provider_output_mode"] == "GEMINI_JSON_SCHEMA"
     assert result["reasoning_effort"] is None
     assert result["max_output_tokens"] == CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
@@ -4911,17 +4907,15 @@ def test_truncated_cloudflare_output_is_available_to_later_participant_context()
 
 
 
-def test_live_chairman_submission_preflight_rejects_overlap_before_identity_allocation():
+def test_live_chairman_submission_preflight_accepts_provider_overlap():
     ok, message = main._live_chairman_submission_preflight(
         ("gemini", "groq_cloud"),
         "groq_cloud",
-        ("cloudflare_workers_ai",),
+        ("gemini", "groq_cloud"),
         chairman_enabled=True,
     )
-    assert ok is False
-    assert "محدد كمشارك ورئيس" in message
-    assert "لم ننشئ Message أو Request أو Round" in message
-    assert "لم نستدعِ أي مزوّد" in message
+    assert ok is True
+    assert message == ""
 
 
 def test_live_chairman_submission_preflight_accepts_one_participant_and_distinct_engine():

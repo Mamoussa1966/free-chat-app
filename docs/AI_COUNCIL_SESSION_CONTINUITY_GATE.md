@@ -942,3 +942,50 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - Existing structured output, source-ID/quote provenance, model identity, generation completion, zero-cost provider eligibility, one-final-Chairman-call, Request/Round persistence, participant answer immutability, and Auditor independence remain unchanged. No Auditor constraints or acceptance gates were added.
 - DeepSeek remains a separately owner-authorized token-billed participant, not Free and not a fallback. No provider API call, secret, billing, quota, Cloudflare, Auth/RLS, hosting, permission, or production setting was changed.
 - Focused regression coverage adds one-participant prompt/schema/parser, UI eligibility, and live-smoke preflight/acceptance cases. Exact-head CI and required checks are pending; no Production merge or deployment is claimed.
+
+
+## 2027-01-02 — Owner-authorized Chairman dynamic engine pool and same-provider role separation
+
+- Immutable Acceptance Baseline remains commit `0d636f59ba8a79bbe011a4d68d4ba733fda3c646`, blob `0c2958a4c6886a5a169c68c131cd087067b50284`; it is unchanged.
+- Latest Issue #79 checkpoint reviewed before this candidate: comment `8298205491`, recording PR #597 merge and the residual Chairman provider-overlap/Gemini-only restrictions.
+- Owner supplied a fresh in-app Runtime Identity for Production SHA `c885ae14996d01e0f1b9ac7150938868e5bbd7b1`: source `git_rev_parse_HEAD`, branch `gitops-v0.4-final`, PID 247, HOTFIX123 Release Identity Gate PASS, Runtime Match=True, public probe PASS, complete source bundle, and V26.3/HOTFIX145 preserved.
+- The anonymous browser-only Runtime Identity workflow #53243776492 ended FAILURE with `RUNTIME_PROBE_CODE_BLOCK_TIMEOUT` after 15 attempts while app health returned HTTP 200. This did not override or contradict the owner's authenticated in-app identity; no live probe, login, prompt submission, Send action, or provider inference was performed by that workflow.
+- Candidate branch `fix/chairman-dynamic-engine-overlap-20270102` is based exactly on Production SHA `c885ae14996d01e0f1b9ac7150938868e5bbd7b1`. Candidate source changes are limited to Chairman engine capability registration, candidate selection, overlap dispatch/preflight, UI help/selection text, historical failure guidance, focused tests and continuity documentation.
+- Chairman menu is generated from the live eligible provider-seat collection and registered strict-JSON-schema adapter/model capabilities. Gemini is the default selection only, not the only available engine. Current verified candidates remain limited to engines with a tested schema adapter and current zero-cost dispatch eligibility; unsupported Cloudflare structured output and separately billable DeepSeek Chairman calls are not enabled. Future engines can join by registering their adapter kind, schema mode and model allowlist, without changing the UI selection algorithm.
+- The selected Chairman engine may also be a participant in the same Request. Its participant invocation and Chairman synthesis invocation remain separate role calls: exactly one participant dispatch per selected participant and exactly one Chairman dispatch, with no participant re-dispatch for synthesis. Participant prompt/answer bytes, cascade policy, budgets, timeouts, no-paid-fallback policy, durable Request/Round persistence and Chairman opt-in remain unchanged.
+- Auditor implementation, prompts, side-channel timing, validation, completion state and acceptance gates are unchanged. No additional Auditor experiments or strict Auditor tests are introduced.
+- Focused tests now cover dynamic eligible-engine enumeration, future adapter registration, same-provider Chairman invocation count of one, and overlap acceptance in live preflight. Exact-head CI and applicable checks are pending; no Production merge or deployment is claimed.
+- No provider API calls, live Chairman request, DeepSeek paid request, secrets, billing, Cloudflare, Auth/RLS, user data, GitHub permissions or hosting settings were changed.
+
+
+### PR #598 continuity-preflight correction — 2027-01-02
+
+- The first PR #598 pull-request CI run `#53296399965` stopped in `verify_ai_council_continuity_gate.py` before dependencies, regression tests or release packaging. The only failures were two metadata fields that contained explanatory suffixes instead of the exact required value `YES`.
+- The PR description was corrected so both fields contain exactly `YES`; the explanatory runtime-workflow and Cloudflare G9 context was moved to a separate paragraph. No source or test file was changed to address this metadata-only failure.
+- Preserve run `#53296399965` as a continuity-gate FAILURE, not a source-test result. A fresh pull-request event on the corrected exact head is required before any code-test result can be claimed.
+- The separate push-triggered AI Council CI run is tracked independently; do not treat it as a substitute for the pull-request continuity gate.
+
+
+### PR #598 first source-regression run — stale assertions corrected — 2027-01-02
+
+- After the continuity metadata correction, exact PR-head AI Council CI run `#53296525825` passed the continuity gate and executed the full suite: `1,922 passed, 3 skipped, 3 failed`.
+- All three failures were stale source assertions in `tests/test_council_chairman.py`: one still expected the former helper body inline, one expected the removed Gemini-only UI warning, and one expected the old provider-specific schema-mode label. No runtime exception, provider call, Auditor test failure, persistence failure or package-integrity failure was reported.
+- The three assertions were updated to match the new generic candidate helper and registered schema contract. No application source was changed in response to this test run.
+- Preserve run `#53296525825` as a FAILURE with 1,922/3/3; a fresh exact-head CI run is required. Do not relabel this attempt as PASS.
+
+
+### PR #598 second source-regression run — single-pass help-text assertion corrected — 2027-01-02
+
+- Exact PR-head AI Council CI run `#53296689991` passed the continuity gate and completed the full suite with `1,924 passed, 3 skipped, 1 failed`.
+- The only failure was a source assertion requiring the existing explicit UI statement that there is no second review round. The implementation already preserved the single-pass flow; the revised help text had omitted that explanatory phrase while describing separate participant and Chairman calls.
+- The Chairman help text now explicitly states that there is no second review round, no participant re-dispatch, no automatic provider switch and no paid fallback. This is a wording-only source correction; the execution path is unchanged.
+- Preserve run `#53296689991` as FAILURE with 1,924/3/1. A fresh exact-head CI run is required.
+
+
+### PR #599 mobile browser acceptance — help-copy fixture synchronized — 2027-01-02
+
+- Exact-head core CI run `#53296938928` passed continuity, frozen release identity, full regression suite (`1,925 passed / 3 skipped`), release ZIP/SHA verification and artifact upload.
+- Voice virtual-microphone browser acceptance run `#53296938987` passed.
+- The mobile browser workflow `#53296939013` failed only because its expected help-text fixture still contained the removed distinct-provider/Gemini-era wording. The actual page rendered the new approved wording correctly; the browser failure was an outdated test expectation, not a layout or runtime defect.
+- The browser fixture was updated to expect the new same-provider role-separation copy. No production UI layout, provider dispatch or runtime source was changed for this fixture failure.
+- RLS and Auth/account-switching workflows remain tracked separately; exact-head acceptance is not closed until all required applicable checks complete.

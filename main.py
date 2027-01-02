@@ -134,8 +134,8 @@ MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
-# Chairman is Gemini by policy. Groq retains its existing bounded adapter and
-# eligibility as a participant, but is never silently promoted to Chairman.
+# Default selection only. The operator may explicitly choose any currently
+# eligible registered strict-schema engine for the independent Chairman call.
 CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 60.0
 GEMINI_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 420.0
 DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"
@@ -2681,7 +2681,7 @@ def _live_chairman_submission_preflight(
     *,
     chairman_enabled: bool,
 ) -> tuple[bool, str]:
-    """Fail closed before identity allocation when a live test has no distinct eligible Chairman."""
+    """Fail closed before identity allocation when a live test has no eligible Chairman."""
     selected = tuple(dict.fromkeys(
         str(key).strip() for key in (selected_seat_keys or ()) if str(key).strip()
     ))
@@ -2697,8 +2697,6 @@ def _live_chairman_submission_preflight(
         return False, "اختبار Chairman الحي يتطلب اختيار مشارك واحد على الأقل. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
     if not chairman_key:
         return False, "اختبار Chairman الحي مرفوض: لم يُحدد محرك رئيس المجلس. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
-    if chairman_key in selected:
-        return False, f"اختبار Chairman الحي مرفوض: {chairman_key} محدد كمشارك ورئيس للمجلس في الوقت نفسه. اختر محركًا مختلفًا؛ لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
     if chairman_key not in eligible:
         return False, "اختبار Chairman الحي مرفوض: المحرك المحدد غير مؤهل حاليًا وفق سياسة صفر دولار وعقد الإخراج الصارم. لم ننشئ Message أو Request أو Round، ولم نستدعِ أي مزوّد."
     return True, ""
@@ -4764,11 +4762,15 @@ def _start_background_council_request(
     return request_key
 
 
-# Only provider/model pairs with an implemented strict JSON Schema
-# transport may be used as a Chairman engine. Gemini candidates are intersected
-# with providers.GEMINI_ZERO_COST_MODEL_ALLOWLIST and re-attested at dispatch.
-# Google documents structured output for these Gemini 3 models; the runtime
-# Free-Tier gate remains mandatory for every attempted model.
+# Provider adapters register the exact transport kind and model IDs that have
+# been tested with the Chairman strict JSON Schema contract. The candidate pool
+# is generated from live seats and this capability registry; adding a future
+# engine requires registering its adapter/model contract here, not editing UI
+# selection logic. Runtime dispatch still rechecks current zero-cost eligibility.
+CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS = {
+    "groq_cloud": "chat_completions",
+    "gemini": "gemini",
+}
 CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
     "groq_cloud": frozenset({
         "openai/gpt-oss-20b",
@@ -4790,10 +4792,7 @@ def _chairman_engine_supported_models(seat) -> tuple[str, ...]:
     if seat is None:
         return ()
     key = str(getattr(seat, "key", "") or "").strip()
-    expected_kind = {
-        "groq_cloud": "chat_completions",
-        "gemini": "gemini",
-    }.get(key)
+    expected_kind = CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS.get(key)
     if not expected_kind or getattr(seat, "kind", "") != expected_kind:
         return ()
     return tuple(CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST.get(key, frozenset()))
@@ -4822,28 +4821,29 @@ def _prioritize_gemini_chairman_models(configured_models) -> tuple[str, ...]:
     return (preferred,) + tuple(model for model in configured if model != preferred)
 
 
-def _gemini_chairman_candidate_pool(eligible_seats):
-    """Return Gemini only when its existing credential, Free-policy and model gates pass."""
-    return [
-        seat for seat in (eligible_seats or [])
-        if str(getattr(seat, "key", "") or "").strip() == "gemini"
-        and _chairman_engine_model_candidates(seat)
-    ]
+def _chairman_candidate_pool(eligible_seats):
+    """Return every currently eligible Chairman engine from the live provider registry.
+
+    Eligibility is capability-driven: a seat must have a registered strict-schema
+    adapter/model allowlist, a currently approved dispatch model and no zero-cost
+    policy block. New provider seats become selectable when their adapter contract
+    is registered; this UI does not maintain a Gemini-only or fixed-name menu.
+    """
+    candidates = []
+    seen = set()
+    for seat in (eligible_seats or []):
+        key = str(getattr(seat, "key", "") or "").strip()
+        if not key or key in seen:
+            continue
+        if _chairman_engine_model_candidates(seat):
+            candidates.append(seat)
+            seen.add(key)
+    return candidates
 
 
-def _chairman_candidates_excluding_participants(eligible_seats, selected_provider_keys):
-    """Chairman must use a different provider from every participant in the same Request."""
-    participant_keys = {
-        str(key).strip()
-        for key in (selected_provider_keys or ())
-        if str(key).strip()
-    }
-    return [
-        seat
-        for seat in (eligible_seats or [])
-        if str(getattr(seat, "key", "") or "").strip() not in participant_keys
-        and _chairman_engine_model_candidates(seat)
-    ]
+def _chairman_candidates_for_request(eligible_seats):
+    """Chairman choices are independent of participant-seat selection."""
+    return list(eligible_seats or [])
 
 
 def _safe_chairman_provider_error_fields(error: Any) -> dict:
@@ -5023,8 +5023,9 @@ def _run_council_chairman(
             else None
         ),
     }
-    # Chairman synthesis is a second provider call inside the same Request.
-    # It must use a currently eligible provider that was not called as a participant.
+    # Chairman synthesis is one separate provider call inside the same Request.
+    # The selected engine may also have one participant call; these are distinct
+    # role invocations and the participant is never re-dispatched for synthesis.
     chair_key = str(chairman_seat_key or "").strip()
     if not chair_key:
         outcome["status"] = "BLOCKED_CHAIRMAN_ENGINE_NOT_CONFIGURED"
@@ -5037,23 +5038,6 @@ def _run_council_chairman(
     if not _chairman_engine_supported_models(seat):
         outcome["status"] = "BLOCKED_STRUCTURED_OUTPUT_MODEL_NOT_SUPPORTED"
         outcome["classification"] = "STRICT_JSON_SCHEMA_MODEL_REQUIRED"
-        return outcome
-    selected_participant_keys = {
-        str(key).strip()
-        for key in (selected_seat_keys or ())
-        if str(key).strip()
-    }
-    request_participant_keys = {
-        str(item.get("seat_key") or item.get("provider_key") or item.get("seat") or "").strip()
-        for item in (all_results or [])
-        if isinstance(item, dict)
-        and str(item.get("request_id") or "").strip() == str(request_id or "").strip()
-        and str(item.get("seat_key") or item.get("provider_key") or item.get("seat") or "").strip()
-        and _runtime_execution_events_for_result(item)
-    }
-    if chair_key in selected_participant_keys or chair_key in request_participant_keys:
-        outcome["status"] = "BLOCKED_CHAIRMAN_ENGINE_IS_PARTICIPANT"
-        outcome["classification"] = "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT"
         return outcome
     block_reason = str(provider_zero_cost_policy_block_reason(seat) or "").strip()
     if block_reason:
@@ -5074,8 +5058,6 @@ def _run_council_chairman(
         # Only reorder candidates already supplied by the configured Free cascade
         # and independently approved above; never add or discover a model.
         selected_models = _prioritize_gemini_chairman_models(selected_models)
-    if chair_key not in {"gemini", "groq_cloud"}:
-        selected_models = selected_models[:1]
     if not selected_models:
         outcome["status"] = "BLOCKED_NO_CURRENTLY_APPROVED_MODEL"
         outcome["classification"] = "FREE_MODEL_NOT_APPROVED"
@@ -5146,21 +5128,16 @@ def _run_council_chairman(
         ),
         "configured_model_candidates": list(selected_models),
         "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
-        "provider_schema_mode": (
-            "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
-            if chair_key == "gemini"
-            else "GROQ_JSON_SCHEMA_LOCAL_V3_VALIDATION"
-        ),
+        "provider_schema_mode": "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION",
     })
     forbidden_values = tuple(
         str(value)
         for _, value in (bridge_controls or [])
         if str(value or "").strip()
     )
-    # One Chairman dispatch is made. Gemini and Groq may advance only through
-    # the request-configured, verified-Free, strict-schema model allowlists.
-    # There are zero same-model transport retries, no Paid fallback, and the
-    # existing per-seat deadline applies across candidate attempts.
+    # Exactly one Chairman dispatch is made. Every registered engine may use
+    # only request-configured models that pass its strict-schema and current
+    # zero-cost allowlists. There are no same-model retries or Paid fallbacks.
     outcome["invocation_count"] = 1
     provider_dispatch_started = time.perf_counter()
     try:
@@ -5307,11 +5284,7 @@ def _run_council_chairman(
             (response or {}).get("provider_output_mode")
             or ("GEMINI_JSON_SCHEMA" if chair_key == "gemini" else "GROQ_JSON_SCHEMA")
         ),
-        "provider_schema_mode": (
-            "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
-            if chair_key == "gemini"
-            else "GROQ_JSON_SCHEMA_LOCAL_V3_VALIDATION"
-        ),
+        "provider_schema_mode": "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION",
         "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
         "execution_timeout_seconds": chairman_timeout_seconds,
         "max_output_tokens": (
@@ -6890,9 +6863,9 @@ def _chairman_failure_recovery_guidance(chairman: dict) -> str:
     classification = str(data.get("classification") or "").strip().upper()
     if classification == "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT":
         return (
-            "لم يُستدعَ رئيس المجلس لأن مزوّده محدد بالفعل كمشارك في الطلب نفسه. "
-            "اختر مشاركين من مزوّدين، واترك محركًا مؤهلًا ثالثًا للرئيس؛ "
-            "هذا يمنع استهلاك حصة المزوّد بطلبين متتاليين داخل Request واحد."
+            "هذا تصنيف تاريخي من إصدار سابق كان يمنع تداخل مقعد المشارك والرئيس. "
+            "يسمح الإصدار الحالي باستخدام المحرك نفسه للمقعدين عبر استدعاءين منفصلين؛ "
+            "لا حاجة إلى تغيير اختيار المحرك في الطلبات الجديدة."
         )
     if seat == "groq_cloud" and classification in {"RATE_LIMITED", "QUOTA_EXCEEDED"}:
         return (
@@ -16653,9 +16626,9 @@ def run_app() -> None:
     ):
         if voice_transcriber_widget_key not in st.session_state:
             st.session_state[voice_transcriber_widget_key] = voice_transcriber_default
-    # Gemini is the only Chairman engine. If Gemini is not currently eligible,
-    # do not silently substitute Groq or another provider; keep Chairman unavailable.
-    chairman_candidate_pool = _gemini_chairman_candidate_pool(eligible_provider_seats)
+    # Build the optional Chairman menu from every currently eligible engine;
+    # provider-specific capability and cost gates are applied by the shared pool.
+    chairman_candidate_pool = _chairman_candidate_pool(eligible_provider_seats)
     # Participants are never preselected; each Request requires explicit operator choice.
     enable_council_chairman = False
     chairman_seat_key = ""
@@ -16807,12 +16780,10 @@ def run_app() -> None:
             )
             if require_two_provider_test and len(selected_provider_keys) < 2:
                 st.warning("لن يبدأ الاختبار حتى تختار نموذجين مختلفين على الأقل.")
-            # Chairman synthesis is a second provider call inside the same Request.
-            # It must use a currently eligible provider that was not called as a participant.
+            # Chairman may reuse a participant provider, but its synthesis call
+            # remains separate from the one participant invocation.
             chairman_candidates = (
-                _chairman_candidates_excluding_participants(
-                    chairman_candidate_pool, selected_provider_keys
-                )
+                _chairman_candidates_for_request(chairman_candidate_pool)
                 if len(selected_provider_keys) >= 1 else []
             )
             with st.container(key="council-help-row-advanced-chairman"):
@@ -16832,7 +16803,7 @@ def run_app() -> None:
                     ))
             _render_council_timed_help_message(
                 "advanced-chairman",
-                "يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم يستخدم رئيس المجلس مزوّدًا مؤهلًا مختلفًا عن جميع المشاركين في استدعاء توليف واحد. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
+                "يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم ينفذ استدعاء توليف مستقلًا واحدًا عبر المحرك الذي تختاره لرئيس المجلس؛ ويمكن اختيار المحرك نفسه للمشاركة والرئاسة. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشارك بغرض التوليف، ولا انتقال تلقائي إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
             )
             if len(selected_provider_keys) < 1:
                 st.caption("رئيس المجلس يتطلب اختيار مشارك واحد على الأقل.")
@@ -16840,8 +16811,8 @@ def run_app() -> None:
             elif not chairman_candidates:
                 if chairman_candidate_pool:
                     st.caption(
-                        "لمنع استدعاء المزوّد نفسه مرتين في الطلب، يجب إبقاء Gemini خارج قائمة المشاركين ليكون محرك الرئيس. "
-                        "لن يُستبدل تلقائيًا بـ Groq أو أي مزوّد آخر."
+                        "المحركات المؤهلة متاحة للاختيار حتى إذا شاركت في الطلب نفسه؛ "
+                        "سيكون استدعاء الرئيس منفصلًا عن استدعاء المشارك."
                     )
                 else:
                     st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
@@ -16851,7 +16822,7 @@ def run_app() -> None:
                 preferred = DEFAULT_CHAIRMAN_SEAT_KEY
                 options_key = hashlib.sha256("|".join(sorted(chairman_options)).encode("utf-8")).hexdigest()[:8]
                 chairman_seat_key = st.selectbox(
-                    "اختر محرك رئيس المجلس (مزوّد غير مشارك)",
+                    "اختر محرك رئيس المجلس (اختياري)",
                     options=chairman_options,
                     index=chairman_options.index(preferred) if preferred in chairman_options else 0,
                     format_func=lambda key: provider_labels.get(key, key),
