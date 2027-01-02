@@ -1120,6 +1120,16 @@ def test_chairman_response_adapters_cover_deepseek_cloudflare_gemini_and_chat_co
         assert response_format["json_schema"]["strict"] is True
         assert response_format["json_schema"]["schema"]["additionalProperties"] is False
 
+    responses = build_council_chairman_response_format(manifest, provider_key="openai_responses")
+    assert responses["type"] == "responses_json_schema"
+    assert responses["name"] == "ai_council_chairman_v3"
+    assert responses["strict"] is True
+    assert responses["schema"]["additionalProperties"] is False
+
+    anthropic = build_council_chairman_response_format(manifest, provider_key="anthropic")
+    assert anthropic["type"] == "anthropic_json_schema"
+    assert anthropic["schema"]["additionalProperties"] is False
+
     gemini = build_council_chairman_response_format(manifest, provider_key="gemini")
     assert gemini["type"] == "gemini_json_schema"
     assert gemini["schema"]["type"] == "object"
