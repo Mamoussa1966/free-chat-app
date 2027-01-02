@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import main
+import council_chairman
 from council_chairman import (
     build_council_chairman_decision_evidence_record,
     build_council_chairman_prompt,
@@ -1081,6 +1082,34 @@ def test_chairman_candidate_pool_is_dynamic_and_independent_of_participant_selec
     assert main._chairman_candidates_for_request(pool) == [groq, gemini]
     # The same eligible provider remains available for Chairman when selected as a participant.
     assert main._chairman_candidates_for_request(pool)[0] is groq
+
+
+def test_future_provider_becomes_chairman_eligible_through_registered_capabilities(monkeypatch):
+    future = type("Seat", (), {
+        "key": "future_agent",
+        "name": "Future Agent",
+        "kind": "chat_completions",
+    })()
+    monkeypatch.setitem(main.CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS, "future_agent", "chat_completions")
+    monkeypatch.setitem(
+        main.CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST,
+        "future_agent",
+        frozenset({"future-json-model"}),
+    )
+    monkeypatch.setitem(council_chairman.CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS, "future_agent", "strict")
+    monkeypatch.setattr(
+        main, "get_model_candidates_for_dispatch",
+        lambda seat: ("future-json-model",) if seat.key == "future_agent" else (),
+    )
+
+    assert main._chairman_engine_model_candidates(future) == ("future-json-model",)
+    assert main._chairman_candidate_pool([future]) == [future]
+    schema = build_council_chairman_response_format(
+        [{"source_id": "source-1"}],
+        provider_key="future_agent",
+    )
+    assert schema["type"] == "json_schema"
+    assert schema["json_schema"]["strict"] is True
 
 
 def test_chairman_uses_groq_strict_json_schema_and_keeps_domain_neutral_v3_parser():
