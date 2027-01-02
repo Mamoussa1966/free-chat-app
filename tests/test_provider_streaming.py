@@ -112,11 +112,23 @@ def test_stream_adapter_selection_uses_registered_protocol_not_provider_names():
         "custom_responses", "Custom Responses", "🔑 Custom", (), (), "https://example.invalid/v1/responses",
         "openai_responses", 10,
     )
+    dynamic_deepseek = providers.Seat(
+        "deepseek_custom", "DeepSeek-compatible", "🔑 Custom", (), (), "https://example.invalid/v1/chat/completions",
+        "deepseek_chat", 11,
+    )
+    cloudflare = providers.Seat(
+        "cloudflare_workers_ai", "Cloudflare", "🔑 Cloudflare", (), (), "https://example.invalid/v1/chat/completions",
+        "cloudflare_workers_ai", 12,
+    )
     unsupported = providers.Seat(
-        "custom_unknown", "Unknown", "🔑 Unknown", (), (), "https://example.invalid", "unknown_protocol", 11,
+        "custom_unknown", "Unknown", "🔑 Unknown", (), (), "https://example.invalid", "unknown_protocol", 13,
     )
     assert providers._stream_protocol_for_seat(dynamic_chat) == "chat_completions"
     assert providers._stream_protocol_for_seat(dynamic_responses) == "responses"
+    assert providers._stream_protocol_for_seat(dynamic_deepseek) == "chat_completions"
+    # Cloudflare uses the documented synchronous OpenAI-compatible endpoint;
+    # it is observed through its completed result, not stream=true.
+    assert providers._stream_protocol_for_seat(cloudflare) == ""
     assert providers._stream_protocol_for_seat(unsupported) == ""
 
 
