@@ -142,7 +142,13 @@ DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"
 
 
 def _chairman_execution_timeout_seconds(chairman_seat_key: str) -> float:
-    """Return the finite engine-specific Chairman budget."""
+    """Return a fresh Chairman-role budget, independent of any participant call budget.
+
+    The orchestrator starts this clock only after participant execution finishes.
+    Gemini retains its established longer synthesis window; other engines retain
+    the established bounded Chairman window. Same-seat participation never
+    consumes or shortens this separate Chairman deadline.
+    """
     if str(chairman_seat_key or "").strip() == "gemini":
         return GEMINI_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
     return CHAIRMAN_EXECUTION_TIMEOUT_SECONDS
@@ -4767,44 +4773,34 @@ def _start_background_council_request(
 # is generated from live seats and this capability registry; adding a future
 # engine requires registering its adapter/model contract here, not editing UI
 # selection logic. Runtime dispatch still rechecks current zero-cost eligibility.
+# Capability registry is keyed by transport kind, not provider name or model ID.
+# Any currently eligible seat using one of these tested transports can be selected
+# as Chairman, including a seat that is also a participant in the same Request.
+# Add future transports here only after their request/response adapter is tested.
 CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS = {
-    "groq_cloud": "chat_completions",
     "gemini": "gemini",
-}
-CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
-    "groq_cloud": frozenset({
-        "openai/gpt-oss-20b",
-        "openai/gpt-oss-120b",
-    }),
-    "gemini": frozenset({
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3-flash-preview",
-        "gemini-3.1-flash-lite",
-    }),
+    "chat_completions": "strict",
+    "cloudflare_workers_ai": "strict",
+    "deepseek_chat": "json_object",
 }
 
 
 def _chairman_engine_supported_models(seat) -> tuple[str, ...]:
-    """Return only exact provider/model pairs with a tested structured-output adapter."""
+    """Return the seat's currently dispatched models when its transport has a Chairman adapter."""
     if seat is None:
         return ()
-    key = str(getattr(seat, "key", "") or "").strip()
-    expected_kind = CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS.get(key)
-    if not expected_kind or getattr(seat, "kind", "") != expected_kind:
+    kind = str(getattr(seat, "kind", "") or "").strip()
+    if kind not in CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS:
         return ()
-    return tuple(CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST.get(key, frozenset()))
+    # Provider policy, owner authorization, credentials and model allowlists are
+    # authoritative in providers.get_model_candidates_for_dispatch. Do not keep
+    # a second Chairman-only list that can silently exclude a participant model.
+    return tuple(get_model_candidates_for_dispatch(seat) or ())
 
 
 def _chairman_engine_model_candidates(seat) -> tuple[str, ...]:
-    """Return only currently approved, zero-cost models with a tested strict-schema adapter."""
-    supported = set(_chairman_engine_supported_models(seat))
-    if not supported:
-        return ()
-    approved = tuple(get_model_candidates_for_dispatch(seat) or ())
-    return tuple(model for model in approved if model in supported)
+    """Use every configured, authenticated and policy-approved model on a supported transport."""
+    return _chairman_engine_supported_models(seat)
 
 
 GEMINI_CHAIRMAN_PREFERRED_MODEL = "gemini-3.6-flash"
@@ -4983,7 +4979,7 @@ def _run_council_chairman(
     deadline: float | None,
     bridge_controls: list[tuple[str, str]] | None = None,
 ) -> dict:
-    """Run one Chairman dispatch; Gemini may cascade through verified Free models only."""
+    """Run exactly one separate Chairman-role invocation on the explicitly selected eligible seat."""
     chairman_timeout_seconds = _chairman_execution_timeout_seconds(chairman_seat_key)
     attempt_timeout_seconds = (
         GEMINI_CHAIRMAN_ATTEMPT_TIMEOUT_SECONDS
@@ -5098,7 +5094,7 @@ def _run_council_chairman(
     try:
         response_format = build_council_chairman_response_format(
             prompt_bundle["source_manifest"],
-            provider_key=chair_key,
+            provider_key=str(getattr(seat, "kind", "") or ""),
         )
         outcome["schema_build_ms"] = max(
             0, int((time.perf_counter() - schema_build_started) * 1000)
@@ -5118,17 +5114,17 @@ def _run_council_chairman(
         "source_count": int(prompt_bundle["source_count"]),
         "distinct_seat_count": int(prompt_bundle["distinct_seat_count"]),
         "call_contract": (
-            "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
-            if chair_key == "gemini"
-            else (
-                "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GROQ_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
-                if chair_key == "groq_cloud"
-                else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
-            )
+            "ONE_EXPLICITLY_SELECTED_DEEPSEEK_CHAIRMAN_ROLE_CALL_TOKEN_BILLED_NO_CROSS_PROVIDER_FALLBACK"
+            if str(getattr(seat, "kind", "") or "") == "deepseek_chat"
+            else "ONE_SEPARATE_CHAIRMAN_ROLE_CALL_ON_REGISTERED_ELIGIBLE_TRANSPORT_NO_CROSS_PROVIDER_FALLBACK"
         ),
         "configured_model_candidates": list(selected_models),
         "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
-        "provider_schema_mode": "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION",
+        "provider_schema_mode": (
+            "REGISTERED_JSON_OBJECT_LOCAL_V3_VALIDATION"
+            if str(getattr(seat, "kind", "") or "") == "deepseek_chat"
+            else "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION"
+        ),
     })
     forbidden_values = tuple(
         str(value)
@@ -5271,20 +5267,20 @@ def _run_council_chairman(
         "local_validation_ms": local_validation_ms,
         "output_sha256": output_digest,
         "call_contract": (
-            "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GEMINI_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
-            if chair_key == "gemini"
-            else (
-                "ONE_CHAIRMAN_DISPATCH_VERIFIED_FREE_GROQ_CASCADE_NO_SAME_MODEL_RETRY_NO_PAID_FALLBACK"
-                if chair_key == "groq_cloud"
-                else "ONE_PROVIDER_CALL_ONE_ALLOWLISTED_MODEL_NO_RETRY_NO_FALLBACK"
-            )
+            "ONE_EXPLICITLY_SELECTED_DEEPSEEK_CHAIRMAN_ROLE_CALL_TOKEN_BILLED_NO_CROSS_PROVIDER_FALLBACK"
+            if str(getattr(seat, "kind", "") or "") == "deepseek_chat"
+            else "ONE_SEPARATE_CHAIRMAN_ROLE_CALL_ON_REGISTERED_ELIGIBLE_TRANSPORT_NO_CROSS_PROVIDER_FALLBACK"
         ),
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
         "provider_output_mode": str(
             (response or {}).get("provider_output_mode")
             or ("GEMINI_JSON_SCHEMA" if chair_key == "gemini" else "GROQ_JSON_SCHEMA")
         ),
-        "provider_schema_mode": "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION",
+        "provider_schema_mode": (
+            "REGISTERED_JSON_OBJECT_LOCAL_V3_VALIDATION"
+            if str(getattr(seat, "kind", "") or "") == "deepseek_chat"
+            else "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION"
+        ),
         "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
         "execution_timeout_seconds": chairman_timeout_seconds,
         "max_output_tokens": (
@@ -16604,7 +16600,11 @@ def run_app() -> None:
     eligible_provider_keys = [seat.key for seat in eligible_provider_seats]
     selected_preflight = {"readiness": "BLOCKED"}
     provider_labels = {
-        seat.key: str(seat.label or seat.name)
+        seat.key: (
+            f"{str(seat.label or seat.name)} — مدفوع حسب التوكن (باختيار صريح)"
+            if seat.key == "deepseek"
+            else str(seat.label or seat.name)
+        )
         for seat in eligible_provider_seats
     }
     selection_nonce = int(st.session_state.get("input_nonce") or 0)
@@ -16795,7 +16795,7 @@ def run_app() -> None:
                         _render_council_timed_help_trigger("advanced-chairman")
                 with chairman_checkbox_col:
                     enable_council_chairman = bool(st.checkbox(
-                        "تحكيم رئيس المجلس لإجابات المشاركين (استدعاء واحد لكل مشارك، بلا جولات مراجعة)",
+                        "تفعيل توليف رئيس المجلس باستدعاء مستقل واحد بعد اكتمال المشاركين",
                         value=False,
                         # v4 resets legacy sessions where Chairman had been enabled by default.
                         key=f"council_chairman_enabled_v4_{selection_nonce}",
@@ -16803,7 +16803,7 @@ def run_app() -> None:
                     ))
             _render_council_timed_help_message(
                 "advanced-chairman",
-                "يرسل التطبيق الطلب مرة واحدة إلى كل مشارك مختار، ثم ينفذ استدعاء توليف مستقلًا واحدًا عبر المحرك الذي تختاره لرئيس المجلس؛ ويمكن اختيار المحرك نفسه للمشاركة والرئاسة. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشارك بغرض التوليف، ولا انتقال تلقائي إلى مزوّد آخر أو بديل مدفوع أو Local Engine.",
+                "ينفذ كل مشارك استدعاءه وميزانيته المعتادة بالتوازي. بعد اكتمال المشاركين يبدأ الرئيس استدعاءً منفصلًا بميزانيته المستقلة؛ ويمكن اختيار المحرك نفسه للدورين دون خصم زمن المشاركة من زمن الرئاسة أو إعادة إرسال إجابة المشارك. اختيار DeepSeek للرئاسة يرسل استدعاءً مدفوعًا حسب التوكن إلى DeepSeek الرسمي فقط. لا توجد جولة مراجعة ثانية أو إعادة استدعاء للمشاركين أو انتقال تلقائي إلى مزوّد آخر أو Local Engine.",
             )
             if len(selected_provider_keys) < 1:
                 st.caption("رئيس المجلس يتطلب اختيار مشارك واحد على الأقل.")
@@ -16815,7 +16815,7 @@ def run_app() -> None:
                         "سيكون استدعاء الرئيس منفصلًا عن استدعاء المشارك."
                     )
                 else:
-                    st.caption("لا يوجد حاليًا محرك توليف مؤهل وفق سياسة صفر دولار وعقد JSON Schema الصارم.")
+                    st.caption("لا يوجد حاليًا محرك توليف مؤهل من الوكلاء المهيئين وعقود الإخراج المسجلة.")
                 enable_council_chairman = False
             if enable_council_chairman:
                 chairman_options = [seat.key for seat in chairman_candidates]
