@@ -606,7 +606,11 @@ def run_progressive_chairman_session(
                 if allow_final and len(sources) >= 2 and final_result is None and not final_requested:
                     do_final(sources[-1])
                 elif len(sources) == 1 and final_result is None:
-                    last_class = last_class or "TWO_DISTINCT_SUCCESSFUL_PARTICIPANT_SOURCES_REQUIRED"
+                    # A malformed provisional update is not a final-Chairman
+                    # failure when the Request never obtained two valid sources.
+                    # Report the actual finalization gate, retaining the separate
+                    # progressive_update_failure_count diagnostic above.
+                    last_class = "TWO_DISTINCT_SUCCESSFUL_PARTICIPANT_SOURCES_REQUIRED"
                 elif not allow_final:
                     last_class = last_class or "REQUEST_ABORTED_BEFORE_CHAIRMAN_FINALIZATION"
                 break
