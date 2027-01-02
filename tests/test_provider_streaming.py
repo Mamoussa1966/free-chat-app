@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 
 import providers
@@ -132,6 +133,26 @@ def test_anthropic_stream_collects_only_text_and_waits_for_message_stop(monkeypa
     assert result["content"][0]["text"] == "".join(chunks) == "Chemistry answer"
     assert result["stop_reason"] == "end_turn"
     assert result["usage"] == {"input_tokens": 5, "output_tokens": 9}
+
+
+def test_dynamic_agent_registry_can_opt_into_streaming_without_name_special_cases(monkeypatch):
+    config = [{
+        "key": "custom_agent",
+        "name": "Custom Agent",
+        "credential_names": ["CUSTOM_AGENT_API_KEY"],
+        "model_names": ["CUSTOM_AGENT_MODELS"],
+        "endpoint": "https://example.invalid/v1/chat/completions",
+        "kind": "chat_completions",
+        "supports_streaming": True,
+    }]
+    monkeypatch.setattr(
+        providers, "_setting",
+        lambda names: json.dumps(config) if "AI_COUNCIL_EXTRA_AGENTS" in names else None,
+    )
+    seats = providers._load_extra_seats()
+    seat = next(item for item in seats if item.key == "custom_agent")
+    assert seat.supports_streaming is True
+    assert providers._stream_protocol_for_seat(seat) == "chat_completions"
 
 
 def test_stream_adapter_selection_uses_registered_protocol_not_provider_names():
