@@ -1038,7 +1038,7 @@ def test_chairman_is_opt_in_with_one_or_more_participants_and_a_reserved_engine(
     assert chairman_active_guard >= 0
     assert chairman_active_caption > chairman_active_guard
     assert 'len(selected_provider_keys) < 1' in source
-    assert 'and _chairman_engine_model_candidates(seat)' in source
+    assert 'if _chairman_engine_model_candidates(seat):' in source
     assert 'seat.key in set(selected_provider_keys)' not in source
     assert '"openai/gpt-oss-120b"' in source
     assert '"qwen/qwen3.8-27b"' not in source
@@ -1059,7 +1059,7 @@ def test_chairman_defaults_to_gemini_without_changing_provider_eligibility_or_bu
     source = Path(main.__file__).read_text(encoding="utf-8")
     assert "preferred = DEFAULT_CHAIRMAN_SEAT_KEY" in source
     assert 'DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"' in source
-    assert 'لن يُستبدل تلقائيًا بـ Groq أو أي مزوّد آخر.' in source
+    assert 'المحركات المؤهلة متاحة للاختيار حتى إذا شاركت في الطلب نفسه' in source
     assert 'key=f"council_chairman_provider_v4_{selection_nonce}_{options_key}"' in source
     assert 'key=f"council_chairman_provider_{selection_nonce}_{options_key}"' not in source
 
@@ -4113,7 +4113,7 @@ def test_gemini_chairman_requires_exact_allowlisted_model_and_one_call(monkeypat
     assert result["status"] == "READY"
     assert result["provider"] == "Gemini"
     assert result["model"] == "gemini-3.8-flash"
-    assert result["provider_schema_mode"] == "GEMINI_JSON_SCHEMA_LOCAL_V3_VALIDATION"
+    assert result["provider_schema_mode"] == "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION"
     assert result["provider_output_mode"] == "GEMINI_JSON_SCHEMA"
     assert result["reasoning_effort"] is None
     assert result["max_output_tokens"] == CHAIRMAN_GEMINI_MAX_OUTPUT_TOKENS
