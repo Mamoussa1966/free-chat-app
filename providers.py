@@ -2125,8 +2125,24 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 raise ProviderError("Gemini Chairman requires its approved JSON Schema and supported thinking level", error_class="configuration")
             if model not in GEMINI_ZERO_COST_MODEL_ALLOWLIST or not gemini_free_tier_is_confirmed(api_key=key):
                 raise ProviderError("Gemini Chairman is blocked without the exact Free Tier model/key attestation", error_class="configuration")
+        elif seat.key == "deepseek":
+            if (
+                response_format != {"type": "json_object"}
+                or max_output_tokens is None
+                or reasoning_effort is not None
+                or thinking_level is not None
+            ):
+                raise ProviderError("DeepSeek Chairman requires official JSON-object mode and a bounded output token limit", error_class="configuration")
+        elif seat.key == CLOUDFLARE_WORKERS_AI_KEY:
+            if (
+                response_format != {"type": "prompt_json"}
+                or max_output_tokens is None
+                or reasoning_effort is not None
+                or thinking_level is not None
+            ):
+                raise ProviderError("Cloudflare Chairman requires the local JSON-prompt adapter and a bounded output token limit", error_class="configuration")
         else:
-            raise ProviderError("Structured output is restricted to the approved Chairman engines", error_class="configuration")
+            raise ProviderError("Structured output is not registered for this provider adapter", error_class="configuration")
     # Some official response envelopes (notably Gemini generateContent) do not
     # expose a top-level model field. Keep the attestation optional for those
     # providers; execution identity is still anchored to the requested cascade
@@ -2204,13 +2220,11 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             generation_config["responseJsonSchema"] = schema
         gemini_endpoint = seat.endpoint.format(model=model)
         gemini_payload = {"contents": [{"role": "user", "parts": parts}], "generationConfig": generation_config}
-        if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "gemini":
-            stream_endpoint = gemini_endpoint.replace(":generateContent", ":streamGenerateContent")
-            if "?" not in stream_endpoint:
-                stream_endpoint += "?alt=sse"
-            data = _post_gemini_stream(stream_endpoint, {"x-goog-api-key": key, "Content-Type": "application/json"}, gemini_payload, timeout, deadline, on_delta=on_delta)
-        else:
-            data = _post(gemini_endpoint, {"x-goog-api-key": key, "Content-Type": "application/json"}, gemini_payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
+        # Participant Gemini calls stay on the synchronous generateContent path.
+        # The owner-confirmed failing Request used participant SSE, while its
+        # separate successful Chairman call used generateContent. The durable
+        # completed-result callback still updates the Auditor/UI.
+        data = _post(gemini_endpoint, {"x-goog-api-key": key, "Content-Type": "application/json"}, gemini_payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
         if not isinstance(data, dict):
             raise ProviderError("Gemini response envelope is invalid", 200, "gemini_execution_identity_mismatch")
         text = _gemini_text(data)
@@ -2311,10 +2325,23 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 extracted = extract_text(att)
                 content_parts.append(f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]'}")
         content = "\n\n".join(part for part in content_parts if part).strip()
+        cloudflare_token_limit = CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS
+        if max_output_tokens is not None:
+            try:
+                cloudflare_token_limit = int(max_output_tokens)
+            except (TypeError, ValueError):
+                raise ProviderError("invalid Cloudflare Chairman output token limit", error_class="configuration")
+            if not 128 <= cloudflare_token_limit <= 8192:
+                raise ProviderError("Cloudflare Chairman output token limit is outside the safe 128..8192 bound", error_class="configuration")
+        if response_format is not None and (
+            seat.key != CLOUDFLARE_WORKERS_AI_KEY
+            or response_format != {"type": "prompt_json"}
+        ):
+            raise ProviderError("Cloudflare Chairman uses prompt-requested JSON with local validation", error_class="configuration")
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": content}],
-            "max_completion_tokens": CLOUDFLARE_WORKERS_AI_MAX_OUTPUT_TOKENS,
+            "max_completion_tokens": cloudflare_token_limit,
             # Fail fast instead of queueing a request when Workers AI is busy.
             "options": {"rejectIfBusy": True},
         }
@@ -2357,13 +2384,25 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 extracted = extract_text(att)
                 content_parts.append(f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }")
         content = "\n\n".join(x for x in content_parts if x).strip()
+        token_limit = MAX_OUTPUT_TOKENS
+        if max_output_tokens is not None:
+            try:
+                token_limit = int(max_output_tokens)
+            except (TypeError, ValueError):
+                raise ProviderError("invalid DeepSeek structured output token limit", error_class="configuration")
+            if not 128 <= token_limit <= 8192:
+                raise ProviderError("DeepSeek structured output token limit is outside the safe 128..8192 bound", error_class="configuration")
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": content}],
-            "max_tokens": MAX_OUTPUT_TOKENS,
+            "max_tokens": token_limit,
             "stream": False,
             "thinking": {"type": DEEPSEEK_THINKING_MODE},
         }
+        if response_format is not None:
+            if seat.key != "deepseek" or response_format != {"type": "json_object"}:
+                raise ProviderError("DeepSeek Chairman accepts only the official JSON-object response format", error_class="configuration")
+            payload["response_format"] = {"type": "json_object"}
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "chat_completions":
             data = _post_chat_completion_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
@@ -2860,10 +2899,10 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             chairman_timeout_override = None
     chairman_attempt_timeout_override = None
     if attempt_timeout_seconds is not None:
-        if not chairman_prompt or seat.key != "gemini":
+        if not chairman_prompt:
             return _result(
                 seat, "FAILED", "", "",
-                "class=configuration; per-attempt timeout is restricted to Gemini Chairman",
+                "class=configuration; per-attempt timeout is available only for the separate Chairman role",
                 started, [], request_id=request_id, round_no=round_no,
             )
         try:
@@ -2873,7 +2912,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         if not 1.0 <= candidate_attempt_timeout <= 120.0:
             return _result(
                 seat, "FAILED", "", "",
-                "class=configuration; Gemini Chairman attempt timeout is outside the safe 1..120 second bound",
+                "class=configuration; Chairman attempt timeout is outside the safe 1..120 second bound",
                 started, [], request_id=request_id, round_no=round_no,
             )
         chairman_attempt_timeout_override = candidate_attempt_timeout
@@ -3009,7 +3048,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
         try:
             executed_model = str(model or "").strip()
             attempt_started = time.perf_counter()
-            if seat.key == "gemini" and chairman_attempt_timeout_override is not None:
+            if chairman_attempt_timeout_override is not None:
                 configured_timeout = chairman_attempt_timeout_override
             elif seat.key == "gemini" and GEMINI_REQUEST_TIMEOUT is not None:
                 configured_timeout = GEMINI_REQUEST_TIMEOUT
@@ -3090,9 +3129,15 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                             "Gemini Chairman requires its approved JSON Schema contract",
                             error_class="configuration",
                         )
+                elif seat.key == "deepseek":
+                    if response_format != {"type": "json_object"} or max_output_tokens is None or reasoning_effort is not None or thinking_level is not None:
+                        raise ProviderError("DeepSeek Chairman requires official JSON-object mode and a bounded output token limit", error_class="configuration")
+                elif seat.key == CLOUDFLARE_WORKERS_AI_KEY:
+                    if response_format != {"type": "prompt_json"} or max_output_tokens is None or reasoning_effort is not None or thinking_level is not None:
+                        raise ProviderError("Cloudflare Chairman requires prompt-requested JSON and a bounded output token limit", error_class="configuration")
                 else:
                     raise ProviderError(
-                        "structured output is restricted to approved Chairman engines",
+                        "structured output is not registered for this provider adapter",
                         error_class="configuration",
                     )
                 structured_options = {
@@ -3102,7 +3147,7 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
                     "thinking_level": thinking_level,
                 }
             stream_callback = None
-            if callable(on_delta) and not chairman_prompt and _stream_protocol_for_seat(seat):
+            if callable(on_delta) and not chairman_prompt and _stream_protocol_for_seat(seat) and seat.key != "gemini":
                 try:
                     on_delta("", reset=True, model=executed_model)
                 except Exception:
@@ -3198,6 +3243,8 @@ def call_seat(seat: Seat, user_prompt: str, shared_context: str, round_no: int, 
             if response_format is not None:
                 result["provider_output_mode"] = provider_output_mode or (
                     "GEMINI_JSON_SCHEMA" if seat.key == "gemini"
+                    else "DEEPSEEK_JSON_OBJECT" if seat.key == "deepseek"
+                    else "CLOUDFLARE_PROMPT_JSON" if seat.key == CLOUDFLARE_WORKERS_AI_KEY
                     else "GROQ_JSON_OBJECT" if response_format.get("type") == "json_object"
                     else "GROQ_JSON_SCHEMA"
                 )
