@@ -760,7 +760,7 @@ def build_council_chairman_prompt(
          "those labels belong only to comparison_matrix accuracy_assessment. Never label a quoted finding "
          "NOT_ESTABLISHED while retaining source IDs or quotes. "
         "Provider agreement is not proof.\n\n"
-        "OUTPUT: A structured JSON output mode is active for this Chairman transport. Return one valid JSON object matching every required field and type, with "
+        "OUTPUT: Return one valid JSON object matching every required field and type, with 
         "no Markdown wrapper. The JSON is a transport envelope, not a restriction on your "
         "reasoning or report quality. Use executive_summary for a substantive, well-developed "
         "overall synthesis; use assumptions_and_method to explain your approach. Populate "
