@@ -2150,7 +2150,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                     content.append({"type": "input_text", "text": f"Attached binary file not in a supported text/image extraction path: {att['name']}"})
         payload = {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
-        if callable(on_delta) and not structured_mode:
+        if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "responses":
             data = _post_responses_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
         else:
             data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
@@ -2202,7 +2202,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             generation_config["responseJsonSchema"] = schema
         gemini_endpoint = seat.endpoint.format(model=model)
         gemini_payload = {"contents": [{"role": "user", "parts": parts}], "generationConfig": generation_config}
-        if callable(on_delta) and not structured_mode:
+        if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "gemini":
             stream_endpoint = gemini_endpoint.replace(":generateContent", ":streamGenerateContent")
             if "?" not in stream_endpoint:
                 stream_endpoint += "?alt=sse"
@@ -2256,7 +2256,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 content.append({"type": "text", "text": f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }"})
         payload = {"model": model, "max_tokens": MAX_OUTPUT_TOKENS, "messages": [{"role": "user", "content": content}]}
         headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
-        if callable(on_delta) and not structured_mode:
+        if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "anthropic":
             data = _post_anthropic_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
         else:
             data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
@@ -2276,7 +2276,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 content.append({"type": "input_text", "text": f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }"})
         payload = {"model": model, "input": [{"role": "user", "content": content}], "max_output_tokens": MAX_OUTPUT_TOKENS}
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
-        if callable(on_delta) and not structured_mode:
+        if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "responses":
             data = _post_responses_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
         else:
             data = _post(seat.endpoint, headers, payload, timeout, deadline, 0, **({"enforce_total_deadline": True} if enforce_total_deadline else {}))
