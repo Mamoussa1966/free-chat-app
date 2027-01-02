@@ -263,7 +263,7 @@ def test_per_message_provider_selection_is_a_hard_dispatch_gate():
     assert 'if eligible_provider_keys:' in source
     assert 'placeholder="اختر النماذج التي تريدها لهذه الرسالة..."' in source
     assert 'seat.key: str(seat.label or seat.name)' in source
-    assert 'value=False,' in source[source.index('enable_council_chairman = bool(st.checkbox('):source.index('if len(selected_provider_keys) < 2:', source.index('enable_council_chairman = bool(st.checkbox('))]
+    assert 'value=False,' in source[source.index('enable_council_chairman = bool(st.checkbox('):source.index('if len(selected_provider_keys) < 1:', source.index('enable_council_chairman = bool(st.checkbox('))]
     assert 'key=f"council_chairman_enabled_v4_{selection_nonce}"' in source
     assert 'لا توجد نماذج مؤهلة للإرسال الآن' in source
     assert 'PREFLIGHT CLEAR' not in source
