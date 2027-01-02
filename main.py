@@ -134,8 +134,8 @@ MAX_STORED_VOICE_ITEMS = 10
 MAX_STORED_VOICE_BYTES = 40 * 1024 * 1024
 MAX_ROUNDS = 4
 DEFAULT_COUNCIL_EXECUTION_TIMEOUT_SECONDS = 600.0
-# Chairman is Gemini by policy. Groq retains its existing bounded adapter and
-# eligibility as a participant, but is never silently promoted to Chairman.
+# Default selection only. The operator may explicitly choose any currently
+# eligible registered strict-schema engine for the independent Chairman call.
 CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 60.0
 GEMINI_CHAIRMAN_EXECUTION_TIMEOUT_SECONDS = 420.0
 DEFAULT_CHAIRMAN_SEAT_KEY = "gemini"
@@ -4762,11 +4762,15 @@ def _start_background_council_request(
     return request_key
 
 
-# Only provider/model pairs with an implemented strict JSON Schema
-# transport may be used as a Chairman engine. Gemini candidates are intersected
-# with providers.GEMINI_ZERO_COST_MODEL_ALLOWLIST and re-attested at dispatch.
-# Google documents structured output for these Gemini 3 models; the runtime
-# Free-Tier gate remains mandatory for every attempted model.
+# Provider adapters register the exact transport kind and model IDs that have
+# been tested with the Chairman strict JSON Schema contract. The candidate pool
+# is generated from live seats and this capability registry; adding a future
+# engine requires registering its adapter/model contract here, not editing UI
+# selection logic. Runtime dispatch still rechecks current zero-cost eligibility.
+CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS = {
+    "groq_cloud": "chat_completions",
+    "gemini": "gemini",
+}
 CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST = {
     "groq_cloud": frozenset({
         "openai/gpt-oss-20b",
@@ -4788,10 +4792,7 @@ def _chairman_engine_supported_models(seat) -> tuple[str, ...]:
     if seat is None:
         return ()
     key = str(getattr(seat, "key", "") or "").strip()
-    expected_kind = {
-        "groq_cloud": "chat_completions",
-        "gemini": "gemini",
-    }.get(key)
+    expected_kind = CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS.get(key)
     if not expected_kind or getattr(seat, "kind", "") != expected_kind:
         return ()
     return tuple(CHAIRMAN_STRUCTURED_OUTPUT_MODEL_ALLOWLIST.get(key, frozenset()))
