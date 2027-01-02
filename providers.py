@@ -848,8 +848,8 @@ def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
     """Return explicitly configured model candidates eligible for this seat.
 
     Zero-cost providers require their dedicated Free-tier attestations.
-    DeepSeek is a separate owner-authorized prepaid seat with a fixed official
-    model allowlist. Other paid/dynamic providers remain blocked.
+    DeepSeek remains a visible seat but is blocked because its official API is
+    token-billed. Other paid/dynamic providers remain blocked.
     """
     if provider_zero_cost_policy_block_reason(seat):
         return ()
