@@ -6863,9 +6863,9 @@ def _chairman_failure_recovery_guidance(chairman: dict) -> str:
     classification = str(data.get("classification") or "").strip().upper()
     if classification == "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT":
         return (
-            "لم يُستدعَ رئيس المجلس لأن مزوّده محدد بالفعل كمشارك في الطلب نفسه. "
-            "اختر مشاركين من مزوّدين، واترك محركًا مؤهلًا ثالثًا للرئيس؛ "
-            "هذا يمنع استهلاك حصة المزوّد بطلبين متتاليين داخل Request واحد."
+            "هذا تصنيف تاريخي من إصدار سابق كان يمنع تداخل مقعد المشارك والرئيس. "
+            "يسمح الإصدار الحالي باستخدام المحرك نفسه للمقعدين عبر استدعاءين منفصلين؛ "
+            "لا حاجة إلى تغيير اختيار المحرك في الطلبات الجديدة."
         )
     if seat == "groq_cloud" and classification in {"RATE_LIMITED", "QUOTA_EXCEEDED"}:
         return (
