@@ -1027,7 +1027,7 @@ def test_chairman_is_opt_in_with_one_or_more_participants_and_a_reserved_engine(
     assert "value=False" in source[marker - 500:marker + 200]
     assert "default=()" in source
     assert 'key=f"council_selected_providers_v3_{selection_nonce}"' in source
-    assert '_gemini_chairman_candidate_pool(eligible_provider_seats)' in source
+    assert 'chairman_candidate_pool = _chairman_candidate_pool(eligible_provider_seats)' in source
     assert 'key for key in ("gemini",)' not in source
     assert "default_chairman_key" not in source
     assert "default_participant_keys" not in source
@@ -1744,7 +1744,7 @@ def test_chairman_ui_uses_dynamic_engine_pool_and_allows_participant_overlap():
     end = source.index("            enable_council_chairman = bool", start)
     candidate_block = source[start:end]
     assert "_chairman_candidates_for_request(chairman_candidate_pool)" in candidate_block
-    assert "_chairman_candidates_excluding_participants" not in source
+    assert "def _chairman_candidates_excluding_participants" not in source
     assert "اختر محرك رئيس المجلس (اختياري)" in source
     assert "يمكن اختيار المحرك نفسه للمشاركة والرئاسة" in source
 
@@ -1913,7 +1913,7 @@ def test_runtime_execution_evidence_excludes_placeholders_and_keeps_failed_start
     assert main._runtime_execution_events_for_result(legacy_dispatched)
 
 
-def test_chairman_candidate_filter_requires_a_third_distinct_provider(monkeypatch):
+def test_chairman_candidate_choices_include_all_eligible_engines_regardless_of_participants(monkeypatch):
     seats = [
         type("Seat", (), {"key": "gemini"})(),
         type("Seat", (), {"key": "groq_cloud"})(),
@@ -1924,15 +1924,9 @@ def test_chairman_candidate_filter_requires_a_third_distinct_provider(monkeypatc
         lambda seat: ("approved-model",) if seat.key in {"gemini", "groq_cloud"} else (),
     )
 
-    candidates = main._chairman_candidates_excluding_participants(
-        seats, ("gemini", "cloudflare_workers_ai")
-    )
-    assert [seat.key for seat in candidates] == ["groq_cloud"]
-
-    none_available = main._chairman_candidates_excluding_participants(
-        seats, ("gemini", "groq_cloud", "cloudflare_workers_ai")
-    )
-    assert none_available == []
+    candidates = main._chairman_candidate_pool(seats)
+    assert [seat.key for seat in candidates] == ["gemini", "groq_cloud"]
+    assert main._chairman_candidates_for_request(candidates) == candidates
 
 
 def test_chairman_failure_guidance_explains_provider_overlap_without_retry():
@@ -1940,8 +1934,8 @@ def test_chairman_failure_guidance_explains_provider_overlap_without_retry():
         "seat_key": "groq_cloud",
         "classification": "CHAIRMAN_PROVIDER_OVERLAPS_PARTICIPANT",
     })
-    assert "مزوّده محدد بالفعل كمشارك" in guidance
-    assert "بطلبين متتاليين داخل Request واحد" in guidance
+    assert "تصنيف تاريخي من إصدار سابق" in guidance
+    assert "يسمح الإصدار الحالي باستخدام المحرك نفسه" in guidance
 
 
 def test_chairman_cloudflare_seat_is_blocked_from_claiming_strict_schema(monkeypatch):
