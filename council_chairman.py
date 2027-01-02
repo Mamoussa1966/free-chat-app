@@ -115,7 +115,7 @@ def build_council_chairman_response_format(
         str(item.get("source_id") or "").strip()
         for item in manifest if isinstance(item, dict)
     ]
-    if not 2 <= len(source_ids) <= MAX_SOURCES:
+    if not 1 <= len(source_ids) <= MAX_SOURCES:
         raise ValueError("CHAIRMAN_SOURCE_COUNT_OUT_OF_RANGE")
     if source_ids != [f"source-{index}" for index in range(1, len(source_ids) + 1)]:
         raise ValueError("CHAIRMAN_SOURCE_SLOT_ORDER_INVALID")
@@ -450,11 +450,12 @@ def build_council_chairman_prompt(
             "content": cleaned,
         })
 
-    # The Chairman can compare two distinct usable source records. A truncated
-    # source is usable only as PARTIAL and must retain that limitation; it is
-    # never silently promoted to a completed participant answer.
-    if len({item["seat_key"] for item in candidates}) < 2:
-        raise ValueError("TWO_DISTINCT_USABLE_SOURCES_REQUIRED")
+    # A single usable participant is sufficient for a Chairman synthesis.
+    # With one source, the Chairman summarizes and assesses that answer; it
+    # must not invent cross-provider comparison, consensus, or disagreement.
+    # Truncated responses remain PARTIAL and are never promoted to SUCCESS.
+    if not candidates:
+        raise ValueError("NO_USABLE_PARTICIPANT_SOURCES")
 
     candidates = candidates[:MAX_SOURCES]
     source_manifest: list[dict] = []
