@@ -235,7 +235,7 @@ def test_deepseek_history_is_compact_and_raw_payload_is_not_persisted():
 
 
 
-def test_deepseek_paid_cascade_normalizes_legacy_ids_and_drops_retired_models(monkeypatch):
+def test_deepseek_model_catalog_remains_visible_but_dispatch_is_blocked(monkeypatch):
     values = {
         "DEEPSEEK_API_KEY": "fake-deepseek-key",
         "DEEPSEEK_MODELS": (
@@ -247,12 +247,12 @@ def test_deepseek_paid_cascade_normalizes_legacy_ids_and_drops_retired_models(mo
         (values[name] for name in names if name in values), None
     ))
 
-    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == (
-        "deepseek-flash", "deepseek-v4-pro"
-    )
+    assert providers.get_model_candidates(DEEPSEEK) == ("deepseek-v4-flash,deepseek-v4-pro,deepseek-v4-flash-vision-exp,deepseek-chat,deepseek-reasoner,unknown-model",)
+    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == ()
+    assert "سياسة التكلفة الصفرية" in providers.provider_zero_cost_policy_block_reason(DEEPSEEK)
 
 
-def test_deepseek_current_models_use_thinking_and_normal_single_response_path(monkeypatch):
+def test_deepseek_current_models_are_not_dispatched_under_strict_zero_cost_policy(monkeypatch):
     values = {
         "DEEPSEEK_API_KEY": "fake-deepseek-key",
         "DEEPSEEK_MODELS": "deepseek-flash,deepseek-v4-pro",
@@ -269,20 +269,16 @@ def test_deepseek_current_models_use_thinking_and_normal_single_response_path(mo
         candidates = providers.get_model_candidates_for_dispatch(DEEPSEEK)
         result = call_seat(
             DEEPSEEK, "Hello", "", 1, False, values["DEEPSEEK_API_KEY"], [],
-            candidates, request_id="deepseek-paid-cascade",
+            candidates, request_id="deepseek-zero-cost-block",
         )
 
-    payload = _posted_payload(post)
-    assert candidates == ("deepseek-flash", "deepseek-v4-pro")
-    assert post.call_count == 1
-    assert payload["model"] == "deepseek-flash"
-    assert payload["thinking"] == {"type": "enabled"}
-    assert result["status"] == "SUCCESS"
-    assert result["executed_model"] == "deepseek-flash"
-    assert result["attempted_models"] == ["deepseek-flash"]
+    assert candidates == ()
+    assert post.call_count == 0
+    assert result["status"] == "NO_FREE_MODEL_CONFIGURED"
+    assert result["attempted_models"] == []
 
 
-def test_deepseek_current_official_model_ids_are_enabled_in_paid_cascade(monkeypatch):
+def test_deepseek_current_official_model_ids_remain_visible_but_not_dispatchable(monkeypatch):
     # Current official API IDs. Retired Flash names are normalized elsewhere.
     values = {
         "DEEPSEEK_API_KEY": "fake-deepseek-key",
@@ -295,10 +291,8 @@ def test_deepseek_current_official_model_ids_are_enabled_in_paid_cascade(monkeyp
     assert providers.get_model_candidates(DEEPSEEK) == (
         "deepseek-flash", "deepseek-v4-pro"
     )
-    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == (
-        "deepseek-flash", "deepseek-v4-pro"
-    )
-    assert providers.provider_zero_cost_policy_block_reason(DEEPSEEK) == ""
+    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == ()
+    assert "سياسة التكلفة الصفرية" in providers.provider_zero_cost_policy_block_reason(DEEPSEEK)
     assert "deepseek" not in providers.ZERO_COST_API_PROVIDER_KEYS
 
 
@@ -414,9 +408,7 @@ def test_deepseek_current_secret_names_are_resolved_from_streamlit_secrets(monke
     assert providers.get_model_candidates(DEEPSEEK) == (
         "deepseek-flash", "deepseek-v4-pro"
     )
-    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == (
-        "deepseek-flash", "deepseek-v4-pro"
-    )
+    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == ()
     assert providers.credential_sources()["deepseek"] == "streamlit_secrets"
     assert providers.model_config_sources()["deepseek"] == "streamlit_secrets"
 
@@ -435,9 +427,7 @@ def test_deepseek_current_nested_models_secret_is_supported(monkeypatch):
     monkeypatch.delenv("DEEPSEEK_FREE_MODELS", raising=False)
 
     assert providers.get_secret(("DEEPSEEK_API_KEY",)) == "sk-nested-current"
-    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == (
-        "deepseek-flash", "deepseek-v4-pro"
-    )
+    assert providers.get_model_candidates_for_dispatch(DEEPSEEK) == ()
 
 
 def test_deepseek_secret_detection_accepts_case_and_nested_toml_keys(monkeypatch):
