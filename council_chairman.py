@@ -36,6 +36,9 @@ CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS = {
     "cloudflare_workers_ai": "strict",
     "gemini": "gemini",
     "deepseek_chat": "json_object",
+    "openai_responses": "responses",
+    "xai_responses": "responses",
+    "anthropic": "anthropic",
 }
 
 # Explicitly separate user-facing participant work from private Chairman directives.
@@ -136,11 +139,10 @@ def build_council_chairman_response_format(
     if schema_adapter not in {"strict", "gemini", "json_object"}:
         raise ValueError("CHAIRMAN_STRUCTURED_PROVIDER_NOT_ALLOWLISTED")
     if schema_adapter == "json_object":
-        # DeepSeek's current official Chat Completions contract supports JSON
-        # Object mode. The complete V3 semantic/provenance parser below remains
-        # authoritative after parsing; no provider-specific field is trusted.
+        # DeepSeek's official Chat Completions contract supports JSON Object.
+        # The complete V3 semantic/provenance parser remains authoritative.
         return {"type": "json_object"}
-    strict_additional_properties = schema_adapter == "strict"
+    strict_additional_properties = schema_adapter in {"strict", "responses", "anthropic"}
 
     def string_schema() -> dict:
         return {"type": "string"}
@@ -212,6 +214,15 @@ def build_council_chairman_response_format(
     schema = object_schema(properties)
     if schema_adapter == "gemini":
         return {"type": "gemini_json_schema", "schema": schema}
+    if schema_adapter == "responses":
+        return {
+            "type": "responses_json_schema",
+            "name": "ai_council_chairman_v3",
+            "strict": True,
+            "schema": schema,
+        }
+    if schema_adapter == "anthropic":
+        return {"type": "anthropic_json_schema", "schema": schema}
     return {
         "type": "json_schema",
         "json_schema": {
