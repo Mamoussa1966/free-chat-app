@@ -102,6 +102,42 @@ def test_saved_auditor_is_rebuilt_from_canonical_request_results_after_session_r
     assert report["network_requests"] == 0
 
 
+def test_saved_auditor_renderer_does_not_depend_on_streamlit_session_state(monkeypatch):
+    request = {
+        "request_id": "renderer-restore-request",
+        "canonical_round_base": 1,
+        "selected_seat_keys": ["deepseek", "custom_agent"],
+        "state": "COMPLETED",
+        "results": [
+            {
+                "request_id": "renderer-restore-request", "round": 1,
+                "seat": "deepseek", "name": "DeepSeek", "status": "API_ERROR", "content": "",
+            },
+            {
+                "request_id": "renderer-restore-request", "round": 1,
+                "seat": "custom_agent", "name": "Custom Agent", "status": "SUCCESS",
+                "content": "Persisted after the mobile tab resumed.",
+            },
+        ],
+    }
+    rendered = []
+    monkeypatch.setattr(main, "_render_auditor_panel", rendered.append)
+    chat = {
+        "conversation_id": "mobile-conversation",
+        "session_id": "mobile-session",
+        "request_records": [request],
+    }
+
+    # The renderer receives only the restored conversation record; no old
+    # st.session_state Auditor object exists or is required.
+    main._render_saved_auditor_report(chat)
+
+    assert len(rendered) == 1
+    assert rendered[0]["request_id"] == "renderer-restore-request"
+    assert rendered[0]["restored_from_persisted_request"] is True
+    assert "Persisted after the mobile tab resumed." in rendered[0]["summary"]
+
+
 def test_saved_auditor_can_restore_running_request_with_pending_selected_seats():
     request = {
         "request_id": "restored-running-request",
