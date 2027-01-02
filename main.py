@@ -4783,7 +4783,6 @@ CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS = {
     "cloudflare_workers_ai": "strict",
     "deepseek_chat": "json_object",
     "openai_responses": "responses",
-    "xai_responses": "responses",
     "anthropic": "anthropic",
 }
 
