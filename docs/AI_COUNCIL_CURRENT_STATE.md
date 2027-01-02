@@ -1242,3 +1242,11 @@ The section is read-only provenance and appears below the entire final answer. I
 - All three failures were stale source assertions in `tests/test_council_chairman.py`: one still expected the former helper body inline, one expected the removed Gemini-only UI warning, and one expected the old provider-specific schema-mode label. No runtime exception, provider call, Auditor test failure, persistence failure or package-integrity failure was reported.
 - The three assertions were updated to match the new generic candidate helper and registered schema contract. No application source was changed in response to this test run.
 - Preserve run `#53296525825` as a FAILURE with 1,922/3/3; a fresh exact-head CI run is required. Do not relabel this attempt as PASS.
+
+
+### PR #598 second source-regression run — single-pass help-text assertion corrected — 2027-01-02
+
+- Exact PR-head AI Council CI run `#53296689991` passed the continuity gate and completed the full suite with `1,924 passed, 3 skipped, 1 failed`.
+- The only failure was a source assertion requiring the existing explicit UI statement that there is no second review round. The implementation already preserved the single-pass flow; the revised help text had omitted that explanatory phrase while describing separate participant and Chairman calls.
+- The Chairman help text now explicitly states that there is no second review round, no participant re-dispatch, no automatic provider switch and no paid fallback. This is a wording-only source correction; the execution path is unchanged.
+- Preserve run `#53296689991` as FAILURE with 1,924/3/1. A fresh exact-head CI run is required.
