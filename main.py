@@ -4774,21 +4774,22 @@ def _start_background_council_request(
 # engine requires registering its adapter/model contract here, not editing UI
 # selection logic. Runtime dispatch still rechecks current zero-cost eligibility.
 # Capability registry is keyed by transport kind, not provider name or model ID.
-# Any currently eligible seat using one of these tested transports can be selected
-# as Chairman, including a seat that is also a participant in the same Request.
-# Add future transports here only after their request/response adapter is tested.
+# Every eligible participant transport can be selected as Chairman, including
+# a provider seat selected for both participant and Chairman roles. Prompt-only
+# JSON plus the local V3 parser is used when no API-side mode is documented.
 CHAIRMAN_STRUCTURED_OUTPUT_ADAPTER_KINDS = {
     "gemini": "gemini",
     "chat_completions": "strict",
-    "cloudflare_workers_ai": "strict",
+    "cloudflare_workers_ai": "prompt_json",
     "deepseek_chat": "json_object",
-    "openai_responses": "responses",
-    "anthropic": "anthropic",
+    "openai_responses": "prompt_json",
+    "xai_responses": "prompt_json",
+    "anthropic": "prompt_json",
 }
 
 
 def _chairman_engine_supported_models(seat) -> tuple[str, ...]:
-    """Return the seat's currently dispatched models when its transport has a Chairman adapter."""
+    """Return live-dispatch models for every registered Chairman-capable transport."""
     if seat is None:
         return ()
     kind = str(getattr(seat, "kind", "") or "").strip()
@@ -5052,6 +5053,11 @@ def _run_council_chairman(
     selected_models = tuple(dict.fromkeys(
         model for model in configured_models if model and model in approved_models
     ))
+    if str(getattr(seat, "kind", "") or "") == "deepseek_chat":
+        # DeepSeek was explicitly authorized as a separately billable role,
+        # never as an automatic paid fallback. Select only the first configured
+        # approved model for this single Chairman invocation.
+        selected_models = selected_models[:1]
     if chair_key == "gemini":
         # Only reorder candidates already supplied by the configured Free cascade
         # and independently approved above; never add or discover a model.
@@ -5123,9 +5129,13 @@ def _run_council_chairman(
         "configured_model_candidates": list(selected_models),
         "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
         "provider_schema_mode": (
-            "REGISTERED_JSON_OBJECT_LOCAL_V3_VALIDATION"
-            if str(getattr(seat, "kind", "") or "") == "deepseek_chat"
-            else "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION"
+            "PROMPT_JSON_LOCAL_V3_VALIDATION"
+            if response_format is None
+            else (
+                "REGISTERED_JSON_OBJECT_LOCAL_V3_VALIDATION"
+                if str(getattr(seat, "kind", "") or "") == "deepseek_chat"
+                else "REGISTERED_STRUCTURED_OUTPUT_LOCAL_V3_VALIDATION"
+            )
         ),
     })
     forbidden_values = tuple(
@@ -5276,12 +5286,23 @@ def _run_council_chairman(
         "generation_finish_reason": finish_reason or "NOT_REPORTED",
         "provider_output_mode": str(
             (response or {}).get("provider_output_mode")
-            or ("GEMINI_JSON_SCHEMA" if chair_key == "gemini" else "GROQ_JSON_SCHEMA")
+            or (
+                "PROMPT_JSON_LOCAL_V3_VALIDATION" if response_format is None
+                else (
+                    "GEMINI_JSON_SCHEMA" if seat.kind == "gemini"
+                    else f"{chair_key.upper()}_JSON_OBJECT" if response_format.get("type") == "json_object"
+                    else f"{chair_key.upper()}_JSON_SCHEMA"
+                )
+            )
         ),
         "provider_schema_mode": (
-            "REGISTERED_JSON_OBJECT_LOCAL_V3_VALIDATION"
-            if str(getattr(seat, "kind", "") or "") == "deepseek_chat"
-            else "REGISTERED_STRICT_JSON_SCHEMA_LOCAL_V3_VALIDATION"
+            "PROMPT_JSON_LOCAL_V3_VALIDATION"
+            if response_format is None
+            else (
+                "REGISTERED_JSON_OBJECT_LOCAL_V3_VALIDATION"
+                if str(getattr(seat, "kind", "") or "") == "deepseek_chat"
+                else "REGISTERED_STRUCTURED_OUTPUT_LOCAL_V3_VALIDATION"
+            )
         ),
         "participant_context_mode": "REQUEST_SCOPED_SOURCE_MANIFEST",
         "execution_timeout_seconds": chairman_timeout_seconds,
