@@ -2104,12 +2104,54 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
     # deadline. Enforce it as an absolute wall-clock bound, not only a read-idle timeout.
     enforce_total_deadline = deadline is not None
     if structured_mode:
-        if seat.key == GROQ_CLOUD_KEY:
-            if reasoning_effort is not None and str(reasoning_effort).strip().lower() not in {"low", "medium", "high"}:
-                raise ProviderError("invalid Groq reasoning effort", error_class="configuration")
+        if seat.kind == "chat_completions":
             if thinking_level is not None:
-                raise ProviderError("Gemini thinking level cannot be sent to Groq", error_class="configuration")
-        elif seat.key == "gemini":
+                raise ProviderError("Gemini thinking level cannot be sent to Chat Completions", error_class="configuration")
+            if reasoning_effort is not None and (
+                seat.key != GROQ_CLOUD_KEY
+                or str(reasoning_effort).strip().lower() not in {"low", "medium", "high"}
+            ):
+                raise ProviderError("reasoning effort is unsupported for this Chairman transport", error_class="configuration")
+            if not isinstance(response_format, dict):
+                raise ProviderError("Chat Completions Chairman requires a JSON response format", error_class="configuration")
+            response_type = str(response_format.get("type") or "").strip()
+            if response_type == "json_object":
+                if set(response_format) != {"type"}:
+                    raise ProviderError("invalid JSON Object Chairman format", error_class="configuration")
+            elif response_type == "json_schema":
+                schema_config = response_format.get("json_schema")
+                if (
+                    set(response_format) != {"type", "json_schema"}
+                    or not isinstance(schema_config, dict)
+                    or schema_config.get("name") != "ai_council_chairman_v3"
+                    or schema_config.get("strict") is not True
+                    or not isinstance(schema_config.get("schema"), dict)
+                ):
+                    raise ProviderError("invalid strict JSON Schema Chairman format", error_class="configuration")
+            else:
+                raise ProviderError("unsupported Chat Completions Chairman response format", error_class="configuration")
+        elif seat.kind == "cloudflare_workers_ai":
+            if (
+                not isinstance(response_format, dict)
+                or set(response_format) != {"type", "json_schema"}
+                or response_format.get("type") != "json_schema"
+                or not isinstance(response_format.get("json_schema"), dict)
+                or response_format["json_schema"].get("name") != "ai_council_chairman_v3"
+                or response_format["json_schema"].get("strict") is not True
+                or not isinstance(response_format["json_schema"].get("schema"), dict)
+                or reasoning_effort is not None
+                or thinking_level is not None
+            ):
+                raise ProviderError("Cloudflare Chairman requires the registered strict JSON Schema adapter", error_class="configuration")
+        elif seat.kind == "deepseek_chat":
+            if (
+                not isinstance(response_format, dict)
+                or response_format != {"type": "json_object"}
+                or reasoning_effort is not None
+                or thinking_level is not None
+            ):
+                raise ProviderError("DeepSeek Chairman requires its official JSON Object mode", error_class="configuration")
+        elif seat.kind == "gemini":
             if (
                 not isinstance(response_format, dict)
                 or set(response_format) != {"type", "schema"}
@@ -2126,7 +2168,7 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             if model not in GEMINI_ZERO_COST_MODEL_ALLOWLIST or not gemini_free_tier_is_confirmed(api_key=key):
                 raise ProviderError("Gemini Chairman is blocked without the exact Free Tier model/key attestation", error_class="configuration")
         else:
-            raise ProviderError("Structured output is restricted to the approved Chairman engines", error_class="configuration")
+            raise ProviderError("Structured output is not registered for this Chairman transport", error_class="configuration")
     # Some official response envelopes (notably Gemini generateContent) do not
     # expose a top-level model field. Keep the attestation optional for those
     # providers; execution identity is still anchored to the requested cascade
@@ -2318,6 +2360,26 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             # Fail fast instead of queueing a request when Workers AI is busy.
             "options": {"rejectIfBusy": True},
         }
+        if max_output_tokens is not None:
+            try:
+                chairman_token_limit = int(max_output_tokens)
+            except (TypeError, ValueError):
+                raise ProviderError("invalid Cloudflare Chairman output token limit", error_class="configuration")
+            if not 128 <= chairman_token_limit <= 8192:
+                raise ProviderError("Cloudflare Chairman output token limit is outside the safe bound", error_class="configuration")
+            payload["max_completion_tokens"] = chairman_token_limit
+        if response_format is not None:
+            if (
+                not isinstance(response_format, dict)
+                or set(response_format) != {"type", "json_schema"}
+                or response_format.get("type") != "json_schema"
+                or not isinstance(response_format.get("json_schema"), dict)
+                or response_format["json_schema"].get("name") != "ai_council_chairman_v3"
+                or response_format["json_schema"].get("strict") is not True
+                or not isinstance(response_format["json_schema"].get("schema"), dict)
+            ):
+                raise ProviderError("Invalid Cloudflare Chairman strict JSON Schema contract", error_class="configuration")
+            payload["response_format"] = response_format
         if model == "@cf/zai-org/glm-4.7-flash":
             # Keep the existing GLM-specific participant request contract.
             payload["chat_template_kwargs"] = {"enable_thinking": False}
@@ -2357,13 +2419,25 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
                 extracted = extract_text(att)
                 content_parts.append(f"Attached file: {att['name']}\n{extracted or '[binary attachment; filename only]' }")
         content = "\n\n".join(x for x in content_parts if x).strip()
+        deepseek_token_limit = MAX_OUTPUT_TOKENS
+        if max_output_tokens is not None:
+            try:
+                deepseek_token_limit = int(max_output_tokens)
+            except (TypeError, ValueError):
+                raise ProviderError("invalid DeepSeek Chairman output token limit", error_class="configuration")
+            if not 128 <= deepseek_token_limit <= 8192:
+                raise ProviderError("DeepSeek Chairman output token limit is outside the safe bound", error_class="configuration")
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": content}],
-            "max_tokens": MAX_OUTPUT_TOKENS,
+            "max_tokens": deepseek_token_limit,
             "stream": False,
             "thinking": {"type": DEEPSEEK_THINKING_MODE},
         }
+        if response_format is not None:
+            if not isinstance(response_format, dict) or response_format != {"type": "json_object"}:
+                raise ProviderError("DeepSeek supports only its registered JSON Object Chairman format", error_class="configuration")
+            payload["response_format"] = {"type": "json_object"}
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         if callable(on_delta) and not structured_mode and _stream_protocol_for_seat(seat) == "chat_completions":
             data = _post_chat_completion_stream(seat.endpoint, headers, payload, timeout, deadline, on_delta=on_delta)
@@ -2465,9 +2539,9 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             if not 128 <= token_limit <= 8192:
                 raise ProviderError("structured output token limit is outside the safe bound", error_class="configuration")
         message_content: Any = content
-        if seat.key == GROQ_CLOUD_KEY and response_format is not None:
+        if response_format is not None:
             if any(part.get("type") != "text" for part in content if isinstance(part, dict)):
-                raise ProviderError("Groq Chairman structured requests must be text-only", error_class="configuration")
+                raise ProviderError("Structured Chairman requests must be text-only", error_class="configuration")
             message_content = "\n\n".join(
                 str(part.get("text") or "")
                 for part in content if isinstance(part, dict)
@@ -2482,30 +2556,28 @@ def call_official(seat: Seat, prompt: str, model: str, credential: Optional[str]
             payload["max_tokens"] = token_limit
         if response_format is not None:
             if not isinstance(response_format, dict):
-                raise ProviderError("Groq Chairman response format must be an object", error_class="configuration")
+                raise ProviderError("Chairman response format must be an object", error_class="configuration")
             response_type = str(response_format.get("type") or "").strip()
-            if response_type == "json_object":
-                if seat.key != GROQ_CLOUD_KEY or set(response_format) != {"type"}:
-                    raise ProviderError("Groq JSON Object mode is restricted to the approved Chairman seat", error_class="configuration")
+            if response_type == "json_object" and set(response_format) == {"type"}:
                 payload["response_format"] = {"type": "json_object"}
                 # Groq reasoning models reject raw reasoning when JSON mode is active.
-                payload["reasoning_format"] = "hidden"
+                if seat.key == GROQ_CLOUD_KEY:
+                    payload["reasoning_format"] = "hidden"
             elif response_type == "json_schema":
                 schema_config = response_format.get("json_schema")
                 if (
-                    seat.key != GROQ_CLOUD_KEY
-                    or set(response_format) != {"type", "json_schema"}
+                    set(response_format) != {"type", "json_schema"}
                     or not isinstance(schema_config, dict)
                     or schema_config.get("name") != "ai_council_chairman_v3"
                     or schema_config.get("strict") is not True
                     or not isinstance(schema_config.get("schema"), dict)
                 ):
-                    raise ProviderError("Groq strict JSON Schema is restricted to the approved Chairman contract", error_class="configuration")
+                    raise ProviderError("Invalid strict JSON Schema Chairman contract", error_class="configuration")
                 payload["response_format"] = response_format
-                # Reasoning models use hidden/parsed reasoning with constrained JSON output.
-                payload["reasoning_format"] = "hidden"
+                if seat.key == GROQ_CLOUD_KEY:
+                    payload["reasoning_format"] = "hidden"
             else:
-                raise ProviderError("Unsupported Groq Chairman response format", error_class="configuration")
+                raise ProviderError("Unsupported Chat Completions Chairman response format", error_class="configuration")
         if reasoning_effort is not None:
             effort = str(reasoning_effort).strip().lower()
             if effort not in {"low", "medium", "high"}:
