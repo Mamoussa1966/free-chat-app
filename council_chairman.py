@@ -29,9 +29,13 @@ MAX_ITEM_CHARS = 12_000
 
 # Provider-specific wire schemas are registered as capabilities, not selected
 # through a Gemini-only UI path. Future adapters may reuse either schema mode.
+# Keyed by transport kind so all built-in and future seats using the same
+# tested transport contract can use the Chairman role without provider-name gates.
 CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS = {
-    "groq_cloud": "strict",
+    "chat_completions": "strict",
+    "cloudflare_workers_ai": "strict",
     "gemini": "gemini",
+    "deepseek_chat": "json_object",
 }
 
 # Explicitly separate user-facing participant work from private Chairman directives.
@@ -127,10 +131,15 @@ def build_council_chairman_response_format(
     if source_ids != [f"source-{index}" for index in range(1, len(source_ids) + 1)]:
         raise ValueError("CHAIRMAN_SOURCE_SLOT_ORDER_INVALID")
 
-    provider = str(provider_key or "").strip().lower()
-    schema_adapter = CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS.get(provider or "groq_cloud")
-    if schema_adapter not in {"strict", "gemini"}:
+    provider_kind = str(provider_key or "").strip().lower()
+    schema_adapter = CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS.get(provider_kind or "chat_completions")
+    if schema_adapter not in {"strict", "gemini", "json_object"}:
         raise ValueError("CHAIRMAN_STRUCTURED_PROVIDER_NOT_ALLOWLISTED")
+    if schema_adapter == "json_object":
+        # DeepSeek's current official Chat Completions contract supports JSON
+        # Object mode. The complete V3 semantic/provenance parser below remains
+        # authoritative after parsing; no provider-specific field is trusted.
+        return {"type": "json_object"}
     strict_additional_properties = schema_adapter == "strict"
 
     def string_schema() -> dict:
@@ -201,7 +210,7 @@ def build_council_chairman_response_format(
         "confidence_rationale": string_schema(),
     }
     schema = object_schema(properties)
-    if provider == "gemini":
+    if schema_adapter == "gemini":
         return {"type": "gemini_json_schema", "schema": schema}
     return {
         "type": "json_schema",
@@ -737,7 +746,7 @@ def build_council_chairman_prompt(
          "those labels belong only to comparison_matrix accuracy_assessment. Never label a quoted finding "
          "NOT_ESTABLISHED while retaining source IDs or quotes. "
         "Provider agreement is not proof.\n\n"
-        "OUTPUT: Strict JSON Schema mode is active for Groq and Gemini. Return one schema-conforming JSON object matching every required field and type, with "
+        "OUTPUT: A structured JSON output mode is active for this Chairman transport. Return one valid JSON object matching every required field and type, with "
         "no Markdown wrapper. The JSON is a transport envelope, not a restriction on your "
         "reasoning or report quality. Use executive_summary for a substantive, well-developed "
         "overall synthesis; use assumptions_and_method to explain your approach. Populate "
