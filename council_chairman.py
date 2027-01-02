@@ -27,17 +27,17 @@ MAX_OUTPUT_CHARS = 200_000
 MAX_LIST_ITEMS = 12
 MAX_ITEM_CHARS = 12_000
 
-# Provider-specific wire schemas are registered as capabilities, not selected
-# through a Gemini-only UI path. Future adapters may reuse either schema mode.
-# Keyed by transport kind so all built-in and future seats using the same
-# tested transport contract can use the Chairman role without provider-name gates.
+# Provider-specific wire schemas are registered by transport capability.
+# Prompt-only JSON remains a selectable Chairman role when no compatible API-side
+# structured-output feature is documented for the configured provider/model.
 CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS = {
     "chat_completions": "strict",
-    "cloudflare_workers_ai": "strict",
+    "cloudflare_workers_ai": "prompt_json",
     "gemini": "gemini",
     "deepseek_chat": "json_object",
     "openai_responses": "responses",
     "anthropic": "anthropic",
+    "xai_responses": "prompt_json",
 }
 
 # Explicitly separate user-facing participant work from private Chairman directives.
@@ -114,7 +114,7 @@ _VALID_CONFIDENCE = {"LOW", "MODERATE", "HIGH"}
 def build_council_chairman_response_format(
     source_manifest: Any,
     provider_key: str = "chat_completions",
-) -> dict:
+) -> dict | None:
     """Build a provider schema; V3 owns all semantic and cardinality constraints.
 
     Gemini's API-side schema intentionally uses only structural JSON Schema
@@ -135,8 +135,12 @@ def build_council_chairman_response_format(
 
     provider_kind = str(provider_key or "").strip().lower()
     schema_adapter = CHAIRMAN_PROVIDER_SCHEMA_ADAPTERS.get(provider_kind or "chat_completions")
-    if schema_adapter not in {"strict", "gemini", "json_object"}:
+    if schema_adapter not in {"strict", "gemini", "json_object", "responses", "anthropic", "prompt_json"}:
         raise ValueError("CHAIRMAN_STRUCTURED_PROVIDER_NOT_ALLOWLISTED")
+    if schema_adapter == "prompt_json":
+        # No invented API-side feature: the prompt contains the complete JSON
+        # template and the same local V3 parser remains authoritative.
+        return None
     if schema_adapter == "json_object":
         # DeepSeek's official Chat Completions contract supports JSON Object.
         # The complete V3 semantic/provenance parser remains authoritative.
