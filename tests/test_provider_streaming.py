@@ -64,6 +64,35 @@ def test_deepseek_registered_chat_adapter_streams_final_text_without_reasoning(m
     assert result["provider_usage_metadata"] == {"prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7}
 
 
+def test_deepseek_registered_chat_adapter_defaults_to_original_single_response_path(monkeypatch):
+    seat = next(item for item in providers.BUILTIN_SEATS if item.key == "deepseek")
+    captured = {}
+
+    def fake_post(url, headers, payload, timeout, deadline, retries, **kwargs):
+        captured.update({"url": url, "payload": dict(payload)})
+        return {
+            "model": "deepseek-flash",
+            "choices": [{"message": {"content": "DeepSeek synchronous answer"}, "finish_reason": "stop"}],
+        }
+
+    monkeypatch.setattr(providers, "_post", fake_post)
+
+    def forbidden_stream(*args, **kwargs):
+        raise AssertionError("Auditor callback alone must not switch a participant to SSE")
+
+    monkeypatch.setattr(providers, "_post_chat_completion_stream", forbidden_stream)
+    chunks = []
+    result = providers.call_official(
+        seat, "Question", "deepseek-flash", "test-key", on_delta=chunks.append
+    )
+    assert captured["url"] == seat.endpoint
+    assert captured["payload"]["stream"] is False
+    assert captured["payload"]["thinking"] == {"type": providers.DEEPSEEK_THINKING_MODE}
+    assert result["text"] == "DeepSeek synchronous answer"
+    assert chunks == []
+    assert providers._stream_protocol_for_seat(providers.GROQ_CLOUD_SEAT) == ""
+
+
 def test_registered_responses_protocol_requires_completion_and_preserves_text(monkeypatch):
     captured = {}
     events = [
