@@ -964,3 +964,11 @@ Full evidence and mailbox-search limitations are in AI_COUNCIL_OWNER_MODERATOR_A
 - The PR description was corrected so both fields contain exactly `YES`; the explanatory runtime-workflow and Cloudflare G9 context was moved to a separate paragraph. No source or test file was changed to address this metadata-only failure.
 - Preserve run `#53296399965` as a continuity-gate FAILURE, not a source-test result. A fresh pull-request event on the corrected exact head is required before any code-test result can be claimed.
 - The separate push-triggered AI Council CI run is tracked independently; do not treat it as a substitute for the pull-request continuity gate.
+
+
+### PR #598 first source-regression run — stale assertions corrected — 2027-01-02
+
+- After the continuity metadata correction, exact PR-head AI Council CI run `#53296525825` passed the continuity gate and executed the full suite: `1,922 passed, 3 skipped, 3 failed`.
+- All three failures were stale source assertions in `tests/test_council_chairman.py`: one still expected the former helper body inline, one expected the removed Gemini-only UI warning, and one expected the old provider-specific schema-mode label. No runtime exception, provider call, Auditor test failure, persistence failure or package-integrity failure was reported.
+- The three assertions were updated to match the new generic candidate helper and registered schema contract. No application source was changed in response to this test run.
+- Preserve run `#53296525825` as a FAILURE with 1,922/3/3; a fresh exact-head CI run is required. Do not relabel this attempt as PASS.
