@@ -148,3 +148,33 @@ def test_dispatch_gate_rejects_legacy_gemini_models_with_billable_redirects():
 
     assert ok is False
     assert reason == "FREE_MODEL_NOT_APPROVED"
+
+
+def test_dispatch_gate_accepts_owner_authorized_deepseek_participant_model():
+    seat = next(s for s in SEATS if s.key == "deepseek")
+    ok, reason = main._dispatch_gate(
+        seat,
+        "deepseek-owner-authorized-request",
+        1,
+        "existing-owner-configured-key",
+        ("deepseek-flash", "deepseek-v4-pro"),
+        approved_model_candidates=("deepseek-flash", "deepseek-v4-pro"),
+    )
+
+    assert ok is True
+    assert reason == "READY_OWNER_AUTHORIZED_API_MODEL"
+
+
+def test_dispatch_gate_keeps_deepseek_model_allowlist_explicit():
+    seat = next(s for s in SEATS if s.key == "deepseek")
+    ok, reason = main._dispatch_gate(
+        seat,
+        "deepseek-unapproved-model-request",
+        1,
+        "existing-owner-configured-key",
+        ("deepseek-flash", "unapproved-billable-model"),
+        approved_model_candidates=("deepseek-flash", "deepseek-v4-pro"),
+    )
+
+    assert ok is False
+    assert reason == "MODEL_NOT_APPROVED"
