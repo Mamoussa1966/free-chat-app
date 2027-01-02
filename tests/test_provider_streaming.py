@@ -189,11 +189,24 @@ def test_stream_adapter_selection_uses_registered_protocol_not_provider_names():
     assert providers._stream_protocol_for_seat(unsupported) == ""
 
 
-def test_deepseek_is_visible_but_blocked_under_strict_zero_cost_policy():
+def test_deepseek_is_registered_as_owner_authorized_billable_sync_participant(monkeypatch):
     seat = next(item for item in providers.BUILTIN_SEATS if item.key == "deepseek")
-    reason = providers.provider_zero_cost_policy_block_reason(seat)
-    assert "سياسة التكلفة الصفرية" in reason
-    assert providers.get_model_candidates_for_dispatch(seat) == ()
+    values = {
+        "DEEPSEEK_API_KEY": "fake-deepseek-key",
+        "DEEPSEEK_MODELS": "deepseek-flash,deepseek-v4-pro",
+    }
+    monkeypatch.setattr(
+        providers,
+        "_setting",
+        lambda names: next((values[name] for name in names if name in values), None),
+    )
+
+    assert seat.supports_streaming is False
+    assert providers._stream_protocol_for_seat(seat) == ""
+    assert providers.provider_zero_cost_policy_block_reason(seat) == ""
+    assert providers.get_model_candidates_for_dispatch(seat) == (
+        "deepseek-flash", "deepseek-v4-pro",
+    )
 
 
 def test_gemini_stream_collects_text_and_identity(monkeypatch):

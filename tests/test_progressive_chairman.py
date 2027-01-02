@@ -838,3 +838,18 @@ def test_live_chairman_smoke_acceptance_supports_progressive_invocations():
         storage_enabled=True,
     )
     assert result["status"] == "PASS"
+
+
+def test_normal_request_keeps_auditor_live_and_chairman_single_pass():
+    import inspect
+
+    orchestrator = inspect.getsource(main._run_council)
+
+    # Auditor consumes participant checkpoints independently; it does not
+    # dispatch or gate any model. Ordinary Requests no longer start the
+    # progressive, multi-interaction Chairman sidecar.
+    assert "auditor_observer.observe_result(public_result)" in orchestrator
+    assert "run_progressive_chairman_session" not in orchestrator
+    assert "progressive_chairman_queue" not in orchestrator
+    assert orchestrator.count("_run_council_chairman(") == 1
+    assert "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN" in orchestrator

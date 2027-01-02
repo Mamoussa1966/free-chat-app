@@ -808,10 +808,11 @@ def provider_zero_cost_policy_block_reason(seat: Seat) -> str:
             or seat.endpoint != "https://api.deepseek.com/chat/completions"
         ):
             return "DeepSeek provider contract mismatch; no request was sent."
-        # DeepSeek's official API is token-billed. The seat remains visible, but
-        # the project's strict $0 policy forbids dispatch until a genuinely
-        # zero-cost official API entitlement is independently established.
-        return "موقوف وفق سياسة التكلفة الصفرية: واجهة DeepSeek API تحاسب على التوكنات؛ لم يُرسل أي طلب."
+        # Owner-authorized separately billable participant seat. DeepSeek is
+        # not a Free provider and is not part of any fallback; it dispatches
+        # only when the operator explicitly selects this seat and its existing
+        # credential plus fixed official model allowlist are present.
+        return ""
     if seat.key not in ZERO_COST_API_PROVIDER_KEYS:
         return (
             "موقوف احترازيًا: واجهة API لهذا المزود ليست مجانية بصورة دائمة "
@@ -847,9 +848,10 @@ def provider_zero_cost_policy_block_reason(seat: Seat) -> str:
 def get_model_candidates_for_dispatch(seat: Seat) -> Tuple[str, ...]:
     """Return explicitly configured model candidates eligible for this seat.
 
-    Zero-cost providers require their dedicated Free-tier attestations.
-    DeepSeek remains a visible seat but is blocked because its official API is
-    token-billed. Other paid/dynamic providers remain blocked.
+    Free providers require their dedicated Free-tier attestations.
+    DeepSeek is a separately owner-authorized, billable participant seat with
+    a fixed official model allowlist; it is never an automatic paid fallback.
+    Other paid/dynamic providers remain blocked.
     """
     if provider_zero_cost_policy_block_reason(seat):
         return ()

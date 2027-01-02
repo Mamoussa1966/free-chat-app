@@ -99,10 +99,8 @@ _ORCHESTRATOR_REQUEST_LOCK = threading.RLock()
 _ACTIVE_ORCHESTRATOR_REQUESTS: set[str] = set()
 _BACKGROUND_REQUEST_JOBS: dict[str, dict] = {}
 _BACKGROUND_REQUEST_JOBS_LOCK = threading.RLock()
-_PROGRESSIVE_CHAIRMAN_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="progressive-chairman")
 from production_core_test_runner import run_production_core_tests, render_report as render_production_core_report
 from release_identity import deployed_release_identity, assert_deployed_release_identity
-from progressive_chairman import run_progressive_chairman_session
 from council_auditor_seat import AuditorSeat
 
 _MAIN_MODULE_IMPORT_COMPLETED_MONOTONIC = _startup_timing_clock.perf_counter()
@@ -2734,10 +2732,11 @@ def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candi
     """HOTFIX132 authoritative pre-execution dispatch contract.
 
     Validate request identity and credentials. The live user-submission path
-    supplies a fresh application-owned zero-cost allowlist snapshot so each model
-    is revalidated immediately before execution. Internal adapter/harness callers
-    may omit that snapshot to preserve their offline fake-model contracts. This
-    gate is local-only and never calls a provider.
+    supplies a fresh application-owned eligible-model snapshot so each model is
+    revalidated immediately before execution. Free seats retain their Free-tier
+    attestations; DeepSeek is a separately owner-authorized participant seat.
+    Internal adapter/harness callers may omit the snapshot for offline tests.
+    This gate is local-only and never calls a provider.
     """
     if not str(request_id or "").strip():
         return False, "REQUEST_ID_MISSING"
@@ -2761,7 +2760,7 @@ def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candi
         str(model).strip() for model in candidate_values if str(model).strip()
     )
     if not candidates:
-        return False, "FREE_MODEL_LIST_EMPTY"
+        return False, "MODEL_LIST_EMPTY" if getattr(seat, "key", "") == "deepseek" else "FREE_MODEL_LIST_EMPTY"
 
     if approved_model_candidates is not None:
         raw_approved = approved_model_candidates
@@ -2773,11 +2772,16 @@ def _dispatch_gate(seat, request_id: str, round_no: int, credential, model_candi
             str(model).strip() for model in approved_values if str(model).strip()
         }
         if not approved:
-            return False, "FREE_MODEL_LIST_EMPTY"
+            return False, "MODEL_LIST_EMPTY" if getattr(seat, "key", "") == "deepseek" else "FREE_MODEL_LIST_EMPTY"
         if any(model not in approved for model in candidates):
-            return False, "FREE_MODEL_NOT_APPROVED"
+            return False, "MODEL_NOT_APPROVED" if getattr(seat, "key", "") == "deepseek" else "FREE_MODEL_NOT_APPROVED"
 
-    return True, "READY_FREE_MODEL"
+    return (
+        True,
+        "READY_OWNER_AUTHORIZED_API_MODEL"
+        if getattr(seat, "key", "") == "deepseek"
+        else "READY_FREE_MODEL",
+    )
 
 
 def hotfix1634_bridge_boundary_self_test() -> dict:
@@ -3264,7 +3268,7 @@ def _run_round(user_prompt: str, chat: dict, round_no: int, credentials: dict, a
             publish_seat_stage(seat.key, "PROVIDER_CALL_RETURNED")
             execution_stage = "PROVIDER_RESULT_VALIDATION"
             result["dispatch_decision"] = "DISPATCH_ACCEPTED"
-            result["dispatch_reason"] = "READY_FREE_MODEL"
+            result["dispatch_reason"] = dispatch_reason
             result["dispatch_accepted"] = True
             result["dispatch_gate"] = "HOTFIX132"
             if strict_live_bridge and seat.key == "gemini":
@@ -3917,7 +3921,7 @@ def _render_progressive_chairman_preview(job: dict) -> None:
         return
     status = str(progress.get("status") or "").strip().upper()
     preview = str(progress.get("preview") or "").strip()
-    if status in {"WAITING_FOR_PARTICIPANTS", "NOT_RUN"} and not preview:
+    if status in {"NOT_SCHEDULED", "WAITING_FOR_PARTICIPANTS", "NOT_RUN"} and not preview:
         return
     with st.container(border=True, key="chairman-live-progress"):
         st.subheader("🧠 متابعة رئيس المجلس — مباشرة")
@@ -4534,11 +4538,9 @@ def _execute_background_council_request(
     enable_council_chairman: bool,
     chairman_seat_key: str,
 ) -> None:
-    """Run the background Request and, when eligible, its progressive Chairman sidecar."""
+    """Run one background Request while the independent Auditor observes saved participant results."""
     results: list[dict] = []
     error_class = ""
-    progressive_queue = None
-    progressive_future = None
     selected_available = [
         seat for seat in get_seats()
         if str(seat.key) in {str(key).strip() for key in (selected_seat_keys or ()) if str(key).strip()}
@@ -4563,93 +4565,10 @@ def _execute_background_council_request(
     checkpoint_context["auditor_seat"] = auditor_seat
     _publish_background_auditor_progress(request_id, str(worker_chat.get("conversation_id") or ""), str(worker_chat.get("session_id") or ""), auditor_seat.snapshot())
 
-    selected_for_chairman = [
-        seat for seat in selected_available
-        if str(seat.key) != str(chairman_seat_key or "").strip()
-    ]
-    from attachment_utils import is_image as _is_progressive_image
-    has_image_input = any(_is_progressive_image(item) for item in (attachments or []))
-    progressive_eligible = bool(
-        enable_council_chairman
-        and str(chairman_seat_key or "").strip() == "gemini"
-        and "gemini" not in {str(key).strip() for key in (selected_seat_keys or ())}
-        and 2 <= len(selected_for_chairman) <= MAX_SOURCES
-        and not has_image_input
-        and not _is_bridge_test_prompt(user_prompt, bridge_controls)
-        and not _is_strict_live_bridge_prompt(user_prompt, bridge_controls)
-    )
-    if progressive_eligible:
-        try:
-            progressive_queue = queue.Queue()
-            checkpoint_context["progressive_chairman_queue"] = progressive_queue
-            checkpoint_context["progressive_chairman_expected_count"] = len(selected_for_chairman)
-            checkpoint_context["progressive_chairman_counter_lock"] = threading.RLock()
-            checkpoint_context["progressive_chairman_completed_count"] = 0
-            gemini_seat = next((seat for seat in get_seats() if seat.key == "gemini"), None)
-            approved_models = _chairman_engine_model_candidates(gemini_seat)
-            progressive_request_record = next(
-                (
-                    row for row in worker_chat.get("request_records", [])
-                    if isinstance(row, dict)
-                    and str(row.get("request_id") or "").strip() == str(request_id)
-                ),
-                {},
-            )
-            try:
-                progressive_round_no = int(
-                    progressive_request_record.get("canonical_round_base")
-                    or _authoritative_round_base(worker_chat)
-                )
-            except (TypeError, ValueError):
-                progressive_round_no = _authoritative_round_base(worker_chat)
-            progressive_future = _PROGRESSIVE_CHAIRMAN_EXECUTOR.submit(
-                run_progressive_chairman_session,
-                events=progressive_queue,
-                user_prompt=user_prompt,
-                request_id=request_id,
-                round_no=progressive_round_no,
-                credentials=copy.deepcopy(credentials or {}),
-                model_candidates=copy.deepcopy(model_candidates or {}),
-                approved_models=tuple(approved_models),
-                timeout_seconds=_chairman_execution_timeout_seconds("gemini"),
-                on_progress=lambda update: _publish_background_chairman_progress(
-                    request_id,
-                    str(worker_chat.get("conversation_id") or ""),
-                    str(worker_chat.get("session_id") or ""),
-                    update,
-                ),
-            )
-            checkpoint_context["progressive_chairman_future"] = progressive_future
-            _publish_background_chairman_progress(
-                request_id,
-                str(worker_chat.get("conversation_id") or ""),
-                str(worker_chat.get("session_id") or ""),
-                {
-                    "status": "WAITING_FOR_PARTICIPANTS",
-                    "request_id": request_id,
-                    "round": progressive_round_no,
-                    "provider": "Gemini",
-                    "turn_count": 0,
-                    "interaction_count": 0,
-                    "preview": "",
-                },
-            )
-        except BaseException as exc:
-            progressive_eligible = False
-            progressive_queue = None
-            progressive_future = None
-            checkpoint_context.pop("progressive_chairman_queue", None)
-            checkpoint_context.pop("progressive_chairman_future", None)
-            _publish_background_chairman_progress(
-                request_id,
-                str(worker_chat.get("conversation_id") or ""),
-                str(worker_chat.get("session_id") or ""),
-                {
-                    "status": "NOT_AVAILABLE",
-                    "classification": type(exc).__name__[:80],
-                    "preview": "",
-                },
-            )
+    # The Auditor is the live observer for this Request. Chairman receives one
+    # final synthesis call only after all participant results are saved; avoid
+    # per-participant Gemini sessions that add serial model calls and hold the
+    # Request open while provisional Chairman updates are generated.
     try:
         results = _run_council(
             user_prompt,
@@ -7221,16 +7140,14 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 public_result["request_id"] = request_id
                 public_result["round"] = round_no
                 public_result["participant_stage"] = participant_stage
-                progressive_queue = (
-                    checkpoint_context.get("progressive_chairman_queue")
-                    if isinstance(checkpoint_context, dict) else None
-                )
-                public_result["participant_context_mode"] = (
-                    "PARALLEL_FROZEN_REQUEST_CONTEXT" if progressive_queue is not None else
-                    "INDEPENDENT_FIRST_PASS" if participant_stage == "INDEPENDENT_FIRST_PASS" else
-                    "REQUEST_SCOPED_PEER_REVIEW" if participant_stage == "PEER_REVIEW_REVISION" else
-                    "SHARED_PRIOR_RESULTS" if enable_council_chairman else
-                    "SHARED_CONVERSATION_CONTEXT"
+                public_result["participant_context_mode"] = str(
+                    raw_result.get("participant_context_mode")
+                    or (
+                        "INDEPENDENT_FIRST_PASS" if participant_stage == "INDEPENDENT_FIRST_PASS" else
+                        "REQUEST_SCOPED_PEER_REVIEW" if participant_stage == "PEER_REVIEW_REVISION" else
+                        "SHARED_PRIOR_RESULTS" if enable_council_chairman else
+                        "SHARED_CONVERSATION_CONTEXT"
+                    )
                 )
                 public_result["result_key"] = f"{request_id}:{round_no}:{seat_key}"
                 partial_round_results[:] = [
@@ -7241,9 +7158,6 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 record["participant_result_checkpoint_count"] = len(partial_round_results)
                 record["participant_result_checkpoint_last_seat"] = seat_key
                 record["participant_result_checkpoint_updated_at"] = _now()
-                if progressive_queue is not None:
-                    record["council_chairman_status"] = "PROGRESSIVE_STREAMING"
-                    record["council_chairman_progressive_mode"] = True
                 if not _durable_round_checkpoint(
                     chat,
                     request_id,
@@ -7259,44 +7173,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                         _publish_background_auditor_progress(request_id, str(chat.get("conversation_id") or ""), str(chat.get("session_id") or ""), auditor_observer.snapshot())
                     except Exception:
                         pass
-                if progressive_queue is not None:
-                    counter_lock = checkpoint_context.get("progressive_chairman_counter_lock")
-                    if counter_lock is None:
-                        counter_lock = threading.RLock()
-                    with counter_lock:
-                        completed_count = int(
-                            checkpoint_context.get("progressive_chairman_completed_count") or 0
-                        ) + 1
-                        checkpoint_context["progressive_chairman_completed_count"] = completed_count
-                        has_source = (
-                            str(raw_result.get("status") or "").upper() in {"SUCCESS", "PARTIAL"}
-                            and bool(str(raw_result.get("content") or "").strip())
-                        )
-                        first_valid_source = bool(
-                            has_source
-                            and not checkpoint_context.get("progressive_chairman_started")
-                        )
-                        if first_valid_source:
-                            checkpoint_context["progressive_chairman_started"] = True
-                    if first_valid_source:
-                        record["council_chairman_started_at"] = _now()
-                        record["council_chairman_dispatch_claimed"] = True
-                        lifecycle.record(
-                            "COUNCIL_CHAIRMAN_START",
-                            round_id=round_no,
-                            status="PROGRESSIVE_STREAMING",
-                            metadata={"chairman_seat_key": "gemini", "progressive_mode": "true"},
-                        )
-                    expected_count = max(
-                        1, int(checkpoint_context.get("progressive_chairman_expected_count") or 1)
-                    )
-                    progressive_queue.put({
-                        "type": "PARTICIPANT_RESULT",
-                        "result": copy.deepcopy(raw_result),
-                        "completed_count": completed_count,
-                        "selected_count": expected_count,
-                        "is_last": completed_count >= expected_count,
-                    })
+
 
             def checkpoint_participant_stage(raw_stage: dict) -> None:
                 if not isinstance(raw_stage, dict):
@@ -7523,75 +7400,28 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                 record = _resolve_request_record_current(chat, request_id, record)
                 if not isinstance(record, dict):
                     raise RuntimeError("CANONICAL_REQUEST_RECORD_MISSING_BEFORE_CHAIRMAN")
-                progressive_queue = (
-                    checkpoint_context.get("progressive_chairman_queue")
-                    if isinstance(checkpoint_context, dict) else None
-                )
-                progressive_future = (
-                    checkpoint_context.get("progressive_chairman_future")
-                    if isinstance(checkpoint_context, dict) else None
-                )
-                record["council_chairman_status"] = (
-                    "PROGRESSIVE_STREAMING" if progressive_queue is not None and progressive_future is not None
-                    else "DISPATCH_CLAIMED"
-                )
+                # Auditor has already observed each participant independently.
+                # Persist all participant results, then invoke Chairman exactly once.
+                record["council_chairman_status"] = "DISPATCH_CLAIMED"
                 record["council_chairman_dispatch_claimed"] = True
                 record["council_chairman_started_at"] = record.get("council_chairman_started_at") or _now()
-                if progressive_queue is None or progressive_future is None:
-                    # Legacy, image-first and Bridge-specific requests retain the
-                    # accepted one-shot checkpoint and ordered Chairman path.
-                    if not _durable_round_checkpoint(
-                        chat,
-                        request_id,
-                        phase="PARTICIPANTS_SAVED_BEFORE_CHAIRMAN",
-                        checkpoint_context=checkpoint_context,
-                        results=all_results,
-                        rounds_executed=local_round_no,
-                    ):
-                        record["council_chairman_status"] = "NOT_STARTED_CHECKPOINT_FAILED"
-                        record["council_chairman_dispatch_claimed"] = False
-                        raise RuntimeError("SUPABASE_PARTICIPANT_RESULTS_CHECKPOINT_NOT_CONFIRMED")
-                    execution_phase = "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"
-                else:
-                    # Every participant already has an individual durable
-                    # PARTICIPANT_RESULT_SAVED checkpoint. Do not wait for a
-                    # second aggregate copy before the incremental Chairman
-                    # can finish; only its final result gets its own checkpoint.
-                    execution_phase = "PROGRESSIVE_CHAIRMAN_FINALIZATION"
-                # Do not render Streamlit UI from the synchronous orchestration path.
-                # The participant results are already durable and are rendered by
-                # the normal room pass after Chairman and terminal persistence.
-                # Persist the one-shot claim before entering the external Chairman call.
-                # An interrupted/uncertain claim is never replayed automatically.
-                # The Chairman is part of the final Round's execution window.
-                # Progressive mode recorded its start at the first valid participant
-                # checkpoint; legacy mode keeps the original one-shot event here.
-                if progressive_queue is None or progressive_future is None:
-                    lifecycle.record("COUNCIL_CHAIRMAN_START", round_id=round_no, status="STARTED")
+                if not _durable_round_checkpoint(
+                    chat,
+                    request_id,
+                    phase="PARTICIPANTS_SAVED_BEFORE_CHAIRMAN",
+                    checkpoint_context=checkpoint_context,
+                    results=all_results,
+                    rounds_executed=local_round_no,
+                ):
+                    record["council_chairman_status"] = "NOT_STARTED_CHECKPOINT_FAILED"
+                    record["council_chairman_dispatch_claimed"] = False
+                    raise RuntimeError("SUPABASE_PARTICIPANT_RESULTS_CHECKPOINT_NOT_CONFIRMED")
+                execution_phase = "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"
+                lifecycle.record("COUNCIL_CHAIRMAN_START", round_id=round_no, status="STARTED")
                 execution_phase = "CHAIRMAN_DISPATCH"
-                # Chairman runs only after participant results exist. Give its
-                # one strict-schema call a fresh bounded window so slow Free
-                # cascades that intentionally do not inherit the request
-                # deadline cannot starve synthesis at the end of the Request.
+                # One normal, bounded final synthesis over the completed participant set.
                 chairman_deadline = time.monotonic() + _chairman_execution_timeout_seconds(chairman_seat_key)
-                if progressive_queue is not None and progressive_future is not None:
-                    progressive_queue.put({"type": "STOP", "allow_final": True})
-                    try:
-                        chairman_result = progressive_future.result(
-                            # Include a bounded best-effort delete window for up to
-                            # nine stored stateful turns after the 420s generation budget.
-                            timeout=_chairman_execution_timeout_seconds(chairman_seat_key) + 60.0
-                        )
-                    except BaseException as exc:
-                        record["council_chairman_status"] = "INTERRUPTED_UNCONFIRMED"
-                        record["council_chairman_dispatch_claimed"] = True
-                        raise RuntimeError(
-                            "PROGRESSIVE_CHAIRMAN_FINALIZATION_" + type(exc).__name__[:60]
-                        ) from exc
-                else:
-                    # One-shot fallback is retained only for legacy requests
-                    # outside the explicitly supported progressive text path.
-                    chairman_result = _run_council_chairman(
+                chairman_result = _run_council_chairman(
                     user_prompt,
                     all_results,
                     request_id,
@@ -7602,7 +7432,7 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
                     model_candidates,
                     chairman_deadline,
                     bridge_controls,
-                    )
+                )
                 record = _resolve_request_record_current(chat, request_id, record)
                 if not isinstance(record, dict):
                     raise RuntimeError("CANONICAL_REQUEST_RECORD_MISSING_AFTER_CHAIRMAN")
@@ -7713,13 +7543,6 @@ def _run_council(user_prompt: str, chat: dict, rounds: int, credentials: dict, a
         )
         lifecycle.finish(success=any_success)
     except BaseException as exc:
-        if isinstance(checkpoint_context, dict):
-            progressive_queue = checkpoint_context.get("progressive_chairman_queue")
-            if progressive_queue is not None:
-                try:
-                    progressive_queue.put({"type": "STOP", "allow_final": False})
-                except Exception:
-                    pass
         # Streamlit rerun/stop control exceptions inherit BaseException rather
         # than Exception. Record only the safe exception class and the last
         # acknowledged checkpoint; never persist an exception message or traceback.
