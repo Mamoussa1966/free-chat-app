@@ -1135,6 +1135,117 @@ def test_chairman_response_adapters_cover_deepseek_cloudflare_gemini_and_chat_co
     assert gemini["schema"]["type"] == "object"
 
 
+
+
+
+def test_deepseek_official_chairman_request_uses_json_object_mode_without_live_network(monkeypatch):
+    deepseek = type("Seat", (), {
+        "key": "deepseek",
+        "name": "DeepSeek",
+        "kind": "deepseek_chat",
+        "endpoint": "https://api.deepseek.com/chat/completions",
+    })()
+    calls = []
+
+    def fake_post(endpoint, headers, payload, timeout, deadline, retries, **kwargs):
+        calls.append((endpoint, headers, payload, timeout, deadline, retries, kwargs))
+        return {
+            "model": "deepseek-flash",
+            "choices": [{
+                "message": {"content": _chairman_json()},
+                "finish_reason": "stop",
+            }],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 20, "total_tokens": 30},
+        }
+
+    monkeypatch.setattr(providers, "_post", fake_post)
+    response = providers.call_official(
+        deepseek,
+        "Return one valid JSON object for the Council Chairman.",
+        "deepseek-flash",
+        "test-deepseek-token",
+        timeout=60.0,
+        attachments=[],
+        response_format={"type": "json_object"},
+        max_output_tokens=8192,
+    )
+
+    assert len(calls) == 1
+    endpoint, headers, payload, timeout, _deadline, retries, _kwargs = calls[0]
+    assert endpoint == "https://api.deepseek.com/chat/completions"
+    assert headers["Authorization"] == "Bearer test-deepseek-token"
+    assert payload["response_format"] == {"type": "json_object"}
+    assert payload["max_tokens"] == 8192
+    assert payload["thinking"] == {"type": providers.DEEPSEEK_THINKING_MODE}
+    assert timeout == 60.0
+    assert retries == 0
+    assert response["provider_reported_model"] == "deepseek-flash"
+    assert response["provider_finish_reason"] == "stop"
+
+
+def test_responses_and_anthropic_chairman_adapters_send_provider_native_schema(monkeypatch):
+    calls = []
+
+    def fake_post(endpoint, headers, payload, timeout, deadline, retries, **kwargs):
+        calls.append((endpoint, headers, payload))
+        if endpoint.endswith("/responses"):
+            return {
+                "model": "response-model",
+                "status": "completed",
+                "output": [{
+                    "type": "message",
+                    "content": [{"type": "output_text", "text": _chairman_json()}],
+                }],
+            }
+        return {
+            "model": "anthropic-model",
+            "stop_reason": "end_turn",
+            "content": [{"type": "text", "text": _chairman_json()}],
+        }
+
+    monkeypatch.setattr(providers, "_post", fake_post)
+    responses_seat = type("Seat", (), {
+        "key": "openai",
+        "name": "ChatGPT",
+        "kind": "openai_responses",
+        "endpoint": "https://api.openai.com/v1/responses",
+    })()
+    anthropic_seat = type("Seat", (), {
+        "key": "claude",
+        "name": "Claude",
+        "kind": "anthropic",
+        "endpoint": "https://api.anthropic.com/v1/messages",
+    })()
+    responses_format = build_council_chairman_response_format(
+        [{"source_id": "source-1"}],
+        provider_key="openai_responses",
+    )
+    anthropic_format = build_council_chairman_response_format(
+        [{"source_id": "source-1"}],
+        provider_key="anthropic",
+    )
+
+    responses_result = providers.call_official(
+        responses_seat, "Return JSON.", "response-model", "test-openai-key",
+        timeout=60.0, attachments=[], response_format=responses_format, max_output_tokens=8192,
+    )
+    anthropic_result = providers.call_official(
+        anthropic_seat, "Return JSON.", "anthropic-model", "test-anthropic-key",
+        timeout=60.0, attachments=[], response_format=anthropic_format, max_output_tokens=8192,
+    )
+
+    assert len(calls) == 2
+    responses_payload = calls[0][2]
+    anthropic_payload = calls[1][2]
+    assert responses_payload["text"]["format"]["type"] == "json_schema"
+    assert responses_payload["text"]["format"]["strict"] is True
+    assert responses_payload["text"]["format"]["schema"] == responses_format["schema"]
+    assert anthropic_payload["output_config"]["format"]["type"] == "json_schema"
+    assert anthropic_payload["output_config"]["format"]["schema"] == anthropic_format["schema"]
+    assert responses_result["provider_finish_reason"] == "stop"
+    assert anthropic_result["provider_finish_reason"] == "stop"
+
+
 def test_chairman_deadline_is_started_after_participant_checkpoint_and_is_separate():
     source = Path(main.__file__).read_text(encoding="utf-8")
     start = source.index('execution_phase = "PARTICIPANTS_SAVED_BEFORE_CHAIRMAN"')
